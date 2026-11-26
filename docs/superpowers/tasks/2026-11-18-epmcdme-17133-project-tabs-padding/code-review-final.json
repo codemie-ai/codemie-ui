@@ -1,0 +1,14 @@
+{
+  "decision": "approve",
+  "rationale": "Edge-case lens and standards audit returned no findings; acceptance skipped (no spec), so confidence is low. Code-quality and security guides were absent (na, no coverage gap). 0 deferred, 0 advisory, 0 dismissed.",
+  "confidence": "low",
+  "risk_flags": [],
+  "business_review": [],
+  "standards_review": [
+    { "kind": "commit-format", "status": "pass", "notes": "1 subject in range matches EPMCDME-<n>: <Capitalised summary> with non-zero ticket number" },
+    { "kind": "code-quality", "status": "na", "notes": "guide .ai-run/guides/standards/code-quality.md is absent from the repo and no ref was passed" },
+    { "kind": "security", "status": "na", "notes": "guide security-practices.md absent; only ProjectDetailsNavigation.tsx padding changed, no concrete security issue identified" }
+  ],
+  "findings": [],
+  "deferred": []
+}

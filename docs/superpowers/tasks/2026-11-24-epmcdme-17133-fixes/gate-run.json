@@ -1,0 +1,11 @@
+{"schema":1,"branch":"EPMCDME-17133_fix-project-management-tabs-styling","head":"1ecab81640a7623e5a3dd7741692dfcf3f642d0a","runner":"npm","started_at":"2026-11-25T00:50:00Z","completed_at":"2026-11-25T02:00:00Z","status":"BLOCKED","drift_detected":false,
+"gates":[
+{"id":"lint","source":"guide","status":"PASS","command":"npm run lint","exit_code":0},
+{"id":"typecheck","source":"guide","status":"PASS","command":"npm run typecheck","exit_code":0},
+{"id":"unit-tests","source":"guide","status":"PASS","command":"npm run test:unit:slnt","exit_code":0,"notes":"Test Files 996 passed (996); Tests 10828 passed | 1 skipped. Earlier Popup failure did not recur"},
+{"id":"integration-tests","source":"guide","status":"PASS","command":"npm run test:integration:slnt","exit_code":0,"notes":"Test Files 92 passed (92)"},
+{"id":"secrets","source":"guide","status":"PASS","command":"npm run secrets:check","exit_code":0,"notes":"no leaks found (run in pre-commit hook at this HEAD)"},
+{"id":"license","source":"guide","status":"FAIL","command":"npm run license-check","exit_code":1,"notes":"Run against earlier HEAD; reads node_modules, unaffected by source changes"},
+{"id":"license-headers","source":"hook","status":"PASS","command":"npm run license-headers:check","exit_code":0,"notes":"0 missing"},
+{"id":"sonar","source":"hook","status":"N/A","command":"npm run sonar-local","notes":"SONAR_TOKEN not set; skipped by script; CI owes it"}],
+"failures":{"license":"Package \"@adobe/css-tools@4.5.0\" is licensed under \"MIT\" which is not permitted by the --onlyAllow flag. Exiting."}}

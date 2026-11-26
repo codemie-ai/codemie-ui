@@ -1,0 +1,87 @@
+{
+  "schema": "sdlc-factory/code-review-final@1",
+  "passed": true,
+  "decision": "approve",
+  "gate_decision": {
+    "gate": "code-review.final",
+    "decision": "approve",
+    "source": "hitl",
+    "rationale": "Fix-up for CR-001 approved"
+  },
+  "gates": [
+    {
+      "gate": "code-review.final",
+      "decision": "request-changes",
+      "source": "hitl",
+      "rationale": "Fix all: CR-001 fix-now"
+    },
+    {
+      "gate": "code-review.final",
+      "decision": "approve",
+      "source": "hitl",
+      "rationale": "Fix-up for CR-001 approved"
+    }
+  ],
+  "reviewed_head": "1f41199df558b5378855056d2cdc3001d0d0059c",
+  "rounds": [
+    "final"
+  ],
+  "rationale": "Compact profile with edge-case lens only and no spec, so coverage is limited and confidence is low. One advisory finding (active-tab re-click re-pushes the route, reachability unconfirmed); 0 deferred, 0 dismissed.",
+  "confidence": "low",
+  "check_confidence": null,
+  "risk_flags": [],
+  "open": 0,
+  "closed": {
+    "fixed": 0,
+    "moot": 0,
+    "decided": 0,
+    "wont_fix": 0
+  },
+  "findings": [
+    {
+      "id": "CR-001",
+      "kind": "code",
+      "severity": "minor",
+      "triage": "advisory",
+      "file": "src/pages/settings/administration/projectsManagement/ProjectDetailsNavigation.tsx",
+      "line": 86,
+      "title": "Active tab click re-pushes same route",
+      "problem": "Clicking the already-active tab calls router.push to the route it is already on, even though the tab now shows cursor-default.",
+      "impact": "Narrow trigger: user clicks the selected tab. May add a redundant navigation or reload; reachability of any harm unconfirmed (router may dedupe identical navigations).",
+      "recommendation": "onClick={() => !isActive && router.push({ name: tab.route, params: { projectName } })}",
+      "status": "not-rechecked",
+      "disposition": {
+        "rationale": "fix all chosen",
+        "source": "hitl",
+        "action": "fix-now"
+      }
+    }
+  ],
+  "deferred": [],
+  "coverage_graded_at": "final",
+  "business_review": [],
+  "standards_review": [
+    {
+      "kind": "commit-format",
+      "status": "na",
+      "notes": "Standards audit not expected for this profile."
+    },
+    {
+      "kind": "code-quality",
+      "status": "na",
+      "notes": "Standards audit not expected for this profile."
+    },
+    {
+      "kind": "security",
+      "status": "na",
+      "notes": "Standards audit not expected for this profile."
+    }
+  ],
+  "final_round": {
+    "decision": "approve",
+    "rationale": "Compact profile with edge-case lens only and no spec, so coverage is limited and confidence is low. One advisory finding (active-tab re-click re-pushes the route, reachability unconfirmed); 0 deferred, 0 dismissed.",
+    "confidence": "low",
+    "risk_flags": []
+  },
+  "advisory_status": []
+}

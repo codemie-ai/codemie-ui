@@ -42,8 +42,9 @@ const TabsButton = <TabId extends string>({
     data-testid={tab.testId}
     onClick={() => handleClick(tab.id)}
     className={cn(
-      'pt-2 pb-4 px-2 flex gap-2 justify-center [overflow-wrap:anywhere] items-center text-text-primary text-sm no-underline border-b-2 transition hover:no-underline select-none border-transparent hover:border-text-secondary',
-      isActive && 'border-text-primary hover:border-text-primary font-semibold cursor-default',
+      'pt-2 pb-4 px-2 flex gap-2 justify-center [overflow-wrap:anywhere] items-center text-text-primary text-sm no-underline border-b-2 transition-colors hover:no-underline select-none border-transparent hover:border-text-secondary focus-visible:rounded-md focus-visible:border-transparent focus-visible:outline focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-text-primary',
+      isActive &&
+        'border-text-primary hover:border-text-primary font-semibold cursor-default focus-visible:border-text-primary',
       isEmbedded && 'max-h-[600px]',
       isSmall && 'p-2.5 text-xs',
       // Labels stay on one line on small screens; the tab strip scrolls instead.

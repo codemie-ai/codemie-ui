@@ -79,12 +79,13 @@ const ProjectDetailsNavigation: FC<Props> = ({ projectName, activeTab, visibleTa
               role="tab"
               aria-selected={isActive}
               className={cn(
-                'relative shrink-0 px-3 py-3 text-sm transition-colors',
-                isActive
-                  ? 'text-text-primary font-medium after:absolute after:bottom-0 after:left-2 after:right-2 after:h-0.5 after:rounded-full after:bg-border-accent'
-                  : 'text-text-quaternary hover:text-text-primary'
+                'shrink-0 px-2 pt-2 pb-4 text-sm text-text-primary border-b-2 border-transparent transition-colors hover:border-text-secondary focus-visible:rounded-md focus-visible:border-transparent focus-visible:outline focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-text-primary',
+                isActive &&
+                  'border-text-primary hover:border-text-primary font-semibold cursor-default focus-visible:border-text-primary'
               )}
-              onClick={() => router.push({ name: tab.route, params: { projectName } })}
+              onClick={() => {
+                if (!isActive) router.push({ name: tab.route, params: { projectName } })
+              }}
             >
               {tab.label}
             </button>

@@ -90,7 +90,7 @@ const SidebarNavigation: React.FC<SidebarNavigationProps> = ({ tabs, activeId = 
                   data-onboarding={`sidebar-nav-${item.id}`}
                   className={`${isActive ? '!bg-surface-specific-dropdown-hover ' : ''}${
                     !item.children
-                      ? 'hover:bg-surface-specific-dropdown-hover transition rounded-md'
+                      ? 'hover:bg-surface-specific-dropdown-hover transition rounded-md mb-[1px]'
                       : ''
                   }`}
                 >
@@ -122,12 +122,14 @@ const SidebarNavigation: React.FC<SidebarNavigationProps> = ({ tabs, activeId = 
                               <li
                                 key={child.id}
                                 className={cn(
-                                  'pl-4 hover:bg-surface-specific-dropdown-hover transition rounded-md',
+                                  'mb-[1px] hover:bg-surface-specific-dropdown-hover transition rounded-md',
                                   isChildActive && 'bg-surface-specific-dropdown-hover'
                                 )}
-                                onClick={() => handleNavigation(child)}
                               >
-                                <button className="flex items-center w-full px-4 py-2 mb-[1px] hover:no-underline text-sm">
+                                <button
+                                  className="flex items-center w-full pl-8 pr-4 py-2 focus-visible:outline focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-text-primary focus-visible:rounded-md hover:no-underline text-sm"
+                                  onClick={() => handleNavigation(child)}
+                                >
                                   {child.icon && (
                                     <div className="mr-3 w-[18px] h-[18px]">{child.icon}</div>
                                   )}
@@ -141,7 +143,7 @@ const SidebarNavigation: React.FC<SidebarNavigationProps> = ({ tabs, activeId = 
                     </Accordion>
                   ) : (
                     <button
-                      className="flex items-center w-full px-4 py-2 mb-[1px] hover:no-underline text-sm"
+                      className="flex items-center w-full px-4 py-2 focus-visible:outline focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-text-primary focus-visible:rounded-md hover:no-underline text-sm"
                       onClick={() => handleNavigation(item)}
                     >
                       {item.icon && (
