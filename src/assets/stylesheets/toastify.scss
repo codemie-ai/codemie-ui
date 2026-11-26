@@ -24,14 +24,6 @@
     @apply mt-8;
   }
 
-  &.codemie-toast-info {
-    @apply bg-gradient-to-br from-in-progress-primary/25 via-transparent to-transparent;
-  }
-
-  &.codemie-toast-info .codemie-toast-header {
-    @apply text-in-progress-primary;
-  }
-
   &.codemie-toast-warn {
     @apply bg-[url('~images/toaster-bg-warning.svg')];
   }
@@ -49,19 +41,14 @@
   }
 
   .toast-close {
-    @apply absolute top-[7px] right-[10px] opacity-100;
+    @apply absolute top-[17px] right-[10px] opacity-100;
   }
 
   .toast-close-icon {
-    @apply text-transparent;
+    @apply flex text-text-primary hover:text-text-quaternary;
 
-    &:after {
-      @apply text-text-primary text-[1.5rem] font-light;
-      content: "✕";
-
-      &:hover {
-        @apply text-text-quaternary;
-      }
+    svg {
+      @apply w-[18px] h-[18px];
     }
   }
 }

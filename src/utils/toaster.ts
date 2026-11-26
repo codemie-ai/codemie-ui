@@ -17,11 +17,13 @@ import DOMPurify from 'dompurify'
 import Toastify from 'toastify-js'
 import 'toastify-js/src/toastify.css'
 
+import crossIconMarkup from '@/assets/icons/cross.svg?raw'
+
 const fixCloseButton = () => {
   const closeButton = document.querySelector('.toast-close') as HTMLButtonElement
   if (closeButton) {
     closeButton.setAttribute('aria-label', 'Close notification')
-    closeButton.innerHTML = '<div aria-hidden="true" class="toast-close-icon">&#10006;</div>'
+    closeButton.innerHTML = `<div aria-hidden="true" class="toast-close-icon">${crossIconMarkup}</div>`
   }
 }
 
