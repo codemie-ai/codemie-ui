@@ -1,0 +1,229 @@
+{
+  "schema": "sdlc-factory/code-review-final@1",
+  "passed": true,
+  "decision": "approve",
+  "gate_decision": {
+    "gate": "code-review.check",
+    "decision": "approve",
+    "source": "hitl",
+    "rationale": "User approved the check round: CR-001 and CR-002 resolved, advisories CR-003 to CR-005 recorded fix-later"
+  },
+  "gates": [
+    {
+      "gate": "code-review.final",
+      "decision": "request-changes",
+      "source": "hitl",
+      "rationale": "User accepted recommended actions: CR-001 and CR-002 fix-now, CR-003 to CR-005 fix-later"
+    },
+    {
+      "gate": "code-review.check",
+      "decision": "approve",
+      "source": "hitl",
+      "rationale": "User approved the check round: CR-001 and CR-002 resolved, advisories CR-003 to CR-005 recorded fix-later"
+    }
+  ],
+  "reviewed_head": "91ec44d7f0b09d300e39c8307f3cd7f6089770d0",
+  "rounds": [
+    "final",
+    "check"
+  ],
+  "rationale": "Both fix-set findings are resolved at HEAD: CR-001 (showEnforceSwitch now includes isMaintainer, with a non-admin maintainer test) and CR-002 (cancel() returns while inFlight.current, with an in-flight cancel test). No other blocking findings were in the prior verdict; CR-003..CR-005 are advisory and outside the fix set.",
+  "confidence": "medium",
+  "check_confidence": "high",
+  "risk_flags": [],
+  "open": 0,
+  "closed": {
+    "fixed": 2,
+    "moot": 0,
+    "decided": 0,
+    "wont_fix": 0
+  },
+  "findings": [
+    {
+      "id": "CR-001",
+      "kind": "code",
+      "severity": "major",
+      "triage": "patch",
+      "file": "src/pages/settings/administration/projectsManagement/ProjectModal.tsx",
+      "line": 115,
+      "title": "Maintainer-only users may lose enforcement switch",
+      "problem": "showEnforceSwitch was changed from isMaintainer to isUserProjectAdmin(user, project?.name), which checks only user.isAdmin or applicationsAdmin.includes(project) and ignores isMaintainer. The store maps is_admin and is_maintainer independently, and the sibling CLI-analytics check in the same file uses isAdmin || isMaintainer. The code comment that the backend makes every maintainer an admin is not backed by any code or test. The only maintainer test case sets isAdmin: true, so it passes through the global-admin branch.",
+      "impact": "AC1 requires a maintainer to see and change the switch; the old code showed it to any isMaintainer user. A maintainer who is not a global admin and not in applicationsAdmin silently loses it and no test fails. Reachability unconfirmed (backend behavior unverifiable here), so severity is capped at major.",
+      "recommendation": "Show the switch when isMaintainer || isUserProjectAdmin(user, project?.name), and add a test with isAdmin: false, isMaintainer: true, applicationsAdmin: [] asserting the switch is present.",
+      "status": "resolved",
+      "check_notes": "ProjectModal.tsx:117 now gates on isMaintainer || isUserProjectAdmin(...); test case uses isAdmin:false, isMaintainer:true, applicationsAdmin:[].",
+      "fix": {
+        "change": "showEnforceSwitch now shows for isMaintainer || isUserProjectAdmin, dropping the unverified backend comment",
+        "test": "ProjectModal.test.tsx: shows the switch for a maintainer who is not a global admin or project admin"
+      },
+      "disposition": {
+        "rationale": "recommended action accepted",
+        "source": "hitl",
+        "action": "fix-now"
+      }
+    },
+    {
+      "id": "CR-002",
+      "kind": "code",
+      "severity": "major",
+      "triage": "patch",
+      "file": "src/pages/settings/administration/projectsManagement/hooks/useEnforcementConfirmation.ts",
+      "line": 68,
+      "title": "Cancel stays active during in-flight confirmed save",
+      "problem": "Only the Confirm button is disabled while isConfirming. ConfirmationModal wires onHide (Esc, mask) and the Cancel button to onCancel, and cancel() has no inFlight guard: it clears pending and runs onCancelled, which resets the switch to the stored value while submit(pending.payload) is still running with the new value.",
+      "impact": "The switch shows the old value although the save may succeed, and if it fails the form no longer shows the value the user set, contrary to the spec's lifecycle. Trigger: Esc, mask click or Cancel during the awaited save; it is a realistic path on a slow request.",
+      "recommendation": "Ignore cancel while inFlight.current is true (e.g. `if (inFlight.current) return` at the top of cancel) and add a hook test for cancel during an in-flight save.",
+      "status": "resolved",
+      "check_notes": "useEnforcementConfirmation.ts cancel() returns early when inFlight.current; hook test asserts onCancelled not called and pending retained during in-flight save.",
+      "fix": {
+        "change": "cancel() returns early while a confirmed save is in flight",
+        "test": "useEnforcementConfirmation.test.ts: ignores cancel while a confirmed save is in flight"
+      },
+      "disposition": {
+        "rationale": "recommended action accepted",
+        "source": "hitl",
+        "action": "fix-now"
+      }
+    },
+    {
+      "id": "CR-003",
+      "kind": "code",
+      "severity": "minor",
+      "triage": "advisory",
+      "file": "src/pages/settings/administration/projectsManagement/ProjectModal.tsx",
+      "title": "ProjectModal still above 300-line cap",
+      "problem": "After extraction ProjectModal.tsx is 318 lines against the 300-line cap the spec cites (it was 331).",
+      "impact": "No behavior consequence today; the lint complexity result is Stage 7 evidence.",
+      "recommendation": "Extract a few more lines (e.g. the cost-center effect or the CLI-analytics field) to get under the cap.",
+      "status": "wont-fix",
+      "disposition": {
+        "rationale": "recommended action accepted",
+        "source": "hitl",
+        "action": "fix-later"
+      }
+    },
+    {
+      "id": "CR-004",
+      "kind": "code",
+      "severity": "minor",
+      "triage": "advisory",
+      "file": "src/pages/settings/administration/projectsManagement/components/EnforcementConfirmation.tsx",
+      "line": 36,
+      "title": "Null nextValue renders OFF copy while closing",
+      "problem": "copy = nextValue ? ENFORCE_CONFIRM_ON : ENFORCE_CONFIRM_OFF, so when pending is cleared (nextValue null) the OFF copy is selected.",
+      "impact": "After confirming ON, the header and message can flash to the OFF text during the Popup's close transition; cosmetic and only during the animation.",
+      "recommendation": "Keep the last non-null value (ref) or pick copy with nextValue === false ? OFF : ON.",
+      "status": "wont-fix",
+      "disposition": {
+        "rationale": "recommended action accepted",
+        "source": "hitl",
+        "action": "fix-later"
+      }
+    },
+    {
+      "id": "CR-005",
+      "kind": "code",
+      "severity": "minor",
+      "triage": "advisory",
+      "file": "src/pages/settings/administration/projectsManagement/hooks/useEnforcementConfirmation.ts",
+      "line": 46,
+      "title": "Project refresh silently drops open confirmation",
+      "problem": "useEffect(() => setPending(null), [visible, project]) depends on project identity; a new object from a store refresh while the confirmation is open clears it without calling onCancelled.",
+      "impact": "Narrow trigger (refetch while the dialog is open); the modal's own reset(toFormValues(project)) effect fires on the same change so the form is reset too and the user re-does the action.",
+      "recommendation": "Depend on project id/name rather than object identity, or skip clearing while a save is in flight.",
+      "status": "wont-fix",
+      "disposition": {
+        "rationale": "recommended action accepted",
+        "source": "hitl",
+        "action": "fix-later"
+      }
+    }
+  ],
+  "deferred": [],
+  "coverage_graded_at": "final",
+  "business_review": [
+    {
+      "kind": "spec",
+      "item": "AC1: project admin, global admin or maintainer sees the switch and can change it",
+      "status": "partial",
+      "notes": "Maintainer-only (not isAdmin, not in applicationsAdmin) visibility unconfirmed; no test covers it."
+    },
+    {
+      "kind": "spec",
+      "item": "AC2: turning OFF and saving shows explanation; nothing saved until confirm",
+      "status": "pass",
+      "notes": "ENFORCE_CONFIRM_OFF copy; onSubmit not called before confirm."
+    },
+    {
+      "kind": "spec",
+      "item": "AC3: turning ON and saving shows explanation; nothing saved until confirm",
+      "status": "pass",
+      "notes": "ENFORCE_CONFIRM_ON copy; onSubmit not called before confirm."
+    },
+    {
+      "kind": "spec",
+      "item": "AC4: on Confirm the existing update call is made once with the new value",
+      "status": "pass",
+      "notes": "inFlight ref plus confirmDisabled; single submit tested."
+    },
+    {
+      "kind": "spec",
+      "item": "AC5: on Cancel nothing saved, form stays open, switch returns to stored value",
+      "status": "pass",
+      "notes": "Holds for cancel before confirm; see CR-002 for cancel during in-flight save."
+    },
+    {
+      "kind": "spec",
+      "item": "AC6: saving without changing the switch shows no explanation",
+      "status": "pass",
+      "notes": "Confirmation only when value differs from stored."
+    },
+    {
+      "kind": "spec",
+      "item": "AC7: user who is not maintainer, global admin or project admin is not offered the switch",
+      "status": "pass",
+      "notes": "Hide tests for other-project admin and plain member."
+    },
+    {
+      "kind": "spec",
+      "item": "AC8: unknown stored value hides the switch and no enforcement value is sent",
+      "status": "pass",
+      "notes": "storedEnforce undefined gates switch and payload."
+    },
+    {
+      "kind": "spec",
+      "item": "Approach 4: confirmation lifecycle (single in-flight confirm, cancel handling)",
+      "status": "partial",
+      "notes": "cancel not guarded while a confirmed save is in flight."
+    },
+    {
+      "kind": "spec",
+      "item": "Constraint: ProjectModal.tsx file-length cap after extraction",
+      "status": "partial",
+      "notes": "318 lines vs 300-line cap (was 331)."
+    }
+  ],
+  "standards_review": [
+    {
+      "kind": "commit-format",
+      "status": "pass",
+      "notes": "4 subjects in the range all match the documented 'EPMCDME-<n>: <Capitalised summary>' format with non-zero ticket key (EPMCDME-14332); branch name also follows EPMCDME-<n>_<kebab-description>"
+    },
+    {
+      "kind": "code-quality",
+      "status": "na",
+      "notes": "guide .ai-run/guides/standards/code-quality.md is absent from the repo and no ref was passed; no standard to adjudicate against"
+    },
+    {
+      "kind": "security",
+      "status": "na",
+      "notes": "guide .ai-run/guides/security/security-practices.md is absent from the repo and no ref was passed; independent check of changed files found no concrete security issue (no HTML sinks, redirects, credential logging, secrets or user-built paths; enforcement value gating is client-side UI only with the backend as the authority)"
+    }
+  ],
+  "final_round": {
+    "decision": "request-changes",
+    "rationale": "Maintainer-only visibility of the enforcement switch is unconfirmed (reachability uncertain, backend claim unverifiable) and Cancel/Esc is not guarded during an in-flight confirmed save. 3 advisory findings; 9 candidates dismissed as noise; 0 deferred; sidecars written (dismissed, brief, fix-pack).",
+    "confidence": "medium",
+    "risk_flags": []
+  }
+}

@@ -75,6 +75,41 @@ vi.mock('@/components/Popup', () => ({
   },
 }))
 
+vi.mock('@/components/ConfirmationModal', () => ({
+  default: ({
+    visible,
+    header,
+    message,
+    children,
+    confirmText,
+    confirmDisabled,
+    confirmTestId,
+    cancelTestId,
+    onConfirm,
+    onCancel,
+  }: any) => {
+    if (!visible) return null
+    return (
+      <div data-testid="confirmation-modal">
+        <h2>{header}</h2>
+        <p>{message}</p>
+        {children}
+        <button type="button" data-testid={cancelTestId} onClick={onCancel}>
+          Cancel
+        </button>
+        <button
+          type="button"
+          data-testid={confirmTestId}
+          disabled={confirmDisabled}
+          onClick={onConfirm}
+        >
+          {confirmText}
+        </button>
+      </div>
+    )
+  },
+}))
+
 vi.mock('@/components/form/Textarea', () => ({
   default: ({ id, label, required, error, ...rest }: any) => (
     <div>
@@ -161,6 +196,12 @@ function renderModal(props: Partial<Parameters<typeof ProjectModal>[0]> = {}) {
     <ProjectModal visible={true} onHide={onHide} onSubmit={onSubmit} project={null} {...props} />
   )
   return { onSubmit, onHide }
+}
+
+const submit = async () => {
+  await act(async () => {
+    screen.getByRole('button', { name: /submit/i }).click()
+  })
 }
 
 // ─── Tests ─────────────────────────────────────────────────────────────────────
@@ -619,12 +660,6 @@ describe('ProjectModal — CLI analytics payload (EPMCDME-16025)', () => {
     setUser({ isAdmin: false, isMaintainer: false })
   })
 
-  const submit = async () => {
-    await act(async () => {
-      screen.getByRole('button', { name: /submit/i }).click()
-    })
-  }
-
   const submittedPayload = async (onSubmit: ReturnType<typeof vi.fn>) => {
     await vi.waitFor(() => expect(onSubmit).toHaveBeenCalledTimes(1))
     return onSubmit.mock.calls[0][0]
@@ -748,11 +783,11 @@ describe('ProjectModal — CLI analytics payload (EPMCDME-16025)', () => {
 describe('ProjectModal — enforce member spend limits hint (EPMCDME-15634)', () => {
   beforeEach(() => {
     vi.clearAllMocks()
-    userStoreMock.user.isMaintainer = true
+    userStoreMock.user.isAdmin = true
   })
 
   afterEach(() => {
-    userStoreMock.user.isMaintainer = false
+    userStoreMock.user.isAdmin = false
     budgetManagementMock.mockReturnValue([true, true])
   })
 
@@ -768,6 +803,7 @@ describe('ProjectModal — enforce member spend limits hint (EPMCDME-15634)', ()
         project_type: 'shared',
         user_count: 2,
         admin_count: 1,
+        enforce_member_spend_limits: false,
       } as any,
     })
 
@@ -806,6 +842,7 @@ describe('ProjectModal — enforce member spend limits hint (EPMCDME-15634)', ()
         project_type: 'shared',
         user_count: 2,
         admin_count: 1,
+        enforce_member_spend_limits: false,
       } as any,
     })
 
@@ -814,5 +851,220 @@ describe('ProjectModal — enforce member spend limits hint (EPMCDME-15634)', ()
     expect(hint).toMatch(/individual override/i)
     expect(hint).toMatch(/always enforced/i)
     expect(hint).not.toMatch(/no individual cap/i)
+  })
+})
+
+describe('ProjectModal — enforce switch visibility and unknown value', () => {
+  const ENFORCE_INPUT = 'switch-input-enforce_member_spend_limits'
+
+  const enforceProject = (overrides: Record<string, unknown> = {}) =>
+    ({
+      id: 'proj-1',
+      name: 'existing-project',
+      display_name: 'Existing Project',
+      description: 'desc',
+      project_type: 'shared',
+      user_count: 2,
+      admin_count: 1,
+      enforce_member_spend_limits: false,
+      ...overrides,
+    } as any)
+
+  beforeEach(() => {
+    vi.clearAllMocks()
+    budgetManagementMock.mockReturnValue([true, true])
+  })
+
+  afterEach(() => {
+    setUser({ isAdmin: false, isMaintainer: false })
+    budgetManagementMock.mockReturnValue([true, true])
+  })
+
+  it.each([
+    [
+      'maintainer who is not a global admin or project admin',
+      { isAdmin: false, isMaintainer: true, applicationsAdmin: [] },
+    ],
+    ['global admin who is not a maintainer', { isAdmin: true, isMaintainer: false }],
+    [
+      'project admin of this project',
+      { isAdmin: false, isMaintainer: false, applicationsAdmin: ['existing-project'] },
+    ],
+  ])('shows the switch for a %s', (_label, user) => {
+    setUser(user)
+    renderModal({ project: enforceProject() })
+
+    expect(screen.getByTestId(ENFORCE_INPUT)).toBeInTheDocument()
+  })
+
+  it.each([
+    [
+      'project admin of another project',
+      { isAdmin: false, isMaintainer: false, applicationsAdmin: ['other-project'] },
+    ],
+    ['plain member', { isAdmin: false, isMaintainer: false }],
+  ])('hides the switch for a %s', (_label, user) => {
+    setUser(user)
+    renderModal({ project: enforceProject() })
+
+    expect(screen.queryByTestId(ENFORCE_INPUT)).toBeNull()
+  })
+
+  it('shows a disabled switch when budget management is off but the stored value is true', () => {
+    setUser({ isAdmin: true, isMaintainer: false })
+    budgetManagementMock.mockReturnValue([false, true])
+    renderModal({ project: enforceProject({ enforce_member_spend_limits: true }) })
+
+    expect(screen.getByTestId(ENFORCE_INPUT)).toBeDisabled()
+  })
+
+  it('hides the switch and sends no enforcement value when the stored value is unknown', async () => {
+    setUser({ isAdmin: true, isMaintainer: true })
+    const user = userEvent.setup()
+    const { onSubmit } = renderModal({
+      project: enforceProject({ enforce_member_spend_limits: undefined }),
+    })
+
+    expect(screen.queryByTestId(ENFORCE_INPUT)).toBeNull()
+
+    await user.type(screen.getByTestId('description'), ' more')
+    await submit()
+
+    await vi.waitFor(() => expect(onSubmit).toHaveBeenCalledTimes(1))
+    expect(onSubmit.mock.calls[0][0].enforce_member_spend_limits).toBeUndefined()
+  })
+})
+
+describe('ProjectModal — enforcement confirmation', () => {
+  const ENFORCE_INPUT = 'switch-input-enforce_member_spend_limits'
+
+  const enforceProject = (stored: boolean) =>
+    ({
+      id: 'proj-1',
+      name: 'existing-project',
+      display_name: 'Existing Project',
+      description: 'desc',
+      project_type: 'shared',
+      user_count: 2,
+      admin_count: 1,
+      enforce_member_spend_limits: stored,
+    } as any)
+
+  beforeEach(() => {
+    vi.clearAllMocks()
+    budgetManagementMock.mockReturnValue([true, true])
+    setUser({ isAdmin: true, isMaintainer: false })
+  })
+
+  afterEach(() => {
+    setUser({ isAdmin: false, isMaintainer: false })
+  })
+
+  it('asks for confirmation with the ON copy and does not save before Confirm', async () => {
+    const user = userEvent.setup()
+    const { onSubmit } = renderModal({ project: enforceProject(false) })
+
+    await user.click(screen.getByTestId(ENFORCE_INPUT))
+    await submit()
+
+    expect(await screen.findByText(/blocked right away/i)).toBeInTheDocument()
+    expect(onSubmit).not.toHaveBeenCalled()
+  })
+
+  it('asks for confirmation with the OFF copy when turning enforcement off', async () => {
+    const user = userEvent.setup()
+    const { onSubmit } = renderModal({ project: enforceProject(true) })
+
+    await user.click(screen.getByTestId(ENFORCE_INPUT))
+    await submit()
+
+    expect(await screen.findByText(/project budget cap/i)).toBeInTheDocument()
+    expect(screen.getByText(/fixed limit/i)).toBeInTheDocument()
+    expect(onSubmit).not.toHaveBeenCalled()
+  })
+
+  it('saves once with the new value after Confirm', async () => {
+    const user = userEvent.setup()
+    const { onSubmit } = renderModal({ project: enforceProject(false) })
+
+    await user.click(screen.getByTestId(ENFORCE_INPUT))
+    await submit()
+    await user.click(await screen.findByTestId('enforce-confirm'))
+
+    await vi.waitFor(() => expect(onSubmit).toHaveBeenCalledTimes(1))
+    expect(onSubmit.mock.calls[0][0].enforce_member_spend_limits).toBe(true)
+    await vi.waitFor(() => expect(screen.queryByTestId('confirmation-modal')).toBeNull())
+  })
+
+  it('saves only once when Confirm is clicked twice while the save is pending', async () => {
+    const user = userEvent.setup()
+    let resolve: () => void = () => {}
+    const onSubmit = vi.fn(
+      () =>
+        new Promise<void>((r) => {
+          resolve = r
+        })
+    )
+    render(
+      <ProjectModal visible onHide={vi.fn()} onSubmit={onSubmit} project={enforceProject(false)} />
+    )
+
+    await user.click(screen.getByTestId(ENFORCE_INPUT))
+    await submit()
+    const confirm = await screen.findByTestId('enforce-confirm')
+    fireEvent.click(confirm)
+    fireEvent.click(confirm)
+    await act(async () => {
+      resolve()
+    })
+
+    expect(onSubmit).toHaveBeenCalledTimes(1)
+  })
+
+  it('closes the confirmation, keeps the form open and asks again after a failed save', async () => {
+    const user = userEvent.setup()
+    const onSubmit = vi.fn().mockRejectedValue(new Error('boom'))
+    render(
+      <ProjectModal visible onHide={vi.fn()} onSubmit={onSubmit} project={enforceProject(false)} />
+    )
+
+    await user.click(screen.getByTestId(ENFORCE_INPUT))
+    await submit()
+    await user.click(await screen.findByTestId('enforce-confirm'))
+
+    await vi.waitFor(() => expect(screen.queryByTestId('confirmation-modal')).toBeNull())
+    expect(screen.getByTestId('modal-form')).toBeInTheDocument()
+
+    await submit()
+    expect(await screen.findByTestId('confirmation-modal')).toBeInTheDocument()
+  })
+
+  it('restores only the switch on Cancel and keeps the form and its edits', async () => {
+    const user = userEvent.setup()
+    const { onSubmit } = renderModal({ project: enforceProject(false) })
+
+    await user.type(screen.getByTestId('description'), ' more')
+    await user.click(screen.getByTestId(ENFORCE_INPUT))
+    await submit()
+    await user.click(await screen.findByTestId('enforce-cancel'))
+
+    expect(onSubmit).not.toHaveBeenCalled()
+    expect(screen.queryByTestId('confirmation-modal')).toBeNull()
+    expect(screen.getByTestId(ENFORCE_INPUT)).not.toBeChecked()
+    expect(screen.getByTestId('modal-form')).toBeInTheDocument()
+    expect(screen.getByTestId<HTMLTextAreaElement>('description').value).toBe('desc more')
+  })
+
+  it('saves without confirmation when the switch is toggled back to the stored value', async () => {
+    const user = userEvent.setup()
+    const { onSubmit } = renderModal({ project: enforceProject(false) })
+
+    await user.click(screen.getByTestId(ENFORCE_INPUT))
+    await user.click(screen.getByTestId(ENFORCE_INPUT))
+    await user.type(screen.getByTestId('description'), ' more')
+    await submit()
+
+    await vi.waitFor(() => expect(onSubmit).toHaveBeenCalledTimes(1))
+    expect(screen.queryByTestId('confirmation-modal')).toBeNull()
   })
 })

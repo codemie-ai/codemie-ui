@@ -344,6 +344,61 @@ describe('Popup — stacked dialogs', () => {
     expect(innerHide).toHaveBeenCalledTimes(1)
     expect(outerHide).not.toHaveBeenCalled()
   })
+
+  it('does not close a closable dialog on Escape while a hideClose dialog is stacked on top', async () => {
+    const outerHide = vi.fn()
+    const innerHide = vi.fn()
+
+    // The outer dialog is closable, so PrimeReact owns its Escape handling; the inner hideClose
+    // dialog is invisible to PrimeReact, so only the shared topmost guard can keep Escape from
+    // reaching the outer dialog.
+    render(
+      <>
+        <Popup visible onHide={outerHide} header="Edit project">
+          <p>Form</p>
+        </Popup>
+        <Popup visible hideClose onHide={innerHide} header="Confirm change">
+          <p>Are you sure?</p>
+        </Popup>
+      </>
+    )
+
+    await user.keyboard('{Escape}')
+
+    expect(innerHide).toHaveBeenCalledTimes(1)
+    expect(outerHide).not.toHaveBeenCalled()
+  })
+
+  it('closes the closable dialog on Escape again once the stacked dialog is gone', async () => {
+    const outerHide = vi.fn()
+
+    const { rerender } = render(
+      <>
+        <Popup visible onHide={outerHide} header="Edit project">
+          <p>Form</p>
+        </Popup>
+        <Popup visible hideClose onHide={vi.fn()} header="Confirm change">
+          <p>Are you sure?</p>
+        </Popup>
+      </>
+    )
+
+    rerender(
+      <>
+        <Popup visible onHide={outerHide} header="Edit project">
+          <p>Form</p>
+        </Popup>
+        <Popup visible={false} hideClose onHide={vi.fn()} header="Confirm change">
+          <p>Are you sure?</p>
+        </Popup>
+      </>
+    )
+
+    await waitFor(() => expect(screen.queryByText('Are you sure?')).not.toBeInTheDocument())
+    await user.keyboard('{Escape}')
+
+    expect(outerHide).toHaveBeenCalledTimes(1)
+  })
 })
 
 describe('Popup — focus trap', () => {

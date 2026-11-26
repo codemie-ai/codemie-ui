@@ -31,6 +31,12 @@ import { userStore } from '@/store/user'
 import { ChargebackAttribution, Project, ProjectType } from '@/types/entity/project'
 import { ProjectDetail } from '@/types/entity/projectManagement'
 import { FilterOption } from '@/types/filters'
+import { isUserProjectAdmin } from '@/utils/user'
+
+import EnforceMemberSpendLimitsField from './components/EnforceMemberSpendLimitsField'
+import EnforcementConfirmation from './components/EnforcementConfirmation'
+import { useEnforcementConfirmation } from './hooks/useEnforcementConfirmation'
+import { buildProjectPayload, toFormValues } from './projectPayload'
 
 interface ProjectModalProps {
   visible: boolean
@@ -52,7 +58,7 @@ export interface ProjectFormData {
   chargeback_attribution?: ChargebackAttribution
 }
 
-interface ProjectModalFormValues {
+export interface ProjectModalFormValues {
   name: string
   display_name: string
   description: string
@@ -92,42 +98,26 @@ const ProjectModal: FC<ProjectModalProps> = ({ visible, project, onHide, onSubmi
     control,
     handleSubmit,
     reset,
+    setValue,
     watch,
     formState: { errors, isSubmitting, isDirty },
   } = useForm<ProjectModalFormValues>({
     resolver: yupResolver(validationSchema) as any,
-    defaultValues: {
-      name: '',
-      display_name: '',
-      description: '',
-      cost_center_id: '',
-      enforce_member_spend_limits: false,
-      cli_analytics_enabled: false,
-    },
+    defaultValues: toFormValues(),
   })
 
   const enforceMemberSpendLimits = watch('enforce_member_spend_limits')
+  const isEdit = !!project
+  // undefined means the stored value is unknown (list-row fallback): no switch, nothing sent.
+  const storedEnforce: boolean | undefined = project?.enforce_member_spend_limits
+  const showEnforceSwitch =
+    isEdit &&
+    storedEnforce !== undefined &&
+    (isMaintainer || isUserProjectAdmin(user, project?.name)) &&
+    (isBudgetManagementEnabled || enforceMemberSpendLimits)
 
   useEffect(() => {
-    if (visible && project) {
-      reset({
-        name: project.name,
-        display_name: project.display_name || '',
-        description: project.description || '',
-        cost_center_id: project.cost_center_id || '',
-        enforce_member_spend_limits: !!project.enforce_member_spend_limits,
-        cli_analytics_enabled: !!project.cli_analytics_enabled,
-      })
-    } else if (visible && !project) {
-      reset({
-        name: '',
-        display_name: '',
-        description: '',
-        cost_center_id: '',
-        enforce_member_spend_limits: false,
-        cli_analytics_enabled: false,
-      })
-    }
+    if (visible) reset(toFormValues(project))
   }, [visible, project, reset])
 
   useEffect(() => {
@@ -147,183 +137,179 @@ const ProjectModal: FC<ProjectModalProps> = ({ visible, project, onHide, onSubmi
       .catch(() => setCostCenterOptions([]))
   }
 
-  const handleFormSubmit: SubmitHandler<ProjectModalFormValues> = async (data) => {
-    const trimmedDisplayName = data.display_name?.trim()
-    const trimmedDescription = data.description?.trim()
-    const clearingCostCenter = !!project && !data.cost_center_id
-    // Attributing spend to a cost center that no longer exists on the project is an
-    // invalid combination the backend rejects — reset attribution to the project
-    // whenever the clear removes the cost center it was attributed to.
-    const needsAttributionReset =
-      clearingCostCenter && project?.chargeback_attribution === 'cost_center'
-    // Only a writer's real change ever reaches the wire: undefined is dropped by JSON.stringify.
-    const cliAnalyticsChanged =
-      showCliAnalytics &&
-      canWriteCliAnalytics &&
-      data.cli_analytics_enabled !== !!project?.cli_analytics_enabled
-    await onSubmit({
-      name: isNameDisabled ? undefined : data.name,
-      display_name: trimmedDisplayName || undefined,
-      clear_display_name: !!project && !trimmedDisplayName,
-      description: trimmedDescription || undefined,
-      clear_description: !!project && !trimmedDescription,
-      cost_center_id: data.cost_center_id || null,
-      clear_cost_center: clearingCostCenter,
-      enforce_member_spend_limits: project ? data.enforce_member_spend_limits : undefined,
-      cli_analytics_enabled: cliAnalyticsChanged ? data.cli_analytics_enabled : undefined,
-      chargeback_attribution: needsAttributionReset ? 'project' : undefined,
+  const buildPayload = (data: ProjectModalFormValues) =>
+    buildProjectPayload(data, {
+      project,
+      isNameDisabled,
+      canChangeCliAnalytics: showCliAnalytics && canWriteCliAnalytics,
+      canSendEnforcement: isEdit && storedEnforce !== undefined,
     })
+
+  const {
+    pending: pendingEnforcement,
+    isConfirming,
+    request: requestEnforcementConfirmation,
+    confirm: confirmEnforcement,
+    cancel: cancelEnforcement,
+  } = useEnforcementConfirmation<ProjectFormData>({
+    visible,
+    project,
+    submit: onSubmit,
+    onSubmitted: reset,
+    onCancelled: () =>
+      setValue('enforce_member_spend_limits', !!storedEnforce, { shouldDirty: true }),
+  })
+
+  const handleFormSubmit: SubmitHandler<ProjectModalFormValues> = async (data) => {
+    const payload = buildPayload(data)
+    if (showEnforceSwitch && data.enforce_member_spend_limits !== storedEnforce) {
+      requestEnforcementConfirmation(payload, data.enforce_member_spend_limits)
+      return
+    }
+    await onSubmit(payload)
     reset()
   }
 
-  const isEdit = !!project
-  const isSubmitDisabled = isSubmitting || (isEdit && !isDirty)
+  const isSubmitDisabled = isSubmitting || isConfirming || (isEdit && !isDirty)
 
   const header = isEdit ? 'Edit Project' : 'Create Project'
 
   return (
-    <Popup
-      visible={visible}
-      onHide={onHide}
-      header={header}
-      onSubmit={handleSubmit(handleFormSubmit)}
-      submitText={isEdit ? 'Save' : 'Create'}
-      submitDisabled={isSubmitDisabled}
-      cancelText="Cancel"
-      limitWidth
-      withBorderBottom={false}
-    >
-      <form onSubmit={handleSubmit(handleFormSubmit)} className="space-y-4">
-        <Controller
-          name="name"
-          control={control}
-          render={({ field }) => (
-            <span
-              data-tooltip-id="react-tooltip"
-              data-tooltip-place="bottom"
-              data-tooltip-content={
-                isNameDisabled
-                  ? 'Project name cannot be changed while users are assigned'
-                  : undefined
-              }
-            >
-              <Input
-                {...field}
-                id="name"
-                label="Name"
-                required
-                placeholder="Project Name"
-                error={errors.name?.message}
-                disabled={isNameDisabled}
-              />
-            </span>
-          )}
-        />
-
-        <Controller
-          name="display_name"
-          control={control}
-          render={({ field }) => (
-            <Input
-              {...field}
-              id="display_name"
-              label="Display Name"
-              placeholder="e.g. My Project"
-              error={errors.display_name?.message}
-            />
-          )}
-        />
-
-        <Controller
-          name="description"
-          control={control}
-          render={({ field }) => (
-            <Textarea
-              {...field}
-              id="description"
-              label="Description"
-              placeholder="Describe what this project is for"
-              rows={4}
-              error={errors.description?.message}
-            />
-          )}
-        />
-
-        {showCliAnalytics && (
+    <>
+      <Popup
+        visible={visible}
+        onHide={onHide}
+        header={header}
+        onSubmit={handleSubmit(handleFormSubmit)}
+        submitText={isEdit ? 'Save' : 'Create'}
+        submitDisabled={isSubmitDisabled}
+        cancelText="Cancel"
+        limitWidth
+        withBorderBottom={false}
+      >
+        <form onSubmit={handleSubmit(handleFormSubmit)} className="space-y-4">
           <Controller
-            name="cli_analytics_enabled"
+            name="name"
             control={control}
-            render={({ field: { value, onChange, onBlur, ref } }) => (
-              <div
+            render={({ field }) => (
+              <span
                 data-tooltip-id="react-tooltip"
                 data-tooltip-place="bottom"
                 data-tooltip-content={
-                  canWriteCliAnalytics
-                    ? undefined
-                    : 'Only Global Administrators and Maintainers can change this setting'
+                  isNameDisabled
+                    ? 'Project name cannot be changed while users are assigned'
+                    : undefined
                 }
               >
-                <Switch
-                  id="cli_analytics_enabled"
-                  label="Enable AI Attribution"
-                  hint="Allow analytics ingestion for this project. Turning this off discards incoming analytics; existing data remains available."
-                  value={value}
-                  disabled={!canWriteCliAnalytics}
-                  styledDisabled
-                  onBlur={onBlur}
-                  ref={ref}
-                  onChange={(event) => onChange((event.target as HTMLInputElement).checked)}
+                <Input
+                  {...field}
+                  id="name"
+                  label="Name"
+                  required
+                  placeholder="Project Name"
+                  error={errors.name?.message}
+                  disabled={isNameDisabled}
                 />
-              </div>
+              </span>
             )}
           />
-        )}
 
-        {isAdmin && isCostCentersEnabled && (
           <Controller
-            name="cost_center_id"
+            name="display_name"
             control={control}
             render={({ field }) => (
-              <Autocomplete
-                id="cost_center_id"
-                label="Cost center"
-                value={field.value || ''}
-                onChange={field.onChange}
-                options={costCenterOptions}
-                placeholder="Search cost center"
-                allowEmpty
-                showClear
-                localFilter={false}
-                onSearch={handleCostCenterSearch}
+              <Input
+                {...field}
+                id="display_name"
+                label="Display Name"
+                placeholder="e.g. My Project"
+                error={errors.display_name?.message}
               />
             )}
           />
-        )}
 
-        {isEdit && isMaintainer && (isBudgetManagementEnabled || enforceMemberSpendLimits) && (
           <Controller
-            name="enforce_member_spend_limits"
+            name="description"
             control={control}
-            render={({ field: { value, onChange, onBlur, ref } }) => (
-              <Switch
-                id="enforce_member_spend_limits"
-                label="Enforce member spend limits"
-                hint={
-                  isBudgetManagementEnabled
-                    ? "Disabled: members draw from the shared project budget, unless a member has an individual override, which is always enforced. Enabled: enforce each member's configured allocation limit."
-                    : 'Budget management is off. This stored setting stays in effect and cannot be changed here.'
-                }
-                value={value}
-                disabled={!isBudgetManagementEnabled}
-                onBlur={onBlur}
-                ref={ref}
-                onChange={(event) => onChange((event.target as HTMLInputElement).checked)}
+            render={({ field }) => (
+              <Textarea
+                {...field}
+                id="description"
+                label="Description"
+                placeholder="Describe what this project is for"
+                rows={4}
+                error={errors.description?.message}
               />
             )}
           />
-        )}
-      </form>
-    </Popup>
+
+          {showCliAnalytics && (
+            <Controller
+              name="cli_analytics_enabled"
+              control={control}
+              render={({ field: { value, onChange, onBlur, ref } }) => (
+                <div
+                  data-tooltip-id="react-tooltip"
+                  data-tooltip-place="bottom"
+                  data-tooltip-content={
+                    canWriteCliAnalytics
+                      ? undefined
+                      : 'Only Global Administrators and Maintainers can change this setting'
+                  }
+                >
+                  <Switch
+                    id="cli_analytics_enabled"
+                    label="Enable AI Attribution"
+                    hint="Allow analytics ingestion for this project. Turning this off discards incoming analytics; existing data remains available."
+                    value={value}
+                    disabled={!canWriteCliAnalytics}
+                    styledDisabled
+                    onBlur={onBlur}
+                    ref={ref}
+                    onChange={(event) => onChange((event.target as HTMLInputElement).checked)}
+                  />
+                </div>
+              )}
+            />
+          )}
+
+          {isAdmin && isCostCentersEnabled && (
+            <Controller
+              name="cost_center_id"
+              control={control}
+              render={({ field }) => (
+                <Autocomplete
+                  id="cost_center_id"
+                  label="Cost center"
+                  value={field.value || ''}
+                  onChange={field.onChange}
+                  options={costCenterOptions}
+                  placeholder="Search cost center"
+                  allowEmpty
+                  showClear
+                  localFilter={false}
+                  onSearch={handleCostCenterSearch}
+                />
+              )}
+            />
+          )}
+
+          {showEnforceSwitch && (
+            <EnforceMemberSpendLimitsField
+              control={control}
+              isBudgetManagementEnabled={isBudgetManagementEnabled}
+            />
+          )}
+        </form>
+      </Popup>
+      <EnforcementConfirmation
+        nextValue={pendingEnforcement ? pendingEnforcement.nextValue : null}
+        isConfirming={isConfirming}
+        // Callers already surface submit errors; the hook rethrows, so swallow it here.
+        onConfirm={() => confirmEnforcement().catch(() => {})}
+        onCancel={cancelEnforcement}
+      />
+    </>
   )
 }
 

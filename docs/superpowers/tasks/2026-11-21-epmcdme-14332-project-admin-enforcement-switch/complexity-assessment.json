@@ -1,0 +1,32 @@
+{
+  "schema": 1,
+  "task": "Expose the enforce_member_spend_limits switch in ProjectModal to project admins and global admins, with an ON/OFF explanation confirmation before the change applies (UI-only, plus tests).",
+  "generated": "2026-11-21T00:00:00Z",
+  "dimensions": {
+    "component_scope":      { "score": 2, "label": "S" },
+    "requirements_clarity": { "score": 2, "label": "S" },
+    "technical_risk":       { "score": 3, "label": "M" },
+    "file_change_estimate": { "score": 2, "label": "S" },
+    "dependencies":         { "score": 1, "label": "XS" },
+    "affected_layers":      { "score": 1, "label": "XS" }
+  },
+  "total": 11,
+  "size": "S",
+  "size_legend": {
+    "XS": "6-9 — < half day — plan directly",
+    "S": "10-14 — 1 day — plan directly",
+    "M": "15-20 — 2-3 days — brainstorm first",
+    "L": "21-26 — 4-5 days — brainstorm first",
+    "XL": "27-31 — > 1 sprint — recommend splitting",
+    "XXL": "32-36 — > 1 sprint — must split"
+  },
+  "routing": "writing-plans",
+  "key_reasoning": [
+    { "dimension": "technical_risk", "reason": "The closest pattern is ConfirmationModal, used as a sibling of the page popup in ProjectsManagementFull. It is not used from inside a form popup, and nothing resets only one field on cancel. Role gating moves from the global isMaintainer flag to isAdmin or applicationsAdmin. This is UI visibility only, because the backend already authorizes and audits the change. The AC lists specific cases: ON/OFF, unchanged, cancel and stored-value reset. The ProjectModal.test.tsx Popup mock drops footerContent, so the confirm and cancel buttons cannot be clicked without extra mocking. The ProjectModal.tsx file length (331 lines) and the cognitive-complexity lint cap add friction. Scored M, not L, because ConfirmationModal has many call sites and no new dependency or API is involved." }
+  ],
+  "red_flags_applied": [
+    "Technical Risk held at M (3): the work touches role-based UI visibility, but backend authorization is unchanged and is relied on as-is",
+    "Technical Risk edge-case rule: AC enumerates ON/OFF/unchanged/cancel cases and the existing ProjectModal test Popup mock cannot exercise ConfirmationModal footer buttons, so risk is not scored below M"
+  ],
+  "split_recommendation": null
+}

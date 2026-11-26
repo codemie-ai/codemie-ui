@@ -250,7 +250,9 @@ const Popup: React.FC<PopupProps> = ({
       showHeader={!hideHeader}
       modal
       dismissableMask={dismissableMask}
-      closeOnEscape
+      // PrimeReact only sees closable dialogs, so a hideClose dialog stacked on top is invisible
+      // to it and Escape would also close this one. Same topmost rule as the hideClose handler.
+      closeOnEscape={isTopmost}
       draggable={false}
       resizable={false}
       pt={{

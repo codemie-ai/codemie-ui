@@ -1,0 +1,90 @@
+{
+  "schema": 1,
+  "branch": "EPMCDME-14332_project-admin-enforcement-switch-with-confirmation",
+  "head": "91ec44d7f0b09d300e39c8307f3cd7f6089770d0",
+  "runner": "npm",
+  "started_at": "2026-11-20T22:34:12Z",
+  "completed_at": "2026-11-20T23:02:01Z",
+  "status": "PASSED",
+  "drift_detected": false,
+  "gates": [
+    {
+      "id": "lint",
+      "source": "guide",
+      "status": "PASS",
+      "duration_ms": 100565,
+      "command": "npm run lint",
+      "exit_code": 0
+    },
+    {
+      "id": "typecheck",
+      "source": "guide",
+      "status": "PASS",
+      "duration_ms": 50903,
+      "command": "npm run typecheck",
+      "exit_code": 0
+    },
+    {
+      "id": "unit-tests",
+      "source": "guide",
+      "status": "PASS",
+      "duration_ms": 711175,
+      "command": "npm run test:unit:slnt",
+      "exit_code": 0,
+      "notes": "Test Files  971 passed (971); Tests  10414 passed | 1 skipped (10415)"
+    },
+    {
+      "id": "integration-tests",
+      "source": "guide",
+      "status": "PASS",
+      "duration_ms": 431108,
+      "command": "npm run test:integration:slnt",
+      "exit_code": 0,
+      "notes": "Test Files  91 passed (91); Tests  1067 passed | 1 skipped (1068)"
+    },
+    {
+      "id": "secrets",
+      "source": "guide",
+      "status": "PASS",
+      "duration_ms": 23136,
+      "command": "npm run secrets:check",
+      "exit_code": 0,
+      "notes": "gitleaks: no leaks found (scanned ~39.12 MB)"
+    },
+    {
+      "id": "license",
+      "source": "guide",
+      "status": "PASS",
+      "duration_ms": 6631,
+      "command": "npx license-checker --summary --onlyAllow 'MIT;Apache-2.0;ISC;BSD-2-Clause;BSD-3-Clause;0BSD;CC0-1.0;Unlicense;BlueOak-1.0.0;Python-2.0;CC-BY-4.0;Apache*;(MIT OR CC0-1.0);MulanPSL-2.0;MPL-2.0;LGPL-3.0-only;UNLICENSED'",
+      "exit_code": 0,
+      "notes": "Run via bash (not npm run license-check) because npm on Windows runs scripts through cmd.exe, which keeps the single quotes in the --onlyAllow list literally and rejects every package (first reported @adobe/css-tools@4.5.0 MIT). Exit 0, full summary printed (MIT: 1014, ISC: 50, Apache-2.0: 35 ...), stderr empty, no Found error line."
+    },
+    {
+      "id": "sonar",
+      "source": "guide",
+      "status": "SKIPPED",
+      "duration_ms": 0,
+      "command": "npm run sonar-local",
+      "exit_code": null,
+      "notes": "SONAR_TOKEN unset in this environment (guide Skip if); not run. Set SONAR_TOKEN and ensure Sonar host reachable to run locally. Also a pre-commit hook gate."
+    },
+    {
+      "id": "license-headers",
+      "source": "hook",
+      "status": "PASS",
+      "duration_ms": 3051,
+      "command": "npm run license-headers:check",
+      "exit_code": 0,
+      "notes": "Checked 2909 files, 0 missing license headers"
+    },
+    {
+      "id": "lint-staged",
+      "source": "hook",
+      "status": "N/A",
+      "command": "npx lint-staged",
+      "notes": "No staged changes; hook command mutates staged files. Its typecheck and lint parts are covered by the typecheck and lint gates."
+    }
+  ],
+  "failures": {}
+}
