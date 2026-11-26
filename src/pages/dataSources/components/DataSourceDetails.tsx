@@ -64,11 +64,12 @@ import { formatRecordMoneySpent } from '@/utils/analyticsFormatters'
 import { getCronDescription, getNextCronRun } from '@/utils/cronValidator'
 import { canDelete, canEdit } from '@/utils/entity'
 import { formatDateTime, formatScheduleDate, humanize, isNumberValue } from '@/utils/helpers'
-import { getIndexTypeCode, isBedrockIndex } from '@/utils/indexing'
+import { getIndexTypeCode, isBedrockIndex, isSharePointIndex } from '@/utils/indexing'
 import { formatTimezoneLabel } from '@/utils/timezone'
 
 import DataSourceDeleteModal from './DataSourceDeleteModal'
 import DataSourceDetailsProvider from './DataSourceDetails/DetaSourceDetailsProvider'
+import DataSourceStatus from './DataSourceStatus'
 import SharePointReindexAuthPopup from './SharePointReindexAuthPopup'
 import { canCloneDataSource, hasCreatableProject } from '../utils/canCloneDataSource'
 
@@ -432,6 +433,7 @@ const DataSourceDetails: React.FC<DataSourceDetailsProps> = ({ dataSource }) => 
             <h4 className="text-2xl font-semibold font-mono">
               {dataSource.repo_name || dataSource.full_name || 'N/A'}
             </h4>
+            {isSharePointIndex(dataSource) && <DataSourceStatus item={dataSource} inlineError />}
             <div className="flex gap-4 text-xs text-text-quaternary">
               <p>by {dataSource.created_by?.name || 'N/A'}</p>
               <span>|</span>

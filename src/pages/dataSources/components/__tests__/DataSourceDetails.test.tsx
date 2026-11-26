@@ -13,7 +13,7 @@
 // limitations under the License.
 //
 
-import { fireEvent, render, screen } from '@testing-library/react'
+import { fireEvent, render, screen, within } from '@testing-library/react'
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest'
 
 import { ABSENT_VALUE_MARKER } from '@/constants'
@@ -368,5 +368,36 @@ describe('DataSourceDetails — SharePoint reauth fallback', () => {
       expect.objectContaining({ auth_type: SHAREPOINT_AUTH_TYPES.INTEGRATION }),
       true
     )
+  })
+})
+
+describe('DataSourceDetails - SharePoint status', () => {
+  const spError = {
+    ...dataSource,
+    index_type: 'knowledge_base_sharepoint',
+    completed: false,
+    error: true,
+    text: 'Site not found. Check the URL, then use Save & Reindex.',
+  }
+
+  it('shows the status badge and the full error text for SharePoint', () => {
+    render(<DataSourceDetails dataSource={spError} />)
+
+    const badge = document.querySelector(
+      '[data-onboarding="datasource-status-badge"]'
+    ) as HTMLElement
+    expect(within(badge).getByText('Error')).toBeInTheDocument()
+    const text = screen.getByTestId('datasource-status-error-text')
+    expect(text).toHaveTextContent(spError.text)
+    expect(text).not.toHaveClass('line-clamp-2')
+  })
+
+  it('shows neither the badge nor the error text for another type', () => {
+    render(
+      <DataSourceDetails dataSource={{ ...spError, index_type: 'knowledge_base_confluence' }} />
+    )
+
+    expect(screen.queryByText('Error')).not.toBeInTheDocument()
+    expect(screen.queryByTestId('datasource-status-error-text')).not.toBeInTheDocument()
   })
 })

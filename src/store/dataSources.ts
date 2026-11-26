@@ -92,6 +92,9 @@ interface CreateUpdateRequest {
   prompt?: string | null
 }
 
+const REQUEST_FAILED_MESSAGE =
+  'The request could not be completed. Check your connection and try again.'
+
 const handleIndexResponse = async (
   promise: Promise<Response>,
   errorMessage: string | null = null
@@ -113,6 +116,8 @@ const handleIndexResponse = async (
       const error = errorMessage || data.details || data.error?.details
       return { error }
     }
+    // The API client shows a toast for HTTP errors only; a lost connection never gets that far.
+    toaster.error(REQUEST_FAILED_MESSAGE)
     return { error: errorMessage ?? 'Unknown error' }
   }
 }
@@ -201,9 +206,9 @@ export const dataSourceStore = proxy({
     return data
   },
 
-  async getIndexDetails(id: string) {
+  async getIndexDetails(id: string, options: { quiet?: boolean } = {}) {
     const indexLink = `v1/index/${id}`
-    const response = await api.get(indexLink)
+    const response = await api.get(indexLink, { skipErrorHandling: options.quiet })
     return (await response.json()) as DataSourceDetailsResponse
   },
 
@@ -343,7 +348,11 @@ export const dataSourceStore = proxy({
       }
       const response = await api.post('v1/index/health', requestData)
       return response.json()
-    } catch (err: any) {
+    } catch (err: unknown) {
+      if (!(err instanceof Response)) {
+        toaster.error(REQUEST_FAILED_MESSAGE)
+        throw err
+      }
       const data = await err.json()
       toaster.error(data.detail)
       return []

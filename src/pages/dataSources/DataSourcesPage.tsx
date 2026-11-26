@@ -36,6 +36,7 @@ import {
 } from '@/pages/dataSources/components'
 import DataSourceName from '@/pages/dataSources/components/DataSourceName'
 import { useDataSourceStatusAnnouncer } from '@/pages/dataSources/hooks/useDataSourceStatusAnnouncer'
+import { REFRESH_TIMEOUT } from '@/pages/dataSources/utils/dataSourceStatus'
 import { appInfoStore } from '@/store/appInfo'
 import { dataSourceStore } from '@/store/dataSources'
 import { DataSource } from '@/types/entity/dataSource'
@@ -43,8 +44,6 @@ import { ColumnDefinition } from '@/types/table'
 import { FILTER_ENTITY, getFilters } from '@/utils/filters'
 import { humanize } from '@/utils/helpers'
 import { getIndexTypeDisplay, visibility } from '@/utils/indexing'
-
-const REFRESH_TIMEOUT = 5000
 
 const DataSourcesPage = () => {
   const { push } = useVueRouter()

@@ -47,6 +47,7 @@ import {
 } from '../../../constants'
 import { buildCloneValues } from '../utils/buildCloneValues'
 import { mapDetailsToFormValues } from '../utils/mapDetailsToFormValues'
+import { isSharePointRecoveryEdit, SharePointStoredValues } from '../utils/sharepointRecovery'
 
 const DESCRIPTION_REQUIRED_ERR = 'Description is required'
 const CQL_REQUIRED_ERR = 'CQL is required'
@@ -139,14 +140,19 @@ export const makeBaseValidationSchema = (maxFiles: number) =>
           ),
       otherwise: (schema) => schema.notRequired(),
     }),
-    sharepointAccessToken: Yup.string().when(['indexType', 'sharepointAuthType', 'isEditing'], {
-      is: (indexType: string, sharepointAuthType: string, isEditing: boolean) =>
-        indexType === INDEX_TYPES.SHAREPOINT &&
-        sharepointAuthType !== SHAREPOINT_AUTH_TYPES.INTEGRATION &&
-        isEditing === false,
-      then: (schema) => schema.required('Please sign in with Microsoft before saving'),
-      otherwise: (schema) => schema.notRequired(),
-    }),
+    sharepointAccessToken: Yup.string().test(
+      'sharepoint-token-required',
+      'Please sign in with Microsoft before saving',
+      function (value) {
+        const values = this.parent
+        if (values.indexType !== INDEX_TYPES.SHAREPOINT) return true
+        if (values.sharepointAuthType === SHAREPOINT_AUTH_TYPES.INTEGRATION) return true
+        const tokenRequired = values.isEditing === false || isSharePointRecoveryEdit(values)
+        return !tokenRequired || !!value
+      }
+    ),
+    sharepointFetching: Yup.boolean().notRequired(),
+    sharepointStored: Yup.mixed<SharePointStoredValues>().notRequired(),
     sharepointFilesFilter: Yup.string().notRequired(),
 
     files: Yup.array().when(['indexType'], {
@@ -418,6 +424,7 @@ export const useEditPopupForm = (
       sharepointTenantId: '',
       sharepointAccessToken: '',
       sharepointFilesFilter: '',
+      sharepointFetching: false,
     },
     mode: 'onChange',
   })

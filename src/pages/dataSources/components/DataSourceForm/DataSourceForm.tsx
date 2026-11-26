@@ -89,6 +89,8 @@ interface Props {
   cloneFrom?: DataSourceDetailsResponse | null
   onSubmittingChange?: (isSubmitting: boolean) => void
   onReadyChange?: (isReady: boolean) => void
+  /** Re-reads the datasource after a failed save and reports its fetching state. */
+  onSaveFailed?: () => Promise<{ isFetching: boolean } | null>
   defaultProject?: string
   isPopup?: boolean
   isEditing?: boolean
@@ -108,6 +110,7 @@ const DataSourceForm = forwardRef<DataSourceFormRef, Props>((props, ref) => {
     onClose,
     onSubmittingChange,
     onReadyChange,
+    onSaveFailed,
     defaultProject,
     isPopup,
     isEditing,
@@ -205,6 +208,12 @@ const DataSourceForm = forwardRef<DataSourceFormRef, Props>((props, ref) => {
     index,
     onClose: handleClose,
     setError,
+    onSaveFailed: onSaveFailed
+      ? async () => {
+          const result = await onSaveFailed()
+          if (result) setValue('sharepointFetching', result.isFetching)
+        }
+      : undefined,
   })
 
   const onSubmit: SubmitHandler<FormValues> = async (values) => {

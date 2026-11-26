@@ -57,6 +57,8 @@ const SharePointMicrosoftSignIn: FC<Props> = ({
         >
           Re-authenticate
         </Button>
+
+        {validationError && <p className="text-sm text-failed-secondary">{validationError}</p>}
       </>
     ) : (
       <>

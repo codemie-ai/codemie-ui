@@ -24,6 +24,8 @@ import { DataProvider, DataSourceDetailsResponse } from '@/types/entity/dataSour
 import { getIndexTypeCode } from '@/utils/indexing'
 import { getBrowserTimezone } from '@/utils/timezone'
 
+import { pickSharePointStored } from './sharepointRecovery'
+
 export interface MapDetailsOptions {
   isEditing: boolean
   providerSchema?: DataProvider
@@ -39,7 +41,7 @@ export const mapDetailsToFormValues = (
   const baseParams = providerFields.base_params ?? {}
   const createParams = providerFields.create_params ?? {}
 
-  return {
+  const values = {
     projectName: defaults?.project_name ?? defaultQueryProject ?? '',
     name: defaults?.repo_name ?? '',
     description: defaults?.description ?? '',
@@ -83,6 +85,7 @@ export const mapDetailsToFormValues = (
     sharepointTenantId: defaults?.sharepoint?.oauth_tenant_id ?? '',
     sharepointAccessToken: '',
     sharepointFilesFilter: defaults?.sharepoint?.files_filter ?? '',
+    sharepointFetching: !!defaults?.is_fetching,
     setting_id: defaults?.setting_id ?? '',
     enableCustomPrompts: !!defaults?.prompt,
     promptTemplate: defaults?.prompt ?? DEFAULT_DOCUMENTATION_PROMPT,
@@ -98,4 +101,6 @@ export const mapDetailsToFormValues = (
     ...baseParams,
     ...createParams,
   }
+
+  return { ...values, sharepointStored: pickSharePointStored(values) }
 }

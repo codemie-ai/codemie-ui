@@ -229,6 +229,62 @@ describe('dataSourceStore.updateKBIndexFiles', () => {
   })
 })
 
+describe('dataSourceStore requests that never get an answer', () => {
+  const CONNECTION_ERROR =
+    'The request could not be completed. Check your connection and try again.'
+
+  const httpError = (body: unknown) =>
+    new Response(JSON.stringify(body), {
+      status: 422,
+      headers: { 'Content-Type': 'application/json' },
+    })
+
+  beforeEach(() => {
+    vi.resetAllMocks()
+  })
+
+  it('shows one error toast when a save loses its connection', async () => {
+    vi.mocked(api.put).mockRejectedValue(new TypeError('Failed to fetch'))
+
+    const result = await dataSourceStore.updateKBIndex('knowledge_base_sharepoint', {})
+
+    expect(result.error).toBeTruthy()
+    expect(mockToasterError).toHaveBeenCalledTimes(1)
+    expect(mockToasterError).toHaveBeenCalledWith(CONNECTION_ERROR)
+  })
+
+  it('adds no toast of its own when the backend rejects a save', async () => {
+    vi.mocked(api.put).mockRejectedValue(httpError({ error: { details: 'Site not found' } }))
+
+    const result = await dataSourceStore.updateKBIndex('knowledge_base_sharepoint', {})
+
+    expect(result.error).toBeTruthy()
+    expect(mockToasterError).not.toHaveBeenCalled()
+  })
+
+  it('shows one error toast and stops when the health check loses its connection', async () => {
+    const failure = new TypeError('Failed to fetch')
+    vi.mocked(api.post).mockRejectedValue(failure)
+
+    await expect(
+      dataSourceStore.healthCheckDatasource('demo', 'knowledge_base_sharepoint', 'setting-1')
+    ).rejects.toBe(failure)
+
+    expect(mockToasterError).toHaveBeenCalledTimes(1)
+    expect(mockToasterError).toHaveBeenCalledWith(CONNECTION_ERROR)
+  })
+
+  it('keeps showing the backend detail when the health check is rejected', async () => {
+    vi.mocked(api.post).mockRejectedValue(httpError({ detail: 'Not allowed' }))
+
+    const result = await dataSourceStore.healthCheckDatasource('demo', 'jira', 'setting-1')
+
+    expect(result).toEqual([])
+    expect(mockToasterError).toHaveBeenCalledTimes(1)
+    expect(mockToasterError).toHaveBeenCalledWith('Not allowed')
+  })
+})
+
 describe('dataSourceStore.getIndexesStatuses', () => {
   beforeEach(() => {
     vi.clearAllMocks()

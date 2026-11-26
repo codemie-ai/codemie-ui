@@ -16,7 +16,21 @@
 import { INDEX_TYPES } from '@/constants/dataSources'
 import { DataSource } from '@/types/entity/dataSource'
 
+export const REFRESH_TIMEOUT = 5000
+
 export type DataSourceStatusTitle = 'Queued' | 'Fetching' | 'Processing' | 'Completed' | 'Error'
+
+export type DataSourceStatusItem = Pick<
+  DataSource,
+  | 'is_fetching'
+  | 'is_queued'
+  | 'completed'
+  | 'error'
+  | 'text'
+  | 'index_type'
+  | 'current_state'
+  | 'complete_state'
+>
 
 export interface DataSourceStatusInfo {
   title: DataSourceStatusTitle
@@ -27,7 +41,7 @@ export interface DataSourceStatusInfo {
   isInProgress: boolean
 }
 
-export function getDataSourceStatusInfo(item: DataSource): DataSourceStatusInfo {
+export function getDataSourceStatusInfo(item: DataSourceStatusItem): DataSourceStatusInfo {
   const statusInfo = {
     isQueued: item.is_queued && !item.completed && !item.error,
     isFetching: item.is_fetching && !item.error,

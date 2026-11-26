@@ -56,6 +56,10 @@ export const compareFormData = (
 
   delete normalizedInitial.indexMetadata
   delete normalizedCurrent.indexMetadata
+  delete normalizedInitial.sharepointFetching
+  delete normalizedCurrent.sharepointFetching
+  delete normalizedInitial.sharepointStored
+  delete normalizedCurrent.sharepointStored
 
   return !isEqual(normalizedInitial, normalizedCurrent)
 }

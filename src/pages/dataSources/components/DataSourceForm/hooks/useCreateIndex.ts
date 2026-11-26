@@ -36,6 +36,8 @@ interface UseIndexCreationProps {
   onClose?: () => void
   setIsSubmitting: (isSubmitting: boolean) => void
   index?: DataSourceDetailsResponse | null
+  /** Called when the save API answers with an error, instead of closing the form. */
+  onSaveFailed?: () => void | Promise<void>
 }
 
 interface IndexEditContext {
@@ -85,6 +87,7 @@ export const useIndexCreation = ({
   onClose,
   setIsSubmitting,
   index,
+  onSaveFailed,
 }: UseIndexCreationProps) => {
   const [healthCheckResult, setHealthCheckResult] = useState<Record<string, any>>({})
 
@@ -163,7 +166,9 @@ export const useIndexCreation = ({
             return createOrUpdateProviderIndex(values.indexMetadata, values)
         }
       })()
-      if (!response?.error) {
+      if (response?.error) {
+        await onSaveFailed?.()
+      } else {
         onClose?.()
       }
     } catch (error) {

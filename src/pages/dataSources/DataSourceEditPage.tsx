@@ -13,7 +13,7 @@
 // limitations under the License.
 //
 
-import { FC, useEffect, useMemo, useRef, useState } from 'react'
+import { FC, useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { useSnapshot } from 'valtio'
 
 import Button from '@/components/Button'
@@ -85,6 +85,19 @@ const DataSourceEditPage: FC = () => {
     fetchDataSource()
   }, [id, getIndexDetails])
 
+  // Re-reads the status after a failed save. Updates only canFullIndex: it never touches
+  // `loading` or `dataSource`, so the form keeps the user's typed values and OAuth token.
+  const refreshDataSource = useCallback(async () => {
+    try {
+      const details = await getIndexDetails(id)
+      setCanFullIndex(canFullReindex(details))
+      return { isFetching: !!details.is_fetching }
+    } catch (error) {
+      console.error('Error refreshing data source:', error)
+      return null
+    }
+  }, [id, getIndexDetails])
+
   const handleClose = () => {
     navigateBack(DATASOURCE_DETAILS, DATASOURCES)
   }
@@ -152,6 +165,7 @@ const DataSourceEditPage: FC = () => {
             ref={formRef}
             onSubmittingChange={setIsSubmitting}
             onReadyChange={setIsFormReady}
+            onSaveFailed={isSharePointIndex(dataSource) ? refreshDataSource : undefined}
           />
         )}
       </PageLayout>

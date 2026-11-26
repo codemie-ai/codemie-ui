@@ -13,7 +13,7 @@
 // limitations under the License.
 //
 
-import React, { useCallback, useEffect, useState } from 'react'
+import React, { useCallback, useEffect, useRef, useState } from 'react'
 
 import PageLayout from '@/components/Layouts/Layout'
 import Sidebar from '@/components/Sidebar'
@@ -23,8 +23,14 @@ import { useVueRouter } from '@/hooks/useVueRouter'
 import { dataSourceStore } from '@/store/dataSources'
 import { DataSourceDetailsResponse } from '@/types/entity/dataSource'
 import { navigateBack } from '@/utils/helpers'
+import { isSharePointIndex } from '@/utils/indexing'
 
 import DataSourceDetails from './components/DataSourceDetails'
+import { REFRESH_TIMEOUT } from './utils/dataSourceStatus'
+
+// Not getDataSourceStatusInfo().isInProgress: it is false while Queued and Fetching.
+const shouldPoll = (details: DataSourceDetailsResponse | null) =>
+  !!details && isSharePointIndex(details) && !details.completed && !details.error
 
 const DataSourceDetailsPage: React.FC = () => {
   const router = useVueRouter()
@@ -35,23 +41,52 @@ const DataSourceDetailsPage: React.FC = () => {
     navigateBack(DATASOURCES)
   }
 
-  const loadDataSource = useCallback(async () => {
-    setIsLoading(true)
-    try {
+  const pollTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null)
+  // Bumped on unmount and on id change: a request started earlier must not set state or re-queue.
+  const generationRef = useRef(0)
+  const lastDetailsRef = useRef<DataSourceDetailsResponse | null>(null)
+
+  const loadDataSource = useCallback(
+    async (quiet = false) => {
+      const generation = generationRef.current
+      const isStale = () => generation !== generationRef.current
+
+      if (pollTimerRef.current) clearTimeout(pollTimerRef.current)
+      if (!quiet) setIsLoading(true)
+
       const dataSourceId = router.currentRoute.value.params.id as string
-      if (dataSourceId) {
-        const details = await dataSourceStore.getIndexDetails(dataSourceId)
+      let details: DataSourceDetailsResponse | null = null
+      try {
+        details = dataSourceId
+          ? await dataSourceStore.getIndexDetails(dataSourceId, { quiet })
+          : null
+        if (isStale()) return
+        if (details) setDataSource(details)
+      } catch {
+        if (isStale()) return
+        // A failed refresh keeps what is on screen; a failed first load clears it.
+        details = quiet ? lastDetailsRef.current : null
         setDataSource(details)
+      } finally {
+        if (!quiet && !isStale()) setIsLoading(false)
       }
-    } catch {
-      setDataSource(null)
-    } finally {
-      setIsLoading(false)
-    }
-  }, [router.currentRoute.value.params.id])
+      if (isStale()) return
+
+      lastDetailsRef.current = details
+      if (shouldPoll(details)) {
+        pollTimerRef.current = setTimeout(() => loadDataSource(true), REFRESH_TIMEOUT)
+      }
+    },
+    [router.currentRoute.value.params.id]
+  )
 
   useEffect(() => {
     loadDataSource()
+
+    return () => {
+      generationRef.current += 1
+      if (pollTimerRef.current) clearTimeout(pollTimerRef.current)
+    }
   }, [loadDataSource])
 
   return (
