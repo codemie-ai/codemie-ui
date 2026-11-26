@@ -23,7 +23,11 @@ import NavigationMore from '@/components/NavigationMore'
 import BulkActions from '@/components/Table/BulkActions'
 import { projectBudgetsStore } from '@/store/projectBudgets'
 import { BudgetCategory } from '@/types/entity/budget'
-import { ProjectBudget, ProjectBudgetMemberAllocation } from '@/types/entity/projectBudget'
+import {
+  BulkMemberOverrideItem,
+  ProjectBudget,
+  ProjectBudgetMemberAllocation,
+} from '@/types/entity/projectBudget'
 import { UserListItem } from '@/types/entity/user'
 import toaster from '@/utils/toaster'
 
@@ -214,21 +218,40 @@ const ProjectMembersBulkActions: FC<ProjectMembersBulkActionsProps> = ({
           budgetAllocationLookup={budgetAllocationLookup}
           onHide={() => closePopup()}
           onSubmit={async (updates) => {
-            let failedUserIds = new Set<string>()
-            if (updates.length) {
+            const failedUserIds = new Set<string>()
+            const removals: { budgetId: string; userId: string }[] = []
+            const overrides: BulkMemberOverrideItem[] = []
+            updates.forEach((update) => {
+              if (update.removeOverride) {
+                removals.push({ budgetId: update.budgetId, userId: update.userId })
+              } else {
+                overrides.push({
+                  budget_id: update.budgetId,
+                  user_id: update.userId,
+                  ...update.payload,
+                })
+              }
+            })
+            // The batch endpoint only sets overrides; removals go one by one because the backend
+            // rebalances after every DELETE.
+            for (const { budgetId, userId } of removals) {
+              try {
+                // eslint-disable-next-line no-await-in-loop
+                await projectBudgetsStore.clearMemberOverride(budgetId, userId, true)
+              } catch {
+                failedUserIds.add(userId)
+              }
+            }
+            if (overrides.length) {
               try {
                 const { results } = await projectBudgetsStore.bulkOverrideMemberAllocations(
-                  updates.map(({ budgetId, userId, payload }) => ({
-                    budget_id: budgetId,
-                    user_id: userId,
-                    ...payload,
-                  }))
+                  overrides
                 )
-                failedUserIds = new Set(
-                  results.filter((r) => r.status === 'failed').map((r) => r.user_id)
-                )
+                results
+                  .filter((r) => r.status === 'failed')
+                  .forEach((r) => failedUserIds.add(r.user_id))
               } catch {
-                failedUserIds = new Set(updates.map(({ userId }) => userId))
+                overrides.forEach(({ user_id }) => failedUserIds.add(user_id))
               }
             }
             const failedUsers = selectedUsers.filter((user) => failedUserIds.has(user.id))

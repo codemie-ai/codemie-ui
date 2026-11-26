@@ -98,7 +98,10 @@ const BudgetOverrideCategoryCard: FC<BudgetOverrideCategoryCardProps> = ({
   // 'pending-project' still needs the button: it's how the admin undoes an in-progress "use
   // project allocation" click before saving (see MemberAllocationOverrideModal.handleCategoryAction).
   const hasCategoryAction = Boolean(
-    onCategoryAction && (allocationState === 'override' || allocationState === 'pending-project')
+    onCategoryAction &&
+      (allocationState === 'override' ||
+        allocationState === 'mixed' ||
+        allocationState === 'pending-project')
   )
   const actionLabel = allocationState === 'pending-project' ? 'Undo' : 'Use project allocation'
   let statusText: string | null = null

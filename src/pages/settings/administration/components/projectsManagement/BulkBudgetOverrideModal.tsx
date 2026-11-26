@@ -28,11 +28,14 @@ import BudgetOverrideCategoryCard, {
 } from './BudgetOverrideCategoryCard'
 import BudgetOverrideCategoryTable from './BudgetOverrideCategoryTable'
 
-interface BulkBudgetOverrideUpdate {
-  budgetId: string
-  userId: string
-  payload: MemberAllocationOverridePayload
-}
+export type BulkBudgetOverrideUpdate =
+  | {
+      budgetId: string
+      userId: string
+      payload: MemberAllocationOverridePayload
+      removeOverride?: false
+    }
+  | { budgetId: string; userId: string; removeOverride: true; payload?: never }
 
 interface BulkBudgetOverrideModalProps {
   visible: boolean
@@ -56,6 +59,8 @@ interface PendingCategoryValues {
 }
 
 type PendingValues = Record<BudgetCategory, PendingCategoryValues>
+// The override reason is shared by every category, so a category snapshot keeps only its limits.
+type CategoryLimitDraft = Pick<PendingCategoryValues, 'max' | 'soft' | 'maxDirty' | 'softDirty'>
 type CurrentCategoryValues = Record<BudgetCategory, { max: number[]; soft: number[] }>
 type FieldErrors = { max?: string; soft?: string }
 type ClearedMixedKey = `${BudgetCategory}-${BudgetOverrideField}`
@@ -154,6 +159,10 @@ const BulkBudgetOverrideModal: FC<BulkBudgetOverrideModalProps> = ({
 }) => {
   const [pending, setPending] = useState<PendingValues>(emptyPendingValues)
   const { inFlight, tryBegin, end } = useInFlightGuard()
+  const [pendingProject, setPendingProject] = useState<Partial<Record<BudgetCategory, true>>>({})
+  const [savedDrafts, setSavedDrafts] = useState<
+    Partial<Record<BudgetCategory, CategoryLimitDraft>>
+  >({})
   const [clearedMixed, setClearedMixed] = useState<Partial<Record<ClearedMixedKey, true>>>({})
 
   const currentValuesByCategory = useMemo(
@@ -176,6 +185,7 @@ const BulkBudgetOverrideModal: FC<BulkBudgetOverrideModalProps> = ({
   const getCategoryValues = (category: BudgetCategory) => currentValuesByCategory[category]
 
   const getAllocationState = (category: BudgetCategory): BudgetAllocationState => {
+    if (pendingProject[category]) return 'pending-project'
     const fixedCount = users.filter(
       (user) => budgetAllocationLookup?.[user.id]?.[category]?.allocation_mode === 'fixed'
     ).length
@@ -190,6 +200,7 @@ const BulkBudgetOverrideModal: FC<BulkBudgetOverrideModalProps> = ({
         categoryOptions.map(({ value }) => {
           const draft = pending[value]
           const current = currentValuesByCategory[value]
+          if (pendingProject[value]) return [value, false]
           return [
             value,
             isCategoryFieldDirty(draft.max, draft.maxDirty, current.max) ||
@@ -197,9 +208,15 @@ const BulkBudgetOverrideModal: FC<BulkBudgetOverrideModalProps> = ({
           ]
         })
       ) as Record<BudgetCategory, boolean>,
-    [currentValuesByCategory, pending]
+    [currentValuesByCategory, pending, pendingProject]
   )
   const isDirty = Object.values(categoryDirty).some(Boolean)
+  const isPendingAny = Object.keys(pendingProject).length > 0
+  const hasAnyAction = categoryOptions.some(
+    ({ value }) =>
+      budgets.some((budget) => budget.budget_category === value) &&
+      getAllocationState(value) !== 'project'
+  )
 
   const availableCapacityByCategory = useMemo(() => {
     const selectedIds = new Set(users.map((user) => user.id))
@@ -275,6 +292,8 @@ const BulkBudgetOverrideModal: FC<BulkBudgetOverrideModalProps> = ({
   useEffect(() => {
     if (!visible) return
     setPending(emptyPendingValues())
+    setPendingProject({})
+    setSavedDrafts({})
     setClearedMixed({})
     // Initialize only when the modal opens so external budget refreshes do not
     // discard edits already made in the bulk form.
@@ -325,11 +344,20 @@ const BulkBudgetOverrideModal: FC<BulkBudgetOverrideModalProps> = ({
   }
 
   const handleSubmit = async () => {
-    if (!isDirty || hasInvalidPendingCategory) return
-    const updates = categoryOptions.flatMap(({ value }) => {
-      if (!categoryDirty[value]) return []
+    if ((!isDirty && !isPendingAny) || hasInvalidPendingCategory) return
+    const updates = categoryOptions.flatMap(({ value }): BulkBudgetOverrideUpdate[] => {
       const budget = budgets.find((item) => item.budget_category === value)
       if (!budget) return []
+      if (pendingProject[value]) {
+        return users
+          .filter((user) => budgetAllocationLookup?.[user.id]?.[value]?.allocation_mode === 'fixed')
+          .map((user) => ({
+            budgetId: budget.budget_id,
+            userId: user.id,
+            removeOverride: true as const,
+          }))
+      }
+      if (!categoryDirty[value]) return []
       const draft = pending[value]
       return users.map((user) => ({
         budgetId: budget.budget_id,
@@ -352,6 +380,39 @@ const BulkBudgetOverrideModal: FC<BulkBudgetOverrideModalProps> = ({
     } finally {
       end()
     }
+  }
+
+  const toggleProjectAllocation = (category: BudgetCategory) => {
+    if (inFlight) return
+    if (pendingProject[category]) {
+      const saved = savedDrafts[category]
+      if (saved)
+        setPending((current) => ({ ...current, [category]: { ...current[category], ...saved } }))
+      setSavedDrafts((current) => {
+        const next = { ...current }
+        delete next[category]
+        return next
+      })
+      setPendingProject((current) => {
+        const next = { ...current }
+        delete next[category]
+        return next
+      })
+      return
+    }
+    const { max, soft, maxDirty, softDirty } = pending[category]
+    setSavedDrafts((current) => ({ ...current, [category]: { max, soft, maxDirty, softDirty } }))
+    setPending((current) => ({
+      ...current,
+      [category]: {
+        ...current[category],
+        max: '',
+        soft: '',
+        maxDirty: false,
+        softDirty: false,
+      },
+    }))
+    setPendingProject((current) => ({ ...current, [category]: true }))
   }
 
   return (
@@ -380,7 +441,7 @@ const BulkBudgetOverrideModal: FC<BulkBudgetOverrideModalProps> = ({
               variant={ButtonType.PRIMARY}
               onClick={handleSubmit}
               isLoading={inFlight}
-              disabled={!isDirty || hasInvalidPendingCategory}
+              disabled={(!isDirty && !isPendingAny) || hasInvalidPendingCategory}
             >
               Save Override
             </Button>
@@ -394,7 +455,7 @@ const BulkBudgetOverrideModal: FC<BulkBudgetOverrideModalProps> = ({
             Mixed values remain unchanged unless edited.
           </div>
 
-          <BudgetOverrideCategoryTable hasActionRow={false}>
+          <BudgetOverrideCategoryTable hasActionRow={hasAnyAction}>
             {categoryOptions
               .filter(({ value }) => budgets.some((budget) => budget.budget_category === value))
               .map(({ value }) => {
@@ -403,6 +464,9 @@ const BulkBudgetOverrideModal: FC<BulkBudgetOverrideModalProps> = ({
                 const maxMixed = !valuesAreEqual(current.max)
                 const softMixed = !valuesAreEqual(current.soft)
                 const fieldErrors = validationByCategory[value]
+                const isPendingProject = Boolean(pendingProject[value])
+                const budget = budgets.find((item) => item.budget_category === value)
+                const state = getAllocationState(value)
                 const revertField = (field: BudgetOverrideField) =>
                   setPending((currentPending) => ({
                     ...currentPending,
@@ -416,20 +480,28 @@ const BulkBudgetOverrideModal: FC<BulkBudgetOverrideModalProps> = ({
                   <BudgetOverrideCategoryCard
                     key={value}
                     category={value}
-                    maxValue={getFieldDisplayValue(
-                      values.maxDirty,
-                      values.max,
-                      maxMixed,
-                      current.max[0],
-                      Boolean(clearedMixed[`${value}-max`])
-                    )}
-                    softValue={getFieldDisplayValue(
-                      values.softDirty,
-                      values.soft,
-                      softMixed,
-                      current.soft[0],
-                      Boolean(clearedMixed[`${value}-soft`])
-                    )}
+                    maxValue={
+                      isPendingProject && budget
+                        ? String(budget.max_budget)
+                        : getFieldDisplayValue(
+                            values.maxDirty,
+                            values.max,
+                            maxMixed,
+                            current.max[0],
+                            Boolean(clearedMixed[`${value}-max`])
+                          )
+                    }
+                    softValue={
+                      isPendingProject && budget
+                        ? String(budget.soft_budget)
+                        : getFieldDisplayValue(
+                            values.softDirty,
+                            values.soft,
+                            softMixed,
+                            current.soft[0],
+                            Boolean(clearedMixed[`${value}-soft`])
+                          )
+                    }
                     maxAvailable={availableCapacityByCategory[value].max}
                     softAvailable={availableCapacityByCategory[value].soft}
                     availableLabel="Max available per user"
@@ -437,8 +509,11 @@ const BulkBudgetOverrideModal: FC<BulkBudgetOverrideModalProps> = ({
                     softError={fieldErrors.soft}
                     maxDirty={isCategoryFieldDirty(values.max, values.maxDirty, current.max)}
                     softDirty={isCategoryFieldDirty(values.soft, values.softDirty, current.soft)}
-                    allocationState={getAllocationState(value)}
-                    hasActionRow={false}
+                    allocationState={state}
+                    onCategoryAction={
+                      state === 'project' ? undefined : () => toggleProjectAllocation(value)
+                    }
+                    resetDisabled={inFlight}
                     maxId={`bulk-${value}-max`}
                     softId={`bulk-${value}-soft`}
                     onMaxChange={(nextValue) =>

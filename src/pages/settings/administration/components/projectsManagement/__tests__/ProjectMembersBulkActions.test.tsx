@@ -51,6 +51,21 @@ vi.mock('../BulkBudgetOverrideModal', () => ({
         <button type="button" onClick={() => onSubmit(stub.updates)}>
           submit-override
         </button>
+        <button
+          type="button"
+          onClick={() =>
+            onSubmit([
+              { budgetId: 'b-1', userId: 'u-1', removeOverride: true },
+              {
+                budgetId: 'b-2',
+                userId: 'u-1',
+                payload: { allocated_max_budget: 2, allocated_soft_budget: 1 },
+              },
+            ])
+          }
+        >
+          submit-mixed-updates
+        </button>
         {onResetUsage && <span>reset-prop-passed</span>}
       </div>
     ) : null,
@@ -172,6 +187,24 @@ describe('ProjectMembersBulkActions — budgets refresh', () => {
     expect(toaster.success).toHaveBeenCalledWith(
       'Updated budget overrides for 2 user(s) successfully'
     )
+  })
+
+  it('clears removeOverride updates one by one and batches the rest', async () => {
+    const clearSpy = vi
+      .spyOn(projectBudgetsStore, 'clearMemberOverride')
+      .mockResolvedValue(undefined as never)
+    const props = renderBulk()
+
+    chooseAction('Override budgets')
+    fireEvent.click(screen.getByText('submit-mixed-updates'))
+
+    await waitFor(() => expect(props.onClearSelection).toHaveBeenCalledTimes(1))
+    expect(clearSpy).toHaveBeenCalledTimes(1)
+    expect(clearSpy).toHaveBeenCalledWith('b-1', 'u-1', true)
+    expect(projectBudgetsStore.bulkOverrideMemberAllocations).toHaveBeenCalledTimes(1)
+    expect(projectBudgetsStore.bulkOverrideMemberAllocations).toHaveBeenCalledWith([
+      { budget_id: 'b-2', user_id: 'u-1', allocated_max_budget: 2, allocated_soft_budget: 1 },
+    ])
   })
 
   it('sends no request when there are no updates', async () => {

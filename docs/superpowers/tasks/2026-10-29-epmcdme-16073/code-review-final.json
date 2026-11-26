@@ -1,0 +1,21 @@
+{
+  "decision": "approve",
+  "rationale": "Compact profile: edge-case and acceptance lenses ran cleanly; standards intentionally omitted. 3 edge-case candidates dismissed (rejection is caught per-call in the handler and finishBudgetAction swallows refresh errors; close-during-loop mirrors the existing submit pattern; null-lookup toast is a harmless retryable message). Criterion 3 awaits Stage 7 browser verification.",
+  "confidence": "high",
+  "risk_flags": [],
+  "business_review": [
+    { "kind": "story-ac", "item": "1. Bulk modal shows Use project allocation when members selected and can manage budgets", "status": "pass", "notes": "Button gated by onUseProjectAllocation prop; modal mounts under canManageBudgets" },
+    { "kind": "story-ac", "item": "2. Clears override for every selected member who has one", "status": "pass", "notes": "Pairs filtered by allocation_mode fixed; sequential clearMemberOverride" },
+    { "kind": "story-ac", "item": "3. Afterwards allocations show project allocation, no Overridden indicator", "status": "pending-stage-7", "notes": "Relies on finishBudgetAction refresh; needs browser verification" },
+    { "kind": "story-ac", "item": "4. Unselected members not touched", "status": "pass", "notes": "Only selectedUsers iterated" },
+    { "kind": "story-ac", "item": "5. No permission, no button", "status": "pass", "notes": "Same gating as onResetUsage; modal mounted only when permitted" },
+    { "kind": "story-ac", "item": "6. Members without override generate no DELETE", "status": "pass", "notes": "Filtered by allocation_mode === fixed" },
+    { "kind": "story-ac", "item": "7. Partial failure toast with count; rest still cleared", "status": "pass", "notes": "Failures collected per user; loop continues; finishBudgetAction runs" }
+  ],
+  "standards_review": [
+    { "kind": "commit-format", "status": "na", "notes": "Standards audit not expected for this profile" },
+    { "kind": "code-quality", "status": "na", "notes": "Standards audit not expected for this profile" },
+    { "kind": "security", "status": "na", "notes": "Standards audit not expected for this profile" }
+  ],
+  "findings": []
+}

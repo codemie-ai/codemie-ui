@@ -1,0 +1,11 @@
+{"schema":1,"branch":"EPMCDME-16073_short-description","head":"553bf7feff3f709444b51b24f2dc35272575a279","runner":"npm","started_at":"2026-10-29T12:43:00Z","completed_at":"2026-10-29T12:52:34Z","status":"PASSED","drift_detected":false,
+"gates":[
+{"id":"lint","source":"guide","status":"PASS","duration_ms":88000,"command":"npm run lint","exit_code":0},
+{"id":"typecheck","source":"guide","status":"PASS","duration_ms":27000,"command":"npm run typecheck","exit_code":0},
+{"id":"unit","source":"guide","status":"PASS","duration_ms":213000,"command":"npm run test:unit:slnt","exit_code":0,"notes":"Test Files 756 passed (756); Tests 7731 passed | 1 skipped"},
+{"id":"integration","source":"guide","status":"PASS","duration_ms":135000,"command":"npm run test:integration:slnt","exit_code":0,"notes":"Test Files 54 passed (54); Tests 611 passed | 1 skipped"},
+{"id":"secrets","source":"guide","status":"PASS","duration_ms":24000,"command":"npm run secrets:check","exit_code":0,"notes":"no leaks found"},
+{"id":"license-headers","source":"hook","status":"PASS","duration_ms":500,"command":"npm run license-headers:check","exit_code":0,"notes":"Checked 2458 files, 0 missing"},
+{"id":"sonar-local","source":"hook","status":"SKIPPED","duration_ms":1000,"command":"npm run sonar-local","exit_code":0,"notes":"[sonar-local] Skipping Sonar scan because SONAR_TOKEN is not set. Set SONAR_TOKEN to run locally; CI Sonar still owed."},
+{"id":"test-harness","source":"guide","status":"SKIPPED","duration_ms":0,"command":"npm run test-harness","exit_code":null,"notes":"Needs stack up and ~/.codemie/test-harness.json; not run by this subagent. Still owed before MR."}
+],"failures":{}}

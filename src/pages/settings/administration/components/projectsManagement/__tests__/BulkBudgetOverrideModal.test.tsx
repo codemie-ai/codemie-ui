@@ -268,6 +268,204 @@ describe('BulkBudgetOverrideModal — mixed fields', () => {
   })
 })
 
+describe('BulkBudgetOverrideModal — use project allocation per budget', () => {
+  const buildCategoryBudget = (
+    category: BudgetCategory,
+    budgetId: string,
+    max: number,
+    soft: number
+  ): ProjectBudget => ({
+    ...buildBudget([10, 10], [5, 5]),
+    budget_id: budgetId,
+    budget_category: category,
+    max_budget: max,
+    soft_budget: soft,
+  })
+
+  const fixed = { allocation_mode: 'fixed', allocated_max_budget: 10, allocated_soft_budget: 5 }
+  const equal = { allocation_mode: 'equal', allocated_max_budget: 10, allocated_soft_budget: 5 }
+
+  const renderOverridden = ({
+    platform = [fixed, fixed],
+    cli = [equal, equal],
+  }: { platform?: object[]; cli?: object[] } = {}) => {
+    const onSubmit = vi.fn().mockResolvedValue(undefined)
+    const lookup = Object.fromEntries(
+      users.map((user, index) => [user.id, { platform: platform[index], cli: cli[index] }])
+    )
+    const view = render(
+      <BulkBudgetOverrideModal
+        visible
+        users={users}
+        budgets={[
+          buildCategoryBudget('platform', 'b-platform', 1000, 800),
+          buildCategoryBudget('cli', 'b-cli', 500, 400),
+        ]}
+        budgetAllocationLookup={lookup as any}
+        onHide={vi.fn()}
+        onSubmit={onSubmit}
+      />
+    )
+    return { ...view, onSubmit }
+  }
+
+  const field = (category: string, kind: 'max' | 'soft') =>
+    document.getElementById(`bulk-${category}-${kind}`) as HTMLInputElement
+  const useAllocationButtons = () => screen.queryAllByLabelText('Use project allocation')
+
+  it('renders one control per overridden section instead of a single footer button', () => {
+    renderOverridden({ cli: [fixed, fixed] })
+
+    const buttons = useAllocationButtons()
+    expect(buttons).toHaveLength(2)
+    const footer = screen.getByRole('button', { name: 'Save Override' })
+      .parentElement as HTMLElement
+    buttons.forEach((button) => expect(footer).not.toContainElement(button))
+  })
+
+  it('shows the control only for budgets where a selected member has an override', () => {
+    renderOverridden({ platform: [fixed, equal] })
+
+    expect(useAllocationButtons()).toHaveLength(1)
+  })
+
+  it('shows no control when nobody is overridden', () => {
+    renderOverridden({ platform: [equal, equal] })
+
+    expect(useAllocationButtons()).toHaveLength(0)
+  })
+
+  it('switches one section to project values, turns into Undo and enables Save', async () => {
+    renderOverridden()
+
+    await userEvent.click(useAllocationButtons()[0])
+
+    expect(field('platform', 'max')).toHaveValue('1000')
+    expect(field('platform', 'soft')).toHaveValue('800')
+    expect(screen.getByLabelText('Undo')).toBeInTheDocument()
+    expect(saveButton()).toBeEnabled()
+  })
+
+  it('Undo restores the section and disables Save again', async () => {
+    renderOverridden()
+
+    await userEvent.click(useAllocationButtons()[0])
+    await userEvent.click(screen.getByLabelText('Undo'))
+
+    expect(field('platform', 'max')).toHaveValue('10')
+    expect(field('platform', 'soft')).toHaveValue('5')
+    expect(useAllocationButtons()).toHaveLength(1)
+    expect(saveButton()).toBeDisabled()
+  })
+
+  it('Undo discards edits made before the section was marked', async () => {
+    renderOverridden()
+
+    await userEvent.clear(field('platform', 'max'))
+    await userEvent.type(field('platform', 'max'), '20')
+    await userEvent.click(useAllocationButtons()[0])
+    await userEvent.click(screen.getByLabelText('Undo'))
+
+    expect(field('platform', 'max')).toHaveValue('20')
+  })
+
+  it('Undo keeps the override reason edited after the section was marked', async () => {
+    const { onSubmit } = renderOverridden()
+
+    await userEvent.click(useAllocationButtons()[0])
+    await userEvent.type(screen.getByLabelText('Override reason'), 'new reason')
+    await userEvent.click(screen.getByLabelText('Undo'))
+    await userEvent.clear(field('platform', 'max'))
+    await userEvent.type(field('platform', 'max'), '20')
+    await userEvent.click(saveButton())
+
+    expect(screen.getByLabelText('Override reason')).toHaveValue('new reason')
+    expect(onSubmit).toHaveBeenCalledWith(
+      ['u1', 'u2'].map((userId) => ({
+        budgetId: 'b-platform',
+        userId,
+        payload: {
+          allocated_max_budget: 20,
+          allocated_soft_budget: 5,
+          override_reason: 'new reason',
+        },
+      }))
+    )
+  })
+
+  it('submits only removals for the marked section, for overridden members only', async () => {
+    const { onSubmit } = renderOverridden({ platform: [fixed, equal] })
+
+    await userEvent.click(useAllocationButtons()[0])
+    await userEvent.click(saveButton())
+
+    expect(onSubmit).toHaveBeenCalledWith([
+      { budgetId: 'b-platform', userId: 'u1', removeOverride: true },
+    ])
+  })
+
+  it('submits removals for one budget and payload updates for another', async () => {
+    const { onSubmit } = renderOverridden({ cli: [fixed, fixed] })
+
+    // Platform is first in the DOM; mark it, then edit the CLI hard limit.
+    await userEvent.click(useAllocationButtons()[0])
+    await userEvent.clear(field('cli', 'max'))
+    await userEvent.type(field('cli', 'max'), '30')
+    await userEvent.click(saveButton())
+
+    const updates = onSubmit.mock.calls[0][0]
+    expect(updates.filter((update: any) => update.removeOverride)).toEqual([
+      { budgetId: 'b-platform', userId: 'u1', removeOverride: true },
+      { budgetId: 'b-platform', userId: 'u2', removeOverride: true },
+    ])
+    expect(
+      updates
+        .filter((update: any) => !update.removeOverride)
+        .map((update: any) => [update.budgetId, update.userId, update.payload.allocated_max_budget])
+    ).toEqual([
+      ['b-cli', 'u1', 30],
+      ['b-cli', 'u2', 30],
+    ])
+  })
+
+  it('ignores typing in a marked section', async () => {
+    renderOverridden()
+
+    await userEvent.click(useAllocationButtons()[0])
+    await userEvent.type(field('platform', 'max'), '99')
+
+    expect(field('platform', 'max')).toHaveValue('1000')
+  })
+
+  it('resets pending sections when the modal is reopened', async () => {
+    const { rerender } = renderOverridden()
+    const element = (visible: boolean) => (
+      <BulkBudgetOverrideModal
+        visible={visible}
+        users={users}
+        budgets={[
+          buildCategoryBudget('platform', 'b-platform', 1000, 800),
+          buildCategoryBudget('cli', 'b-cli', 500, 400),
+        ]}
+        budgetAllocationLookup={
+          Object.fromEntries(users.map((user) => [user.id, { platform: fixed, cli: equal }])) as any
+        }
+        onHide={vi.fn()}
+        onSubmit={vi.fn()}
+      />
+    )
+
+    await userEvent.click(useAllocationButtons()[0])
+    expect(screen.getByLabelText('Undo')).toBeInTheDocument()
+
+    rerender(element(false))
+    rerender(element(true))
+
+    expect(screen.queryByLabelText('Undo')).not.toBeInTheDocument()
+    expect(useAllocationButtons()).toHaveLength(1)
+  })
+})
+
 describe('BulkBudgetOverrideModal — in-flight save', () => {
   const values = { maxValues: [10, 20], softValues: [5, 5] }
 
