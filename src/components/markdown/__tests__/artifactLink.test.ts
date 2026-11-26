@@ -15,12 +15,7 @@
 
 import { describe, it, expect, vi } from 'vitest'
 
-import {
-  decodeArtifactId,
-  getArtifactFile,
-  getArtifactLink,
-  hasSeamRenderedLink,
-} from '../artifactLink'
+import { getArtifactFile, getArtifactLink, hasSeamRenderedLink } from '../artifactLink'
 
 const mockApi = vi.hoisted(() => ({
   BASE_URL: 'https://api.example.com',
@@ -294,55 +289,6 @@ describe('hasSeamRenderedLink', () => {
       } as any)
     ).toBe(true)
   })
-})
-
-/** Like `encodedId`, but `len` counts code points, as the back end's Python `len()` does */
-const codePointId = (parts: string[]) => {
-  const payload = parts.map((p) => `${[...p].length}~${p}`).join('')
-  return btoa(String.fromCharCode(...new TextEncoder().encode(payload)))
-}
-
-describe('decodeArtifactId', () => {
-  it('decodes a new-format token', () => {
-    expect(
-      decodeArtifactId(encodedId('artifacts/t1/report.csv', 'text/csv', 'workspace-w1'))
-    ).toEqual(['text/csv', 'workspace-w1', 'artifacts/t1/report.csv'])
-  })
-
-  it('accepts a name with an emoji', () => {
-    expect(decodeArtifactId(codePointId(['text/csv', UUID, '📊 report.csv']))?.[2]).toBe(
-      '📊 report.csv'
-    )
-  })
-
-  it('accepts a legacy three-part token', () => {
-    expect(decodeArtifactId(btoa('text/csv_owner1_report.csv'))).toEqual([
-      'text/csv',
-      'owner1',
-      'report.csv',
-    ])
-  })
-
-  it.each([
-    [
-      '53fea99f positions',
-      'MTN+dGV4dC94bWFnbWVkaWF0YWZsZXMvZGVtbzIvc2FtcGxlZGlyL3NvbWUvdGVzdF9zYW1wbGVkaXIvc2FtcGxlZmlsZXMvY2xvc2VkX3Bvc2l0aW9uc19hbmFseXNpcy54bHN4',
-    ],
-    [
-      'd605145e csv, length off by two',
-      'MTN+dGV4dC94LXB5dGhvbjQ2fndvcmtzcGFjZS04NjYyZDRjYi0zNGNlLTRmNzEtYWNmYi01YzhiZDQ4ZTY2YjM3NH5hcnRpZmFjdHMvYjFjMzdiNjMtODQ0YS00ZmY3LWJiYTgtOTMxMDhjOTAxZjhhL2Nsb3NlZF9wb3NpdGlvbnNfYW5hbHlzaXMuY3N2',
-    ],
-    ['8956ef43 truncated with ...', 'NjV+YXBwbGljYXRpb24vdm5kLm9wZW54bWxmb3JtYXRzLW9mZm...'],
-    ['mid-way legacy fallback', btoa('8~text/csvowner_x_report.csv')],
-    ['two parts', btoa('8~text/csv6~owner1')],
-    ['four parts', btoa('8~text/csv6~owner11~a1~b')],
-    ['short final segment', btoa('8~text/csv6~owner120~report.csv')],
-    ['legacy with four parts', btoa('text/csv_owner_my_report.csv')],
-    // atob tolerates missing padding; Python's b64decode raises, so the back end answers 400
-    ['padding stripped', btoa('8~text/csv6~owner110~report.csv').replace(/=+$/, '')],
-    // the back end slices at len(str(int('08'))) + 1, one short of the head the UI reads
-    ['length with a leading zero', btoa('08~text/csv6~owner110~report.csv')],
-  ])('refuses %s', (_, id) => expect(decodeArtifactId(id)).toBeNull())
 })
 
 describe('getArtifactFile isTurnArtifact', () => {

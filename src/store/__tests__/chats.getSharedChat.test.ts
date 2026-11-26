@@ -68,7 +68,7 @@ const sharedResponse = (overrides: Record<string, unknown> = {}) => ({
   },
   shared_by: 'alice',
   share_token: 'tok-abc',
-  shared_file_urls: { 'enc-token-1': 'enc-token-1?share_token=tok-abc' },
+  shared_file_urls: { 'enc-token-1': 'enc-token-1?share_token=tokabc' },
   ...overrides,
 })
 
@@ -85,7 +85,7 @@ describe('getSharedChat — share file grants', () => {
 
     await chatsStore.getSharedChat('tok-abc')
 
-    expect(resolveSharedFileToken('enc-token-1')).toBe('enc-token-1?share_token=tok-abc')
+    expect(resolveSharedFileToken('enc-token-1')).toBe('enc-token-1?share_token=tokabc')
   })
 
   it('still opens the conversation when the backend sends no grants', async () => {

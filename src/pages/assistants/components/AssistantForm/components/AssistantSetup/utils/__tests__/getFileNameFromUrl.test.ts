@@ -15,13 +15,17 @@
 
 import { describe, it, expect, vi, beforeEach } from 'vitest'
 
-import { decodeFileName } from '@/utils/utils'
+import { decodeFileName } from '@/utils/sandboxFileLink'
 
 import { getFileNameFromUrl, isBackendFileUrl } from '../getFileNameFromUrl'
 
-vi.mock('@/utils/utils', () => ({
-  decodeFileName: vi.fn(),
-}))
+vi.mock('@/utils/sandboxFileLink', async (importOriginal) => {
+  const actual = await importOriginal<typeof import('@/utils/sandboxFileLink')>()
+  return { ...actual, decodeFileName: vi.fn() }
+})
+
+const encodeCurrent = (name: string) =>
+  btoa(['application/pdf', 'u-1', name].map((word) => `${word.length}~${word}`).join(''))
 
 describe('getFileNameFromUrl', () => {
   beforeEach(() => {
@@ -36,11 +40,7 @@ describe('getFileNameFromUrl', () => {
 
   describe('when given a backend file URL (contains /v1/files/)', () => {
     it('should extract the file ID and decode it as a filename', () => {
-      vi.mocked(decodeFileName).mockReturnValue({
-        originalFileName: 'document.pdf',
-        mimeType: 'application/pdf',
-        user: 'user1',
-      })
+      vi.mocked(decodeFileName).mockReturnValue(['application/pdf', 'user1', 'document.pdf'])
 
       const result = getFileNameFromUrl('https://example.com/v1/files/encodedFileId')
 
@@ -49,11 +49,7 @@ describe('getFileNameFromUrl', () => {
     })
 
     it('should work with relative backend URLs', () => {
-      vi.mocked(decodeFileName).mockReturnValue({
-        originalFileName: 'document.pdf',
-        mimeType: 'application/pdf',
-        user: 'user1',
-      })
+      vi.mocked(decodeFileName).mockReturnValue(['application/pdf', 'user1', 'document.pdf'])
 
       const result = getFileNameFromUrl('/api/v1/files/encodedFileId')
 
@@ -62,9 +58,7 @@ describe('getFileNameFromUrl', () => {
     })
 
     it('should return the raw file ID when decoding fails', () => {
-      vi.mocked(decodeFileName).mockImplementation(() => {
-        throw new Error('decode error')
-      })
+      vi.mocked(decodeFileName).mockReturnValue([])
 
       const result = getFileNameFromUrl('https://example.com/v1/files/rawFileId')
 
@@ -72,11 +66,7 @@ describe('getFileNameFromUrl', () => {
     })
 
     it('should return the raw file ID when decodeFileName returns null originalFileName', () => {
-      vi.mocked(decodeFileName).mockReturnValue({
-        originalFileName: '',
-        mimeType: 'application/pdf',
-        user: 'user1',
-      })
+      vi.mocked(decodeFileName).mockReturnValue(['application/pdf', 'user1', ''])
 
       const result = getFileNameFromUrl('https://example.com/v1/files/someFileId')
 
@@ -112,22 +102,18 @@ describe('getFileNameFromUrl', () => {
     const token = 'MTB+aW1h'
 
     it('is recognised as a backend file and shows the name without the workflow-icons prefix', () => {
-      vi.mocked(decodeFileName).mockReturnValue({
-        originalFileName: 'workflow-icons/0123abcd.png',
-        mimeType: 'image/png',
-        user: 'user1',
-      })
+      vi.mocked(decodeFileName).mockReturnValue([
+        'image/png',
+        'user1',
+        'workflow-icons/0123abcd.png',
+      ])
 
       expect(isBackendFileUrl(token)).toBe(false)
       expect(getFileNameFromUrl(token)).toBe('0123abcd.png')
     })
 
     it('is not recognised when the decoded name is outside the workflow-icons namespace', () => {
-      vi.mocked(decodeFileName).mockReturnValue({
-        originalFileName: 'notes.txt',
-        mimeType: 'text/plain',
-        user: 'user1',
-      })
+      vi.mocked(decodeFileName).mockReturnValue(['text/plain', 'user1', 'notes.txt'])
 
       expect(isBackendFileUrl(token)).toBe(false)
       expect(getFileNameFromUrl(token)).toBe(token)
@@ -138,6 +124,34 @@ describe('getFileNameFromUrl', () => {
 
       expect(isBackendFileUrl(url)).toBe(false)
       expect(getFileNameFromUrl(url)).toBe(url)
+    })
+  })
+
+  describe('with the real decoder', () => {
+    beforeEach(async () => {
+      const actual = await vi.importActual<typeof import('@/utils/sandboxFileLink')>(
+        '@/utils/sandboxFileLink'
+      )
+      vi.mocked(decodeFileName).mockImplementation(actual.decodeFileName)
+    })
+
+    it('decodes the current format', () => {
+      expect(getFileNameFromUrl(`/api/v1/files/${encodeCurrent('report.pdf')}`)).toBe('report.pdf')
+    })
+
+    it('decodes a legacy id with three parts', () => {
+      const id = btoa('application/pdf_u-1_report.pdf')
+      expect(getFileNameFromUrl(`/api/v1/files/${id}`)).toBe('report.pdf')
+    })
+
+    it('falls back to the raw id for a legacy id with fewer than three parts', () => {
+      const id = btoa('application/pdf_u-1')
+      expect(getFileNameFromUrl(`/api/v1/files/${id}`)).toBe(id)
+    })
+
+    it('falls back to the raw id when the id is not base64', () => {
+      expect(getFileNameFromUrl('/api/v1/files/not base64!')).toBe('not base64!')
+      expect(isBackendFileUrl('/api/v1/files/not base64!')).toBe(false)
     })
   })
 })

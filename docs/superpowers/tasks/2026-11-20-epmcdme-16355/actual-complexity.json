@@ -1,0 +1,27 @@
+{
+  "schema": 1,
+  "generated": "2026-11-20T00:00:00Z",
+  "dimensions": {
+    "component_scope":      { "score": 5, "label": "XL" },
+    "requirements_clarity": { "score": 2, "label": "S" },
+    "technical_risk":       { "score": 4, "label": "L" },
+    "file_change_estimate": { "score": 6, "label": "XXL" },
+    "dependencies":         { "score": 1, "label": "XS" },
+    "affected_layers":      { "score": 3, "label": "M" }
+  },
+  "total": 21,
+  "size": "L",
+  "band_range": "21-26",
+  "files_changed": 25,
+  "routing": "brainstorming",
+  "key_reasoning": [
+    { "dimension": "component_scope", "reason": "New leaf module src/utils/sandboxFileLink.ts (link regexes, splitShareToken, isSafeFileId, strict decodeArtifactId, lenient decodeFileName) consumed by artifactLink, MarkdownTokens, sharedFileGrants, store/files, quillModules, useFileUpload, getFileNameFromUrl, iconUrl, helpers/utils and ChatAiGeneratedFiles. New shared abstraction replacing several duplicated decoders." },
+    { "dimension": "technical_risk", "reason": "Closest pattern is the pre-existing artifactLink/files-store id validation. The consolidated module is a trust boundary: isSafeFileId guards the id concatenated into an authenticated download URL, and the share-token query allow-list and path-escape rules must survive the move. Behaviour-preserving, but a regression would reopen EPMCDME-12556. Parameterized edge-case tests exist for the module." },
+    { "dimension": "file_change_estimate", "reason": "25 files per diffstat (about 12 source, 13 test), 628 insertions and 392 deletions, across 7+ directories." }
+  ],
+  "red_flags_applied": [
+    "Component Scope bumped to XL: touches core shared utilities and several consumers across the editor, markdown, hooks, store and chat",
+    "Technical Risk at L: security-sensitive id validation trust boundary moved into a shared module"
+  ],
+  "split_recommendation": null
+}

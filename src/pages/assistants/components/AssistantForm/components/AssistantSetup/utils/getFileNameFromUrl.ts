@@ -14,23 +14,17 @@
 //
 
 import { decodeIconName, WORKFLOW_ICON_NAME_PREFIX } from '@/utils/iconUrl'
-import { decodeFileName } from '@/utils/utils'
-
-const FILE_URL_SEGMENT = '/v1/files/'
+import { decodeFileName, FILES_PATH } from '@/utils/sandboxFileLink'
 
 const tryDecodeFileName = (encodedId: string): string | null => {
-  try {
-    const decoded = decodeFileName(encodedId)
-    return decoded?.originalFileName ?? null
-  } catch {
-    return null
-  }
+  const decoded = decodeFileName(encodedId)
+  return decoded.length ? decoded[2] : null
 }
 
 const extractFileId = (url: string): string | null => {
-  const segmentIndex = url?.indexOf(FILE_URL_SEGMENT) ?? -1
+  const segmentIndex = url?.indexOf(FILES_PATH) ?? -1
   if (segmentIndex === -1) return null
-  return url.slice(segmentIndex + FILE_URL_SEGMENT.length)
+  return url.slice(segmentIndex + FILES_PATH.length)
 }
 
 export const isBackendFileUrl = (url: string): boolean => {

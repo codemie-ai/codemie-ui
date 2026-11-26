@@ -17,7 +17,7 @@ import { renderHook, act } from '@testing-library/react'
 import { describe, it, expect, vi, beforeEach, Mock } from 'vitest'
 
 import { filesStore } from '@/store/files'
-import { decodeFileName } from '@/utils/utils'
+import { decodeFileName } from '@/utils/sandboxFileLink'
 
 import { FileMetadata, useFileUpload, FileUploadError, createFileMetadata } from '../useFileUpload'
 
@@ -40,18 +40,17 @@ vi.mock('@/store/files', () => ({
   },
 }))
 
-vi.mock('@/utils/utils', () => ({
-  decodeFileName: vi.fn((fileUrl: string) => {
-    if (fileUrl === 'existing-url')
-      return { mimeType: 'text/plain', user: 'test-user', originalFileName: 'existing-file.txt' }
-    return {
-      mimeType: 'text/plain',
-      user: 'test-user',
-      originalFileName: fileUrl.split('/').pop() ?? '',
-    }
-  }),
-  stripFileTokenQuery: (fileUrl: string) => fileUrl.split('?')[0],
-}))
+// Real decoder, wrapped in a spy so the calls can still be asserted
+vi.mock('@/utils/sandboxFileLink', async (importOriginal) => {
+  const actual = await importOriginal<typeof import('@/utils/sandboxFileLink')>()
+  return { ...actual, decodeFileName: vi.fn(actual.decodeFileName) }
+})
+
+// Current format (`<len>~<value>` segments) and legacy (`mime_owner_name`), both base64
+const segment = (value: string) => `${Array.from(value).length}~${value}`
+const currentId = (mime: string, owner: string, name: string) =>
+  btoa(segment(mime) + segment(owner) + segment(name))
+const legacyId = (mime: string, owner: string, name: string) => btoa(`${mime}_${owner}_${name}`)
 
 const createMockFile = (name: string, size: number = 1024, type: string = 'text/plain'): File => {
   const file = new File(['mock content'], name, { type })
@@ -115,7 +114,7 @@ describe('useFileUpload', () => {
 
     it('uploads valid files', async () => {
       ;(filesStore.uploadFiles as Mock).mockResolvedValue({
-        files: [{ file_url: 'upload-url/test.txt' }],
+        files: [{ file_url: currentId('text/plain', 'test-user', 'test.txt') }],
         failed_files: {},
       })
 
@@ -213,7 +212,7 @@ describe('useFileUpload', () => {
     it('tracks upload status correctly', async () => {
       ;(filesStore.uploadFiles as Mock).mockImplementationOnce(() =>
         Promise.resolve({
-          files: [{ file_url: 'upload-url/test.txt' }],
+          files: [{ file_url: currentId('text/plain', 'test-user', 'test.txt') }],
           failed_files: {},
         })
       )
@@ -313,7 +312,7 @@ describe('useFileUpload', () => {
 
     it('groups failed uploads by error message', async () => {
       ;(filesStore.uploadFiles as Mock).mockResolvedValueOnce({
-        files: [{ file_url: 'upload-url/success.txt' }],
+        files: [{ file_url: currentId('text/plain', 'test-user', 'success.txt') }],
         failed_files: {
           'failed1.txt': 'Same error',
           'failed2.txt': 'Same error',
@@ -352,7 +351,10 @@ describe('useFileUpload', () => {
 
     it('handles multiple file uploads', async () => {
       ;(filesStore.uploadFiles as Mock).mockResolvedValueOnce({
-        files: [{ file_url: 'upload-url/file1.txt' }, { file_url: 'upload-url/file2.txt' }],
+        files: [
+          { file_url: currentId('text/plain', 'test-user', 'file1.txt') },
+          { file_url: currentId('text/plain', 'test-user', 'file2.txt') },
+        ],
         failed_files: {},
       })
 
@@ -403,7 +405,7 @@ describe('useFileUpload', () => {
     it('removes associated file errors', async () => {
       const uploadFilesMock = filesStore.uploadFiles as Mock
       uploadFilesMock.mockResolvedValueOnce({
-        files: [{ file_url: 'upload-url/valid.txt' }],
+        files: [{ file_url: currentId('text/plain', 'test-user', 'valid.txt') }],
         failed_files: {},
       })
 
@@ -539,33 +541,41 @@ describe('createFileMetadata', () => {
   })
 
   // Imported Claude Desktop chats carry plain file names that aren't a base64
-  // backend reference, so decodeFileName throws - it must not crash the chat.
-  it('falls back to the raw name when decodeFileName throws instead of crashing', () => {
-    ;(decodeFileName as Mock).mockImplementationOnce(() => {
-      throw new Error('not base64')
-    })
+  // backend reference - they must show as the raw name and not crash the chat.
+  it.each(['README', 'Homework_Business_v1.docx'])(
+    'falls back to the raw value for undecodable input %s',
+    (raw) => {
+      const meta = createFileMetadata(raw)
 
-    const meta = createFileMetadata('Homework_Business_v1.docx')
+      expect(meta.fileName).toBe(raw)
+      expect(meta.fileId).toBe(raw)
+    }
+  )
 
-    expect(meta.fileName).toBe('Homework_Business_v1.docx')
-    expect(meta.fileId).toBe('Homework_Business_v1.docx')
+  it('shows the name of a current-format id', () => {
+    const id = currentId('text/plain', 'test-user', 'existing-file.txt')
+    const meta = createFileMetadata(id)
+
+    expect(meta.fileName).toBe('existing-file.txt')
+    expect(meta.mimeType).toBe('text/plain')
+    expect(meta.user).toBe('test-user')
+    expect(meta.fileId).toBe(id)
+  })
+
+  it('shows the name of a legacy-format id', () => {
+    const meta = createFileMetadata(legacyId('text/plain', 'test-user', 'legacy.txt'))
+
+    expect(meta.fileName).toBe('legacy.txt')
+    expect(meta.mimeType).toBe('text/plain')
   })
 
   it('decodes the token part and keeps the full string with query as fileId', () => {
-    const meta = createFileMetadata('existing-url?share_token=abc123')
+    const id = currentId('text/plain', 'test-user', 'existing-file.txt')
+    const meta = createFileMetadata(`${id}?share_token=abc123`)
 
-    expect(decodeFileName).toHaveBeenCalledWith('existing-url')
+    expect(decodeFileName).toHaveBeenCalledWith(id)
     expect(meta.fileName).toBe('existing-file.txt')
     expect(meta.mimeType).toBe('text/plain')
-    expect(meta.fileId).toBe('existing-url?share_token=abc123')
-  })
-
-  it('behaves identically to today when there is no query (backward-compatibility pin)', () => {
-    const meta = createFileMetadata('existing-url')
-
-    expect(decodeFileName).toHaveBeenCalledWith('existing-url')
-    expect(meta.fileName).toBe('existing-file.txt')
-    expect(meta.mimeType).toBe('text/plain')
-    expect(meta.fileId).toBe('existing-url')
+    expect(meta.fileId).toBe(`${id}?share_token=abc123`)
   })
 })

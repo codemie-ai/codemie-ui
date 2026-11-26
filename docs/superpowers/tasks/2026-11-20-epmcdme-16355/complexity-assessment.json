@@ -1,0 +1,34 @@
+{
+  "schema": 1,
+  "task": "Consolidate the sandbox artifact link format (sandbox:/v1/files/<id> regex, file id validation, share_token parsing, and the divergent decodeFileName helpers) into one codemie-ui module with a never-throw decoder, migrating all call sites with no behavior change (EPMCDME-16355).",
+  "generated": "2026-11-20T00:00:00Z",
+  "dimensions": {
+    "component_scope":      { "score": 5, "label": "XL" },
+    "requirements_clarity": { "score": 4, "label": "L" },
+    "technical_risk":       { "score": 4, "label": "L" },
+    "file_change_estimate": { "score": 5, "label": "XL" },
+    "dependencies":         { "score": 1, "label": "XS" },
+    "affected_layers":      { "score": 2, "label": "S" }
+  },
+  "total": 21,
+  "size": "L",
+  "size_legend": {
+    "XS": "6-9 — < half day — plan directly",
+    "S": "10-14 — 1 day — plan directly",
+    "M": "15-20 — 2-3 days — brainstorm first",
+    "L": "21-26 — 4-5 days — brainstorm first",
+    "XL": "27-31 — > 1 sprint — recommend splitting",
+    "XXL": "32-36 — > 1 sprint — must split"
+  },
+  "routing": "brainstorming",
+  "key_reasoning": [
+    { "dimension": "component_scope", "reason": "A new shared module absorbs logic from artifactLink, sharedFileGrants, utils and helpers, and its consumers span the markdown render seam (MarkdownTokens, Markdown.utils), the files store download path, useFileUpload, the Quill editor modules, the assistant-setup getFileNameFromUrl, iconUrl (not named in the task) and ChatAiGeneratedFiles. That is 4+ components across utilities, the store and the UI, which makes the base L. The shared-utilities red flag bumps it to XL." },
+    { "dimension": "requirements_clarity", "reason": "Three decoders exist, not two, and they have three contracts: object/throw, array/[] and tuple/null, with different legacy '_'-format name handling. That makes AC3 'no behavior change' impossible to meet for every caller under one implementation. The task's count of 7 call sites does not match the 5 production callers found. It is also undecided whether decodeArtifactId is folded in and whether the ChatAiGeneratedFiles regex falls under AC4. Several design decisions are open." },
+    { "dimension": "technical_risk", "reason": "The closest pattern is the strict, null-returning decodeArtifactId/getArtifactFile, mirrored from the backend sandbox_links.py leaf module. It covers the trust-boundary validation, so no security divergence bump applies. The risk is semantic. The legacy name at files.ts:128 depends on keeping the helpers behavior. The quillModules throw path becomes a skip. Putting downloadFile under the shared validator could reject UUID ids. There is an import-cycle risk between artifactLink, Markdown.utils and sharedFileGrants. Moving the export breaks three module-path mocks. utils.decodeFileName and the Quill decoding have no direct tests." },
+    { "dimension": "file_change_estimate", "reason": "About 10 source files are modified, plus 1 new module and its new test file. 6-8 existing test files need mock or import updates. The changes span src/utils, src/components/markdown, src/store, src/hooks, src/components/Editor and two src/pages subtrees, so the file count lands in 11-15+ modified across multiple subsystems." }
+  ],
+  "red_flags_applied": [
+    "Component Scope bumped from L to XL: touches core shared utilities (src/utils/utils.ts, helpers.ts, sharedFileGrants.ts consumed across editor, store, hooks, markdown seam)"
+  ],
+  "split_recommendation": null
+}

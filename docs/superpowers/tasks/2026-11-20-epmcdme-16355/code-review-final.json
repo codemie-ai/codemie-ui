@@ -1,0 +1,213 @@
+{
+  "schema": "sdlc-factory/code-review-final@1",
+  "passed": true,
+  "decision": "approve",
+  "gate_decision": {
+    "gate": "code-review.check",
+    "decision": "approve",
+    "source": "hitl",
+    "rationale": "CR-001 resolved, check round approve, user approved"
+  },
+  "gates": [
+    {
+      "gate": "code-review.final",
+      "decision": "request-changes",
+      "source": "hitl",
+      "rationale": "CR-001 fix-now accepted by user"
+    },
+    {
+      "gate": "code-review.check",
+      "decision": "approve",
+      "source": "hitl",
+      "rationale": "CR-001 resolved, check round approve, user approved"
+    }
+  ],
+  "reviewed_head": "11ab932c006bee5a652711a5d2a991f10733d690",
+  "rounds": [
+    "final",
+    "check"
+  ],
+  "rationale": "The only blocking finding, CR-001, is resolved. resolveSharedFileToken now requires typeof granted === 'string', so Object.prototype members no longer reach splitShareToken, and a test covers constructor, toString, hasOwnProperty and __proto__. The test was not run, because Stage 7 owns execution.",
+  "confidence": "high",
+  "check_confidence": "high",
+  "risk_flags": [],
+  "open": 0,
+  "closed": {
+    "fixed": 1,
+    "moot": 0,
+    "decided": 0,
+    "wont_fix": 0
+  },
+  "findings": [
+    {
+      "id": "CR-001",
+      "kind": "code",
+      "severity": "major",
+      "triage": "patch",
+      "file": "src/utils/sharedFileGrants.ts",
+      "line": 49,
+      "title": "Grant lookup throws on Object.prototype keys",
+      "problem": "resolveSharedFileToken reads `sharedFileUrls[fileToken]` from a plain object. For a token equal to an Object.prototype member (constructor, toString, valueOf, hasOwnProperty) `granted` is a function, which is truthy, so `isSafeFileId(granted)` runs and `id.indexOf` in splitShareToken throws TypeError. The isSafeFileId call is new in this change; before it the function was stringified into the URL.",
+      "impact": "resolveSandboxFileUrls runs on every rendered message (Markdown.utils.ts:113), so model text such as `sandbox:/v1/files/constructor` throws during markdown lexing and breaks the message render. Also reachable from ChatAiGeneratedFiles and ChatUserMessage via file_names entries. Trigger needs an id equal to a prototype key, so it is rare but the text is untrusted.",
+      "recommendation": "Use the grant only when it is an own string property: `const granted = Object.hasOwn(sharedFileUrls, fileToken) ? sharedFileUrls[fileToken] : undefined`, or back the map with a Map or Object.create(null). Add a sharedFileGrants test for `constructor`.",
+      "status": "resolved",
+      "check_notes": "sharedFileGrants.ts:51 now requires typeof granted === 'string' before isSafeFileId/splitShareToken, so prototype members (function, or object for __proto__) fall back to the bare token. New it.each test covers constructor, toString, hasOwnProperty, __proto__.",
+      "fix": {
+        "change": "resolveSharedFileToken uses the grant only when typeof granted === 'string', so Object.prototype members fall through to the bare token",
+        "test": "src/utils/__tests__/sharedFileGrants.test.ts: does not read Object.prototype member as a grant (constructor, toString, hasOwnProperty, __proto__)"
+      },
+      "disposition": {
+        "rationale": "recommended action accepted",
+        "source": "hitl",
+        "action": "fix-now"
+      }
+    }
+  ],
+  "deferred": [],
+  "coverage_graded_at": "final",
+  "business_review": [
+    {
+      "kind": "spec",
+      "item": "New leaf module src/utils/sandboxFileLink.ts imports nothing from components/markdown/*",
+      "status": "pass",
+      "notes": "Module has no imports; header comment names which decoder to call."
+    },
+    {
+      "kind": "spec",
+      "item": "FILES_PATH, SANDBOX_FILE_PREFIX; regexes built from one token class with backend terminators; no /g regex exported",
+      "status": "pass",
+      "notes": "Shared TOKEN; regexes exported as factories sandboxFileRegExp()/inlineSandboxLinkRegExp()."
+    },
+    {
+      "kind": "spec",
+      "item": "One share-token split used wherever split('?')[0] was used, strict check included",
+      "status": "pass",
+      "notes": "splitShareToken used across all listed sites; no split('?') on ids left in src."
+    },
+    {
+      "kind": "spec",
+      "item": "Shape check = validation half of getArtifactFile with rules unchanged",
+      "status": "pass",
+      "notes": "isSafeFileId keeps all four rules; getArtifactFile delegates to it."
+    },
+    {
+      "kind": "spec",
+      "item": "One code-point walker under both policies; strict decodeArtifactId",
+      "status": "pass",
+      "notes": "walkSegments shared; decodeArtifactId mirrors the removed implementation."
+    },
+    {
+      "kind": "spec",
+      "item": "Lenient decodeFileName: never throws, [] on base64 failure, else exactly three strings",
+      "status": "pass",
+      "notes": "try/catch returns []; padded and sliced to three parts."
+    },
+    {
+      "kind": "spec",
+      "item": "artifactLink.ts keeps rendering concerns; sharedFileGrants.ts keeps grant map",
+      "status": "pass",
+      "notes": "Both import rules from the module."
+    },
+    {
+      "kind": "spec",
+      "item": "Call-site table: all eight sites migrated with the specified semantics",
+      "status": "pass",
+      "notes": "Each site imports from @/utils/sandboxFileLink."
+    },
+    {
+      "kind": "spec",
+      "item": "utils.decodeFileName, helpers.decodeFileName and stripFileTokenQuery are deleted",
+      "status": "pass",
+      "notes": "No remaining definition or caller in non-test src."
+    },
+    {
+      "kind": "spec",
+      "item": "Non-goals: strict rules not changed or loosened; plain UUID ids still allowed on download",
+      "status": "pass",
+      "notes": "Rules moved verbatim; UUID branch still streams."
+    },
+    {
+      "kind": "story-ac",
+      "item": "AC1: one module owns paths, pattern, shape check, split and both decode policies",
+      "status": "pass",
+      "notes": "All consumers use the module."
+    },
+    {
+      "kind": "story-ac",
+      "item": "AC2: exactly one decodeFileName, never throws, [] when undecodable, else three strings; unit tests",
+      "status": "pass",
+      "notes": "Single definition; five cases covered."
+    },
+    {
+      "kind": "story-ac",
+      "item": "AC3: every table site uses the module; mocks moved to arrays; real-decoder cases added",
+      "status": "pass",
+      "notes": "Mocks, mocked-throw rewrites and padded-result tests in place."
+    },
+    {
+      "kind": "story-ac",
+      "item": "AC4: legacy-format files show original name; legacy workflow-icons/ token accepted",
+      "status": "pass",
+      "notes": "Covered in iconUrl, quillModules.mentions and useFileUpload tests."
+    },
+    {
+      "kind": "story-ac",
+      "item": "AC5: Quill mention with undecodable id or empty name skipped without exception",
+      "status": "pass",
+      "notes": "quillModules.ts skips falsy decoded[2]; tests cover the cases."
+    },
+    {
+      "kind": "story-ac",
+      "item": "AC6: names outside the basic plane decode as backend encodes them in both policies",
+      "status": "pass",
+      "notes": "Hard-coded backend-style emoji id decoded by both policies; not the exact fixture the spec names."
+    },
+    {
+      "kind": "story-ac",
+      "item": "AC7: regex terminators match SANDBOX_FILE_RE; test pins each terminator",
+      "status": "pass",
+      "notes": "it.each over terminators plus share_token case."
+    },
+    {
+      "kind": "story-ac",
+      "item": "AC8: generated-files list hides a file only when its inline link renders as a chip",
+      "status": "pass",
+      "notes": "inlineBareIds requires getArtifactFile and LINK_END; integration tests added."
+    },
+    {
+      "kind": "story-ac",
+      "item": "AC9: downloadFile sends same request URL as today for UUID, base64 and share_token ids",
+      "status": "pass",
+      "notes": "Request URLs unchanged in all three branches."
+    },
+    {
+      "kind": "story-ac",
+      "item": "AC10: downloadFile no request + error toast on bad shape; resolveSandboxFileUrls ignores bad grant",
+      "status": "pass",
+      "notes": "files.ts toasts and returns; resolveSharedFileToken checks isSafeFileId and bare-id equality."
+    }
+  ],
+  "standards_review": [
+    {
+      "kind": "commit-format",
+      "status": "pass",
+      "notes": "8 subjects in the range all match git-workflow.md R1 (EPMCDME-16355: <Capitalised summary>, non-zero ticket key)"
+    },
+    {
+      "kind": "code-quality",
+      "status": "na",
+      "notes": "no .ai-run/guides/standards/code-quality.md in the repo and no ref passed; absent standard, nothing adjudicated"
+    },
+    {
+      "kind": "security",
+      "status": "pass",
+      "notes": "Adjudicated against development/security-patterns.md (security-practices.md absent). No new HTML sink, redirect, postMessage or secret use; isSafeFileId gates ids before v1/files/ URLs."
+    }
+  ],
+  "final_round": {
+    "decision": "request-changes",
+    "rationale": "All four lenses and standards ran with every candidate verified against source; one blocking patch: resolveSharedFileToken throws on Object.prototype keys (e.g. sandbox:/v1/files/constructor), crashing message render. 0 advisory, 0 deferred, 14 dismissed (intended-per-spec, pre-existing-minor, below-floor, false-positive).",
+    "confidence": "high",
+    "risk_flags": []
+  }
+}

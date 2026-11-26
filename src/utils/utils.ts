@@ -248,44 +248,6 @@ export const getRootPath = () => {
   return `${protocol}://${host}${suffix}`
 }
 
-const FILENAME_SEPARATOR_REGEXP = /^\d+~/
-const FILENAME_SEPARATOR_LEGACY = '_'
-const FILENAME_CHAR_COUNT_REGEXP = /^\d+/
-
-export const stripFileTokenQuery = (fileName: string): string => fileName.split('?')[0]
-
-export const decodeFileName = (fileName: string) => {
-  let data: string
-
-  const bytesData = atob(fileName)
-  const bytes = Uint8Array.from(bytesData, (char) => char.charCodeAt(0))
-  data = new TextDecoder().decode(bytes)
-
-  const result: string[] = []
-
-  while (data.length > 0) {
-    const match = data.match(FILENAME_SEPARATOR_REGEXP)
-
-    if (!match) {
-      const values = data.split(FILENAME_SEPARATOR_LEGACY)
-      return { mimeType: values[0], user: values[1], originalFileName: '' }
-    }
-
-    const charCountMatch = data.match(FILENAME_CHAR_COUNT_REGEXP)
-    if (!charCountMatch) {
-      throw new Error('Invalid data format')
-    }
-
-    const numOfChars = parseInt(charCountMatch[0], 10)
-    const separatorIndex = numOfChars.toString().length + 1
-    const word = data.substring(separatorIndex, separatorIndex + numOfChars)
-    result.push(word)
-    data = data.substring(separatorIndex + numOfChars)
-  }
-
-  return { mimeType: result[0], user: result[1], originalFileName: result[2] }
-}
-
 export const sanitizeHtmlId = (str: string): string => {
   return str
     .toLowerCase()

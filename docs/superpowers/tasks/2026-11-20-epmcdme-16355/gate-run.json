@@ -1,0 +1,101 @@
+{
+  "schema": 1,
+  "branch": "EPMCDME-16355_unify-sandbox-artifact-links",
+  "head": "1ec076e081de279fbd8391afbb3c3ec92ffcd2bc",
+  "runner": "npm",
+  "started_at": "2026-11-20T14:28:19Z",
+  "completed_at": "2026-11-20T14:38:12Z",
+  "status": "PASSED",
+  "drift_detected": false,
+  "gates": [
+    {
+      "id": "lint",
+      "source": "guide",
+      "status": "PASS",
+      "duration_ms": 34411,
+      "command": "npm run lint",
+      "exit_code": 0
+    },
+    {
+      "id": "typecheck",
+      "source": "guide",
+      "status": "PASS",
+      "duration_ms": 24150,
+      "command": "npm run typecheck",
+      "exit_code": 0
+    },
+    {
+      "id": "unit-tests",
+      "source": "guide",
+      "status": "PASS",
+      "duration_ms": 328224,
+      "command": "npm run test:unit:slnt",
+      "exit_code": 0,
+      "notes": "Test Files 963 passed (963)"
+    },
+    {
+      "id": "integration-tests",
+      "source": "guide",
+      "status": "PASS",
+      "duration_ms": 177390,
+      "command": "npm run test:integration:slnt",
+      "exit_code": 0,
+      "notes": "Test Files 91 passed (91)"
+    },
+    {
+      "id": "secrets",
+      "source": "guide",
+      "status": "PASS",
+      "duration_ms": 11088,
+      "command": "npm run secrets:check",
+      "exit_code": 0,
+      "notes": "gitleaks: no leaks found"
+    },
+    {
+      "id": "license",
+      "source": "guide",
+      "status": "PASS",
+      "duration_ms": 2418,
+      "command": "npm run license-check",
+      "exit_code": 0,
+      "notes": "No 'Found error' or 'not permitted' lines in output"
+    },
+    {
+      "id": "license-headers",
+      "source": "hook",
+      "status": "PASS",
+      "duration_ms": 205,
+      "command": "npm run license-headers:check",
+      "exit_code": 0,
+      "notes": "Checked 2888 files, 0 missing license headers"
+    },
+    {
+      "id": "lint-staged",
+      "source": "hook",
+      "status": "N/A",
+      "duration_ms": 0,
+      "command": "npx lint-staged",
+      "exit_code": null,
+      "notes": "Operates on staged files and rewrites them (prettier/eslint --fix); nothing staged; eslint and tsc covered by lint and typecheck gates"
+    },
+    {
+      "id": "sonar",
+      "source": "guide",
+      "status": "SKIPPED",
+      "duration_ms": 134,
+      "command": "npm run sonar-local",
+      "exit_code": 0,
+      "notes": "'[sonar-local] Skipping Sonar scan because SONAR_TOKEN is not set.' Set SONAR_TOKEN and ensure Sonar host reachable to run locally; CI/pipeline will still scan."
+    },
+    {
+      "id": "mr-pipeline",
+      "source": "ci",
+      "status": "N/A",
+      "duration_ms": 0,
+      "command": "external pre-ci-guard (.gitlab-ci.yml wait-ci-init)",
+      "exit_code": null,
+      "notes": "Runs only in GitLab MR pipeline; needs external contexts ci-pipeline and compliance-report"
+    }
+  ],
+  "failures": {}
+}

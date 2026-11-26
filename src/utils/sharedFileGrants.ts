@@ -24,9 +24,12 @@
  * Outside a shared conversation the map is empty and every resolver here is a no-op.
  */
 
-const SANDBOX_FILE_PREFIX = 'sandbox:/v1/files/'
-// Same terminators as the back end's SANDBOX_FILE_RE (file_service/sandbox_links.py)
-const SANDBOX_FILE_REGEXP = /sandbox:\/v1\/files\/[^\s)\]>"'`]+/g
+import {
+  isSafeFileId,
+  sandboxFileRegExp,
+  SANDBOX_FILE_PREFIX,
+  splitShareToken,
+} from './sandboxFileLink'
 
 let sharedFileUrls: Record<string, string> = {}
 
@@ -38,14 +41,24 @@ export const clearSharedFileGrants = (): void => {
   sharedFileUrls = {}
 }
 
-/** Map a bare file token to the one carrying the share grant, or return it unchanged. */
-export const resolveSharedFileToken = (fileToken: string): string =>
-  sharedFileUrls[fileToken] ?? fileToken
+/**
+ * Map a bare file token to the one carrying the share grant, or return it unchanged. The grant
+ * becomes part of an authenticated URL, so it is used only when it is a safe id for this same file.
+ */
+export const resolveSharedFileToken = (fileToken: string): string => {
+  const granted = sharedFileUrls[fileToken]
+  // typeof: a token like `constructor` would otherwise pick up an Object.prototype member
+  return typeof granted === 'string' &&
+    isSafeFileId(granted) &&
+    splitShareToken(granted).bareId === fileToken
+    ? granted
+    : fileToken
+}
 
 /** Turn every inline `sandbox:/v1/files/<token>` reference into a request URL. */
 export const resolveSandboxFileUrls = (message: string, baseUrl: string): string =>
   message.replace(
-    SANDBOX_FILE_REGEXP,
+    sandboxFileRegExp(),
     (match) =>
       `${baseUrl}/v1/files/${resolveSharedFileToken(match.slice(SANDBOX_FILE_PREFIX.length))}`
   )

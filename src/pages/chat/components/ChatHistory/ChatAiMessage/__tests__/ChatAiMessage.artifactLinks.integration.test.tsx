@@ -177,6 +177,32 @@ describe('ChatAiMessage — inline artifact links against the listed files', () 
     expect(chips()).toHaveLength(1)
   })
 
+  it.each([
+    ['carries a share token', `[f](sandbox:/v1/files/${art}?share_token=abc)`],
+    ['has no share token', `[f](sandbox:/v1/files/${art})`],
+  ])('does not list a file whose inline link %s', (_, response) => {
+    store.currentChat.history = [[assistantMessage({ response, generatedFileNames: [art] })]]
+
+    render(<Harness />)
+
+    expect(screen.queryByTestId('generated-files')).toBeNull()
+  })
+
+  it('keeps a file listed when its inline link is disarmed', () => {
+    store.currentChat.history = [
+      [
+        assistantMessage({
+          response: `[f](sandbox:/v1/files/${art}'x)`,
+          generatedFileNames: [art],
+        }),
+      ],
+    ]
+
+    render(<Harness />)
+
+    expect(screen.getByTestId('generated-files')).toBeInTheDocument()
+  })
+
   it('skips a malformed listed token under the answer', () => {
     store.currentChat.history = [
       [assistantMessage({ response: 'Done.', generatedFileNames: [btoa('8~text/csv6~owner1')] })],

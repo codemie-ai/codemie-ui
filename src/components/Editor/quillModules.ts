@@ -18,7 +18,7 @@ import DOMPurify from 'dompurify'
 import defaultAvatar from '@/assets/images/ai-avatar.png'
 import { Conversation } from '@/types/entity/conversation'
 import { generateAssistantAvatarDataUrl } from '@/utils/assistantAvatar'
-import { decodeFileName } from '@/utils/utils'
+import { decodeFileName } from '@/utils/sandboxFileLink'
 
 interface AssistantItem {
   id: string
@@ -159,7 +159,7 @@ const renderFileListItem = (item: FileItem) => {
   return container
 }
 
-const extractFileItems = (history: ChatMessage[][] | undefined): FileItem[] => {
+export const extractFileItems = (history: ChatMessage[][] | undefined): FileItem[] => {
   if (!history) return []
 
   const seenFiles = new Set<string>()
@@ -171,7 +171,7 @@ const extractFileItems = (history: ChatMessage[][] | undefined): FileItem[] => {
     message.fileNames.forEach((fileName: string) => {
       if (seenFiles.has(fileName)) return
 
-      const { originalFileName } = decodeFileName(fileName) ?? []
+      const originalFileName = decodeFileName(fileName)[2]
       if (originalFileName) {
         seenFiles.add(fileName)
         fileItems.push({

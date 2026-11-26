@@ -14,7 +14,7 @@
 //
 
 import { filesStore } from '@/store/files'
-import { decodeFileName } from '@/utils/utils'
+import { decodeFileName } from '@/utils/sandboxFileLink'
 
 export const WORKFLOW_ICON_NAME_PREFIX = 'workflow-icons/'
 
@@ -25,12 +25,8 @@ const ABSOLUTE_OR_INLINE_URL = /^(https?:\/\/|\/|data:)/
 
 export const decodeIconName = (value: string): string | null => {
   if (ABSOLUTE_OR_INLINE_URL.test(value)) return null
-  try {
-    const name = decodeFileName(value)?.originalFileName
-    return name?.startsWith(WORKFLOW_ICON_NAME_PREFIX) ? name : null
-  } catch {
-    return null
-  }
+  const decoded = decodeFileName(value)
+  return decoded.length && decoded[2].startsWith(WORKFLOW_ICON_NAME_PREFIX) ? decoded[2] : null
 }
 
 const MAX_LOCAL_ICON_PREVIEWS = 20

@@ -16,12 +16,11 @@
 import { proxy } from 'valtio'
 
 import api, { artifactFileName } from '@/utils/api'
-import { decodeFileName } from '@/utils/helpers'
+import { decodeFileName, FILES_PATH, isSafeFileId, splitShareToken } from '@/utils/sandboxFileLink'
 import toaster from '@/utils/toaster'
-import { hash, stripFileTokenQuery } from '@/utils/utils'
+import { hash } from '@/utils/utils'
 
 const UPLOAD_ERROR = 'An error occured while uploading file:'
-const FILE_URL_SEGMENT = '/v1/files/'
 
 const mermaidCache = {
   cache: new Map<string | number, string>(),
@@ -117,15 +116,21 @@ export const filesStore = proxy<FilesStoreType>({
 
   async downloadFile(fileUrl) {
     const UUID_PATTERN = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
-    const strippedFileUrl = stripFileTokenQuery(fileUrl)
 
-    if (UUID_PATTERN.test(strippedFileUrl)) {
+    if (!isSafeFileId(fileUrl)) {
+      toaster.error('Cannot download file: invalid file reference')
+      return
+    }
+
+    const { bareId } = splitShareToken(fileUrl)
+
+    if (UUID_PATTERN.test(bareId)) {
       // UUID fileId: name comes from Content-Disposition header
       await api.downloadFileStream(`v1/files/${fileUrl}`)
       return
     }
 
-    const [_mimeType, _user, originalFileName] = decodeFileName(strippedFileUrl)
+    const [_mimeType, _user, originalFileName] = decodeFileName(bareId)
 
     if (originalFileName) {
       // Legacy base64-encoded fileId: name decoded directly from the id
@@ -158,11 +163,11 @@ export const filesStore = proxy<FilesStoreType>({
     // file_url is built from the host the backend sees; behind a proxy (the standalone
     // nginx, the local dev stack) it can be unreachable. Load the file through the API
     // client like other file downloads, so the UI's own base URL and auth are used.
-    const segmentIndex = file_url.indexOf(FILE_URL_SEGMENT)
+    const segmentIndex = file_url.indexOf(FILES_PATH)
     const svgResponse =
       segmentIndex === -1
         ? await fetch(file_url, { credentials: 'include', headers: api.authHeaders() })
-        : await api.get(`v1/files/${file_url.slice(segmentIndex + FILE_URL_SEGMENT.length)}`, {
+        : await api.get(`v1/files/${file_url.slice(segmentIndex + FILES_PATH.length)}`, {
             skipErrorHandling: true,
           })
     const svgText = await svgResponse.text()

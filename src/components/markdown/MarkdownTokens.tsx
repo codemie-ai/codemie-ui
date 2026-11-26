@@ -21,6 +21,7 @@ import Markdown from '@/components/markdown/Markdown'
 import ListToken from '@/components/markdown/tokens/ListToken'
 import MermaidDiagram from '@/components/markdown/tokens/MermaidDiagram'
 import TableBlock from '@/components/markdown/tokens/TableBlock'
+import { splitShareToken } from '@/utils/sandboxFileLink'
 
 import { getArtifactLink, hasSeamRenderedLink, isDisarmedLink } from './artifactLink'
 import { sanitizeHtmlWithImageAllowList } from './Markdown.sanitize'
@@ -85,7 +86,7 @@ const renderArtifactToken = (
   // Every file a turn publishes is listed in the conversation's file_names, so an unlisted turn
   // artifact is a link the model wrote itself, and its download would fail. Compared bare, as
   // the share view appends `?share_token=` to the href.
-  const bareId = artifact.fileId.split('?')[0]
+  const { bareId } = splitShareToken(artifact.fileId)
   if (listedArtifactIds && artifact.isTurnArtifact && !listedArtifactIds.has(bareId)) {
     return <span key={key}>{token.text}</span>
   }

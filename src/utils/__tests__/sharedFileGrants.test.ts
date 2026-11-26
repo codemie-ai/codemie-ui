@@ -52,6 +52,30 @@ describe('sharedFileGrants', () => {
       expect(resolveSharedFileToken('enc-token-1')).toBe('enc-token-1')
     })
 
+    it('ignores a grant whose share token is malformed', () => {
+      setSharedFileGrants({ ID: 'ID?share_token=a-b' })
+
+      expect(resolveSharedFileToken('ID')).toBe('ID')
+    })
+
+    it('ignores a grant that points at another file', () => {
+      setSharedFileGrants({ ID: 'OTHER?share_token=abc' })
+
+      expect(resolveSharedFileToken('ID')).toBe('ID')
+    })
+
+    it.each(['constructor', 'toString', 'hasOwnProperty', '__proto__'])(
+      'does not read Object.prototype member %s as a grant',
+      (token) => {
+        setSharedFileGrants({ other: 'other?share_token=abc' })
+
+        expect(resolveSharedFileToken(token)).toBe(token)
+        expect(resolveSandboxFileUrls(`sandbox:/v1/files/${token}`, BASE_URL)).toBe(
+          `${BASE_URL}/v1/files/${token}`
+        )
+      }
+    )
+
     it('stops resolving once the grants are cleared', () => {
       setSharedFileGrants({ 'enc-token-1': 'enc-token-1?share_token=abc' })
       clearSharedFileGrants()
@@ -75,6 +99,14 @@ describe('sharedFileGrants', () => {
 
       expect(resolveSandboxFileUrls(message, BASE_URL)).toBe(
         'look ![shot](http://api.test/v1/files/enc-token-1?share_token=abc) here'
+      )
+    })
+
+    it('leaves the bare token when the grant is malformed', () => {
+      setSharedFileGrants({ ID: 'ID?share_token=a-b' })
+
+      expect(resolveSandboxFileUrls('sandbox:/v1/files/ID', BASE_URL)).toBe(
+        'http://api.test/v1/files/ID'
       )
     })
 

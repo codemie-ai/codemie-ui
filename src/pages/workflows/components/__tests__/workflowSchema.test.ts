@@ -15,12 +15,12 @@
 
 import { describe, it, expect, vi } from 'vitest'
 
-import { decodeFileName } from '@/utils/utils'
+import { decodeFileName } from '@/utils/sandboxFileLink'
 
 import { baseWorkflowSchema } from '../workflowSchema'
 
-vi.mock('@/utils/utils', async (importOriginal) => {
-  const actual = await importOriginal<typeof import('@/utils/utils')>()
+vi.mock('@/utils/sandboxFileLink', async (importOriginal) => {
+  const actual = await importOriginal<typeof import('@/utils/sandboxFileLink')>()
   return { ...actual, decodeFileName: vi.fn() }
 })
 
@@ -52,11 +52,7 @@ describe('baseWorkflowSchema categories', () => {
 
 describe('baseWorkflowSchema icon_url', () => {
   it('accepts a backend file URL', async () => {
-    vi.mocked(decodeFileName).mockReturnValue({
-      originalFileName: 'icon.png',
-      mimeType: 'image/png',
-      user: 'user1',
-    })
+    vi.mocked(decodeFileName).mockReturnValue(['image/png', 'user1', 'icon.png'])
 
     await expect(
       baseWorkflowSchema.validate({ ...base, icon_url: '/v1/files/abc123' })
@@ -64,19 +60,13 @@ describe('baseWorkflowSchema icon_url', () => {
   })
 
   it('rejects a non-URL, non-backend-file string', async () => {
-    vi.mocked(decodeFileName).mockImplementation(() => {
-      throw new Error('decode error')
-    })
+    vi.mocked(decodeFileName).mockReturnValue([])
 
     await expect(baseWorkflowSchema.validate({ ...base, icon_url: 'not-a-url' })).rejects.toThrow()
   })
 
   it('accepts a bare workflow icon token returned by uploadWorkflowIcon', async () => {
-    vi.mocked(decodeFileName).mockReturnValue({
-      originalFileName: 'workflow-icons/0123.png',
-      mimeType: 'image/png',
-      user: 'user1',
-    })
+    vi.mocked(decodeFileName).mockReturnValue(['image/png', 'user1', 'workflow-icons/0123.png'])
 
     await expect(
       baseWorkflowSchema.validate({ ...base, icon_url: 'MTB+aW1h' })
@@ -84,11 +74,7 @@ describe('baseWorkflowSchema icon_url', () => {
   })
 
   it('rejects a bare token that does not name a workflow icon', async () => {
-    vi.mocked(decodeFileName).mockReturnValue({
-      originalFileName: 'notes.txt',
-      mimeType: 'text/plain',
-      user: 'user1',
-    })
+    vi.mocked(decodeFileName).mockReturnValue(['text/plain', 'user1', 'notes.txt'])
 
     await expect(baseWorkflowSchema.validate({ ...base, icon_url: 'MTB+aW1h' })).rejects.toThrow()
   })

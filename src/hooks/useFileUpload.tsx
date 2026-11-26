@@ -18,7 +18,7 @@ import { useSnapshot } from 'valtio'
 
 import { userStore } from '@/store'
 import { filesStore } from '@/store/files'
-import { decodeFileName, stripFileTokenQuery } from '@/utils/utils'
+import { decodeFileName, splitShareToken } from '@/utils/sandboxFileLink'
 
 export type FileUploadErrorType = 'SIZE_EXCEEDED_ERROR' | 'LIMIT_EXCEEDED_ERROR' | 'UPLOAD_ERROR'
 
@@ -65,22 +65,14 @@ export const createFileMetadata = (fileInput: File | string): FileMetadata => {
     }
   }
 
-  // decodeFileName throws on values that aren't a base64-encoded backend file
-  // reference (e.g. plain names from imported Claude Desktop chats). Catch it and
-  // fall back to the raw value so the chip shows the name instead of crashing the
-  // whole chat.
-  let fileData: ReturnType<typeof decodeFileName>
-  try {
-    fileData = decodeFileName(stripFileTokenQuery(fileInput))
-  } catch {
-    console.log('decodeFileName failed for input, falling back to raw value:', fileInput)
-    fileData = { mimeType: '', user: '', originalFileName: fileInput }
-  }
+  // Plain names (e.g. imported Claude Desktop chats) are not a base64 file reference: the lenient
+  // decoder returns no name for them, so the chip shows the raw value.
+  const [mimeType, user, name] = decodeFileName(splitShareToken(fileInput).bareId)
   return {
     fileId: fileInput,
-    fileName: fileData.originalFileName,
-    user: fileData.user,
-    mimeType: fileData.mimeType,
+    fileName: name || fileInput,
+    user: user ?? '',
+    mimeType: mimeType ?? '',
     isUploading: false,
   }
 }

@@ -218,46 +218,6 @@ export const cleanObject = <T extends Record<string, any>>(obj: T): Partial<T> =
   }, {} as Partial<T>)
 }
 
-const FILENAME_SEPARATOR_REGEXP = /^\d+~/
-const FILENAME_SEPARATOR_LEGACY = '_'
-const FILENAME_CHAR_COUNT_REGEXP = /^\d+/
-
-/**
- * Assuming fileName is a Base64 string
- * The format of decoded string is: 5~hello5~world, where:
- * 5 - # of characters, ~ - separator
- * Also supports legacy format: ex. mimeType_user_originalFileName
- */
-export const decodeFileName = (fileName: string): string[] => {
-  let data: string
-
-  try {
-    const bytesData = atob(fileName)
-    const bytes = Uint8Array.from(bytesData, (char) => char.charCodeAt(0))
-    data = new TextDecoder().decode(bytes)
-  } catch (e) {
-    return []
-  }
-
-  const result: string[] = []
-
-  while (data.length > 0) {
-    const match = data.match(FILENAME_SEPARATOR_REGEXP)
-
-    if (!match) {
-      return data.split(FILENAME_SEPARATOR_LEGACY)
-    }
-
-    const numOfChars = parseInt(data.match(FILENAME_CHAR_COUNT_REGEXP)![0], 10)
-    const separatorIndex = numOfChars.toString().length + 1
-    const word = data.substring(separatorIndex, separatorIndex + numOfChars)
-    result.push(word)
-    data = data.substring(separatorIndex + numOfChars)
-  }
-
-  return result
-}
-
 export const sleep = async (ms: number): Promise<void> => {
   return new Promise((resolve) => {
     setTimeout(resolve, ms)

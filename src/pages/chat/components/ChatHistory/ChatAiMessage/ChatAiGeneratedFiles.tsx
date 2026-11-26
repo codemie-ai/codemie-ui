@@ -17,11 +17,24 @@ import { FC } from 'react'
 
 import File from '@/components/File'
 import { getArtifactFile } from '@/components/markdown/artifactLink'
+import { inlineSandboxLinkRegExp, splitShareToken } from '@/utils/sandboxFileLink'
 import { resolveSharedFileToken } from '@/utils/sharedFileGrants'
 
 // `[name](sandbox:/v1/files/<token>)` in the answer: the markdown renderer already shows these as
-// a chip inline. A backticked URL is not a link, so it does not match and its file is listed here.
-const INLINE_ARTIFACT_LINK = /\]\(sandbox:\/v1\/files\/([^\s)?]+)/g
+// a chip inline, but only when the whole link destination passes the id check. A backticked URL is
+// not a link, so it does not match, and a disarmed link renders as text: both keep their file
+// listed here. The pattern stops at `'` or `]`, so the char after the match must close the link.
+const LINK_END = /^(?:$|[\s)])/
+
+const inlineBareIds = (content: string): Set<string> =>
+  new Set(
+    Array.from(content.matchAll(inlineSandboxLinkRegExp())).flatMap((m) => {
+      const file = LINK_END.test(content.slice(m.index + m[0].length))
+        ? getArtifactFile(m[1])
+        : null
+      return file ? splitShareToken(file.fileId).bareId : []
+    })
+  )
 
 interface ChatAiGeneratedFilesProps {
   /** Encoded tokens of the files the turn published (the assistant message's `file_names`) */
@@ -33,7 +46,7 @@ interface ChatAiGeneratedFilesProps {
 const ChatAiGeneratedFiles: FC<ChatAiGeneratedFilesProps> = ({ fileNames, content = '' }) => {
   if (!fileNames?.length) return null
 
-  const inlineTokens = new Set(Array.from(content.matchAll(INLINE_ARTIFACT_LINK), (m) => m[1]))
+  const inlineTokens = inlineBareIds(content)
   const files = Array.from(new Set(fileNames))
     .filter((token) => !inlineTokens.has(token))
     .flatMap((token) => getArtifactFile(resolveSharedFileToken(token)) ?? [])

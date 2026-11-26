@@ -63,6 +63,27 @@ describe('filesStore.downloadFile', () => {
     expect(api.get).not.toHaveBeenCalled()
   })
 
+  it('refuses an id outside the file-id shape: no request, one toast', async () => {
+    const downloadSpy = vi.spyOn(api, 'downloadFileStream').mockResolvedValue(true)
+
+    await filesStore.downloadFile('my report.pdf')
+
+    expect(api.get).not.toHaveBeenCalled()
+    expect(downloadSpy).not.toHaveBeenCalled()
+    expect(toaster.error).toHaveBeenCalledTimes(1)
+    expect(toaster.error).toHaveBeenCalledWith('Cannot download file: invalid file reference')
+  })
+
+  it('streams a shape-valid id that is neither a UUID nor decodable', async () => {
+    const downloadSpy = vi.spyOn(api, 'downloadFileStream').mockResolvedValue(true)
+
+    await filesStore.downloadFile('README')
+
+    expect(downloadSpy).toHaveBeenCalledWith('v1/files/README')
+    expect(api.get).not.toHaveBeenCalled()
+    expect(toaster.error).not.toHaveBeenCalled()
+  })
+
   it('uses the anchor approach when fileId is base64-encoded with a decodable name', async () => {
     // legacy format: mimeType_user_originalFileName encoded as base64
     const encoded = btoa('application/xlsx_user_report.xlsx')

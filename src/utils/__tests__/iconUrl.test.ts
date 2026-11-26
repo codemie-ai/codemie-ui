@@ -97,6 +97,10 @@ describe('decodeIconName', () => {
     )
   })
 
+  it('accepts a legacy token whose name starts with workflow-icons/', () => {
+    expect(decodeIconName(btoa('image/png_u-1_workflow-icons/x'))).toBe('workflow-icons/x')
+  })
+
   it('returns null for values that are not tokens', () => {
     expect(decodeIconName('not base64!')).toBeNull()
     expect(decodeIconName(OTHER_FILE_TOKEN)).toBeNull()
