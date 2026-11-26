@@ -1,0 +1,61 @@
+{
+  "schema": "sdlc-factory/code-review-final@1",
+  "passed": true,
+  "decision": "approve",
+  "gate_decision": {
+    "gate": "code-review.final",
+    "decision": "approve",
+    "source": "hitl",
+    "rationale": "User approved: 0 findings; AC1-AC7 mapped to tests, AC5 provider and AC7 fallback gaps closed by hand"
+  },
+  "gates": [
+    {
+      "gate": "code-review.final",
+      "decision": "approve",
+      "source": "hitl",
+      "rationale": "User approved: 0 findings; AC1-AC7 mapped to tests, AC5 provider and AC7 fallback gaps closed by hand"
+    }
+  ],
+  "reviewed_head": "47c0629160e26515b03d0cf111d9ce8152ad692c",
+  "rounds": [
+    "final"
+  ],
+  "rationale": "Edge-case lens ran clean (compact profile; no spec so acceptance n/a, confidence low). Change verified: routersFirst applied after dedupe in getChecklistModels, leaving the default-model dropdown untouched. 0 deferred, 0 dismissed.",
+  "confidence": "low",
+  "check_confidence": null,
+  "risk_flags": [],
+  "open": 0,
+  "closed": {
+    "fixed": 0,
+    "moot": 0,
+    "decided": 0,
+    "wont_fix": 0
+  },
+  "findings": [],
+  "deferred": [],
+  "coverage_graded_at": "final",
+  "business_review": [],
+  "standards_review": [
+    {
+      "kind": "commit-format",
+      "status": "na",
+      "notes": "Standards not expected for this profile."
+    },
+    {
+      "kind": "code-quality",
+      "status": "na",
+      "notes": "Standards not expected for this profile."
+    },
+    {
+      "kind": "security",
+      "status": "na",
+      "notes": "Standards not expected for this profile."
+    }
+  ],
+  "final_round": {
+    "decision": "approve",
+    "rationale": "Edge-case lens ran clean (compact profile; no spec so acceptance n/a, confidence low). Change verified: routersFirst applied after dedupe in getChecklistModels, leaving the default-model dropdown untouched. 0 deferred, 0 dismissed.",
+    "confidence": "low",
+    "risk_flags": []
+  }
+}

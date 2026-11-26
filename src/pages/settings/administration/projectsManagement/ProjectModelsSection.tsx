@@ -26,6 +26,7 @@ import {
   getDefaultModelStatus,
   isModelAvailable,
   ProjectModelSetting,
+  routersFirst,
   selectionToSettings,
   settingsToSelection,
 } from './components/projectModelConfiguration'
@@ -68,7 +69,7 @@ const ProjectModelsSection: FC<Props> = ({ projectName }) => {
 
   // CLI-only routers can be allowed, but web chat starts on the default, so it must be a web model.
   const defaultModelCandidates = useMemo(() => getDefaultModelCandidates(catalog), [catalog])
-  const checklistModels = useMemo(() => getChecklistModels(catalog), [catalog])
+  const checklistModels = useMemo(() => routersFirst(getChecklistModels(catalog)), [catalog])
   const globalDefaultModel = useMemo(
     () =>
       defaultModelCandidates.find((model) => canSelectDefault(model) && model.isDefault)?.value ??

@@ -33,6 +33,12 @@ export const getChecklistModels = (models: readonly ModelOption[]): ModelOption[
   })
 }
 
+/** Routers first, then everything else; each group keeps its existing order. */
+export const routersFirst = (models: readonly ModelOption[]): ModelOption[] => [
+  ...models.filter((model) => model.isRouter),
+  ...models.filter((model) => !model.isRouter),
+]
+
 /** Checklist state derived from the stored list; premium hiding is applied separately. */
 export const settingsToSelection = (
   settings: ProjectModelSettings,

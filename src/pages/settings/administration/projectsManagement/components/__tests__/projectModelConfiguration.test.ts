@@ -28,6 +28,7 @@ import {
   getNewModelsPolicy,
   getRouterModels,
   isModelAvailable,
+  routersFirst,
   selectionToSettings,
   settingsToSelection,
 } from '../projectModelConfiguration'
@@ -75,6 +76,20 @@ describe('projectModelConfiguration', () => {
     const models = [model('shared'), model('shared', { isRouter: true })]
 
     expect(getChecklistModels(models)).toEqual([model('shared')])
+  })
+
+  it('lists routers first and keeps the order within each group', () => {
+    const [a, b] = MODELS
+    const router1 = model('router1', { isRouter: true })
+    const router2 = model('router2', { isRouter: true })
+    const input = [a, router1, b, router2]
+
+    expect(routersFirst(input)).toEqual([router1, router2, a, b])
+    expect(input).toEqual([a, router1, b, router2])
+  })
+
+  it('keeps the order when there are no routers', () => {
+    expect(routersFirst(MODELS)).toEqual(MODELS)
   })
 
   it('maps the list mode to the new-models policy', () => {

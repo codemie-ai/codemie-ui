@@ -1,0 +1,12 @@
+{"schema":1,"branch":"EPMCDME-16109-router-models-first","head":"47c0629160e26515b03d0cf111d9ce8152ad692c","runner":"npm","started_at":"2026-11-20T19:30:00Z","completed_at":"2026-11-20T19:58:00Z","status":"BLOCKED","drift_detected":false,
+"gates":[
+{"id":"lint","source":"guide","status":"PASS","duration_ms":64000,"command":"npm run lint","exit_code":0},
+{"id":"typecheck","source":"guide","status":"PASS","duration_ms":34000,"command":"npm run typecheck","exit_code":0},
+{"id":"unit-tests","source":"guide","status":"PASS","duration_ms":690000,"command":"npm run test:unit:slnt","exit_code":0,"notes":"Test Files 971 passed (971); Tests 10403 passed | 1 skipped"},
+{"id":"integration-tests","source":"guide","status":"PASS","duration_ms":441000,"command":"npm run test:integration:slnt","exit_code":0,"notes":"Test Files 91 passed (91); Tests 1067 passed | 1 skipped"},
+{"id":"secrets","source":"guide","status":"PASS","duration_ms":26000,"command":"npm run secrets:check","exit_code":0,"notes":"gitleaks: no leaks found (scanned working tree)"},
+{"id":"license","source":"guide","status":"FAIL","duration_ms":5000,"command":"npm run license-check","exit_code":1,"notes":"Likely Windows cmd quoting artefact: the single-quoted --onlyAllow list is not unquoted by cmd.exe. The same license-checker command run with POSIX quoting exited 0 with a licence summary."},
+{"id":"license-headers","source":"hook","status":"PASS","duration_ms":2000,"command":"npm run license-headers:check","exit_code":0,"notes":"Checked 2904 files, 0 missing"},
+{"id":"sonar","source":"hook","status":"SKIPPED","duration_ms":0,"command":"npm run sonar-local","exit_code":null,"notes":"SONAR_TOKEN unset; set it and make the Sonar host reachable to run locally. CI/Sonar still owed."}
+],
+"failures":{"license":"Package \"@adobe/css-tools@4.5.0\" is licensed under \"MIT\" which is not permitted by the --onlyAllow flag. Exiting."}}

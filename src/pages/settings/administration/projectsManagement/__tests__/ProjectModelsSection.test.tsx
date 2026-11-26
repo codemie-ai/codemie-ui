@@ -102,6 +102,93 @@ describe('ProjectModelsSection', () => {
     expect(screen.getByRole('button', { name: 'Apply changes' })).toBeDisabled()
   })
 
+  const tableOrder = () =>
+    screen.getAllByRole('button', { name: /^[\w-]+:(on|off)$/ }).map((b) => b.textContent ?? '')
+
+  it('lists routers first in the table, keeping the order within each group', async () => {
+    mockAppInfoStore.getLLMCatalog.mockResolvedValue({
+      models: CATALOG,
+      routers: [
+        { value: 'router-2', label: 'Router 2' },
+        { value: 'cli-router', label: 'CLI Router', cliOnly: true, tiers: {} },
+      ],
+    })
+    await renderSection()
+
+    const order = tableOrder()
+    expect(order).toEqual([
+      'router:on',
+      'router-2:on',
+      'cli-router:on',
+      'model-a:on',
+      'model-b:on',
+      'premium:on',
+    ])
+  })
+
+  it('keeps the original table order when there are no routers', async () => {
+    const models = CATALOG.filter((m) => !m.isRouter)
+    mockAppInfoStore.getLLMCatalog.mockResolvedValue({ models, routers: [] })
+    await renderSection()
+
+    expect(tableOrder()).toEqual(['model-a:on', 'model-b:on', 'premium:on'])
+  })
+
+  it('shows an overlapping router and model once, among the non-routers', async () => {
+    mockAppInfoStore.getLLMCatalog.mockResolvedValue({
+      models: [...CATALOG, { label: 'Shared', value: 'shared', isDefault: false }],
+      routers: [
+        { value: 'real-router', label: 'Real Router' },
+        { value: 'shared', label: 'Shared router' },
+      ],
+    })
+    await renderSection()
+
+    const order = tableOrder()
+    expect(order.filter((entry) => entry.startsWith('shared:'))).toHaveLength(1)
+    expect(order.indexOf('shared:on')).toBeGreaterThan(order.indexOf('real-router:on'))
+    expect(order.indexOf('shared:on')).toBeGreaterThan(order.indexOf('model-a:on'))
+  })
+
+  it('keeps the default model dropdown order and fallback default unchanged', async () => {
+    mockAppInfoStore.getLLMCatalog.mockResolvedValue({
+      models: CATALOG,
+      routers: [{ value: 'cli-router', label: 'CLI Router', cliOnly: true, tiers: {} }],
+    })
+    const { container } = await renderSection()
+
+    fireEvent.click(container.querySelector('#project-default-model')!)
+    const options = within(await screen.findByRole('listbox')).getAllByRole('option')
+    expect(options.map((o) => o.textContent?.replace(/(Premium)+/, 'Premium'))).toEqual([
+      'Model A',
+      'Model B',
+      'Premium',
+      'Router',
+    ])
+  })
+
+  it('keeps the fallback default on the first model when no model is flagged as default', async () => {
+    mockAppInfoStore.getLLMCatalog.mockResolvedValue({
+      models: [
+        { label: 'Model A', value: 'model-a', isDefault: false },
+        { label: 'Model B', value: 'model-b', isDefault: false },
+      ],
+      routers: [{ value: 'router', label: 'Router' }],
+    })
+    mockSettingsStore.fetchSettings.mockResolvedValue({
+      ...DEFAULT_PROJECT_MODEL_SETTINGS,
+      default_model: 'model-b',
+    })
+    const { container } = await renderSection()
+
+    expect(tableOrder()[0]).toBe('router:on')
+    expect(container.querySelector('#project-default-model')).toHaveTextContent('Model B')
+
+    fireEvent.click(screen.getByRole('button', { name: 'Reset to global settings' }))
+
+    expect(container.querySelector('#project-default-model')).toHaveTextContent('Model A')
+  })
+
   it('offers an overlapping router once in the table and project default dropdown and saves all models with it as default', async () => {
     mockAppInfoStore.llmRouters = [{ value: 'router', label: 'Router' }]
     const { container } = await renderSection()
