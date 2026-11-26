@@ -101,3 +101,10 @@ Create a configmap name unique to each deployment
 {{- define "codemie-ui.configmapName" -}}
 {{- printf "%s-configjs" (include "codemie-ui.fullname" .) -}}
 {{- end -}}
+
+{{/*
+Create a configmap with default nginx server config
+*/}}
+{{- define "codemie-ui.configmapNginx" -}}
+{{- printf "%s-nginx" (include "codemie-ui.fullname" .) -}}
+{{- end -}}

@@ -54,3 +54,130 @@ tests:
       - matchRegex:
           path: data["config.js"]
           pattern: 'VITE_BAZ: "qux"'
+
+  # --- nginxConfig configmap tests ---
+
+  - it: should not render nginx configmap when nginxConfig.enabled is false
+    asserts:
+      - hasDocuments:
+          count: 1
+
+  - it: should render nginx configmap when nginxConfig.enabled is true
+    set:
+      nginxConfig:
+        enabled: true
+    asserts:
+      - hasDocuments:
+          count: 2
+      - documentIndex: 1
+        equal:
+          path: kind
+          value: ConfigMap
+
+  - it: should use nginx suffix in nginx configmap name
+    set:
+      nginxConfig:
+        enabled: true
+    asserts:
+      - documentIndex: 1
+        matchRegex:
+          path: metadata.name
+          pattern: '-nginx$'
+
+  - it: should include IPv6 listen directive when nginxConfig.ipv6 is true
+    set:
+      nginxConfig:
+        enabled: true
+        ipv6: true
+    asserts:
+      - documentIndex: 1
+        matchRegex:
+          path: data["default.conf"]
+          pattern: 'listen\s+\[::\]:8080'
+
+  - it: should not include IPv6 listen directive when nginxConfig.ipv6 is false
+    set:
+      nginxConfig:
+        enabled: true
+        ipv6: false
+    asserts:
+      - documentIndex: 1
+        notMatchRegex:
+          path: data["default.conf"]
+          pattern: '\[::\]'
+
+  - it: should include healthcheck location when livenessProbe.httpGet.path is set
+    set:
+      nginxConfig:
+        enabled: true
+      livenessProbe:
+        httpGet:
+          path: /healthcheck
+    asserts:
+      - documentIndex: 1
+        matchRegex:
+          path: data["default.conf"]
+          pattern: 'location /healthcheck'
+
+  - it: should include healthcheck location when readinessProbe.httpGet.path is set
+    set:
+      nginxConfig:
+        enabled: true
+      livenessProbe:
+        httpGet: ~
+      readinessProbe:
+        httpGet:
+          path: /ready
+    asserts:
+      - documentIndex: 1
+        matchRegex:
+          path: data["default.conf"]
+          pattern: 'location /ready'
+
+  - it: should render a single healthcheck location when both probes use the same path
+    set:
+      nginxConfig:
+        enabled: true
+    asserts:
+      - documentIndex: 1
+        matchRegex:
+          path: data["default.conf"]
+          pattern: 'location /healthcheck'
+      - documentIndex: 1
+        notMatchRegex:
+          path: data["default.conf"]
+          pattern: '(?s)location /healthcheck.*location /healthcheck'
+
+  - it: should render separate healthcheck locations when probes use different paths
+    set:
+      nginxConfig:
+        enabled: true
+      livenessProbe:
+        httpGet:
+          path: /live
+      readinessProbe:
+        httpGet:
+          path: /ready
+    asserts:
+      - documentIndex: 1
+        matchRegex:
+          path: data["default.conf"]
+          pattern: 'location /live'
+      - documentIndex: 1
+        matchRegex:
+          path: data["default.conf"]
+          pattern: 'location /ready'
+
+  - it: should not include healthcheck location when both probes have no httpGet
+    set:
+      nginxConfig:
+        enabled: true
+      livenessProbe:
+        httpGet: ~
+      readinessProbe:
+        httpGet: ~
+    asserts:
+      - documentIndex: 1
+        notMatchRegex:
+          path: data["default.conf"]
+          pattern: 'location /healthcheck'

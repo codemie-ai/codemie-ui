@@ -194,3 +194,10 @@ extraConfig: {}
 
 # -- Prevent Kubernetes from injecting service environment variables into pods.
 enableServiceLinks: false
+
+# -- nginx default server configuration
+nginxConfig:
+  # -- Flag to enable default nginx configuration management by helm. Set to false for using in-built config
+  enabled: false
+  # -- Enable IPv6 support
+  ipv6: true

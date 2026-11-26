@@ -15,3 +15,70 @@ data:
       {{ $key }}: "{{ $val }}",
       {{- end }}
     };
+{{- if .Values.nginxConfig.enabled }}
+---
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: {{ include "codemie-ui.configmapNginx" . }}
+  labels:
+    {{- include "codemie-ui.labels" . | nindent 4 }}
+data:
+  default.conf: |
+    server {
+        listen       8080;
+        {{- if .Values.nginxConfig.ipv6 }}
+        listen  [::]:8080;
+        {{- end }}
+        server_name  localhost;
+        server_tokens off;
+
+        # Increase buffer sizes
+        large_client_header_buffers 4 100k;
+
+        location / {
+            root   /usr/share/nginx/html;
+            index  index.html index.htm;
+            try_files $uri $uri/ /index.html;
+        }
+
+        # Add /config.js location block with Cache-Control header
+        location /config.js {
+            root   /usr/share/nginx/html;
+            add_header Cache-Control "no-store";
+        }
+
+        location ~* \.(html)$ {
+            root   /usr/share/nginx/html;
+            add_header Cache-Control "no-store";
+        }
+
+        {{- $livenessPath := "" }}
+        {{- if and .Values.livenessProbe.httpGet .Values.livenessProbe.httpGet.path }}
+        {{- $livenessPath = .Values.livenessProbe.httpGet.path }}
+        {{- end }}
+        {{- $readinessPath := "" }}
+        {{- if and .Values.readinessProbe.httpGet .Values.readinessProbe.httpGet.path }}
+        {{- $readinessPath = .Values.readinessProbe.httpGet.path }}
+        {{- end }}
+        {{- if $livenessPath }}
+        location {{ $livenessPath }} {
+            access_log off;
+            return 200 'Healthy';
+            add_header Content-Type text/plain;
+        }
+        {{- end }}
+        {{- if and $readinessPath (ne $readinessPath $livenessPath) }}
+        location {{ $readinessPath }} {
+            access_log off;
+            return 200 'Healthy';
+            add_header Content-Type text/plain;
+        }
+        {{- end }}
+
+        error_page   500 502 503 504  /50x.html;
+        location = /50x.html {
+            root   /usr/share/nginx/html;
+        }
+    }
+{{- end }}

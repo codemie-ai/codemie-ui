@@ -61,6 +61,9 @@ A Helm chart for AI/Run UI
 | livenessProbe.successThreshold | int | `1` | Minimum consecutive successes for the probe to be considered successful after having failed |
 | livenessProbe.timeoutSeconds | int | `1` | Number of seconds after which the probe times out |
 | nameOverride | string | `""` |  |
+| nginxConfig | object | `{"enabled":false,"ipv6":true}` | nginx default server configuration |
+| nginxConfig.enabled | bool | `false` | Flag to enable default nginx configuration management by helm. Set to false for using in-built config |
+| nginxConfig.ipv6 | bool | `true` | Enable IPv6 support |
 | nodeSelector | object | `{}` | Node selector to be added to the AI/Run UI pods. |
 | podAnnotations | object | `{}` | Annotations to be added to AI/Run UI pods. |
 | podLabels | object | `{}` | Labels to be added to AI/Run UI pods. |
