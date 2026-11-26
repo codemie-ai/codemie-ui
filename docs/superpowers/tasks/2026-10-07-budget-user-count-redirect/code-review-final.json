@@ -1,0 +1,22 @@
+{
+  "decision": "approve",
+  "rationale": "Verified against source: both edge-case 'TypeError crash' claims are false — setupTests.tsx globally mocks @/hooks/useVueRouter for every test (src/hooks/__mocks__/useVueRouter.ts), so the real useReactRouter() body (which reads hashRouter.state.location.pathname) never executes in BudgetsManagementPage.auditor.test.tsx or .category.test.tsx; both suites pass. The findRouteObject-throws-on-renamed-route concern is a pre-existing hazard of the router.resolve({name}) pattern used elsewhere in the codebase, not introduced by this diff, and the route id currently exists. The useCallback([router]) memoization-defeat concern is real but has no realistic user-facing impact for a settings table and falls below the emission floor. The acceptance lens's one 'partial' criterion (User Management showing an empty, error-free list for a zero-user budget) is explicitly a non-goal per original_task ('No changes to User Management filter logic/UI') and pre-existing, unaffected behavior — dismissed as confirmed out of scope rather than a defect. 5 findings dismissed as noise, 0 deferred, 0 blocking.",
+  "confidence": "medium",
+  "risk_flags": [],
+  "business_review": [
+    { "kind": "story-ac", "item": "Each row shows ResourceCounterBadge gated by canViewUserCounts, column headed 'Users'", "status": "pass", "notes": "BudgetsManagementPage.tsx adds column, renderer, visibility filter." },
+    { "kind": "story-ac", "item": "Clicking the tile navigates to /settings/administration/users?budgets=<budget_id>", "status": "pass", "notes": "buildTo via router.resolve; usersColumn.test.tsx asserts exact href using real hook." },
+    { "kind": "story-ac", "item": "user_count = 0 renders clickable '0' tile; downstream empty-list behavior in User Management", "status": "partial", "notes": "Tile half implemented and tested. Downstream User Mgmt behavior is pre-existing, out of this diff's scope per original task." },
+    { "kind": "spec", "item": "Budget filter dropdown shows budget name not id (first 100 results)", "status": "na", "notes": "Explicit non-goal; no files touched." },
+    { "kind": "spec", "item": "Clearing/changing Budget filter behaves as today", "status": "na", "notes": "Non-goal; no filter logic changed." },
+    { "kind": "story-ac", "item": "Auditors never see the Users column/tile", "status": "pass", "notes": "canViewUserCounts excludes isAuditor; covered by test." },
+    { "kind": "story-ac", "item": "isUserManagementEnabled() === false hides Users column for every role", "status": "pass", "notes": "canViewUserCounts short-circuits on flag; covered by test." },
+    { "kind": "story-ac", "item": "canManageBudgets and actions column visibility unchanged", "status": "pass", "notes": "Actions branch keyed on canManageBudgets left unchanged." }
+  ],
+  "standards_review": [
+    { "kind": "commit-format", "status": "na", "notes": "Standards review not expected for this profile/round." },
+    { "kind": "code-quality", "status": "na", "notes": "Standards review not expected for this profile/round." },
+    { "kind": "security", "status": "na", "notes": "Standards review not expected for this profile/round." }
+  ],
+  "findings": []
+}

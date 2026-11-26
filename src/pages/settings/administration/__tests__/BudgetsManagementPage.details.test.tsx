@@ -34,7 +34,13 @@ vi.mock('valtio', () => ({
   subscribe: vi.fn(() => vi.fn()),
 }))
 vi.mock('@/router', () => ({ router: { state: { matches: [] }, navigate: vi.fn() } }))
-vi.mock('@/hooks/useVueRouter', () => ({ router: { push: vi.fn() }, findRouteObject: vi.fn() }))
+vi.mock('@/hooks/useVueRouter', () => ({
+  router: { push: vi.fn() },
+  findRouteObject: vi.fn(),
+  useVueRouter: () => ({
+    resolve: () => ({ path: '/settings/administration/users', searchParamsString: '' }),
+  }),
+}))
 vi.mock('@/store/user', () => ({ userStore: mockUserStore }))
 vi.mock('@/store/budgets', () => {
   const base = {

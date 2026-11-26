@@ -1,0 +1,23 @@
+{
+  "schema": 1,
+  "generated": "2026-10-07T00:00:00Z",
+  "dimensions": {
+    "component_scope":      { "score": 2, "label": "S" },
+    "requirements_clarity": { "score": 1, "label": "XS" },
+    "technical_risk":       { "score": 2, "label": "S" },
+    "file_change_estimate": { "score": 3, "label": "M" },
+    "dependencies":         { "score": 1, "label": "XS" },
+    "affected_layers":      { "score": 1, "label": "XS" }
+  },
+  "total": 10,
+  "size": "S",
+  "band_range": "10-14",
+  "files_changed": 5,
+  "routing": "writing-plans",
+  "key_reasoning": [
+    { "dimension": "file_change_estimate", "reason": "5 files changed per diffstat: BudgetsManagementPage.tsx and budget.ts modified, 3 new test files (auditor, category, usersColumn) added — matches M band (4-6 files)." },
+    { "dimension": "component_scope", "reason": "Single component (BudgetsManagementPage) gains a 'Users' column that reuses the existing ResourceCounterBadge component and router.resolve pattern already used for buildTo-style navigation; Budget type gets one new optional field (user_count). No new abstractions or cross-layer work." }
+  ],
+  "red_flags_applied": [],
+  "split_recommendation": null
+}

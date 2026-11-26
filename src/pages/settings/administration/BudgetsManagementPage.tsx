@@ -22,14 +22,17 @@ import EditSvg from '@/assets/icons/edit.svg?react'
 import InfoSvg from '@/assets/icons/info.svg?react'
 import PlusFilledSvg from '@/assets/icons/plus-filled.svg?react'
 import RefreshSvg from '@/assets/icons/refresh.svg?react'
+import UserSvg from '@/assets/icons/user-outline.svg?react'
 import Button from '@/components/Button'
 import ConfirmationModal from '@/components/ConfirmationModal'
 import Select from '@/components/form/Select/Select'
 import NavigationMore from '@/components/NavigationMore/NavigationMore'
 import Table from '@/components/Table'
 import { ButtonSize, ButtonType, DECIMAL_PAGINATION_OPTIONS } from '@/constants'
+import { useVueRouter } from '@/hooks/useVueRouter'
 import BudgetDetailsPopup from '@/pages/settings/administration/components/BudgetDetailsPopup'
 import BudgetModal from '@/pages/settings/administration/components/BudgetModal'
+import ResourceCounterBadge from '@/pages/settings/administration/projectsManagement/ResourceCounterBadge'
 import SettingsLayout from '@/pages/settings/components/SettingsLayout'
 import { budgetsStore } from '@/store/budgets'
 import { userStore } from '@/store/user'
@@ -43,6 +46,7 @@ import {
 } from '@/types/entity/budget'
 import { ColumnDefinition, DefinitionTypes } from '@/types/table'
 import { formatCurrency } from '@/utils/currency'
+import { isUserManagementEnabled } from '@/utils/featureFlags'
 import { formatDateTime } from '@/utils/helpers'
 import toaster from '@/utils/toaster'
 import { displayValue } from '@/utils/utils'
@@ -52,13 +56,13 @@ const columnDefinitions: ColumnDefinition[] = [
     key: 'budget_id',
     label: 'Budget ID',
     type: DefinitionTypes.String,
-    headClassNames: 'w-[14%]',
+    headClassNames: 'w-[12%]',
   },
   {
     key: 'name',
     label: 'Name',
     type: DefinitionTypes.Custom,
-    headClassNames: 'w-[16%]',
+    headClassNames: 'w-[14%]',
   },
   {
     key: 'budget_category',
@@ -70,7 +74,7 @@ const columnDefinitions: ColumnDefinition[] = [
     key: 'limits',
     label: 'Limits',
     type: DefinitionTypes.Custom,
-    headClassNames: 'w-[13%]',
+    headClassNames: 'w-[11%]',
   },
   {
     key: 'budget_duration',
@@ -82,7 +86,7 @@ const columnDefinitions: ColumnDefinition[] = [
     key: 'budget_reset_at',
     label: 'Reset',
     type: DefinitionTypes.Custom,
-    headClassNames: 'w-[13%]',
+    headClassNames: 'w-[11%]',
   },
   {
     key: 'created_by',
@@ -95,6 +99,12 @@ const columnDefinitions: ColumnDefinition[] = [
     label: 'Updated',
     type: DefinitionTypes.Custom,
     headClassNames: 'w-[10%]',
+  },
+  {
+    key: 'users',
+    label: 'Users',
+    type: DefinitionTypes.Custom,
+    headClassNames: 'w-[8%]',
   },
   {
     key: 'actions',
@@ -166,15 +176,34 @@ const BudgetActionsCell: FC<BudgetActionsCellProps> = ({
 
 const renderBudgetActionsCell = (props: BudgetActionsCellProps) => <BudgetActionsCell {...props} />
 
+const buildTo = (router: ReturnType<typeof useVueRouter>, budgetId: string) => {
+  const { path, searchParamsString } = router.resolve({
+    name: 'administration-users',
+    query: { budgets: budgetId },
+  })
+  return searchParamsString ? `${path}?${searchParamsString}` : path
+}
+
+const renderUsersCell = (item: Budget, router: ReturnType<typeof useVueRouter>) => (
+  <ResourceCounterBadge
+    icon={UserSvg}
+    count={item.user_count ?? 0}
+    tooltip="Users assigned to this budget"
+    to={buildTo(router, item.budget_id)}
+  />
+)
+
 const BudgetsManagementPage: FC = () => {
   const navigate = useNavigate()
   const { user: currentUser } = useSnapshot(userStore)
+  const router = useVueRouter()
   const { budgets, pagination, loading, syncing } = useSnapshot(budgetsStore)
   const isAdmin = currentUser?.isAdmin ?? false
   const isMaintainer = currentUser?.isMaintainer ?? false
   const isAuditor = currentUser?.isAuditor ?? false
   const canViewBudgets = isAdmin || isMaintainer || isAuditor
   const canManageBudgets = isMaintainer
+  const canViewUserCounts = isUserManagementEnabled() && (isAdmin || isMaintainer)
   const [category, setCategory] = useState<BudgetCategoryFilter>('all')
   const [editingBudget, setEditingBudget] = useState<Budget | null>(null)
   const [showModal, setShowModal] = useState(false)
@@ -316,6 +345,7 @@ const BudgetsManagementPage: FC = () => {
           {displayValue(formatDateTime(item.updated_at || item.created_at))}
         </span>
       ),
+      users: (item: Budget) => renderUsersCell(item, router),
       actions: (item: Budget) =>
         renderBudgetActionsCell({
           budget: item,
@@ -325,7 +355,13 @@ const BudgetsManagementPage: FC = () => {
           onDelete: handleDeleteRequest,
         }),
     }),
-    [canManageBudgets, handleEdit, handleDeleteRequest]
+    [canManageBudgets, handleEdit, handleDeleteRequest, router]
+  )
+
+  // The Users column is only for roles that may open User Management; Actions is shown to everyone.
+  const visibleColumnDefinitions = useMemo(
+    () => columnDefinitions.filter(({ key }) => key !== 'users' || canViewUserCounts),
+    [canViewUserCounts]
   )
 
   const rightContent = useMemo(
@@ -363,7 +399,7 @@ const BudgetsManagementPage: FC = () => {
 
       <Table
         items={budgets || []}
-        columnDefinitions={columnDefinitions}
+        columnDefinitions={visibleColumnDefinitions}
         customRenderColumns={customRenderColumns}
         loading={loading}
         pagination={{

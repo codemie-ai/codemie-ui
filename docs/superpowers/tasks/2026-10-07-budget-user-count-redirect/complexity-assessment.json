@@ -1,0 +1,31 @@
+{
+  "schema": 1,
+  "task": "Show a clickable user-count tile per global budget row that navigates to User Management pre-filtered by budget_id.",
+  "generated": "2026-10-07T00:00:00Z",
+  "dimensions": {
+    "component_scope":      { "score": 3, "label": "M" },
+    "requirements_clarity": { "score": 2, "label": "S" },
+    "technical_risk":       { "score": 2, "label": "S" },
+    "file_change_estimate": { "score": 2, "label": "S" },
+    "dependencies":         { "score": 1, "label": "XS" },
+    "affected_layers":      { "score": 3, "label": "M" }
+  },
+  "total": 13,
+  "size": "S",
+  "size_legend": {
+    "XS": "6-9 — < half day — plan directly",
+    "S": "10-14 — 1 day — plan directly",
+    "M": "15-20 — 2-3 days — brainstorm first",
+    "L": "21-26 — 4-5 days — brainstorm first",
+    "XL": "27-31 — > 1 sprint — recommend splitting",
+    "XXL": "32-36 — > 1 sprint — must split"
+  },
+  "routing": "writing-plans",
+  "key_reasoning": [
+    { "dimension": "component_scope", "reason": "Touches BudgetsManagementPage.tsx (new column + customRenderColumns entry), src/types/entity/budget.ts, src/store/budgets.ts (type-only), and reuses ResourceCounterBadge.tsx unmodified across the UI and store layers — pattern is already fully established via ProjectResourceCounters.tsx." },
+    { "dimension": "affected_layers", "reason": "Three layers touched: UI (page column), Service/Store (budgets.ts, Budget type), and Routing/navigation (useVueRouter().resolve against the existing 'administration-users' route id) — all via established interfaces, no schema change." },
+    { "dimension": "technical_risk", "reason": "Exact precedent exists (ProjectResourceCounters.tsx + ResourceCounterBadge.tsx), copy-and-adapt. Only wrinkle is that existing BudgetsManagementPage test files mock useVueRouter with a shape that doesn't match the real module, so new/updated tests need a corrected mock — test-harness friction, not product-logic risk." }
+  ],
+  "red_flags_applied": [],
+  "split_recommendation": null
+}

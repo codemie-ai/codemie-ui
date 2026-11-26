@@ -1,0 +1,81 @@
+{
+  "schema": 1,
+  "branch": "EPMCDME-15636-Budget-user-count-redirect-to-User-Management",
+  "head": "50f2b1ac4b1e6b6c7cef3c54590adbf0cec6dace",
+  "runner": "npm",
+  "started_at": "2026-10-07T15:22:00Z",
+  "completed_at": "2026-10-07T15:31:00Z",
+  "status": "PASSED",
+  "drift_detected": false,
+  "gates": [
+    {
+      "id": "lint",
+      "source": "guide",
+      "status": "PASS",
+      "duration_ms": 15000,
+      "command": "npm run lint",
+      "exit_code": 0
+    },
+    {
+      "id": "typecheck",
+      "source": "guide",
+      "status": "PASS",
+      "duration_ms": 12000,
+      "command": "npm run typecheck",
+      "exit_code": 0
+    },
+    {
+      "id": "license-check",
+      "source": "guide",
+      "status": "PASS",
+      "duration_ms": 8000,
+      "command": "npm run license-check",
+      "exit_code": 0
+    },
+    {
+      "id": "secrets-check",
+      "source": "guide",
+      "status": "PASS",
+      "duration_ms": 4000,
+      "command": "npm run secrets:check",
+      "exit_code": 0
+    },
+    {
+      "id": "unit",
+      "source": "guide",
+      "status": "PASS",
+      "duration_ms": 208200,
+      "command": "npm run test:unit:slnt",
+      "exit_code": 0,
+      "notes": "678 test files / 6898 passed, 1 skipped"
+    },
+    {
+      "id": "integration",
+      "source": "guide",
+      "status": "PASS",
+      "duration_ms": 65700,
+      "command": "npm run test:integration:slnt",
+      "exit_code": 0,
+      "notes": "49 test files / 556 passed, 1 skipped"
+    },
+    {
+      "id": "license-headers",
+      "source": "hook",
+      "status": "PASS",
+      "duration_ms": 6000,
+      "command": "npm run license-headers:check",
+      "exit_code": 0,
+      "notes": "Checked 2321 files, 0 missing license headers; enforced by pre-commit hook, no equivalent guide gate"
+    },
+    {
+      "id": "sonar-local",
+      "source": "hook",
+      "status": "SKIPPED",
+      "duration_ms": 500,
+      "command": "npm run sonar-local",
+      "exit_code": 0,
+      "notes": "Self-skip: '[sonar-local] Skipping Sonar scan because SONAR_TOKEN is not set.' Enabled locally by exporting a valid SONAR_TOKEN (and SONAR_HOST_URL if non-default) before running; runs for real server-side in the MR pipeline."
+    }
+  ],
+  "failures": {}
+}
