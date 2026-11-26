@@ -127,7 +127,20 @@ console.log('Checking for secrets with Gitleaks...')
 // With `shell: true` Node concatenates argv without escaping, so anything containing a space
 // (a project path such as "C:\Codemie Development\...") would be split into separate arguments.
 function quoteForShell(value) {
-  return /[\s"]/.test(value) ? `"${value.replace(/"/g, '\\"')}"` : value
+  if (!/[\s"]/.test(value)) return value
+  // Windows argv rules: double backslashes that precede a quote or the closing quote, then escape quotes.
+  let quoted = '"'
+  let backslashes = 0
+  for (const char of value) {
+    if (char === '\\') {
+      backslashes += 1
+      continue
+    }
+    quoted +=
+      char === '"' ? `${'\\'.repeat(backslashes * 2 + 1)}"` : `${'\\'.repeat(backslashes)}${char}`
+    backslashes = 0
+  }
+  return `${quoted}${'\\'.repeat(backslashes * 2)}"`
 }
 
 const useShell = isWindows
