@@ -24,8 +24,11 @@ import {
   getChecklistModels,
   getDefaultModelCandidates,
   getDefaultModelStatus,
+  getHiddenModelNames,
   isModelAvailable,
+  isPlatformEnabled,
   ProjectModelSetting,
+  restrictsHiddenModels,
   routersFirst,
   selectionToSettings,
   settingsToSelection,
@@ -50,8 +53,6 @@ const toDraft = (
   defaultModel: settings.default_model ?? globalDefault,
 })
 
-const canSelectDefault = (model: ModelOption) => !model.status || model.status === 'enabled'
-
 const isSameDraft = (a: DraftState, b: DraftState) =>
   a.defaultModel === b.defaultModel &&
   Object.keys({ ...a.selection, ...b.selection }).every(
@@ -70,10 +71,11 @@ const ProjectModelsSection: FC<Props> = ({ projectName }) => {
   // CLI-only routers can be allowed, but web chat starts on the default, so it must be a web model.
   const defaultModelCandidates = useMemo(() => getDefaultModelCandidates(catalog), [catalog])
   const checklistModels = useMemo(() => routersFirst(getChecklistModels(catalog)), [catalog])
+  const hiddenModels = useMemo(() => getHiddenModelNames(catalog), [catalog])
   const globalDefaultModel = useMemo(
     () =>
-      defaultModelCandidates.find((model) => canSelectDefault(model) && model.isDefault)?.value ??
-      defaultModelCandidates.find(canSelectDefault)?.value ??
+      defaultModelCandidates.find((model) => isPlatformEnabled(model) && model.isDefault)?.value ??
+      defaultModelCandidates.find(isPlatformEnabled)?.value ??
       '',
     [defaultModelCandidates]
   )
@@ -101,14 +103,12 @@ const ProjectModelsSection: FC<Props> = ({ projectName }) => {
 
   useEffect(() => {
     if (!projectCatalog) return
-    const { catalog: platformCatalog, settings, selection } = projectCatalog
-    const configurable = getDefaultModelCandidates(platformCatalog).filter(canSelectDefault)
+    const { catalog: platformCatalog, settings } = projectCatalog
+    const configurable = getDefaultModelCandidates(platformCatalog).filter(isPlatformEnabled)
     const globalDefault =
       configurable.find((model) => model.isDefault)?.value ?? configurable[0]?.value ?? ''
-    const nextDraft: DraftState = {
-      selection,
-      defaultModel: settings.default_model ?? globalDefault,
-    }
+    // Built from the checklist rows, like every later draft, so disabled models share one key set.
+    const nextDraft = toDraft(settings, getChecklistModels(platformCatalog), globalDefault)
     setCatalog(platformCatalog)
     setSavedSettings(settings)
     setDraft(nextDraft)
@@ -118,8 +118,10 @@ const ProjectModelsSection: FC<Props> = ({ projectName }) => {
 
   const hasHiddenConfiguredModels =
     !!draft &&
-    savedSettings?.mode === 'allow_list' &&
-    savedSettings.models.some((model) => !(model in draft.selection))
+    !!savedSettings &&
+    ((savedSettings.mode === 'allow_list' &&
+      savedSettings.models.some((model) => !(model in draft.selection))) ||
+      restrictsHiddenModels(savedSettings, hiddenModels))
   const hasChanges =
     !!draft &&
     !!initialDraft &&
@@ -134,7 +136,7 @@ const ProjectModelsSection: FC<Props> = ({ projectName }) => {
     ? defaultModelCandidates.filter(
         (model) =>
           isModelAvailable(model, draft.selection, false) &&
-          (canSelectDefault(model) ||
+          (isPlatformEnabled(model) ||
             (model.status === 'deprecated' && model.value === savedSettings?.default_model))
       )
     : []
@@ -199,7 +201,13 @@ const ProjectModelsSection: FC<Props> = ({ projectName }) => {
   const persistDraft = async (targetDraft: DraftState) => {
     if (!savedSettings) return false
 
-    const allEnabled = Object.values(targetDraft.selection).every((value) => value === 'enabled')
+    const storesHiddenModels =
+      savedSettings.mode === 'allow_list' &&
+      hiddenModels.some((name) => savedSettings.models.includes(name))
+    const allEnabled =
+      Object.values(targetDraft.selection).every((value) => value === 'enabled') &&
+      !restrictsHiddenModels(savedSettings, hiddenModels) &&
+      !storesHiddenModels
 
     setSaving(true)
     try {
@@ -207,7 +215,8 @@ const ProjectModelsSection: FC<Props> = ({ projectName }) => {
         ...selectionToSettings(
           savedSettings,
           targetDraft.selection,
-          allEnabled ? 'enable' : 'disable'
+          allEnabled ? 'enable' : 'disable',
+          hiddenModels
         ),
         default_model: targetDraft.defaultModel,
       })

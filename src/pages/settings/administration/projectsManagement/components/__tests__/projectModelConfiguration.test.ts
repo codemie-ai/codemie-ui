@@ -25,9 +25,11 @@ import {
   describeRouterAvailability,
   getChecklistModels,
   getConfigurableModels,
+  getHiddenModelNames,
   getNewModelsPolicy,
   getRouterModels,
   isModelAvailable,
+  restrictsHiddenModels,
   routersFirst,
   selectionToSettings,
   settingsToSelection,
@@ -157,5 +159,66 @@ describe('projectModelConfiguration', () => {
     expect(describeRouterAvailability(true, { a: 'enabled' }, true)).toMatch(
       /only when every model/
     )
+  })
+  describe('disabled models', () => {
+    const catalog: ModelOption[] = [
+      { label: 'On', value: 'on', isDefault: true },
+      { label: 'Enabled', value: 'enabled', isDefault: false, status: 'enabled' },
+      { label: 'Old', value: 'old', isDefault: false, status: 'deprecated' },
+      { label: 'Off', value: 'off', isDefault: false, status: 'disabled' },
+      {
+        label: 'Off router',
+        value: 'off-router',
+        isDefault: false,
+        isRouter: true,
+        status: 'disabled',
+      },
+    ] as ModelOption[]
+    const base = DEFAULT_PROJECT_MODEL_SETTINGS
+
+    it('lists only enabled, status-less and deprecated entries', () => {
+      expect(getChecklistModels(catalog).map((m) => m.value)).toEqual(['on', 'enabled', 'old'])
+      expect(getHiddenModelNames(catalog)).toEqual(['off', 'off-router'])
+    })
+
+    it('leaves hidden names out when saving from all models', () => {
+      const saved = selectionToSettings(base, { on: 'disabled', old: 'enabled' }, 'disable', [
+        'off',
+      ])
+      expect(saved.mode).toBe('allow_list')
+      expect(saved.models).toEqual(['old'])
+    })
+
+    it('does not re-add a hidden name the deny list denied', () => {
+      const deny = { ...base, mode: 'deny_list' as const, models: ['off'] }
+      expect(selectionToSettings(deny, { on: 'enabled' }, 'disable', ['off']).models).toEqual([
+        'on',
+      ])
+    })
+
+    it('keeps a denied hidden name when saving with the enable policy', () => {
+      const deny = { ...base, mode: 'deny_list' as const, models: ['off', 'on'] }
+      const saved = selectionToSettings(deny, { on: 'disabled', old: 'enabled' }, 'enable', ['off'])
+      expect(saved.mode).toBe('deny_list')
+      expect(saved.models).toEqual(['on', 'off'])
+    })
+
+    it('keeps the stored hidden name in an allow list', () => {
+      const allow = { ...base, mode: 'allow_list' as const, models: ['off', 'on'] }
+      expect(selectionToSettings(allow, { on: 'enabled' }, 'disable', ['off']).models).toEqual([
+        'off',
+        'on',
+      ])
+    })
+
+    it('restricts hidden models only for an allow list lacking one', () => {
+      expect(restrictsHiddenModels(base, ['off'])).toBe(false)
+      expect(restrictsHiddenModels({ ...base, mode: 'allow_list', models: ['on'] }, ['off'])).toBe(
+        true
+      )
+      expect(restrictsHiddenModels({ ...base, mode: 'allow_list', models: ['off'] }, ['off'])).toBe(
+        false
+      )
+    })
   })
 })

@@ -23,11 +23,18 @@ export const getDefaultModelCandidates = (models: readonly ModelOption[]) =>
 export const getRouterModels = (models: readonly ModelOption[]) =>
   models.filter((model) => model.isRouter)
 
-/** Every entry shown in the model checklist — models and routers together, listed once each. */
+/** A model the platform currently offers: no status, or explicitly enabled. */
+export const isPlatformEnabled = (model: ModelOption) => !model.status || model.status === 'enabled'
+
+/** The checklist also lists deprecated models; platform-disabled ones are hidden. */
+export const isChecklistListed = (model: ModelOption) =>
+  isPlatformEnabled(model) || model.status === 'deprecated'
+
+/** Every listed entry of the model checklist — models and routers together, once each; disabled ones are left out. */
 export const getChecklistModels = (models: readonly ModelOption[]): ModelOption[] => {
   const seen = new Set<string>()
   return models.filter((model) => {
-    if (seen.has(model.value)) return false
+    if (!isChecklistListed(model) || seen.has(model.value)) return false
     seen.add(model.value)
     return true
   })
@@ -38,6 +45,17 @@ export const routersFirst = (models: readonly ModelOption[]): ModelOption[] => [
   ...models.filter((model) => model.isRouter),
   ...models.filter((model) => !model.isRouter),
 ]
+
+/** Names of catalog entries the checklist hides; saves must not drop them from the stored list. */
+export const getHiddenModelNames = (models: readonly ModelOption[]): string[] => [
+  ...new Set(models.filter((model) => !isChecklistListed(model)).map((model) => model.value)),
+]
+
+/** True when the stored explicit list lacks a hidden model, so it must stay an explicit list. */
+export const restrictsHiddenModels = (
+  base: ProjectModelSettings,
+  hiddenModels: readonly string[]
+): boolean => base.mode === 'allow_list' && hiddenModels.some((name) => !base.models.includes(name))
 
 /** Checklist state derived from the stored list; premium hiding is applied separately. */
 export const settingsToSelection = (
@@ -59,14 +77,16 @@ export const settingsToSelection = (
 export const selectionToSettings = (
   base: ProjectModelSettings,
   selection: Record<string, ProjectModelSetting>,
-  policy: NewModelsPolicy
+  policy: NewModelsPolicy,
+  hiddenModels: readonly string[] = []
 ): ProjectModelSettings => {
   const entries = Object.entries(selection)
   if (policy === 'disable') {
     return {
       ...base,
       mode: 'allow_list',
-      // Hidden platform models retain their saved project permissions until explicitly changed.
+      // Hidden platform models already in a stored allow list keep their permission. Hidden names
+      // are not added otherwise: the backend rejects a Disabled model that is newly added.
       models: [
         ...new Set([
           ...(base.mode === 'allow_list'
@@ -77,7 +97,13 @@ export const selectionToSettings = (
       ],
     }
   }
-  const disabled = entries.filter(([, value]) => value === 'disabled').map(([model]) => model)
+  const disabled = [
+    ...entries.filter(([, value]) => value === 'disabled').map(([model]) => model),
+    // A hidden model the project already denied stays denied if the platform re-enables it.
+    ...(base.mode === 'deny_list'
+      ? base.models.filter((model) => hiddenModels.includes(model))
+      : []),
+  ]
   return { ...base, mode: disabled.length ? 'deny_list' : 'all', models: disabled }
 }
 

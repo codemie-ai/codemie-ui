@@ -335,6 +335,120 @@ describe('ProjectModelsSection', () => {
     expect(screen.getByText('Selected model is not available')).toBeInTheDocument()
   })
 
+  describe('platform-disabled models', () => {
+    const DISABLED: ModelOption[] = [
+      ...CATALOG,
+      { label: 'Old', value: 'old', isDefault: false, status: 'deprecated' },
+      { label: 'Off', value: 'off', isDefault: false, status: 'disabled' },
+    ]
+    const withCatalog = (models: ModelOption[], routers: any[] = []) =>
+      mockAppInfoStore.getLLMCatalog.mockResolvedValue({ models, routers })
+
+    it('hides disabled models and routers, lists deprecated ones and counts only listed', async () => {
+      withCatalog(DISABLED, [
+        { value: 'off-router', label: 'Off router', status: 'disabled', tiers: {} },
+      ])
+      await renderSection()
+
+      expect(screen.queryByRole('button', { name: /^off:/ })).not.toBeInTheDocument()
+      expect(screen.queryByRole('button', { name: /^off-router:/ })).not.toBeInTheDocument()
+      expect(screen.getByRole('button', { name: 'old:on' })).toBeInTheDocument()
+      expect(screen.getByText('5 of 5 models available')).toBeInTheDocument()
+    })
+
+    it('keeps reset disabled for a project on global settings while a model is disabled', async () => {
+      withCatalog(DISABLED)
+      await renderSection()
+
+      expect(screen.getByRole('button', { name: 'Reset to global settings' })).toBeDisabled()
+      expect(screen.getByRole('button', { name: 'Apply changes' })).toBeDisabled()
+    })
+
+    it('lists a re-enabled model again', async () => {
+      withCatalog(DISABLED.map((m) => (m.value === 'off' ? { ...m, status: 'enabled' } : m)))
+      await renderSection()
+
+      expect(screen.getByRole('button', { name: 'off:on' })).toBeInTheDocument()
+    })
+
+    it('keeps a hidden name of a stored explicit list when saving', async () => {
+      withCatalog(DISABLED)
+      mockSettingsStore.fetchSettings.mockResolvedValue({
+        ...STORED,
+        mode: 'allow_list',
+        models: ['model-a', 'model-b', 'premium', 'router', 'old', 'off'],
+      })
+      await renderSection()
+      fireEvent.click(screen.getByRole('button', { name: 'model-b:on' }))
+      fireEvent.click(screen.getByRole('button', { name: 'Apply changes' }))
+
+      await waitFor(() => expect(mockSettingsStore.saveSettings).toHaveBeenCalled())
+      expect(mockSettingsStore.saveSettings.mock.calls[0][1].models).toContain('off')
+    })
+
+    it('leaves the hidden model out when unticking from all models', async () => {
+      withCatalog(DISABLED)
+      await renderSection()
+      fireEvent.click(screen.getByRole('button', { name: 'model-b:on' }))
+      fireEvent.click(screen.getByRole('button', { name: 'Apply changes' }))
+
+      await waitFor(() => expect(mockSettingsStore.saveSettings).toHaveBeenCalled())
+      const saved = mockSettingsStore.saveSettings.mock.calls[0][1]
+      expect(saved.mode).toBe('allow_list')
+      expect(saved.models).not.toContain('off')
+      expect(saved.models).not.toContain('model-b')
+    })
+
+    it('keeps the hidden name and the explicit list when only the default changes and every visible model is ticked', async () => {
+      withCatalog(DISABLED)
+      mockSettingsStore.fetchSettings.mockResolvedValue({
+        ...STORED,
+        mode: 'allow_list',
+        models: ['model-a', 'model-b', 'premium', 'router', 'old', 'off'],
+      })
+      const { container } = await renderSection()
+      fireEvent.click(container.querySelector('#project-default-model')!)
+      fireEvent.click(
+        within(await screen.findByRole('listbox')).getByRole('option', { name: 'Model B' })
+      )
+      fireEvent.click(screen.getByRole('button', { name: 'Apply changes' }))
+
+      await waitFor(() => expect(mockSettingsStore.saveSettings).toHaveBeenCalled())
+      const saved = mockSettingsStore.saveSettings.mock.calls[0][1]
+      expect(saved.mode).toBe('allow_list')
+      expect(saved.models).toContain('off')
+      expect(saved.default_model).toBe('model-b')
+    })
+
+    it('stays an explicit list when only the default changes and a hidden model is not stored', async () => {
+      withCatalog(DISABLED)
+      mockSettingsStore.fetchSettings.mockResolvedValue({
+        ...STORED,
+        mode: 'allow_list',
+        models: ['model-a', 'model-b', 'premium', 'router', 'old'],
+      })
+      const { container } = await renderSection()
+      fireEvent.click(container.querySelector('#project-default-model')!)
+      fireEvent.click(
+        within(await screen.findByRole('listbox')).getByRole('option', { name: 'Model B' })
+      )
+      fireEvent.click(screen.getByRole('button', { name: 'Apply changes' }))
+
+      await waitFor(() => expect(mockSettingsStore.saveSettings).toHaveBeenCalled())
+      expect(mockSettingsStore.saveSettings.mock.calls[0][1].mode).toBe('allow_list')
+      expect(mockSettingsStore.resetSettings).not.toHaveBeenCalled()
+    })
+
+    it('blocks apply while the saved default is disabled', async () => {
+      withCatalog(DISABLED)
+      mockSettingsStore.fetchSettings.mockResolvedValue({ ...STORED, default_model: 'off' })
+      await renderSection()
+
+      expect(screen.getByText('Selected model is not available')).toBeInTheDocument()
+      expect(screen.getByRole('button', { name: 'Apply changes' })).toBeDisabled()
+    })
+  })
+
   it('shows an inline error when the settings cannot be loaded', async () => {
     vi.spyOn(console, 'error').mockImplementation(() => {})
     mockSettingsStore.fetchSettings.mockRejectedValue(new Error('403'))

@@ -1,0 +1,83 @@
+{
+  "schema": "sdlc-factory/code-review-final@1",
+  "passed": true,
+  "decision": "approve",
+  "gate_decision": {
+    "gate": "code-review.check",
+    "decision": "approve",
+    "source": "hitl",
+    "rationale": "User approved the check round: CR-001 resolved, 0 new findings"
+  },
+  "gates": [
+    {
+      "gate": "code-review.final",
+      "decision": "approve",
+      "source": "hitl",
+      "rationale": "User approved after CR-001 fix-up"
+    },
+    {
+      "gate": "code-review.check",
+      "decision": "approve",
+      "source": "hitl",
+      "rationale": "User approved the check round: CR-001 resolved, 0 new findings"
+    }
+  ],
+  "reviewed_head": "b89ec5b470cc46d3ca6c04273f3c05388adea117",
+  "rounds": [
+    "final",
+    "check"
+  ],
+  "rationale": "CR-001 resolved: the enable branch of selectionToSettings now keeps hidden denied names from a stored deny_list, and a regression test was added. No other blocking findings were in the fix set.",
+  "confidence": "low",
+  "check_confidence": "high",
+  "risk_flags": [],
+  "open": 0,
+  "closed": {
+    "fixed": 1,
+    "moot": 0,
+    "decided": 0,
+    "wont_fix": 0
+  },
+  "findings": [
+    {
+      "id": "CR-001",
+      "kind": "code",
+      "severity": "major",
+      "triage": "patch",
+      "file": "src/pages/settings/administration/projectsManagement/components/projectModelConfiguration.ts",
+      "line": 95,
+      "title": "Hidden denied models dropped on enable-policy save",
+      "problem": "When the stored mode is deny_list and contains a hidden (platform-disabled) model, saving with policy 'enable' builds the new deny list only from visible selection entries (line 95), ignoring hiddenModels. The hidden denied name is lost, unlike the 'disable' branch which preserves it.",
+      "impact": "If the platform later re-enables that model, it silently becomes allowed for the project despite the prior project-level denial. Reachability confirmed by reading the function.",
+      "recommendation": "In the enable branch, also keep hiddenModels already in base.models when base.mode is deny_list, e.g. const disabled = [...entries.filter(([, v]) => v === 'disabled').map(([m]) => m), ...(base.mode === 'deny_list' ? base.models.filter((m) => hiddenModels.includes(m)) : [])]",
+      "status": "resolved",
+      "check_notes": "projectModelConfiguration.ts lines 95-101 append base.models entries that are in hiddenModels when base.mode is deny_list; test added."
+    }
+  ],
+  "deferred": [],
+  "coverage_graded_at": "final",
+  "business_review": [],
+  "standards_review": [
+    {
+      "kind": "commit-format",
+      "status": "na",
+      "notes": "Standards not part of this profile."
+    },
+    {
+      "kind": "code-quality",
+      "status": "na",
+      "notes": "Standards not part of this profile."
+    },
+    {
+      "kind": "security",
+      "status": "na",
+      "notes": "Standards not part of this profile."
+    }
+  ],
+  "final_round": {
+    "decision": "request-changes",
+    "rationale": "No spec supplied, so acceptance did not run (no-spec, confidence low); compact profile ran edge-case only. One blocking defect: enable-policy save drops hidden denied model names (violates keep-hidden-names-on-save). 0 deferred, 0 advisory, 0 dismissed.",
+    "confidence": "low",
+    "risk_flags": []
+  }
+}
