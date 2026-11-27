@@ -1,0 +1,170 @@
+{
+  "schema": "sdlc-factory/code-review-final@1",
+  "passed": true,
+  "decision": "approve",
+  "gate_decision": {
+    "gate": "code-review.final",
+    "decision": "approve",
+    "source": "hitl",
+    "rationale": "Accepted recommended: CR-001, CR-002 fix-later; empty fix set"
+  },
+  "gates": [
+    {
+      "gate": "code-review.final",
+      "decision": "approve",
+      "source": "hitl",
+      "rationale": "Accepted recommended: CR-001, CR-002 fix-later; empty fix set"
+    }
+  ],
+  "reviewed_head": "b79fac31db3a13dd59fac29ea36b760d4aaad7e7",
+  "rounds": [
+    "final"
+  ],
+  "rationale": "Edge-case lens ran; acceptance skipped (no spec), so confidence is low. 2 minor advisories kept; 2 dismissed (perPage 10000 matches existing useExecutionStates usage; stale-thoughts claim is speculative). 0 deferred. Follow-up review 2026-11-25: CR-001, CR-003, CR-004 fixed; CR-002 moot; CR-005 (AC4) moved to a backend fix. Re-review 2026-11-25 of the final UI implementation (compact profile): approve, CR-006 advisory fix-later. 2026-11-25: deferred items closed as wont-fix with reasons (no follow-ups).",
+  "confidence": "low",
+  "check_confidence": null,
+  "risk_flags": [],
+  "open": 0,
+  "closed": {
+    "fixed": 4,
+    "moot": 1,
+    "decided": 0,
+    "wont_fix": 1
+  },
+  "findings": [
+    {
+      "id": "CR-001",
+      "kind": "code",
+      "severity": "minor",
+      "triage": "advisory",
+      "file": "src/store/workflowExecutions.ts",
+      "line": 835,
+      "title": "States refetch failure reports resume as failed",
+      "problem": "getExecutionStates is awaited inside the try after the resume PUT succeeded; if it rejects, the catch path treats the whole resume as failed.",
+      "impact": "Trigger is a network or 5xx error on the states fetch only. Backend has already resumed, so the user may retry Continue. Workaround is a page refresh.",
+      "recommendation": "Consider catching the states fetch error separately, e.g. .catch(() => undefined), so the resume result is still returned.",
+      "status": "fixed",
+      "disposition": {
+        "rationale": "Follow-up review 2026-11-25: states refresh now uses ignoreErrors and its rejection is caught and logged, so a successful resume is returned",
+        "source": "hitl",
+        "action": "fix-now"
+      }
+    },
+    {
+      "id": "CR-002",
+      "kind": "code",
+      "severity": "minor",
+      "triage": "advisory",
+      "file": "src/store/workflowExecutions.ts",
+      "line": 835,
+      "title": "States panel may flash loading spinner",
+      "problem": "The refetch omits skipLoading, so isExecutionStatesLoading toggles while states are already displayed.",
+      "impact": "Cosmetic flicker after Continue only. No data consequence.",
+      "recommendation": "Consider passing { perPage: 10000, skipLoading: true }.",
+      "status": "moot",
+      "disposition": {
+        "rationale": "Follow-up review 2026-11-25: the page reads isExecutionStatesLoading from useExecutionStates local state (WorkflowDetailsPage.tsx:231); the store flag has no UI consumer, so no spinner can flash",
+        "source": "hitl",
+        "action": "none"
+      }
+    },
+    {
+      "id": "CR-003",
+      "kind": "code",
+      "severity": "minor",
+      "triage": "advisory",
+      "file": "src/store/workflowExecutions.ts",
+      "line": 835,
+      "title": "Late resume refresh overwrites another execution",
+      "problem": "If the user opens another execution during the 2 s resume delay, the late getExecution/getExecutionStates write the resumed execution into the shared store.",
+      "impact": "The newly opened page shows the previous execution's status and steps until the next fetch.",
+      "recommendation": "Skip the refresh when the store's current execution is a different one.",
+      "status": "fixed",
+      "disposition": {
+        "rationale": "Guard added after the delay; covered by a unit test",
+        "source": "hitl",
+        "action": "fix-now"
+      }
+    },
+    {
+      "id": "CR-004",
+      "kind": "test",
+      "severity": "minor",
+      "triage": "advisory",
+      "file": "src/store/__tests__/workflowExecutions.resumeWorkflowExecution.test.ts",
+      "line": 93,
+      "title": "api.get implementation leaks out of the regression describe",
+      "problem": "vi.clearAllMocks does not reset implementations and vitest runs with a random seed, so the nested mockImplementation could reach other tests.",
+      "impact": "Order-dependent test results.",
+      "recommendation": "Restore the default api.get implementation in afterEach.",
+      "status": "fixed",
+      "disposition": {
+        "rationale": "afterEach restores the default implementation",
+        "source": "hitl",
+        "action": "fix-now"
+      }
+    },
+    {
+      "id": "CR-005",
+      "kind": "code",
+      "severity": "major",
+      "triage": "blocking",
+      "file": "src/store/workflowExecutions.ts",
+      "line": 833,
+      "title": "Resume not yet picked up by the backend after 2 s leaves the page stale (AC4)",
+      "problem": "The resume endpoint sets In Progress only inside the background task. If the execution is still Interrupted at the post-resume fetch, nothing polls and the page never updates.",
+      "impact": "AC4 is met only when the backend starts the background task within 2 s; under threadpool load it may not.",
+      "recommendation": "Set In Progress synchronously in the backend resume endpoint before returning.",
+      "status": "fixed",
+      "disposition": {
+        "rationale": "Fixed in the backend: epm-cdme/codemie!4977 persists In Progress before the resume endpoint returns",
+        "source": "hitl",
+        "action": "fix-elsewhere"
+      }
+    },
+    {
+      "id": "CR-006",
+      "kind": "code",
+      "severity": "minor",
+      "triage": "advisory",
+      "file": "src/store/workflowExecutions.ts",
+      "line": 838,
+      "title": "Post-resume refresh can still overwrite another execution while its requests are in flight",
+      "problem": "The navigation guard runs once after the delay. If the user opens another execution while getExecution/getExecutionStates for the resumed one are in flight, their responses still write this.execution and this.executionStates.",
+      "impact": "Narrow window after the 2 s delay; the other page shows the resumed execution's data until reload.",
+      "recommendation": "Fetch into locals and assign only while the store's execution is still the resumed one; needs getExecution/getExecutionStates to stop writing the store directly.",
+      "status": "wont-fix",
+      "disposition": {
+        "rationale": "Pre-existing store pattern: getExecution/getExecutionStates write the store without an ownership check on every path, including the page's initial load; guarding only the resume path would not fix it. Out of scope for this ticket.",
+        "source": "hitl",
+        "action": "wont-fix"
+      }
+    }
+  ],
+  "deferred": [],
+  "coverage_graded_at": "final",
+  "business_review": [],
+  "standards_review": [
+    {
+      "kind": "commit-format",
+      "status": "na",
+      "notes": "Standards audit not part of the compact profile."
+    },
+    {
+      "kind": "code-quality",
+      "status": "na",
+      "notes": "Standards audit not part of the compact profile."
+    },
+    {
+      "kind": "security",
+      "status": "na",
+      "notes": "Standards audit not part of the compact profile."
+    }
+  ],
+  "final_round": {
+    "decision": "approve",
+    "rationale": "Edge-case lens ran; acceptance skipped (no spec), so confidence is low. 2 minor advisories kept; 2 dismissed (perPage 10000 matches existing useExecutionStates usage; stale-thoughts claim is speculative). 0 deferred.",
+    "confidence": "low",
+    "risk_flags": []
+  }
+}

@@ -1,0 +1,26 @@
+{
+  "schema": 1,
+  "generated": "2026-11-25T00:00:00Z",
+  "dimensions": {
+    "component_scope":      { "score": 1, "label": "XS" },
+    "requirements_clarity": { "score": 2, "label": "S" },
+    "technical_risk":       { "score": 3, "label": "M" },
+    "file_change_estimate": { "score": 2, "label": "S" },
+    "dependencies":         { "score": 1, "label": "XS" },
+    "affected_layers":      { "score": 1, "label": "XS" }
+  },
+  "total": 10,
+  "size": "S",
+  "band_range": "10-14",
+  "files_changed": 2,
+  "routing": "writing-plans",
+  "key_reasoning": [
+    { "dimension": "technical_risk", "reason": "The production change is confined to one Valtio store method (workflowExecutionsStore.resumeWorkflowExecution). It reuses the existing getExecution and getExecutionStates calls, and getExecutionStates already supports ignoreErrors. The risk is async ordering: execution is refreshed before states, a navigation guard skips the refresh if another execution was opened during the 2 s delay, and a failed states refresh is caught so the resume is not reported as failed. Base S, raised to M because the acceptance criteria list error-path and race cases (states failure, navigation guard), and the existing resume tests only checked the request body, so no template covered these cases." },
+    { "dimension": "requirements_clarity", "reason": "The behaviour is fully specified: refresh order, error isolation, navigation guard, and the variants to test (Continue with and without a message). The only open dependency is the companion backend change in a separate repo, which persists In Progress before the resume endpoint returns. It does not affect this diff." },
+    { "dimension": "file_change_estimate", "reason": "Diffstat shows 2 files (96 insertions, 2 deletions): one store file and its existing test file, which was extended with a parameterized ordering test, a states-failure test and a navigation-guard test. Most of the added lines are tests." }
+  ],
+  "red_flags_applied": [
+    "Technical Risk bumped from S to M: the acceptance criteria list error-path and race cases (states refresh failure, navigation during delay), and no existing resume test template covered error-path assertions"
+  ],
+  "split_recommendation": null
+}

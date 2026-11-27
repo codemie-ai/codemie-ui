@@ -1,0 +1,91 @@
+{
+  "schema": 1,
+  "branch": "EPMCDME-16944_fix-workflow-resume-stale-states",
+  "head": "22bd25fdf224ad872d5a44f6e7dbe22a00fed355+worktree (follow-up review fixes, pre-commit)",
+  "runner": "npm",
+  "started_at": "2026-11-25T13:40:00Z",
+  "completed_at": "2026-11-25T15:20:00Z",
+  "status": "PASSED",
+  "drift_detected": false,
+  "gates": [
+    {
+      "id": "lint",
+      "source": "guide",
+      "status": "PASS",
+      "duration_ms": 0,
+      "command": "npm run lint",
+      "exit_code": 0,
+      "summary": "exit 0"
+    },
+    {
+      "id": "typecheck",
+      "source": "guide",
+      "status": "PASS",
+      "duration_ms": 0,
+      "command": "npm run typecheck",
+      "exit_code": 0,
+      "summary": "exit 0"
+    },
+    {
+      "id": "unit-tests",
+      "source": "guide",
+      "status": "PASS",
+      "duration_ms": 0,
+      "command": "npm run test:unit:slnt",
+      "exit_code": 0,
+      "summary": "Test Files 996 passed (996); Tests 10834 passed | 1 skipped"
+    },
+    {
+      "id": "integration-tests",
+      "source": "guide",
+      "status": "PASS",
+      "duration_ms": 0,
+      "command": "npm run test:integration:slnt",
+      "exit_code": 0,
+      "summary": "Test Files 92 passed (92); Tests 1102 passed | 1 skipped"
+    },
+    {
+      "id": "secrets",
+      "source": "guide",
+      "status": "PASS",
+      "duration_ms": 0,
+      "command": "npm run secrets:check",
+      "exit_code": 0,
+      "summary": "no leaks found"
+    },
+    {
+      "id": "license",
+      "source": "guide",
+      "status": "PASS",
+      "duration_ms": 0,
+      "command": "npm run license-check",
+      "exit_code": 0,
+      "summary": "exit 0"
+    },
+    {
+      "id": "license-headers",
+      "source": "hook",
+      "status": "PASS",
+      "duration_ms": 0,
+      "command": "npm run license-headers:check",
+      "exit_code": 0,
+      "summary": "2944 files, 0 missing"
+    },
+    {
+      "id": "sonar",
+      "source": "hook",
+      "status": "SKIPPED",
+      "duration_ms": 0,
+      "command": "npm run sonar-local",
+      "exit_code": null,
+      "notes": "SONAR_TOKEN unset; pre-commit hook and CI would run it"
+    },
+    {
+      "id": "test-harness",
+      "command": "uvx codemie-test-harness run sanity-ui -n 2 (FRONTEND_URL=http://localhost:5173, API http://localhost:8090 = backend branch EPMCDME-16944_resume-sets-in-progress)",
+      "status": "PASS",
+      "summary": "90 passed in 934.27s"
+    }
+  ],
+  "failures": {}
+}

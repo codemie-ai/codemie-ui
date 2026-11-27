@@ -831,7 +831,17 @@ export const workflowExecutionsStore = proxy<WorkflowExecutionsStoreType>({
       // Changed: Added comment to explain the sleep
       // Wait for backend to process resume request before refreshing
       await sleep(RESUME_EXECUTION_TIMEOUT)
+
+      // The user may have opened another execution during the delay
+      if (this.execution && this.execution.execution_id !== executionId) return response
+
       await this.getExecution(workflowId, executionId)
+      // States must be read after the execution so a final execution never pairs with older states.
+      // The resume itself already succeeded, so a failed states refresh must not report it as failed.
+      await this.getExecutionStates(workflowId, executionId, {
+        perPage: 10000,
+        ignoreErrors: true,
+      }).catch((error) => console.error('Error refreshing states after resume:', error))
 
       return response
     } catch (error) {

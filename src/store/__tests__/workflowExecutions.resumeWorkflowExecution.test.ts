@@ -13,7 +13,7 @@
 // limitations under the License.
 //
 
-import { describe, it, expect, vi, beforeEach } from 'vitest'
+import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest'
 
 import api from '@/utils/api'
 
@@ -22,7 +22,13 @@ import { workflowExecutionsStore } from '../workflowExecutions'
 vi.mock('@/utils/api', () => ({
   default: {
     put: vi.fn().mockResolvedValue({ json: vi.fn().mockResolvedValue({}) }),
-    get: vi.fn().mockResolvedValue({ status: 200, json: vi.fn().mockResolvedValue({}) }),
+    get: vi.fn().mockResolvedValue({
+      status: 200,
+      json: vi.fn().mockResolvedValue({
+        data: [],
+        pagination: { page: 0, per_page: 10000, total: 0, pages: 0 },
+      }),
+    }),
   },
 }))
 
@@ -73,5 +79,83 @@ describe('workflowExecutionsStore.resumeWorkflowExecution', () => {
     await workflowExecutionsStore.resumeWorkflowExecution('wf-1', 'exec-1')
 
     expect(api.put).toHaveBeenCalledWith('v1/workflows/wf-1/executions/exec-1/resume', undefined)
+  })
+
+  describe('stale state regression', () => {
+    const gatedState = { id: 'state-gated', name: 'gated step', status: 'Succeeded' }
+    const pagination = { page: 0, per_page: 10000, total: 1, pages: 1 }
+    const calls: string[] = []
+    const defaultGet = vi.mocked(api.get).getMockImplementation()
+
+    afterEach(() => {
+      vi.mocked(api.get).mockImplementation(defaultGet!)
+    })
+
+    beforeEach(() => {
+      calls.length = 0
+      workflowExecutionsStore.executionStates = []
+      workflowExecutionsStore.execution = {
+        execution_id: 'exec-1',
+        overall_status: 'Interrupted',
+      } as any
+      vi.mocked(api.get).mockImplementation((url: string) => {
+        calls.push(url)
+        if (url.includes('/states')) {
+          return Promise.resolve({
+            status: 200,
+            json: () => Promise.resolve({ data: [gatedState], pagination }),
+          }) as any
+        }
+        return Promise.resolve({
+          status: 200,
+          json: () => Promise.resolve({ id: 'exec-1', overall_status: 'Succeeded' }),
+        }) as any
+      })
+    })
+
+    it.each([
+      ['plain Continue', undefined],
+      ['Continue with message', 'my message'],
+    ])('refreshes execution then states after %s', async (_name, userInput) => {
+      await workflowExecutionsStore.resumeWorkflowExecution('wf-1', 'exec-1', userInput)
+
+      const executionIdx = calls.findIndex((u) => u === 'v1/workflows/wf-1/executions/exec-1')
+      const statesIdx = calls.findIndex((u) => u.includes('/executions/exec-1/states'))
+      expect(executionIdx).toBeGreaterThanOrEqual(0)
+      expect(statesIdx).toBeGreaterThan(executionIdx)
+      expect(calls[statesIdx]).toContain('per_page=10000')
+      expect(workflowExecutionsStore.executionStates).toEqual([gatedState])
+      expect(workflowExecutionsStore.execution?.overall_status).toBe('Succeeded')
+    })
+
+    it('resolves the resume when the states refresh fails', async () => {
+      const response = { json: vi.fn() }
+      vi.mocked(api.put).mockResolvedValueOnce(response as any)
+      vi.mocked(api.get).mockImplementation((url: string) => {
+        calls.push(url)
+        if (url.includes('/states')) return Promise.reject(new Error('states failed'))
+        return Promise.resolve({
+          status: 200,
+          json: () => Promise.resolve({ id: 'exec-1', overall_status: 'Succeeded' }),
+        }) as any
+      })
+
+      await expect(
+        workflowExecutionsStore.resumeWorkflowExecution('wf-1', 'exec-1')
+      ).resolves.toBe(response)
+      expect(calls.some((u) => u.includes('/executions/exec-1/states'))).toBe(true)
+      expect(api.get).toHaveBeenCalledWith(expect.stringContaining('/states'), {
+        skipErrorHandling: true,
+      })
+    })
+
+    it('does not refresh when another execution was opened during the delay', async () => {
+      workflowExecutionsStore.execution = { execution_id: 'exec-2', overall_status: 'Succeeded' } as any
+
+      await workflowExecutionsStore.resumeWorkflowExecution('wf-1', 'exec-1')
+
+      expect(calls).toEqual([])
+      expect(workflowExecutionsStore.execution?.execution_id).toBe('exec-2')
+    })
   })
 })
