@@ -694,3 +694,78 @@ describe('ModelsManagementPage bulk and filters', () => {
     expect(screen.queryByText('1 selected')).not.toBeInTheDocument()
   })
 })
+
+describe('ModelsManagementPage pagination', () => {
+  const manyModels = (count: number): AdminModel[] =>
+    Array.from({ length: count }, (_, i) => ({
+      modelType: 'chat',
+      base_name: `bulk-${i}`,
+      label: `Bulk Model ${i}`,
+      enabled: true,
+      status: 'enabled',
+    }))
+  const goToPage = (n: number) => fireEvent.click(screen.getByRole('button', { name: `Page ${n}` }))
+
+  beforeEach(() => {
+    adminModelsStore.models = manyModels(25)
+  })
+
+  it('shows the first 10 models and navigates between pages', async () => {
+    await renderPage()
+    expect(modelTable().getByText('Bulk Model 0')).toBeInTheDocument()
+    expect(modelTable().getByText('Bulk Model 9')).toBeInTheDocument()
+    expect(modelTable().queryByText('Bulk Model 10')).not.toBeInTheDocument()
+    goToPage(2)
+    expect(modelTable().getByText('Bulk Model 10')).toBeInTheDocument()
+    expect(modelTable().queryByText('Bulk Model 0')).not.toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: 'Page 4' })).not.toBeInTheDocument()
+  })
+
+  it('keeps unapplied status changes across page changes', async () => {
+    await renderPage()
+    await changeStatus('bulk-0', 'Disabled')
+    goToPage(2)
+    goToPage(1)
+    expect(statusValue('bulk-0')).toBe('Disabled')
+    expect(within(row('Bulk Model 0')).getByLabelText('Unsaved change')).toBeInTheDocument()
+    expect(applyButton()).toBeEnabled()
+  })
+
+  it('shows no pagination for a single page of search results', async () => {
+    await renderPage()
+    fireEvent.change(screen.getByPlaceholderText('Search models'), {
+      target: { value: 'Bulk Model 2' },
+    })
+    expect(modelTable().getByText('Bulk Model 2')).toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: 'Page 2' })).not.toBeInTheDocument()
+  })
+
+  it('shows no pagination for zero results', async () => {
+    await renderPage()
+    fireEvent.change(screen.getByPlaceholderText('Search models'), { target: { value: 'zzz' } })
+    expect(screen.queryByRole('button', { name: 'Page 2' })).not.toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: 'Page 1' })).not.toBeInTheDocument()
+  })
+
+  it('selects only the current page on select all and clears selection on page change', async () => {
+    await renderPage()
+    goToPage(3)
+    fireEvent.click(modelTable().getAllByRole('checkbox')[0])
+    expect(screen.getByText('5 selected')).toBeInTheDocument()
+    goToPage(2)
+    expect(screen.queryByText('5 selected')).not.toBeInTheDocument()
+  })
+
+  it('drops a selection left on another page when a filter resets the page', async () => {
+    await renderPage()
+    goToPage(2)
+    fireEvent.click(modelTable().getByText('Bulk Model 19'))
+    expect(screen.getByText('1 selected')).toBeInTheDocument()
+    // Bulk Model 19 still matches the search but moves to page 2 of the results.
+    fireEvent.change(screen.getByPlaceholderText('Search models'), {
+      target: { value: 'Bulk Model 1' },
+    })
+    expect(modelTable().queryByText('Bulk Model 19')).not.toBeInTheDocument()
+    expect(screen.queryByText('1 selected')).not.toBeInTheDocument()
+  })
+})

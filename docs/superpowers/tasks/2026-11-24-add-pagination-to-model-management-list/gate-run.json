@@ -1,0 +1,14 @@
+{"schema":1,"branch":"EPMCDME-17819_add-pagination-to-model-management-list","head":"53cc972bb397801aec3aefb6cd92ea131b6943dc","runner":"npm","started_at":"2026-11-25T09:10:09Z","completed_at":"2026-11-25T10:10:00Z","status":"BLOCKED","drift_detected":false,
+"gates":[
+{"id":"lint","source":"guide","status":"PASS","duration_ms":46000,"command":"npm run lint","exit_code":0},
+{"id":"typecheck","source":"guide","status":"PASS","duration_ms":23000,"command":"npm run typecheck","exit_code":0},
+{"id":"unit-tests","source":"guide","status":"PASS","duration_ms":558000,"command":"npm run test:unit:slnt","exit_code":0,"notes":"Test Files 999 passed (999); Tests 10849 passed | 1 skipped"},
+{"id":"integration-tests","source":"guide","status":"PASS","duration_ms":325000,"command":"npm run test:integration:slnt","exit_code":0,"notes":"Test Files 92 passed (92); Tests 1102 passed | 1 skipped"},
+{"id":"secrets","source":"guide","status":"PASS","duration_ms":26000,"command":"npm run secrets:check","exit_code":0,"notes":"no leaks found"},
+{"id":"license","source":"guide","status":"FAIL","duration_ms":4000,"command":"npm run license-check","exit_code":1,"notes":"Reports MIT as not permitted for @adobe/css-tools@4.5.0 though MIT is on the allow list; likely single-quote handling of the --onlyAllow arg when npx runs under Windows. Verify on Linux/CI."},
+{"id":"sonar","source":"guide","status":"PASS","duration_ms":1500000,"command":"npm run sonar-local","exit_code":0,"notes":"QUALITY GATE STATUS: PASSED; scan ran (not skipped)"},
+{"id":"license-headers","source":"hook","status":"PASS","duration_ms":5000,"command":"npm run license-headers:check","exit_code":0,"notes":"2947 files, 0 missing headers"},
+{"id":"lint-staged","source":"hook","status":"N/A","command":"npx lint-staged","notes":"Operates on staged files; nothing staged. Covered by lint and typecheck."},
+{"id":"mr-pipeline","source":"ci","status":"N/A","command":"external pre-ci-guard","notes":"External template pipeline; only CI can run it."}
+],
+"failures":{"license":"npx license-checker --summary --onlyAllow '...'\nnpm warn install-scripts .npmrc allow-scripts setting is being ignored because --allow-scripts was passed on the command line\nPackage \"@adobe/css-tools@4.5.0\" is licensed under \"MIT\" which is not permitted by the --onlyAllow flag. Exiting."}}

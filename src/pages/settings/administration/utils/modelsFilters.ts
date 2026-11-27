@@ -51,3 +51,17 @@ export const filterAdminModels = (
       (!filters.premiumOnly || !!m.isPremium)
   )
 }
+
+export const paginateModels = (
+  models: ReadonlyArray<AdminModel>,
+  page: number,
+  perPage: number
+): { items: AdminModel[]; page: number; totalPages: number } => {
+  const totalPages = Math.max(1, Math.ceil(models.length / perPage))
+  const current = Math.min(Math.max(0, page), totalPages - 1)
+  return {
+    items: models.slice(current * perPage, (current + 1) * perPage),
+    page: current,
+    totalPages,
+  }
+}

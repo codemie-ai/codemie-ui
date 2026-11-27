@@ -1,0 +1,144 @@
+{
+  "schema": "sdlc-factory/code-review-final@1",
+  "passed": true,
+  "decision": "request-changes",
+  "gate_decision": {
+    "gate": "code-review.final",
+    "decision": "approve",
+    "source": "hitl",
+    "rationale": "CR-001 fix verified by user; CR-002..004 fix-later"
+  },
+  "gates": [
+    {
+      "gate": "code-review.final",
+      "decision": "request-changes",
+      "source": "hitl",
+      "rationale": "CR-001 fix-now; CR-002..004 fix-later (recommended accepted)"
+    },
+    {
+      "gate": "code-review.final",
+      "decision": "approve",
+      "source": "hitl",
+      "rationale": "CR-001 fix verified by user; CR-002..004 fix-later"
+    }
+  ],
+  "reviewed_head": "53cc972bb397801aec3aefb6cd92ea131b6943dc",
+  "rounds": [
+    "final"
+  ],
+  "rationale": "Acceptance did not run (no spec) and only the edge-case lens ran under the compact profile, so confidence is low. One blocking finding: selection survives a filter change and page reset, so hidden rows reach bulk actions. 3 advisory findings (reachability unconfirmed); 0 deferred, 0 dismissed.",
+  "confidence": "low",
+  "check_confidence": null,
+  "risk_flags": [],
+  "open": 0,
+  "closed": {
+    "fixed": 1,
+    "moot": 0,
+    "decided": 0,
+    "wont_fix": 0
+  },
+  "findings": [
+    {
+      "id": "CR-001",
+      "kind": "code",
+      "severity": "major",
+      "triage": "patch",
+      "file": "src/pages/settings/administration/ModelsManagementPage.tsx",
+      "line": 164,
+      "title": "Selection survives filter change, hidden rows bulk-updated",
+      "problem": "setFilters resets page to 0 without clearing selection, and the prune effect checks against all filtered selectableModels rather than the visible page. Rows selected on another page that still match the filter stay selected but invisible.",
+      "impact": "A bulk status change silently includes models on pages the admin cannot see.",
+      "recommendation": "Prune selection against pageSelectableModels (and depend on it), or clear selection in setFilters.",
+      "status": "fixed",
+      "fix": {
+        "change": "Prune selection against the visible page's selectable models instead of all filtered models; drop unused selectableModels",
+        "test": "ModelsManagementPage pagination > drops a selection left on another page when a filter resets the page"
+      },
+      "disposition": {
+        "rationale": "recommended action accepted",
+        "source": "hitl",
+        "action": "fix-now"
+      }
+    },
+    {
+      "id": "CR-002",
+      "kind": "code",
+      "severity": "minor",
+      "triage": "advisory",
+      "file": "src/pages/settings/administration/ModelsManagementPage.tsx",
+      "line": 130,
+      "title": "Stored page only clamped for display",
+      "problem": "When models reload or shrink, the page state can exceed totalPages; paginateModels clamps only the displayed page.",
+      "impact": "Narrow trigger (list shrinking after reload); reachability unconfirmed. Stale page state may leave off-screen selection.",
+      "recommendation": "Sync page state to paged.page in an effect.",
+      "status": "wont-fix",
+      "disposition": {
+        "rationale": "recommended action accepted",
+        "source": "hitl",
+        "action": "fix-later"
+      }
+    },
+    {
+      "id": "CR-003",
+      "kind": "code",
+      "severity": "minor",
+      "triage": "advisory",
+      "file": "src/pages/settings/administration/ModelsManagementPage.tsx",
+      "line": 156,
+      "title": "Page index after per-page change unclear",
+      "problem": "handlePaginationChange sets page to newPage even when newPerPage is given; depends on Table passing 0.",
+      "impact": "Reachability unconfirmed; paginateModels clamps so worst case is landing on a different page.",
+      "recommendation": "Use setPage(newPerPage ? 0 : newPage).",
+      "status": "wont-fix",
+      "disposition": {
+        "rationale": "recommended action accepted",
+        "source": "hitl",
+        "action": "fix-later"
+      }
+    },
+    {
+      "id": "CR-004",
+      "kind": "code",
+      "severity": "minor",
+      "triage": "advisory",
+      "file": "src/pages/settings/administration/utils/modelsFilters.ts",
+      "line": 60,
+      "title": "perPage of 0 yields Infinity pages",
+      "problem": "paginateModels divides by perPage with no guard.",
+      "impact": "perPage comes from constant options; no trigger built, reachability unconfirmed.",
+      "recommendation": "Guard with perPage > 0 ? perPage : 1.",
+      "status": "wont-fix",
+      "disposition": {
+        "rationale": "recommended action accepted",
+        "source": "hitl",
+        "action": "fix-later"
+      }
+    }
+  ],
+  "deferred": [],
+  "coverage_graded_at": "final",
+  "business_review": [],
+  "standards_review": [
+    {
+      "kind": "commit-format",
+      "status": "na",
+      "notes": "standards not run for this profile"
+    },
+    {
+      "kind": "code-quality",
+      "status": "na",
+      "notes": "standards not run for this profile"
+    },
+    {
+      "kind": "security",
+      "status": "na",
+      "notes": "standards not run for this profile"
+    }
+  ],
+  "final_round": {
+    "decision": "request-changes",
+    "rationale": "Acceptance did not run (no spec) and only the edge-case lens ran under the compact profile, so confidence is low. One blocking finding: selection survives a filter change and page reset, so hidden rows reach bulk actions. 3 advisory findings (reachability unconfirmed); 0 deferred, 0 dismissed.",
+    "confidence": "low",
+    "risk_flags": []
+  }
+}

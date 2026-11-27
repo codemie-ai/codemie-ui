@@ -18,7 +18,7 @@ import { useCallback, useEffect, useMemo, useState } from 'react'
 import Button from '@/components/Button'
 import ModelCapabilityChips from '@/components/ModelCapabilityChips'
 import Table from '@/components/Table'
-import { ButtonType } from '@/constants'
+import { ButtonType, DECIMAL_PAGINATION_OPTIONS } from '@/constants'
 import SettingsLayout from '@/pages/settings/components/SettingsLayout'
 import { AdminModel } from '@/types/entity/adminModel'
 import { ModelStatus } from '@/types/entity/configuration'
@@ -33,7 +33,12 @@ import ModelsManagementFilters from './components/ModelsManagementFilters'
 import ModelStatusBadge from './components/ModelStatusBadge'
 import ModelStatusSelector from './components/ModelStatusSelector'
 import { useModelsSettingsDraft } from './hooks/useModelsSettingsDraft'
-import { MODELS_FILTERS_INITIAL_STATE, filterAdminModels } from './utils/modelsFilters'
+import {
+  MODELS_FILTERS_INITIAL_STATE,
+  ModelsFilters,
+  filterAdminModels,
+  paginateModels,
+} from './utils/modelsFilters'
 import { isModelStatusEditable } from './utils/modelsSettingsDraft'
 
 const columnDefinitions: ColumnDefinition[] = [
@@ -106,7 +111,9 @@ const ModelsManagementPage = () => {
     discardChanges,
     saveChanges,
   } = useModelsSettingsDraft()
-  const [filters, setFilters] = useState(MODELS_FILTERS_INITIAL_STATE)
+  const [filtersState, setFiltersState] = useState(MODELS_FILTERS_INITIAL_STATE)
+  const [page, setPage] = useState(0)
+  const [perPage, setPerPage] = useState(Number(DECIMAL_PAGINATION_OPTIONS[0].value))
   const [selected, setSelected] = useState<AdminModel[]>([])
 
   const providers = useMemo(
@@ -114,10 +121,18 @@ const ModelsManagementPage = () => {
     [models]
   )
 
-  const filteredModels = useMemo(() => filterAdminModels(models, filters), [models, filters])
-  const selectableModels = useMemo(
-    () => filteredModels.filter(isModelStatusEditable),
-    [filteredModels]
+  const filteredModels = useMemo(
+    () => filterAdminModels(models, filtersState),
+    [models, filtersState]
+  )
+
+  const paged = useMemo(
+    () => paginateModels(filteredModels, page, perPage),
+    [filteredModels, page, perPage]
+  )
+  const pageSelectableModels = useMemo(
+    () => paged.items.filter(isModelStatusEditable),
+    [paged.items]
   )
 
   const summary = useMemo(() => {
@@ -132,22 +147,34 @@ const ModelsManagementPage = () => {
 
   const clearSelection = useCallback(() => setSelected([]), [])
 
-  // Filtering away a selected row would otherwise leave it selected but
-  // invisible, and the next bulk action would silently include it.
+  const setFilters = useCallback((next: ModelsFilters) => {
+    setFiltersState(next)
+    setPage(0)
+  }, [])
+
+  const handlePaginationChange = useCallback((newPage: number, newPerPage?: number) => {
+    setPage(newPage)
+    if (newPerPage) setPerPage(newPerPage)
+    setSelected([])
+  }, [])
+
+  // A selected row that is filtered away or pushed off the visible page would
+  // otherwise stay selected but invisible, and the next bulk action would
+  // silently include it.
   useEffect(() => {
     setSelected((current) => {
       if (current.length === 0) return current
-      const visible = new Set(selectableModels.map((m) => m.base_name))
+      const visible = new Set(pageSelectableModels.map((m) => m.base_name))
       const next = current.filter((m) => visible.has(m.base_name))
       return next.length === current.length ? current : next
     })
-  }, [selectableModels])
+  }, [pageSelectableModels])
 
   const handleSelectAllChange = useCallback(
     async (checked: boolean) => {
-      setSelected(checked ? selectableModels : [])
+      setSelected(checked ? pageSelectableModels : [])
     },
-    [selectableModels]
+    [pageSelectableModels]
   )
 
   const handleStatusChange = useCallback(
@@ -258,7 +285,11 @@ const ModelsManagementPage = () => {
         </div>
 
         <div className="flex items-end justify-between gap-4 flex-wrap">
-          <ModelsManagementFilters filters={filters} providers={providers} onChange={setFilters} />
+          <ModelsManagementFilters
+            filters={filtersState}
+            providers={providers}
+            onChange={setFilters}
+          />
           <ModelsBulkActions
             selectedModels={selected}
             onClearSelection={clearSelection}
@@ -269,7 +300,7 @@ const ModelsManagementPage = () => {
 
         <Table
           idPath="base_name"
-          items={filteredModels}
+          items={paged.items}
           columnDefinitions={columnDefinitions}
           customRenderColumns={customRenderColumns}
           loading={loading}
@@ -277,7 +308,11 @@ const ModelsManagementPage = () => {
           selected={selected}
           onSelectRow={setSelected}
           isRowSelectable={isModelStatusEditable}
-          isAllSelected={selected.length > 0 && selected.length === selectableModels.length}
+          isAllSelected={selected.length > 0 && selected.length === pageSelectableModels.length}
+          pagination={{ page: paged.page, totalPages: paged.totalPages, perPage }}
+          perPageOptions={DECIMAL_PAGINATION_OPTIONS}
+          alwaysShowPerPage
+          onPaginationChange={handlePaginationChange}
           onSelectAllChange={handleSelectAllChange}
         />
       </section>
