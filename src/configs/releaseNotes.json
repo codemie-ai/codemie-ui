@@ -1,5 +1,265 @@
 [
   {
+    "version": "2.72.0",
+    "date": "2026-11-30",
+    "sections": [
+      {
+        "code": "highlights",
+        "items": [
+          {
+            "title": "Expanded ADO tool context",
+            "description": "Added an ADO data model to give ADO tools richer context.",
+            "issues": [
+              {
+                "key": "EPMCDME-13989",
+                "type": "STORY",
+                "link": "https://jiraeu.epam.com/browse/EPMCDME-13989"
+              }
+            ]
+          },
+          {
+            "title": "SharePoint workspace files",
+            "description": "Assistants can analyze SharePoint files and download them to the workspace.",
+            "issues": [
+              {
+                "key": "EPMCDME-17058",
+                "type": "STORY",
+                "link": "https://jiraeu.epam.com/browse/EPMCDME-17058"
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "code": "features",
+        "items": [
+          {
+            "title": "Model Management improvements",
+            "description": "Added pagination to the Model Management list and improved handling of disabled models.",
+            "issues": [
+              {
+                "key": "EPMCDME-17819",
+                "type": "STORY",
+                "link": "https://jiraeu.epam.com/browse/EPMCDME-17819"
+              },
+              {
+                "key": "EPMCDME-17445",
+                "type": "STORY",
+                "link": "https://jiraeu.epam.com/browse/EPMCDME-17445"
+              }
+            ]
+          },
+          {
+            "title": "Hosted application previews",
+            "description": "Automatically generates preview covers for hosted applications.",
+            "issues": [
+              {
+                "key": "EPMCDME-17070",
+                "type": "STORY",
+                "link": "https://jiraeu.epam.com/browse/EPMCDME-17070"
+              }
+            ]
+          },
+          {
+            "title": "Scheduling and datasource ownership",
+            "description": "Improved scheduler API behavior and datasource sharing-aware integration ownership.",
+            "issues": [
+              {
+                "key": "EPMCDME-17957",
+                "type": "TASK",
+                "link": "https://jiraeu.epam.com/browse/EPMCDME-17957"
+              },
+              {
+                "key": "EPMCDME-16243",
+                "type": "STORY",
+                "link": "https://jiraeu.epam.com/browse/EPMCDME-16243"
+              }
+            ]
+          },
+          {
+            "title": "Sandbox artifact links",
+            "description": "Standardized sandbox artifact-link formatting in the UI.",
+            "issues": [
+              {
+                "key": "EPMCDME-16355",
+                "type": "STORY",
+                "link": "https://jiraeu.epam.com/browse/EPMCDME-16355"
+              }
+            ]
+          },
+          {
+            "title": "Budget navigation",
+            "description": "Added navigation from budget user counts to User Management.",
+            "issues": [
+              {
+                "key": "EPMCDME-15636",
+                "type": "STORY",
+                "link": "https://jiraeu.epam.com/browse/EPMCDME-15636"
+              }
+            ]
+          },
+          {
+            "title": "Project administration controls",
+            "description": "Added a confirmation-based project-admin enforcement switch.",
+            "issues": [
+              {
+                "key": "EPMCDME-14332",
+                "type": "STORY",
+                "link": "https://jiraeu.epam.com/browse/EPMCDME-14332"
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "code": "fixes",
+        "items": [
+          {
+            "title": "Hosted application upload validation",
+            "description": "Prevented unavailable antivirus signatures from rejecting all uploads.",
+            "issues": [
+              {
+                "key": "EPMCDME-18042",
+                "type": "BUG",
+                "link": "https://jiraeu.epam.com/browse/EPMCDME-18042"
+              }
+            ]
+          },
+          {
+            "title": "IPv6-disabled Kubernetes startup",
+            "description": "Fixed CodeMie UI startup when IPv6 is completely disabled in a Kubernetes cluster.",
+            "issues": [
+              {
+                "key": "EPMCDME-17964",
+                "type": "BUG",
+                "link": "https://jiraeu.epam.com/browse/EPMCDME-17964"
+              }
+            ]
+          },
+          {
+            "title": "Datasource scheduling attribution",
+            "description": "Preserved correct schedule ownership and budget attribution after edits.",
+            "issues": [
+              {
+                "key": "EPMCDME-17892",
+                "type": "BUG",
+                "link": "https://jiraeu.epam.com/browse/EPMCDME-17892"
+              }
+            ]
+          },
+          {
+            "title": "Project and model-management UI",
+            "description": "Corrected project-tab styling and router-model ordering in project model lists.",
+            "issues": [
+              {
+                "key": "EPMCDME-17133",
+                "type": "BUG",
+                "link": "https://jiraeu.epam.com/browse/EPMCDME-17133"
+              },
+              {
+                "key": "EPMCDME-16109",
+                "type": "BUG",
+                "link": "https://jiraeu.epam.com/browse/EPMCDME-16109"
+              }
+            ]
+          },
+          {
+            "title": "Toast styling",
+            "description": "Corrected colors and close-icon sizing for informational and advisory toasts.",
+            "issues": [
+              {
+                "key": "EPMCDME-17527",
+                "type": "BUG",
+                "link": "https://jiraeu.epam.com/browse/EPMCDME-17527"
+              }
+            ]
+          },
+          {
+            "title": "Workflow continuation status",
+            "description": "Ensured workflow executions leave the Interrupted state after a successful continuation.",
+            "issues": [
+              {
+                "key": "EPMCDME-16944",
+                "type": "BUG",
+                "link": "https://jiraeu.epam.com/browse/EPMCDME-16944"
+              }
+            ]
+          },
+          {
+            "title": "Subagent Markdown preparation",
+            "description": "Removed redundant encoding detection for UTF-8 Markdown caches.",
+            "issues": [
+              {
+                "key": "EPMCDME-16937",
+                "type": "BUG",
+                "link": "https://jiraeu.epam.com/browse/EPMCDME-16937"
+              }
+            ]
+          },
+          {
+            "title": "Project-member budget overrides",
+            "description": "Restored the option to remove selected users’ budget overrides and use the project allocation.",
+            "issues": [
+              {
+                "key": "EPMCDME-16073",
+                "type": "BUG",
+                "link": "https://jiraeu.epam.com/browse/EPMCDME-16073"
+              }
+            ]
+          },
+          {
+            "title": "Git and workflow reliability",
+            "description": "Corrected Bitbucket API credential handling for Agentic code execution and improved handling of unsupported emoji in code-review workflow descriptions.",
+            "issues": [
+              {
+                "key": "EPMCDME-13306",
+                "type": "BUG",
+                "link": "https://jiraeu.epam.com/browse/EPMCDME-13306"
+              },
+              {
+                "key": "EPMCDME-13304",
+                "type": "BUG",
+                "link": "https://jiraeu.epam.com/browse/EPMCDME-13304"
+              }
+            ]
+          },
+          {
+            "title": "Datasource reliability",
+            "description": "Fixed SharePoint refreshes remaining in a Fetching state and restored Confluence metadata search.",
+            "issues": [
+              {
+                "key": "EPMCDME-13219",
+                "type": "BUG",
+                "link": "https://jiraeu.epam.com/browse/EPMCDME-13219"
+              },
+              {
+                "key": "EPMCDME-9553",
+                "type": "BUG",
+                "link": "https://jiraeu.epam.com/browse/EPMCDME-9553"
+              }
+            ]
+          },
+          {
+            "title": "Code execution stability",
+            "description": "Addressed intermittent session initialization failures in code-executor steps.",
+            "issues": [
+              {
+                "key": "EPMCDME-12760",
+                "type": "BUG",
+                "link": "https://jiraeu.epam.com/browse/EPMCDME-12760"
+              }
+            ]
+          },
+          {
+            "title": "Security hardening and dependency maintenance",
+            "description": "Delivered security remediation and platform hardening updates.",
+            "issues": []
+          }
+        ]
+      }
+    ]
+  },
+  {
     "version": "2.71.0",
     "date": "2026-11-25",
     "sections": [
