@@ -100,13 +100,37 @@ describe('useUsersManagementFilters — is_active', () => {
     expect(result.current.filters).toEqual({ ...FILTER_INITIAL_STATE, search: 'Jane Doe' })
   })
 
+  it('ignores stored filters when the URL carries a budgets seed', () => {
+    setFilters(FILTER_ENTITY.USERS_MANAGEMENT, {
+      is_active: false,
+      platform_role: 'admin',
+      projects: ['Other'],
+      budgets: ['b-0'],
+    })
+    window.history.replaceState({}, '', '/?budgets=b-1')
+
+    const { result } = renderHook(() => useUsersManagementFilters())
+
+    expect(result.current.filters).toEqual({ ...FILTER_INITIAL_STATE, budgets: ['b-1'] })
+  })
+
+  it('applies a budgets seed when no project filter is stored', () => {
+    setFilters(FILTER_ENTITY.USERS_MANAGEMENT, { budgets: ['b-0'] })
+    window.history.replaceState({}, '', '/?budgets=b-1')
+
+    const { result } = renderHook(() => useUsersManagementFilters())
+
+    expect(result.current.filters).toEqual({ ...FILTER_INITIAL_STATE, budgets: ['b-1'] })
+  })
+
   it('still merges stored filters when the URL has no search seed', () => {
-    setFilters(FILTER_ENTITY.USERS_MANAGEMENT, { is_active: false })
+    setFilters(FILTER_ENTITY.USERS_MANAGEMENT, { is_active: false, projects: ['Other'] })
     window.history.replaceState({}, '', '/')
 
     const { result } = renderHook(() => useUsersManagementFilters())
 
     expect(result.current.filters.is_active).toBe(false)
+    expect(result.current.filters.projects).toEqual(['Other'])
   })
 
   it('does not consider is_active=false an empty filter set', () => {

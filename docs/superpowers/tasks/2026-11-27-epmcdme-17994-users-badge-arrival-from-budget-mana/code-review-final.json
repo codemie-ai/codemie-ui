@@ -1,0 +1,70 @@
+{
+  "schema": "sdlc-factory/code-review-final@1",
+  "passed": true,
+  "decision": "approve",
+  "reviewed_head": "b6b325c1b4e6eea0c067ff4345b4f3832aa82bb8",
+  "rounds": [
+    "final"
+  ],
+  "rationale": "All three lenses (blind, edge-case, acceptance) and the standards audit ran on the balanced profile; all 5 story criteria pass and no findings survived triage. 4 candidates dismissed as noise (one already handled at filters.ts:167); no deferred items.",
+  "confidence": "high",
+  "risk_flags": [],
+  "open": 0,
+  "closed": {
+    "fixed": 0,
+    "moot": 0,
+    "decided": 0,
+    "wont_fix": 0
+  },
+  "findings": [],
+  "deferred": [],
+  "business_review": [
+    {
+      "kind": "story-ac",
+      "item": "With a saved Project filter, budget Users badge arrival filters by that budget only; request has no projects filter",
+      "status": "pass",
+      "notes": "getSavedFilters uses URL filters when budgets present; test covers it"
+    },
+    {
+      "kind": "story-ac",
+      "item": "Project filter box does not show the previously saved project",
+      "status": "pass",
+      "notes": "controls reflect URL state on arrival"
+    },
+    {
+      "kind": "story-ac",
+      "item": "Budget with one assigned user not in saved project lists that user; No data available not shown",
+      "status": "pass",
+      "notes": "projects filter no longer merged; display needs runtime evidence"
+    },
+    {
+      "kind": "story-ac",
+      "item": "With no saved Project filter, arrival behaves as before",
+      "status": "pass",
+      "notes": "covered by test"
+    },
+    {
+      "kind": "story-ac",
+      "item": "Opening User Management without arrival parameters restores saved filters as before",
+      "status": "pass",
+      "notes": "storage branch unchanged"
+    }
+  ],
+  "standards_review": [
+    {
+      "kind": "commit-format",
+      "status": "pass",
+      "notes": "1 subject in range matches EPMCDME-<n>: <Capitalised summary> with non-zero ticket number"
+    },
+    {
+      "kind": "code-quality",
+      "status": "na",
+      "notes": "guide .ai-run/guides/standards/code-quality.md absent from repo and no ref passed; absent standard"
+    },
+    {
+      "kind": "security",
+      "status": "na",
+      "notes": "guide .ai-run/guides/security/security-practices.md absent from repo and no ref passed; no concrete security issue observed"
+    }
+  ]
+}

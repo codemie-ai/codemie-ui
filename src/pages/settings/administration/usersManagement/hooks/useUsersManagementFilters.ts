@@ -41,9 +41,11 @@ export const useUsersManagementFilters = () => {
   const getSavedFilters = useCallback(() => {
     // A URL search seed (e.g. from project member Details) must show exactly that member,
     // so stored filters from a previous Users page session are not merged in.
+    // Likewise, a URL budgets seed (from the Budget management Users badge) must show exactly
+    // that budget's users, so stored filters (e.g. a saved Project filter) are not merged in.
     const urlFilters = getFiltersFromUrl(USERS_FILTER_KEYS)
     const saved = (
-      urlFilters.search
+      urlFilters.search || urlFilters.budgets
         ? urlFilters
         : getFilters<UsersManagementFilters>(FILTER_ENTITY.USERS_MANAGEMENT, USERS_FILTER_KEYS)
     ) as UsersManagementFilters
