@@ -1,0 +1,126 @@
+{
+  "schema": "sdlc-factory/code-review-final@1",
+  "passed": true,
+  "decision": "approve",
+  "gate_decision": {
+    "gate": "code-review.final",
+    "decision": "approve",
+    "source": "hitl",
+    "rationale": "User approved after fix-up (CR-001, CR-003 fixed; CR-002 wont-fix)"
+  },
+  "gates": [
+    {
+      "gate": "code-review.final",
+      "decision": "request-changes",
+      "source": "hitl",
+      "rationale": "CR-001, CR-003 fix-now; CR-002 wont-fix (no stored assistant in workflow/skill hosts)"
+    },
+    {
+      "gate": "code-review.final",
+      "decision": "approve",
+      "source": "hitl",
+      "rationale": "User approved after fix-up (CR-001, CR-003 fixed; CR-002 wont-fix)"
+    }
+  ],
+  "reviewed_head": "a58da45895517682fb576d5922e4ef00c2adef50",
+  "rounds": [
+    "final"
+  ],
+  "rationale": "UI diff matches the verified backend contract (assistant_id as query on mcp_tools, body field on mcp/test; destination-bound secret restore at mcp_secrets.py:260), so prior CR-001, CR-002 and CR-005 no longer stand. No spec/story existed so acceptance was not audited (confidence low); 3 advisory findings (inside the findings total), 0 deferred, 13 dismissed as noise (see code-review-dismissed.local.md).",
+  "confidence": "low",
+  "check_confidence": null,
+  "risk_flags": [
+    "security"
+  ],
+  "open": 0,
+  "closed": {
+    "fixed": 0,
+    "moot": 0,
+    "decided": 0,
+    "wont_fix": 0
+  },
+  "findings": [
+    {
+      "id": "CR-001",
+      "kind": "code",
+      "severity": "minor",
+      "triage": "advisory",
+      "file": "src/pages/assistants/components/AssistantForm/components/Toolkits/MCPToolkit/MCPToolkitForm/MCPToolsSelectionStep.tsx",
+      "line": 190,
+      "title": "Mount-only fetch keeps stale assistantId",
+      "problem": "The tools fetch runs in an effect with [] deps, so it uses the assistantId captured at mount; Retry and the post-auth refetch use the newer fetchTools closure.",
+      "impact": "Narrow trigger: the assistant prop must be refreshed with a new id while this step is open. Initial fetch then lacks the id and Retry succeeds. Cheap workaround: Retry.",
+      "recommendation": "Re-run fetchTools when assistantId changes, or accept as is.",
+      "status": "not-rechecked",
+      "disposition": {
+        "rationale": "User chose fix",
+        "source": "hitl",
+        "action": "fix-now"
+      }
+    },
+    {
+      "id": "CR-002",
+      "kind": "code",
+      "severity": "minor",
+      "triage": "advisory",
+      "file": "src/pages/workflows/editor/configPanels/components/VirtualAssistantForm.tsx",
+      "line": 485,
+      "title": "Workflow/skill contexts supply no assistant",
+      "problem": "The MCP toolkit is also rendered under AssistantFormContext providers that pass no assistant (VirtualAssistantForm.tsx:485, ToolSelector.tsx:210, SkillForm.tsx:368, ScriptToolAccessEditor.tsx:157), so useSavedAssistantId returns undefined there.",
+      "impact": "Masked secrets in those contexts get no assistant_id; the backend answers 400 naming server+field (routers/utils.py:135-138), so the failure is visible, not silent. Reachability unconfirmed: it is not established that those entities return masked secrets or have an owning assistant id; outside the stated UI ACs.",
+      "recommendation": "Confirm whether those contexts receive masked secrets; if so, pass the owning entity id through the context.",
+      "status": "wont-fix",
+      "disposition": {
+        "rationale": "Not possible: workflow virtual assistants, skills and script tools hold inline configs with no stored Assistant row, so backend assistant_id (WRITE-checked Assistant lookup) cannot resolve; owned by EPMCDME-18098/18099 (NG1)",
+        "source": "hitl",
+        "action": "wont-fix"
+      }
+    },
+    {
+      "id": "CR-003",
+      "kind": "code",
+      "severity": "minor",
+      "triage": "advisory",
+      "file": "src/store/assistants.ts",
+      "line": 818,
+      "title": "createAssistant message can read 'undefined. details'",
+      "problem": "message is built as `${message}. ${details}` when details is a string, without checking that parsedError.message exists; a message already ending in a period yields a double period. The same pattern exists in updateAssistant (:949).",
+      "impact": "Narrow trigger: a backend error carrying details but no message field. The inline form error then shows 'undefined. <details>'. The backend 400 for masked secrets carries both fields.",
+      "recommendation": "Join only the string, non-empty parts of [message, details] and fall back to 'Failed to create assistant'.",
+      "status": "not-rechecked",
+      "disposition": {
+        "rationale": "User chose fix",
+        "source": "hitl",
+        "action": "fix-now"
+      }
+    }
+  ],
+  "deferred": [],
+  "coverage_graded_at": "final",
+  "business_review": [],
+  "standards_review": [
+    {
+      "kind": "commit-format",
+      "status": "na",
+      "notes": "git log diff_base..HEAD returned no subjects; the change is uncommitted working-tree edits, so there is no commit subject to check against .ai-run/guides/standards/git-workflow.md"
+    },
+    {
+      "kind": "code-quality",
+      "status": "na",
+      "notes": ".ai-run/guides/standards/code-quality.md is absent from the repo and no ref was passed; no documented code-quality standard to adjudicate against"
+    },
+    {
+      "kind": "security",
+      "status": "pass",
+      "notes": "security-practices.md absent; adjudicated against development/security-patterns.md. assistant_id is URL-encoded in the query and sent as a JSON field; no new HTML sinks, redirects, secrets or credential logging"
+    }
+  ],
+  "final_round": {
+    "decision": "approve",
+    "rationale": "UI diff matches the verified backend contract (assistant_id as query on mcp_tools, body field on mcp/test; destination-bound secret restore at mcp_secrets.py:260), so prior CR-001, CR-002 and CR-005 no longer stand. No spec/story existed so acceptance was not audited (confidence low); 3 advisory findings (inside the findings total), 0 deferred, 13 dismissed as noise (see code-review-dismissed.local.md).",
+    "confidence": "low",
+    "risk_flags": [
+      "security"
+    ]
+  }
+}

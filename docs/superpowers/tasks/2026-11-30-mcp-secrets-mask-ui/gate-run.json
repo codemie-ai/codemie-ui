@@ -1,0 +1,63 @@
+{
+  "schema": 1,
+  "branch": "EPMCDME-18036_mcp-secrets-mask-ui",
+  "head": "a58da45895517682fb576d5922e4ef00c2adef50",
+  "runner": "npm",
+  "started_at": "2026-11-30T16:22:43Z",
+  "completed_at": "2026-11-30T16:28:43Z",
+  "status": "PASSED",
+  "drift_detected": false,
+  "gates": [
+    {
+      "id": "lint",
+      "source": "guide",
+      "status": "PASS",
+      "duration_ms": 25000,
+      "command": "npm run lint",
+      "exit_code": 0
+    },
+    {
+      "id": "typecheck",
+      "source": "guide",
+      "status": "PASS",
+      "duration_ms": 19000,
+      "command": "npm run typecheck",
+      "exit_code": 0
+    },
+    {
+      "id": "affected-tests",
+      "source": "guide",
+      "status": "PASS",
+      "duration_ms": 233000,
+      "command": "npx vitest related <6 changed files vs merge base> --run",
+      "exit_code": 0,
+      "notes": "Test Files 429 passed (429); Tests 4815 passed | 2 skipped (4817). Changed files: src/pages/assistants/components/AssistantForm/AssistantForm.tsx, AssistantFormContext.ts, MCPToolkit/MCPToolkitForm/MCPToolsSelectionStep.tsx, MCPToolkit/MCPToolkitTest.tsx, MCPToolkit/useSavedAssistantId.ts, src/store/assistants.ts. Full test:unit:slnt / test:integration:slnt not run separately."
+    },
+    {
+      "id": "license-headers",
+      "source": "hook",
+      "status": "PASS",
+      "duration_ms": 1000,
+      "command": "npm run license-headers:check",
+      "exit_code": 0,
+      "notes": "Checked 2970 files, 0 missing license headers"
+    },
+    {
+      "id": "secrets",
+      "source": "guide",
+      "status": "PASS",
+      "duration_ms": 25000,
+      "command": "npm run secrets:check",
+      "exit_code": 0,
+      "notes": "gitleaks: scanned ~118.84 MB, no leaks found (image pulled and ran)"
+    },
+    {
+      "id": "sonar",
+      "source": "hook",
+      "status": "SKIPPED",
+      "command": "npm run sonar-local",
+      "notes": "SONAR_TOKEN unset (guide Skip if). Not run; would exit 0 without scanning. Needs SONAR_TOKEN and reachable Sonar host; only CI/pre-commit with token settles it."
+    }
+  ],
+  "failures": {}
+}

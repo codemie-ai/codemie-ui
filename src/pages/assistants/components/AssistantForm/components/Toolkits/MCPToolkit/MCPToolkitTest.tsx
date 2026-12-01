@@ -26,6 +26,8 @@ import { assistantsStore } from '@/store'
 import { MCPServerRequest } from '@/types/entity/mcp'
 import toaster from '@/utils/toaster'
 
+import { useSavedAssistantId } from './useSavedAssistantId'
+
 interface MCPToolkitTestContextValue {
   status: CheckerStatus
   onCheck: (e: React.MouseEvent<HTMLButtonElement, MouseEvent>) => Promise<void>
@@ -46,6 +48,7 @@ const MCPToolkitTestProvider = ({
   children,
 }: MCPToolkitTestProviderProps) => {
   const { testMCP } = useSnapshot(assistantsStore)
+  const assistantId = useSavedAssistantId()
   const [status, setStatus] = useState<CheckerStatus>(CHECKER_STATUSES.UNDEFINED)
   const [brokerLoginUrl, setBrokerLoginUrl] = useState<string | null>(null)
   const isRetryingRef = useRef(false)
@@ -57,7 +60,7 @@ const MCPToolkitTestProvider = ({
     setStatus(CHECKER_STATUSES.IN_PROGRESS)
 
     try {
-      const response = await testMCP(mcpServer)
+      const response = await testMCP(mcpServer, assistantId)
       if (!response.success) {
         toaster.error(`MCP server configuration test failed: ${response.message}`)
         setStatus(CHECKER_STATUSES.FAILED)
@@ -81,7 +84,7 @@ const MCPToolkitTestProvider = ({
       }
       setStatus(CHECKER_STATUSES.FAILED)
     }
-  }, [mcpServer, testMCP])
+  }, [mcpServer, testMCP, assistantId])
 
   const {
     rows,

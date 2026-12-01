@@ -15,15 +15,7 @@
 
 import { yupResolver } from '@hookform/resolvers/yup'
 import uniq from 'lodash/uniq'
-import {
-  createContext,
-  forwardRef,
-  useCallback,
-  useEffect,
-  useImperativeHandle,
-  useMemo,
-  useState,
-} from 'react'
+import { forwardRef, useCallback, useEffect, useImperativeHandle, useMemo, useState } from 'react'
 import { Controller, useForm } from 'react-hook-form'
 import { useSnapshot } from 'valtio'
 import * as Yup from 'yup'
@@ -80,6 +72,7 @@ import { cn } from '@/utils/utils'
 import { compareFormData } from '../../utils/compareFormData'
 import { resolveInitialLlmModelType } from '../../utils/resolveInitialLlmModelType'
 import AssistantSelector from '../AssistantSelector'
+import { AssistantFormContext } from './AssistantFormContext'
 import LLMSelector from './components/LLMSelector'
 import RefineAssistantModal from '../RefineAssistantModal/RefineAssistantModal'
 import { AssistantSetupSection } from './components/AssistantSetup'
@@ -211,13 +204,7 @@ const formSchema = Yup.object()
   })
   .shape(guardrailAssignmentsSchema)
 
-export const AssistantFormContext = createContext<{
-  isEditing?: boolean
-  isChatConfig?: boolean
-  assistant?: Assistant
-  project: string
-  goBack?: () => void
-}>({ project: '' })
+export { AssistantFormContext }
 
 export type AssistantFormSchema = Yup.InferType<typeof formSchema>
 

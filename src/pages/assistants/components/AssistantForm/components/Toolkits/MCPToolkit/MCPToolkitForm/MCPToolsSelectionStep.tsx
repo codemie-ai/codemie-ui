@@ -28,6 +28,8 @@ import { assistantsStore } from '@/store'
 import { Tool } from '@/types/entity/assistant'
 import { MCPServerRequest } from '@/types/entity/mcp'
 
+import { useSavedAssistantId } from '../useSavedAssistantId'
+
 const MCP_TOOLS_STATUS = {
   PENDING: 'pending',
   LOADING: 'loading',
@@ -58,6 +60,7 @@ const MCPToolsSelectionStep = ({
   onSave,
   singleToolSelection = false,
 }: MCPToolsSelectionStepProps) => {
+  const assistantId = useSavedAssistantId()
   const [toolsStatus, setToolsStatus] = useState<ToolsStatus>(MCP_TOOLS_STATUS.PENDING)
   const [tools, setTools] = useState<Tool[]>([])
   const [error, setError] = useState<string | null>(null)
@@ -121,7 +124,7 @@ const MCPToolsSelectionStep = ({
     setBrokerLoginUrl(null)
 
     try {
-      const toolkits = await assistantsStore.getMcpTools(mcpServer)
+      const toolkits = await assistantsStore.getMcpTools(mcpServer, assistantId)
       const fetchedTools = toolkits[0]?.tools ?? []
       setTools(fetchedTools)
       setToolsStatus(MCP_TOOLS_STATUS.LOADED)
@@ -147,7 +150,7 @@ const MCPToolsSelectionStep = ({
       setTools([])
       setToolsStatus(MCP_TOOLS_STATUS.ERROR)
     }
-  }, [mcpServer])
+  }, [mcpServer, assistantId])
 
   const {
     rows: authRows,
@@ -184,10 +187,14 @@ const MCPToolsSelectionStep = ({
     fetchTools()
   }
 
+  // Runs on mount and again if the saved assistant id arrives or changes after mount.
   useEffect(() => {
     if (mcpServer) {
       fetchTools()
     }
+  }, [assistantId])
+
+  useEffect(() => {
     if (selectedTools.length > 0) {
       setInitialSelectedTools(selectedTools)
     }

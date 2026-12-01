@@ -125,7 +125,7 @@ interface AssistantsStoreType {
   getHedgeableToolkits: () => Promise<AssistantToolkit[]>
   getToolSchema: (toolName: string, settingId?: string) => Promise<any>
   getPluginTools: (pluginSettingId?: string) => Promise<AssistantToolkit[]>
-  getMcpTools: (mcpServer: MCPServerRequest) => Promise<AssistantToolkit[]>
+  getMcpTools: (mcpServer: MCPServerRequest, assistantId?: string) => Promise<AssistantToolkit[]>
   getAssistantContext: (project_name: string, withID?: boolean) => Promise<AssistantContext[]>
   getAssistantOptions: (
     search?: string,
@@ -191,7 +191,10 @@ interface AssistantsStoreType {
   ) => Promise<AssistantAIGeneratedFields>
   refineAssistantWithAI: (values: AssistantAIRefineFields) => Promise<AssistantAIRefineResponse>
   updateAvailableToolkits: (newAvailableToolkit: AssistantToolkit) => void
-  testMCP: (mcpServer: MCPServerRequest) => Promise<{ success: boolean; message: string }>
+  testMCP: (
+    mcpServer: MCPServerRequest,
+    assistantId?: string
+  ) => Promise<{ success: boolean; message: string }>
   getAssistantUserPromptVars: (id: string) => Promise<Array<Record<string, string>>>
   updateAssistantUserPromptVariables: (
     id: string,
@@ -523,9 +526,11 @@ export const assistantsStore = proxy<AssistantsStoreType>({
     return api.get(url, { skipErrorHandling: true }).then((response) => response.json())
   },
 
-  async getMcpTools(mcpServer: MCPServerRequest) {
+  async getMcpTools(mcpServer: MCPServerRequest, assistantId?: string) {
+    // Backend contract: assistant_id is a query parameter; the body stays the flat server config.
+    const query = assistantId ? `?assistant_id=${encodeURIComponent(assistantId)}` : ''
     return api
-      .post('v1/assistants/mcp_tools', mcpServer, { skipErrorHandling: true })
+      .post(`v1/assistants/mcp_tools${query}`, mcpServer, { skipErrorHandling: true })
       .then((response) => response.json())
   },
 
@@ -792,13 +797,29 @@ export const assistantsStore = proxy<AssistantsStoreType>({
     }
 
     try {
-      const response = await api.post('v1/assistants', assistantData)
+      const response = await api.post('v1/assistants', assistantData, { skipErrorHandling: true })
       return await response.json()
     } catch (error: any) {
       const fieldErrors = extractHeadroomFieldErrors(error)
+      const parsedError = error?.parsedError
+      if (typeof parsedError?.message !== 'string') {
+        const message = error?.message ?? 'Failed to create assistant'
+        return {
+          error: message,
+          message,
+          assistantId: null,
+          ...(fieldErrors ? { fieldErrors } : {}),
+        }
+      }
+      const { message, details } = parsedError
       return {
-        error: error.message ?? 'Failed to create assistant',
-        message: error.message ?? 'Failed to create assistant',
+        // `error` feeds the toast (sanitized HTML); `message` is plain text for the inline form error.
+        error: formatErrorMessage({ error: parsedError }),
+        // A field error already shows the details next to its field, so keep them out of the inline text.
+        message:
+          [message, !fieldErrors && typeof details === 'string' ? details : null]
+            .filter(Boolean)
+            .join('. ') || 'Failed to create assistant',
         assistantId: null,
         ...(fieldErrors ? { fieldErrors } : {}),
       }
@@ -964,9 +985,13 @@ export const assistantsStore = proxy<AssistantsStoreType>({
     assistantsStore.availableToolkits.unshift(newAvailableToolkit)
   },
 
-  testMCP(mcpServer) {
+  testMCP(mcpServer, assistantId) {
+    // Backend contract: assistant_id is a body field next to mcp_server (MCPServerCheckRequest).
     return api
-      .post(`v1/assistants/mcp/test`, { mcp_server: mcpServer })
+      .post(`v1/assistants/mcp/test`, {
+        mcp_server: mcpServer,
+        ...(assistantId ? { assistant_id: assistantId } : {}),
+      })
       .then((response) => response.json())
   },
 
