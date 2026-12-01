@@ -1,0 +1,12 @@
+{"schema":1,"branch":"EPMCDME-16492_mcp-usage-count","head":"ce39df2c30b4f581a4f64adf388a6158f8490bdb","runner":"npm","started_at":"2026-11-11T18:30:00Z","completed_at":"2026-11-11T18:45:00Z","status":"PASSED","drift_detected":false,
+"gates":[
+{"id":"lint","source":"guide","status":"PASS","duration_ms":45107,"command":"npm run lint","exit_code":0},
+{"id":"typecheck","source":"guide","status":"PASS","duration_ms":18562,"command":"npm run typecheck","exit_code":0},
+{"id":"license-check","source":"guide","status":"SKIPPED","duration_ms":0,"command":"npm run license-check","exit_code":null,"notes":"Skip if: no dependency added/removed/moved (package.json unchanged vs origin/main)."},
+{"id":"secrets","source":"guide","status":"PASS","duration_ms":27604,"command":"npm run secrets:check","exit_code":0,"notes":"output: no leaks found"},
+{"id":"unit","source":"guide","status":"PASS","duration_ms":326402,"command":"npm run test:unit:slnt","exit_code":0,"notes":"Test Files 853 passed (853); Tests 8844 passed | 1 skipped"},
+{"id":"integration","source":"guide","status":"PASS","duration_ms":312142,"command":"npm run test:integration:slnt","exit_code":0,"notes":"Test Files 58 passed (58); Tests 672 passed | 1 skipped"},
+{"id":"test-harness","source":"guide","status":"SKIPPED","duration_ms":0,"command":"npm run test-harness","exit_code":null,"notes":"Needs the live stack up; not run locally. Still owed before MR (compliance bot checks it)."},
+{"id":"license-headers","source":"hook","status":"PASS","duration_ms":1344,"command":"npm run license-headers:check","exit_code":0,"notes":"0 missing license headers of 2637"},
+{"id":"sonar-local","source":"hook","status":"N/A","duration_ms":0,"command":"npm run sonar-local","exit_code":null,"notes":"Requires local SonarQube infrastructure; not run. Only pre-commit/CI will settle it."}
+],"failures":{}}

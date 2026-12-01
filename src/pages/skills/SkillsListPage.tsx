@@ -25,6 +25,7 @@ import Spinner from '@/components/Spinner'
 import { ButtonSize } from '@/constants'
 import { NEW_SKILL, SKILL_DETAILS } from '@/constants/routes'
 import { SKILL_INDEX_SCOPES, SKILLS_PER_PAGE } from '@/constants/skills'
+import { useMcpFilterValidation } from '@/hooks/useMcpFilterValidation'
 import { useSidebarOffsetClass } from '@/hooks/useSidebarOffsetClass'
 import { useVueRouter } from '@/hooks/useVueRouter'
 import { useSkills } from '@/pages/skills/hooks/useSkills'
@@ -83,6 +84,10 @@ const SkillsListPage: React.FC<SkillsListPageProps> = ({ tab = SkillTab.PROJECT 
     activeFilters,
     currentPage,
     currentPerPage
+  )
+  const { invalidMcpMessage: skillsEmptyStateMessage } = useMcpFilterValidation(
+    activeFilters.mcp_config_ids,
+    tab === SkillTab.FAVORITES
   )
   const {
     skills: favoriteSkills,
@@ -194,6 +199,7 @@ const SkillsListPage: React.FC<SkillsListPageProps> = ({ tab = SkillTab.PROJECT 
                   : refresh
               }
               isMarketplace={tab === SkillTab.MARKETPLACE}
+              emptyStateMessage={skillsEmptyStateMessage}
             />
 
             {isFavorites

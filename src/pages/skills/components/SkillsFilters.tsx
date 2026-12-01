@@ -20,6 +20,8 @@ import UserFilter from '@/components/UserFilter'
 import { CREATED_BY } from '@/constants'
 import { SKILL_INDEX_SCOPES } from '@/constants/skills'
 import { useDebouncedApply } from '@/hooks/useDebounceApply'
+import { useMcpEnabled } from '@/hooks/useFeatureFlags'
+import { useMcpServerOptions } from '@/hooks/useMcpServerOptions'
 import { useProjectOptions } from '@/hooks/useProjectOptions'
 import { useResolvedProjectOptions } from '@/hooks/useResolvedProjectOptions'
 import { skillsStore } from '@/store/skills'
@@ -58,6 +60,12 @@ const SkillsFiltersComponent: React.FC<SkillsFiltersProps> = ({
   const [isChecked, setIsChecked] = useState(false)
   const [createdByOptions, setCreatedByOptions] = useState<FilterOption[]>([])
   const [categoryOptions, setCategoryOptions] = useState<FilterOption[]>([])
+  const [mcpSearchTerm, setMcpSearchTerm] = useState('')
+  const [isLoadingMcp, setIsLoadingMcp] = useState(false)
+  const { mcpServerOptions, loadMcpServerOptions } = useMcpServerOptions(
+    filters.mcp_config_ids ?? []
+  )
+  const [mcpConnectEnabled] = useMcpEnabled()
   const resolvedProjectOptions = useResolvedProjectOptions(projectOptions, filters.project ?? [])
 
   const applyProjectSearch = useCallback(async () => {
@@ -103,14 +111,27 @@ const SkillsFiltersComponent: React.FC<SkillsFiltersProps> = ({
     }
   }, [])
 
+  const applyMcpSearch = useCallback(async () => {
+    await loadMcpServerOptions(mcpSearchTerm)
+    setIsLoadingMcp(false)
+  }, [mcpSearchTerm, loadMcpServerOptions])
+
+  const handleMcpFilter = useCallback((value: string) => {
+    setIsLoadingMcp(true)
+    setMcpSearchTerm(value)
+  }, [])
+
+  useDebouncedApply(mcpSearchTerm, 1000, applyMcpSearch)
+
   useEffect(() => {
     const loadData = async () => {
       await loadProjectOptions('')
       await loadCreatedByOptions()
       await loadCategoryOptions()
+      await loadMcpServerOptions('')
     }
     loadData()
-  }, [loadProjectOptions, loadCreatedByOptions, loadCategoryOptions])
+  }, [loadProjectOptions, loadCreatedByOptions, loadCategoryOptions, loadMcpServerOptions])
 
   const filterDefinitions = useMemo<FilterDefinition[]>(
     () =>
@@ -141,6 +162,21 @@ const SkillsFiltersComponent: React.FC<SkillsFiltersProps> = ({
           },
         },
         {
+          name: 'mcp_config_ids',
+          label: 'MCP Servers',
+          type: FilterDefinitionType.Multiselect,
+          value: filters.mcp_config_ids ?? [],
+          options: mcpServerOptions,
+          config: {
+            maxSelectedLabels: 3,
+            filter: true,
+            filterPlaceholder: 'Search for MCP servers',
+            onFilter: handleMcpFilter,
+            loading: isLoadingMcp,
+            emptyFilterMessage: isLoadingMcp ? 'Loading...' : undefined,
+          },
+        },
+        {
           name: CREATED_BY,
           label: 'Created by',
           type: FilterDefinitionType.Custom,
@@ -165,18 +201,27 @@ const SkillsFiltersComponent: React.FC<SkillsFiltersProps> = ({
         if (activeScope === SKILL_INDEX_SCOPES.MARKETPLACE) {
           return definition.name === CREATED_BY || definition.name === 'categories'
         }
+        // Favorites endpoints do not apply mcp_config_ids; the flag gates the filter everywhere.
+        if (definition.name === 'mcp_config_ids') {
+          return mcpConnectEnabled && activeScope !== SKILL_INDEX_SCOPES.FAVORITES
+        }
         return true
       }),
     [
       filters.project,
       filters.categories,
+      filters.mcp_config_ids,
       filters.visibility,
       filters.created_by,
       resolvedProjectOptions,
       isLoadingProjects,
       createdByOptions,
       categoryOptions,
+      mcpServerOptions,
+      handleMcpFilter,
+      isLoadingMcp,
       activeScope,
+      mcpConnectEnabled,
     ]
   )
 

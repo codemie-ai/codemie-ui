@@ -1,0 +1,28 @@
+{
+  "schema": 1,
+  "generated": "2026-10-08T00:00:00Z",
+  "dimensions": {
+    "component_scope":      { "score": 6, "label": "XXL" },
+    "requirements_clarity": { "score": 4, "label": "L" },
+    "technical_risk":       { "score": 4, "label": "L" },
+    "file_change_estimate": { "score": 6, "label": "XXL" },
+    "dependencies":         { "score": 1, "label": "XS" },
+    "affected_layers":      { "score": 3, "label": "M" }
+  },
+  "total": 24,
+  "size": "L",
+  "band_range": "21-26",
+  "files_changed": 21,
+  "routing": "brainstorming",
+  "key_reasoning": [
+    { "dimension": "component_scope", "reason": "Touches two independent feature areas (Skills filters/list/grid and Administration's MCP management page/column renderers/badge), a shared store (store/mcp.ts), two new/updated hooks (useMcpFilterValidation, useSkillsFilters), shared entity types, and the core cross-page filter utility (utils/filters.ts) — well beyond a single subsystem." },
+    { "dimension": "requirements_clarity", "reason": "A dedicated code-review fix round (5 findings: favorites-tab leak, empty-id validation, promise.allSettled handling, store race condition, filter-key leak) plus a separate QA-fix round for Router-context test wrappers indicate the original acceptance criteria did not anticipate several edge cases, causing rework after initial implementation." },
+    { "dimension": "technical_risk", "reason": "No exact existing precedent for a filter-driven deep-link validation hook that distinguishes a 404 (invalid MCP id) from a transient failure, nor for badge-as-link wiring across ResourceCounterBadge/MCPResourceCounters; the store-race defect found and fixed during review (shared loading/error field being mutated by concurrent getConfig calls) confirms the async-correctness risk was real, not hypothetical." },
+    { "dimension": "file_change_estimate", "reason": "21 source files changed (production + tests) spanning ~11 distinct directories (constants, pages/skills + components/hooks, pages/settings/administration + components/utils/projectsManagement, store, types/entity, utils) — well past the 16+/multi-subsystem XXL threshold for this dimension." }
+  ],
+  "red_flags_applied": [
+    "Component Scope bumped to XXL: change touches utils/filters.ts, a core shared utility consumed by assistants, workflows, datasources, user/project settings and analytics filter hooks, not just the Skills feature.",
+    "Requirements Clarity bumped to L: a post-implementation code-review round and a separate QA-fix round surfaced real gaps (race condition, edge-case id validation, filter-key leakage) that the original acceptance criteria did not cover."
+  ],
+  "split_recommendation": null
+}

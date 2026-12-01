@@ -25,6 +25,9 @@ import { Pagination } from '@/types/common'
 import { MCPConfig, MCPConfigRequest, MCPFilters, MCPTestResult } from '@/types/entity/mcp'
 import api from '@/utils/api'
 
+// Monotonic id of the latest indexConfigs call; older responses are ignored.
+let latestIndexRequestId = 0
+
 interface MCPStore {
   /** List of MCP server configurations */
   configs: MCPConfig[]
@@ -38,6 +41,8 @@ interface MCPStore {
   filters: MCPFilters
   /** Fetch list of MCP configurations */
   indexConfigs: (filters?: MCPFilters, page?: number, perPage?: number) => Promise<MCPConfig[]>
+  /** Search MCP configurations by name without touching the shared list/pagination state */
+  searchConfigs: (search?: string, perPage?: number) => Promise<MCPConfig[]>
   /** Fetch single MCP configuration by ID */
   getConfig: (id: string) => Promise<MCPConfig>
   /** Get config from catalog cache by ID */
@@ -98,6 +103,9 @@ export const mcpStore = proxy<MCPStore>({
    * ```
    */
   async indexConfigs(filters = {}, page = MCP_DEFAULT_PAGE, perPage = MCP_DEFAULT_PER_PAGE) {
+    latestIndexRequestId += 1
+    const requestId = latestIndexRequestId
+    const isSuperseded = () => requestId !== latestIndexRequestId
     this.loading = true
     this.error = null
 
@@ -128,24 +136,51 @@ export const mcpStore = proxy<MCPStore>({
 
       const incomingConfigs = data.configs ?? []
       incomingConfigs.forEach((config) => catalogCache.set(config.id, config))
-      this.configs = incomingConfigs
 
-      this.pagination = {
-        page: data.page ?? 0,
-        perPage: data.per_page ?? 20,
-        totalPages: Math.ceil((data.total ?? 0) / (data.per_page ?? 20)),
-        totalCount: data.total ?? 0,
+      // A newer request was started while this one was in flight: ignore this response.
+      if (!isSuperseded()) {
+        this.configs = incomingConfigs
+
+        this.pagination = {
+          page: data.page ?? 0,
+          perPage: data.per_page ?? 20,
+          totalPages: Math.ceil((data.total ?? 0) / (data.per_page ?? 20)),
+          totalCount: data.total ?? 0,
+        }
       }
 
       return data.configs ?? []
     } catch (error: any) {
-      const contextualError = error.response?.data?.message ?? error.message
-      this.error = `Failed to fetch MCP configurations: ${contextualError}`
+      if (!isSuperseded()) {
+        const contextualError = error.response?.data?.message ?? error.message
+        this.error = `Failed to fetch MCP configurations: ${contextualError}`
+      }
       console.error('MCP Store Error (indexConfigs):', error)
       throw error
     } finally {
-      this.loading = false
+      if (!isSuperseded()) {
+        this.loading = false
+      }
     }
+  },
+
+  /**
+   * Looks up MCP configurations by name for option pickers (e.g. the Skills filter).
+   * Unlike `indexConfigs` it does not overwrite `configs`, `pagination`, `loading` or `error`,
+   * so a picker on another page cannot clobber the MCP list state.
+   */
+  async searchConfigs(search = '', perPage = MCP_DEFAULT_PER_PAGE) {
+    const queryParams = new URLSearchParams({
+      page: String(MCP_DEFAULT_PAGE),
+      per_page: String(perPage),
+    })
+    if (search) queryParams.append('search', search)
+
+    const response = await api.get(`v1/mcp-configs?${queryParams.toString()}`)
+    const data = await response.json()
+    const configs: MCPConfig[] = data.configs ?? []
+    configs.forEach((config) => catalogCache.set(config.id, config))
+    return configs
   },
 
   /**
@@ -163,12 +198,14 @@ export const mcpStore = proxy<MCPStore>({
     const inflight = inflightRequests.get(id)
     if (inflight) return inflight
 
-    this.loading = true
-    this.error = null
-
+    // Loading/error for this single-id lookup are intentionally NOT written to the shared
+    // `this.loading`/`this.error` fields: callers (e.g. useMcpFilterValidation) may invoke
+    // getConfig concurrently for several ids, and a shared field would race with other
+    // in-flight mcpStore calls (indexConfigs, another getConfig) — see EPMCDME-15653 CR-004.
     const promise = (async () => {
       try {
-        const response = await api.get(`v1/mcp-configs/${id}`)
+        // Silent: callers treat a failed lookup themselves (empty state, raw id, unmarked card).
+        const response = await api.get(`v1/mcp-configs/${id}`, { skipErrorHandling: true })
         const result = await response.json()
         catalogCache.set(result.id, result)
         if (!this.configs.some((c) => c.id === result.id)) {
@@ -176,12 +213,9 @@ export const mcpStore = proxy<MCPStore>({
         }
         return result
       } catch (error: any) {
-        const contextualError = error.response?.data?.message ?? error.message
-        this.error = `Failed to fetch MCP configuration: ${contextualError}`
         console.error('MCP Store Error (getConfig):', error)
         throw error
       } finally {
-        this.loading = false
         inflightRequests.delete(id)
       }
     })()
@@ -358,7 +392,7 @@ export const mcpStore = proxy<MCPStore>({
     this.error = null
 
     try {
-      await api.delete(`v1/mcp-configs/${id}`)
+      await api.delete(`v1/mcp-configs/${id}`, undefined, { skipErrorHandling: true })
 
       catalogCache.delete(id)
 
@@ -366,7 +400,7 @@ export const mcpStore = proxy<MCPStore>({
       this.configs = this.configs.filter((config) => config.id !== id)
       this.pagination.totalCount -= 1
     } catch (error: any) {
-      const contextualError = error.response?.data?.message ?? error.message
+      const contextualError = error.parsedError?.message ?? error.message
       this.error = `Failed to delete MCP configuration: ${contextualError}`
       console.error('MCP Store Error (deleteConfig):', error)
       throw error

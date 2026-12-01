@@ -18,9 +18,11 @@ import { Link } from 'react-router'
 
 import { cn } from '@/utils/utils'
 
+export const NULL_COUNT_LABEL = '—'
+
 interface ResourceCounterBadgeProps {
   icon: ComponentType<SVGProps<SVGSVGElement>>
-  count: number | undefined
+  count: number | null | undefined
   tooltip: string
   to?: string
 }
@@ -34,7 +36,7 @@ const ResourceCounterBadge: FC<ResourceCounterBadgeProps> = ({
   const content = (
     <>
       <Icon className="w-5 h-5" />
-      <span className="ml-2">{count ?? 0}</span>
+      <span className="ml-2">{count === null ? NULL_COUNT_LABEL : count ?? 0}</span>
     </>
   )
 

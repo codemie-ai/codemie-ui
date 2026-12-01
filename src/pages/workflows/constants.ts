@@ -48,6 +48,7 @@ export const INITIAL_WORKFLOWS_FILTERS = {
   created_by: '',
   categories: [] as string[],
   integration_type: [] as string[],
+  mcp_config_ids: [] as string[],
 }
 
 export const INITIAL_WORKFLOWS_PAGINATION = {

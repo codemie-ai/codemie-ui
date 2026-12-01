@@ -50,6 +50,7 @@ const defaultFilters = {
   sort_by: null,
   sort_order: 'desc',
   integration_type: [],
+  mcp_config_ids: [],
 }
 
 describe('AssistantFilters', () => {

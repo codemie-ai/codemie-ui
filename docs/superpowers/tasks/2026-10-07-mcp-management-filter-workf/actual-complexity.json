@@ -1,0 +1,23 @@
+{
+  "schema": 1,
+  "generated": "2026-10-08T00:00:00Z",
+  "dimensions": {
+    "component_scope":      { "score": 4, "label": "L" },
+    "requirements_clarity": { "score": 2, "label": "S" },
+    "technical_risk":       { "score": 2, "label": "S" },
+    "file_change_estimate": { "score": 4, "label": "L" },
+    "dependencies":         { "score": 1, "label": "XS" },
+    "affected_layers":      { "score": 2, "label": "S" }
+  },
+  "total": 15,
+  "size": "M",
+  "band_range": "15-20",
+  "files_changed": 9,
+  "routing": "brainstorming",
+  "key_reasoning": [
+    { "dimension": "component_scope", "reason": "Six components touched across the shared ResourceCounterBadge, MCPResourceCounters, columnRenderers, MCPManagementPage, WorkflowsListPage and WorkflowsList — a single UI layer but a shared, reused counter-badge component gets a new optional `to`/Link prop, and two independent page areas (MCP management and Workflows list) are wired together via router query params." },
+    { "dimension": "file_change_estimate", "reason": "9 files changed across 8 distinct directories (administration/, administration/components/, administration/projectsManagement/, administration/utils/, workflows/, workflows/components/, workflows/__tests__/, types/entity/), matching the actual-mode 7-10 files -> L mapping." }
+  ],
+  "red_flags_applied": [],
+  "split_recommendation": null
+}

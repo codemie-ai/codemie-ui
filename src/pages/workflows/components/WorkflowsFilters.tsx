@@ -13,7 +13,7 @@
 // limitations under the License.
 //
 
-import React, { useEffect, useMemo, useState, useCallback } from 'react'
+import React, { useEffect, useMemo, useState, useCallback, useRef } from 'react'
 import { useSnapshot } from 'valtio'
 
 import Filters from '@/components/Filters'
@@ -22,6 +22,8 @@ import { CREATED_BY } from '@/constants'
 import { PLUGIN_CREDENTIAL_TYPE } from '@/constants/settings'
 import { useAllIntegrationTypeOptions } from '@/hooks/useAllIntegrationTypeOptions'
 import { useDebouncedApply } from '@/hooks/useDebounceApply'
+import { useMcpEnabled } from '@/hooks/useFeatureFlags'
+import { useMcpServerOptions } from '@/hooks/useMcpServerOptions'
 import { useProjectOptions } from '@/hooks/useProjectOptions'
 import { useResolvedProjectOptions } from '@/hooks/useResolvedProjectOptions'
 import { useVueRouter, useVueRoute } from '@/hooks/useVueRouter'
@@ -34,7 +36,14 @@ import { assistantsStore } from '@/store'
 import { userStore } from '@/store/user'
 import { workflowsStore } from '@/store/workflows'
 import { FilterDefinition, FilterDefinitionType, FilterOption } from '@/types/filters'
-import { FILTER_ENTITY, getFilters, setFilters, updateUrlWithFilters } from '@/utils/filters'
+import {
+  FILTER_ENTITY,
+  FILTERS_ONLY_PARAM,
+  getFilters,
+  setFilters,
+  updateUrlWithFilters,
+  WORKFLOWS_FILTER_KEYS,
+} from '@/utils/filters'
 import { createdBy } from '@/utils/helpers'
 import { getOriginalCredentialType } from '@/utils/settings'
 import { makeCleanObject } from '@/utils/utils'
@@ -46,6 +55,7 @@ interface WorkflowsFilters {
   created_by?: string
   categories?: string[]
   integration_type?: string[]
+  mcp_config_ids?: string[]
 }
 
 interface WorkflowsFiltersProps {
@@ -62,6 +72,8 @@ const WorkflowsFilters: React.FC<WorkflowsFiltersProps> = ({ scope, onApply }) =
   const { projectOptions, loadProjectOptions } = useProjectOptions()
   const [projectSearchTerm, setProjectSearchTerm] = useState('')
   const [isLoadingProjects, setIsLoadingProjects] = useState(false)
+  const [mcpConfigSearchTerm, setMcpConfigSearchTerm] = useState('')
+  const [isLoadingMcpConfigs, setIsLoadingMcpConfigs] = useState(false)
   const [createdByOptions, setCreatedByOptions] = useState<FilterOption[]>([])
   const [isCreatedByMeChecked, setIsCreatedByMeChecked] = useState(false)
 
@@ -69,13 +81,26 @@ const WorkflowsFilters: React.FC<WorkflowsFiltersProps> = ({ scope, onApply }) =
   // Stabilize the project list so useProjectDisplayNames doesn't re-run the effect every render.
   const persistedProject = useMemo(() => {
     const { project = INITIAL_WORKFLOWS_FILTERS.project } = getFilters<WorkflowsFilters>(
-      `${FILTER_ENTITY.WORKFLOWS}.${scope}`
+      `${FILTER_ENTITY.WORKFLOWS}.${scope}`,
+      WORKFLOWS_FILTER_KEYS
     )
     if (Array.isArray(project)) return project
     return project ? [project] : []
   }, [scope])
 
+  const persistedMcpConfigId = useMemo(() => {
+    const { mcp_config_ids = INITIAL_WORKFLOWS_FILTERS.mcp_config_ids } =
+      getFilters<WorkflowsFilters>(`${FILTER_ENTITY.WORKFLOWS}.${scope}`, WORKFLOWS_FILTER_KEYS)
+    if (Array.isArray(mcp_config_ids)) return mcp_config_ids
+    return mcp_config_ids ? [mcp_config_ids] : []
+  }, [scope])
+
   const resolvedProjectOptions = useResolvedProjectOptions(projectOptions, persistedProject)
+  const { mcpServerOptions, loadMcpServerOptions } = useMcpServerOptions(persistedMcpConfigId)
+  const [mcpConnectEnabled, mcpLoaded] = useMcpEnabled()
+  // Only treat MCP as disabled once feature flags are known, so persisted filters survive load.
+  const mcpDisabled = mcpLoaded && !mcpConnectEnabled
+  const disabledAtMount = useRef(mcpDisabled)
   const integrationTypeOptions = useAllIntegrationTypeOptions()
 
   const categoriesOptions = useMemo<FilterOption[]>(
@@ -95,6 +120,18 @@ const WorkflowsFilters: React.FC<WorkflowsFiltersProps> = ({ scope, onApply }) =
 
   useDebouncedApply(projectSearchTerm, 1000, applyProjectSearch)
 
+  const applyMcpConfigSearch = useCallback(async () => {
+    await loadMcpServerOptions(mcpConfigSearchTerm)
+    setIsLoadingMcpConfigs(false)
+  }, [mcpConfigSearchTerm, loadMcpServerOptions])
+
+  const handleMcpConfigFilter = useCallback((value: string) => {
+    setIsLoadingMcpConfigs(true)
+    setMcpConfigSearchTerm(value)
+  }, [])
+
+  useDebouncedApply(mcpConfigSearchTerm, 1000, applyMcpConfigSearch)
+
   const initialFilterValues = (() => {
     const {
       name = INITIAL_WORKFLOWS_FILTERS.name,
@@ -103,7 +140,8 @@ const WorkflowsFilters: React.FC<WorkflowsFiltersProps> = ({ scope, onApply }) =
       created_by = INITIAL_WORKFLOWS_FILTERS.created_by,
       categories = INITIAL_WORKFLOWS_FILTERS.categories,
       integration_type = INITIAL_WORKFLOWS_FILTERS.integration_type,
-    } = getFilters<WorkflowsFilters>(`${FILTER_ENTITY.WORKFLOWS}.${scope}`)
+      mcp_config_ids = INITIAL_WORKFLOWS_FILTERS.mcp_config_ids,
+    } = getFilters<WorkflowsFilters>(`${FILTER_ENTITY.WORKFLOWS}.${scope}`, WORKFLOWS_FILTER_KEYS)
 
     return {
       name,
@@ -112,6 +150,7 @@ const WorkflowsFilters: React.FC<WorkflowsFiltersProps> = ({ scope, onApply }) =
       created_by: created_by || '',
       categories: Array.isArray(categories) ? categories : [],
       integration_type: Array.isArray(integration_type) ? integration_type : [],
+      mcp_config_ids: !mcpDisabled && Array.isArray(mcp_config_ids) ? mcp_config_ids : [],
     }
   })()
 
@@ -144,11 +183,12 @@ const WorkflowsFilters: React.FC<WorkflowsFiltersProps> = ({ scope, onApply }) =
         assistantsStore.getAssistantCategories()
       }
       loadProjectOptions('')
+      loadMcpServerOptions('')
       if (scope === WORKFLOW_LIST_SCOPE.ALL || scope === WORKFLOW_LIST_SCOPE.FAVORITES) {
         loadCreatedByOptions()
       }
     }
-  }, [loadProjectOptions, loadCreatedByOptions, scope, user])
+  }, [loadProjectOptions, loadMcpServerOptions, loadCreatedByOptions, scope, user])
 
   useEffect(() => {
     if (scope !== WORKFLOW_LIST_SCOPE.TEMPLATES) return
@@ -183,6 +223,20 @@ const WorkflowsFilters: React.FC<WorkflowsFiltersProps> = ({ scope, onApply }) =
       workflowsStore.setWorkflowsFilters(initialFilterValues)
     }
   }, [onApply])
+
+  // Clear the saved MCP filter when the feature is disabled
+  useEffect(() => {
+    if (!mcpDisabled || onApply) return
+    const key = `${FILTER_ENTITY.WORKFLOWS}.${scope}`
+    const { mcp_config_ids: mcpConfigIds, ...rest } = getFilters<WorkflowsFilters>(
+      key,
+      WORKFLOWS_FILTER_KEYS
+    )
+    if (!mcpConfigIds?.length) return
+    setFilters(key, rest)
+    // Flags that arrived late mean the list may already have been requested with the filter.
+    if (!disabledAtMount.current) workflowsStore.indexWorkflows()
+  }, [mcpDisabled, onApply, scope])
 
   const statusOptions: FilterOption[] = [
     { label: 'All', value: '' },
@@ -233,6 +287,21 @@ const WorkflowsFilters: React.FC<WorkflowsFiltersProps> = ({ scope, onApply }) =
           },
         },
         {
+          name: 'mcp_config_ids',
+          label: 'MCP Servers',
+          type: FilterDefinitionType.Multiselect,
+          value: initialFilterValues.mcp_config_ids || [],
+          options: mcpServerOptions,
+          config: {
+            maxSelectedLabels: 3,
+            filter: true,
+            filterPlaceholder: 'Search for MCP servers',
+            onFilter: handleMcpConfigFilter,
+            loading: isLoadingMcpConfigs,
+            emptyFilterMessage: isLoadingMcpConfigs ? 'Loading...' : undefined,
+          },
+        },
+        {
           name: CREATED_BY,
           label: 'Created by',
           type: FilterDefinitionType.Custom,
@@ -256,7 +325,13 @@ const WorkflowsFilters: React.FC<WorkflowsFiltersProps> = ({ scope, onApply }) =
         if (scope === 'marketplace') {
           return definition.name === 'categories' || definition.name === CREATED_BY
         }
-        if (definition.name === 'categories' && scope === WORKFLOW_LIST_SCOPE.FAVORITES) {
+        if (
+          (definition.name === 'categories' || definition.name === 'mcp_config_ids') &&
+          scope === WORKFLOW_LIST_SCOPE.FAVORITES
+        ) {
+          return false
+        }
+        if (definition.name === 'mcp_config_ids' && !mcpConnectEnabled) {
           return false
         }
         if (scope === 'my' && definition.name === CREATED_BY) {
@@ -270,12 +345,16 @@ const WorkflowsFilters: React.FC<WorkflowsFiltersProps> = ({ scope, onApply }) =
       initialFilterValues.created_by,
       initialFilterValues.shared,
       initialFilterValues.integration_type,
+      initialFilterValues.mcp_config_ids,
       categoriesOptions,
       resolvedProjectOptions,
       integrationTypeOptions,
+      mcpServerOptions,
       isLoadingProjects,
+      isLoadingMcpConfigs,
       createdByOptions,
       scope,
+      mcpConnectEnabled,
     ]
   )
 
@@ -295,6 +374,8 @@ const WorkflowsFilters: React.FC<WorkflowsFiltersProps> = ({ scope, onApply }) =
       delete newQuery.created_by
       delete newQuery.categories
       delete newQuery.integration_type
+      delete newQuery.mcp_config_ids
+      delete newQuery[FILTERS_ONLY_PARAM]
 
       router.push({
         path: route.path,
@@ -324,7 +405,9 @@ const WorkflowsFilters: React.FC<WorkflowsFiltersProps> = ({ scope, onApply }) =
       initialFilterValues.shared === '' &&
       !initialFilterValues.created_by &&
       (!initialFilterValues.categories || initialFilterValues.categories.length === 0) &&
-      (!initialFilterValues.integration_type || initialFilterValues.integration_type.length === 0)
+      (!initialFilterValues.integration_type ||
+        initialFilterValues.integration_type.length === 0) &&
+      (!initialFilterValues.mcp_config_ids || initialFilterValues.mcp_config_ids.length === 0)
     )
   }, [initialFilterValues])
 

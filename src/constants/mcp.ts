@@ -41,3 +41,10 @@ export const MCP_PAGINATION_OPTIONS = [
 
 // Config IDs
 export const MCP_CUSTOM_SERVERS_DISABLED_CONFIG_ID = 'mcpCustomServersDisabled'
+
+// Tooltip stating what a count covers, including dependents the viewer may not see in lists
+export const MCP_COUNT_VISIBILITY_NOTE =
+  'Counts every assistant, skill and workflow with this server enabled, including custom copies and ones you cannot see. The filtered list shows only what you can see.'
+
+// Empty-state text when an `mcp_config_ids` filter points at an unknown server
+export const MCP_FILTER_INVALID_MESSAGE = 'This MCP server could not be found.'

@@ -17,7 +17,7 @@ import { render, screen } from '@testing-library/react'
 import { MemoryRouter } from 'react-router'
 import { describe, it, expect } from 'vitest'
 
-import ResourceCounterBadge from '../ResourceCounterBadge'
+import ResourceCounterBadge, { NULL_COUNT_LABEL } from '../ResourceCounterBadge'
 
 import type { SVGProps } from 'react'
 
@@ -91,5 +91,33 @@ describe('ResourceCounterBadge', () => {
       </MemoryRouter>
     )
     expect(screen.queryByRole('link')).not.toBeInTheDocument()
+  })
+})
+
+describe('ResourceCounterBadge nullable counts', () => {
+  const renderBadge = (count: number | null | undefined) =>
+    render(
+      <MemoryRouter>
+        <ResourceCounterBadge icon={TestIcon} count={count} tooltip="Skills" />
+      </MemoryRouter>
+    )
+
+  it('renders the null label for null', () => {
+    renderBadge(null)
+    expect(NULL_COUNT_LABEL).toBe('—')
+    expect(screen.getByText('—')).toBeInTheDocument()
+  })
+
+  it('renders 0 for undefined and for 0', () => {
+    const { unmount } = renderBadge(undefined)
+    expect(screen.getByText('0')).toBeInTheDocument()
+    unmount()
+    renderBadge(0)
+    expect(screen.getByText('0')).toBeInTheDocument()
+  })
+
+  it('renders the number for 5', () => {
+    renderBadge(5)
+    expect(screen.getByText('5')).toBeInTheDocument()
   })
 })

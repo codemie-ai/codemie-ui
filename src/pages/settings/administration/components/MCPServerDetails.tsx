@@ -13,7 +13,7 @@
 // limitations under the License.
 //
 
-import { FC } from 'react'
+import { FC, useCallback, useState } from 'react'
 
 import CrossSvg from '@/assets/icons/cross.svg?react'
 import MCPIconSvg from '@/assets/icons/mcp.svg?react'
@@ -24,6 +24,8 @@ import DetailsSidebar from '@/components/details/DetailsSidebar/DetailsSidebar'
 import { MCPConfig } from '@/types/entity/mcp'
 import { formatDateTime } from '@/utils/helpers'
 
+import DeleteMCPServerModal from './DeleteMCPServerModal'
+import MCPResourceCounters from './MCPResourceCounters'
 import ServerActions from './MCPServerDetails/ServerActions'
 import ServerVariables from './MCPServerDetails/ServerVariables'
 
@@ -31,7 +33,7 @@ interface MCPServerDetailsProps {
   server: MCPConfig | null
   onClose: () => void
   onEdit: (server: MCPConfig) => void
-  onDelete: (server: MCPConfig) => void
+  onDelete: (server: MCPConfig) => void | Promise<unknown>
   onTest: (server: MCPConfig) => void
   isTesting?: boolean
 }
@@ -152,15 +154,13 @@ const ServerStatusSection: FC<{ isActive: boolean }> = ({ isActive }) => (
   </DetailsSidebarSection>
 )
 
-const ServerUsageSection: FC<{ usageCount: number }> = ({ usageCount }) => {
-  if (usageCount <= 0) return null
-
-  return (
-    <DetailsSidebarSection headline="USAGE">
-      <DetailsProperty label="Usage Count" value={usageCount.toString()} />
-    </DetailsSidebarSection>
-  )
-}
+const ServerLinkedResourcesSection: FC<{ server: MCPConfig }> = ({ server }) => (
+  <DetailsSidebarSection headline="USAGE">
+    <DetailsProperty label="Linked resources">
+      <MCPResourceCounters config={server} />
+    </DetailsProperty>
+  </DetailsSidebarSection>
+)
 
 const ServerCreatedBySection: FC<{ createdBy?: { name: string; email: string } }> = ({
   createdBy,
@@ -188,7 +188,7 @@ const ServerMetadataSidebar: FC<ServerMetadataSidebarProps> = ({
     />
     <ServerTimestampsSection date={server.date} updateDate={server.update_date} />
     <ServerStatusSection isActive={server.is_active} />
-    <ServerUsageSection usageCount={server.usage_count} />
+    <ServerLinkedResourcesSection server={server} />
     <ServerCreatedBySection createdBy={server.created_by} />
   </DetailsSidebar>
 )
@@ -201,6 +201,10 @@ const MCPServerDetails: FC<MCPServerDetailsProps> = ({
   onTest,
   isTesting = false,
 }) => {
+  const [isDeleteConfirmationVisible, setIsDeleteConfirmationVisible] = useState(false)
+  const showDeleteConfirmation = useCallback(() => setIsDeleteConfirmationVisible(true), [])
+  const hideDeleteConfirmation = useCallback(() => setIsDeleteConfirmationVisible(false), [])
+
   if (!server) return null
 
   const variablesCount = server.required_env_vars?.length || 0
@@ -226,9 +230,16 @@ const MCPServerDetails: FC<MCPServerDetailsProps> = ({
         <ServerActions
           server={server}
           onEdit={onEdit}
-          onDelete={onDelete}
+          onDelete={showDeleteConfirmation}
           onTest={onTest}
           isTesting={isTesting}
+        />
+
+        <DeleteMCPServerModal
+          server={server}
+          visible={isDeleteConfirmationVisible}
+          onClose={hideDeleteConfirmation}
+          onDelete={onDelete}
         />
       </div>
     </div>

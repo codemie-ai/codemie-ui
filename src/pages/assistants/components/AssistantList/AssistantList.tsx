@@ -38,6 +38,7 @@ interface AssistantsListProps {
   assistants?: Assistant[]
   hasActiveFilter?: boolean
   searchVersion?: number
+  emptyStateMessage?: string
 }
 
 const AssistantsList: React.FC<AssistantsListProps> = ({
@@ -48,6 +49,7 @@ const AssistantsList: React.FC<AssistantsListProps> = ({
   assistants: assistantsProp,
   hasActiveFilter,
   searchVersion,
+  emptyStateMessage,
 }) => {
   const router = useVueRouter()
   const { user } = useSnapshot(userStore) as typeof userStore
@@ -121,6 +123,7 @@ const AssistantsList: React.FC<AssistantsListProps> = ({
           exportAssistant={exportAssistant}
           isTemplate={isTemplate}
           reloadAssistants={reloadAssistants}
+          emptyStateMessage={emptyStateMessage}
         />
       )}
 

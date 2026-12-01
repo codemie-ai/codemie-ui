@@ -209,6 +209,7 @@ export const FILTER_INITIAL_STATE: {
   sort_by: string | null
   sort_order: string
   integration_type: string[]
+  mcp_config_ids: string[]
 } = {
   search: '',
   project: [],
@@ -219,6 +220,7 @@ export const FILTER_INITIAL_STATE: {
   sort_by: null,
   sort_order: 'desc',
   integration_type: [],
+  mcp_config_ids: [],
 }
 
 /** Backend `marketplace_status` values; `satisfies` makes the compiler flag drift from the generated enum. */

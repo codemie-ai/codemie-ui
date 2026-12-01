@@ -172,6 +172,7 @@ export interface SkillsFilters extends Record<string, unknown> {
   project?: string[]
   visibility?: SkillVisibility | null
   categories?: string[]
+  mcp_config_ids?: string[]
   created_by?: string
   scope?: string
 }

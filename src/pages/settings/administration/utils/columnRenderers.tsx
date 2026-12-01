@@ -17,11 +17,12 @@ import { MCPConfig } from '@/types/entity/mcp'
 import { mcpServerNameId } from '@/utils/ariaIds'
 import { displayValue } from '@/utils/utils'
 
+import MCPResourceCounters from '../components/MCPResourceCounters'
 import MCPServerActions from '../components/MCPServerActions'
 
 interface ColumnRenderersProps {
   handleEditServer: (server: MCPConfig) => void
-  handleDeleteServer: (server: MCPConfig) => void
+  handleDeleteServer: (server: MCPConfig) => void | Promise<unknown>
   handleViewDetails: (server: MCPConfig) => void
   onCloneClick: (server: MCPConfig) => void
   canClone: boolean
@@ -66,6 +67,8 @@ export const createColumnRenderers = ({
   description: (item: MCPConfig) => (
     <span className="text-text-quaternary line-clamp-2">{displayValue(item.description)}</span>
   ),
+
+  assignments: (item: MCPConfig) => <MCPResourceCounters config={item} />,
 
   is_public: (item: MCPConfig) => (
     <span

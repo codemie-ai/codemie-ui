@@ -16,9 +16,19 @@
 import { useState, useEffect, useCallback, useMemo, useRef } from 'react'
 import { useSnapshot } from 'valtio'
 
+import { MCP_DEFAULT_PAGE } from '@/constants/mcp'
 import { mcpStore } from '@/store/mcp'
-import { MCPConfig, MCPConfigRequest } from '@/types/entity/mcp'
+import { userStore } from '@/store/user'
+import { MCPConfig, MCPConfigRequest, MCPFilters } from '@/types/entity/mcp'
 import toaster from '@/utils/toaster'
+
+import { formatDeleteError } from '../utils/formatDeleteError'
+
+const USAGE_SORT_CYCLE: Record<string, MCPFilters['sort_by_usage']> = {
+  none: 'asc',
+  asc: 'desc',
+  desc: undefined,
+}
 
 /**
  * Custom hook for MCP Management Page
@@ -55,20 +65,49 @@ export const useMCPManagement = () => {
     ? liveDetailsServer ?? lastKnownDetailsServerRef.current
     : null
 
-  // Load configs on mount
-  useEffect(() => {
-    const loadConfigs = async () => {
+  const [usageSort, setUsageSort] = useState<MCPFilters['sort_by_usage']>(undefined)
+
+  // Only admins and maintainers may sort by usage; everyone else never sends the param.
+  const canSortByUsage = () => !!(userStore.user?.isAdmin || userStore.user?.isMaintainer)
+
+  // Single loader used by mount, pagination and any refresh, so the sort is never dropped.
+  const fetchConfigs = useCallback(
+    async (page: number, perPage: number, sort: MCPFilters['sort_by_usage']) => {
+      const filters: MCPFilters = sort && canSortByUsage() ? { sort_by_usage: sort } : {}
       try {
-        await mcpStore.indexConfigs({}, pagination.page, pagination.perPage)
+        await mcpStore.indexConfigs(filters, page, perPage)
       } catch (error) {
         console.error('Failed to load MCP configurations:', error)
       }
-    }
+    },
+    []
+  )
 
-    // Call async function - errors are handled within
+  const loadConfigs = useCallback(
+    (page: number, perPage: number) => fetchConfigs(page, perPage, usageSort),
+    [fetchConfigs, usageSort]
+  )
+
+  // Load configs on mount
+  useEffect(() => {
     // noinspection JSIgnoredPromiseFromCall
-    loadConfigs()
+    loadConfigs(pagination.page, pagination.perPage)
   }, [])
+
+  // Assignments cycles asc -> desc -> none; Name returns to the backend's default (name) order.
+  // Either way, reload from the first page.
+  const handleSort = useCallback(
+    (key: string) => {
+      if ((key !== 'assignments' && key !== 'name') || !canSortByUsage()) return
+      // Name is already the active order when no usage sort is set, so there is nothing to reload.
+      if (key === 'name' && !usageSort) return
+      const next = key === 'name' ? undefined : USAGE_SORT_CYCLE[usageSort ?? 'none']
+      setUsageSort(next)
+      // noinspection JSIgnoredPromiseFromCall
+      fetchConfigs(MCP_DEFAULT_PAGE, pagination.perPage, next)
+    },
+    [usageSort, fetchConfigs, pagination.perPage]
+  )
 
   // Modal handlers
   const handleAddMCPServer = useCallback(() => {
@@ -115,8 +154,14 @@ export const useMCPManagement = () => {
   )
 
   // Delete handlers
-  const handleDeleteServer = useCallback(async (server: MCPConfig) => {
-    await mcpStore.deleteConfig(server.id)
+  const handleDeleteServer = useCallback(async (server: MCPConfig): Promise<boolean> => {
+    try {
+      await mcpStore.deleteConfig(server.id)
+      return true
+    } catch (error) {
+      toaster.error(formatDeleteError(error))
+      return false
+    }
   }, [])
 
   // Clone handlers
@@ -148,9 +193,12 @@ export const useMCPManagement = () => {
 
   const handleDeleteFromDetails = useCallback(
     async (server: MCPConfig) => {
-      setDetailsServerId(null)
-      lastKnownDetailsServerRef.current = null
-      await handleDeleteServer(server)
+      const deleted = await handleDeleteServer(server)
+      if (deleted) {
+        setDetailsServerId(null)
+        lastKnownDetailsServerRef.current = null
+      }
+      return deleted
     },
     [handleDeleteServer]
   )
@@ -163,6 +211,10 @@ export const useMCPManagement = () => {
     cloneSource,
     activeCloneId,
     detailsServer,
+    usageSort,
+    // Sort / pagination
+    loadConfigs,
+    handleSort,
     // Modal handlers
     handleAddMCPServer,
     handleEditServer,

@@ -28,6 +28,7 @@ interface SkillsGridProps {
   onExportSkill?: (skill: Skill) => void
   reloadSkills?: () => void
   isMarketplace?: boolean
+  emptyStateMessage?: string
 }
 
 const SkillsGrid: React.FC<SkillsGridProps> = ({
@@ -37,6 +38,7 @@ const SkillsGrid: React.FC<SkillsGridProps> = ({
   onExportSkill,
   reloadSkills,
   isMarketplace = false,
+  emptyStateMessage = 'No skills found.',
 }) => {
   const totalCountInfo = totalCount
     ? `${totalCount} ${pluralize(totalCount, 'skill').toUpperCase()}`
@@ -45,7 +47,7 @@ const SkillsGrid: React.FC<SkillsGridProps> = ({
   if (!skills || skills.length === 0) {
     return (
       <div className="flex justify-center m-40 max-lg:mx-0">
-        <h2>No skills found.</h2>
+        <h2>{emptyStateMessage}</h2>
       </div>
     )
   }

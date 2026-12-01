@@ -17,8 +17,15 @@ import { useState, useEffect, useCallback, useMemo } from 'react'
 import { useSnapshot } from 'valtio'
 
 import { ASSISTANT_INDEX_SCOPES, FILTER_INITIAL_STATE } from '@/constants/assistants'
+import { useMcpEnabled } from '@/hooks/useFeatureFlags'
 import { userStore } from '@/store/user'
-import { FILTER_ENTITY, getFilters, setFilters, updateUrlWithFilters } from '@/utils/filters'
+import {
+  FILTER_ENTITY,
+  FilterKeys,
+  getFilters,
+  setFilters,
+  updateUrlWithFilters,
+} from '@/utils/filters'
 import { cleanObject } from '@/utils/helpers'
 
 interface UseAssistantFiltersProps {
@@ -35,6 +42,15 @@ export interface AssistantFilters extends Record<string, unknown> {
   sort_by: string | null
   sort_order: string
   integration_type: string[]
+  mcp_config_ids: string[]
+}
+
+// Explicit so mcp_config_ids stays scoped to Assistants instead of defaulting onto unrelated
+// callers of getFilters/getFiltersFromUrl.
+const ASSISTANT_FILTER_KEYS: FilterKeys = {
+  simple: ['search', 'created_by'],
+  boolean: ['is_global', 'shared'],
+  multiple: ['project', 'categories', 'integration_type', 'mcp_config_ids'],
 }
 
 /**
@@ -42,10 +58,13 @@ export interface AssistantFilters extends Record<string, unknown> {
  * Handles getting saved filters, reacting to scope changes, and providing filter change callback
  */
 export const useAssistantFilters = ({ scope }: UseAssistantFiltersProps) => {
+  const [mcpConnectEnabled, mcpLoaded] = useMcpEnabled()
+  // Only treat MCP as disabled once feature flags are known, so persisted filters survive load.
+  const mcpDisabled = mcpLoaded && !mcpConnectEnabled
   const getFilterKey = useCallback(() => `${FILTER_ENTITY.ASSISTANTS}.${scope}`, [scope])
 
   const getSavedFilters = useCallback(() => {
-    return getFilters<AssistantFilters>(getFilterKey())
+    return getFilters<AssistantFilters>(getFilterKey(), ASSISTANT_FILTER_KEYS)
   }, [getFilterKey])
 
   const [filterState, setFilterState] = useState(getSavedFilters())
@@ -77,8 +96,26 @@ export const useAssistantFilters = ({ scope }: UseAssistantFiltersProps) => {
       result.sort_by = null
     }
 
+    // MCP config filter only applies on the ALL tab when MCP Connect is enabled
+    if (scope !== ASSISTANT_INDEX_SCOPES.VISIBLE_TO_USER || mcpDisabled) {
+      result.mcp_config_ids = []
+    }
+
     return result
-  }, [filterState, scope])
+  }, [filterState, scope, mcpDisabled])
+
+  // Clear MCP filter from localStorage when feature is disabled
+  useEffect(() => {
+    if (scope === ASSISTANT_INDEX_SCOPES.VISIBLE_TO_USER && mcpDisabled) {
+      const filterKey = getFilterKey()
+      const saved = getFilters<AssistantFilters>(filterKey, ASSISTANT_FILTER_KEYS)
+      if (saved.mcp_config_ids && saved.mcp_config_ids.length > 0) {
+        const updated: Record<string, any> = { ...saved }
+        delete updated.mcp_config_ids
+        setFilters(filterKey, updated)
+      }
+    }
+  }, [scope, mcpDisabled, getFilterKey])
 
   // Re-read filters from storage once userId becomes available (handles initial page load
   // where userStore.user is null at mount time and getFilters returns {} as a result).

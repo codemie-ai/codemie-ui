@@ -33,6 +33,7 @@ interface AssistantGridProps {
   assistantTemplates: AssistantTemplate[]
   reloadAssistants: () => void
   totalCount: number | null
+  emptyStateMessage?: string
 }
 
 const AssistantGrid: React.FC<AssistantGridProps> = ({
@@ -44,6 +45,7 @@ const AssistantGrid: React.FC<AssistantGridProps> = ({
   assistantTemplates,
   reloadAssistants,
   totalCount,
+  emptyStateMessage,
 }) => {
   const assistantList = isTemplate ? assistantTemplates : assistants
   const totalCountInfo = `${totalCount} ${
@@ -55,7 +57,9 @@ const AssistantGrid: React.FC<AssistantGridProps> = ({
   if (assistantList.length === 0) {
     return (
       <div className="flex justify-center m-40 max-sm:mx-0 max-sm:my-20 max-sm:text-center">
-        <h2>{isTemplate ? 'No templates found.' : 'No assistants found.'}</h2>
+        <h2>
+          {emptyStateMessage ?? (isTemplate ? 'No templates found.' : 'No assistants found.')}
+        </h2>
       </div>
     )
   }

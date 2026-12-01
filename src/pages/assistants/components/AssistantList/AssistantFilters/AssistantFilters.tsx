@@ -25,6 +25,8 @@ import { ASSISTANT_INDEX_SCOPES } from '@/constants/assistants'
 import { useAllIntegrationTypeOptions } from '@/hooks/useAllIntegrationTypeOptions'
 import { useAnnouncementQueue } from '@/hooks/useAnnouncementQueue'
 import { useDebouncedApply } from '@/hooks/useDebounceApply'
+import { useMcpEnabled } from '@/hooks/useFeatureFlags'
+import { useMcpServerOptions } from '@/hooks/useMcpServerOptions'
 import { useProjectOptions } from '@/hooks/useProjectOptions'
 import { useResolvedProjectOptions } from '@/hooks/useResolvedProjectOptions'
 import type { AssistantFilters as AssistantFiltersType } from '@/pages/assistants/hooks/useAssistantFilters'
@@ -43,6 +45,7 @@ interface AssistantFiltersProps {
 const USER_VISIBLE_FILTER_KEYS: (keyof AssistantFiltersType)[] = [
   'search',
   'project',
+  'mcp_config_ids',
   'categories',
   'created_by',
   'shared',
@@ -55,10 +58,15 @@ const AssistantFilters: React.FC<AssistantFiltersProps> = ({
   activeScope,
 }) => {
   const { projectOptions, loadProjectOptions } = useProjectOptions()
+  const { mcpServerOptions, loadMcpServerOptions } = useMcpServerOptions(
+    filters.mcp_config_ids ?? []
+  )
   const integrationTypeOptions = useAllIntegrationTypeOptions()
   const [projectSearchTerm, setProjectSearchTerm] = useState('')
+  const [mcpSearchTerm, setMcpSearchTerm] = useState('')
   const [isLoadingProjects, setIsLoadingProjects] = useState(false)
   const [isChecked, setIsChecked] = useState(false)
+  const [mcpConnectEnabled] = useMcpEnabled()
   const resolvedProjectOptions = useResolvedProjectOptions(projectOptions, filters.project ?? [])
   const projectFilterTerm = useRef('')
   const { announce, announcement } = useAnnouncementQueue()
@@ -111,6 +119,15 @@ const AssistantFilters: React.FC<AssistantFiltersProps> = ({
         : 'No results found'
     )
   }, [projectOptions])
+
+  const applyMcpSearch = useCallback(async () => {
+    await loadMcpServerOptions(mcpSearchTerm)
+  }, [mcpSearchTerm, loadMcpServerOptions])
+
+  const handleMcpFilter = useCallback((value: string) => {
+    setMcpSearchTerm(value)
+  }, [])
+  useDebouncedApply(mcpSearchTerm, 1000, applyMcpSearch)
 
   const loadCreatedByOptions = useCallback(async () => {
     try {
@@ -169,6 +186,24 @@ const AssistantFilters: React.FC<AssistantFiltersProps> = ({
             emptyFilterMessage: isLoadingProjects ? 'Loading...' : undefined,
           },
         },
+        ...(activeScope === ASSISTANT_INDEX_SCOPES.VISIBLE_TO_USER && mcpConnectEnabled
+          ? [
+              {
+                name: 'mcp_config_ids',
+                label: 'MCP servers',
+                type: FilterDefinitionType.Multiselect,
+                value: filters.mcp_config_ids || [],
+                options: mcpServerOptions,
+                config: {
+                  maxSelectedLabels: 3,
+                  filter: true,
+                  filterPlaceholder: 'Search for MCP servers',
+                  onFilter: handleMcpFilter,
+                  emptyFilterMessage: undefined,
+                },
+              } as FilterDefinition,
+            ]
+          : []),
         {
           name: CATEGORIES,
           label: 'Categories',
@@ -255,13 +290,17 @@ const AssistantFilters: React.FC<AssistantFiltersProps> = ({
       filters.sort_by,
       filters.sort_order,
       filters.integration_type,
+      filters.mcp_config_ids,
       integrationTypeOptions,
       resolvedProjectOptions,
+      mcpServerOptions,
       isLoadingProjects,
       createdByOptions,
       categoriesOptions,
       getStatusInitialValue,
       activeScope,
+      handleMcpFilter,
+      mcpConnectEnabled,
     ]
   )
 
@@ -296,10 +335,19 @@ const AssistantFilters: React.FC<AssistantFiltersProps> = ({
       } else if (activeScope !== ASSISTANT_INDEX_SCOPES.TEMPLATES) {
         await loadProjectOptions('')
         await loadCreatedByOptions()
+        if (mcpConnectEnabled) {
+          await loadMcpServerOptions('')
+        }
       }
     }
     loadData()
-  }, [activeScope, loadProjectOptions, loadCreatedByOptions])
+  }, [
+    activeScope,
+    loadProjectOptions,
+    loadCreatedByOptions,
+    loadMcpServerOptions,
+    mcpConnectEnabled,
+  ])
 
   return (
     <>

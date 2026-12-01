@@ -477,6 +477,26 @@ describe('WorkflowEditor node outlines', () => {
       ]).n1
     ).toBeNull()
   })
+
+  describe('unavailable MCP issues', () => {
+    const mcpIssue = (over: Record<string, unknown>) =>
+      issue({
+        message: "MCP server 'X' is not available.",
+        error_type: 'resource_validation',
+        outcome: 'ERROR',
+        path: 'name',
+        meta: { mcpName: 'X' },
+        ...over,
+      })
+
+    it('outlines an assistant node for an MCP issue (path "name", meta.mcpName)', () => {
+      expect(renderWithIssues([mcpIssue({})])).toEqual({ n1: 'error', n2: null })
+    })
+
+    it('outlines only the state the MCP issue belongs to', () => {
+      expect(renderWithIssues([mcpIssue({ stateId: 'n2' })])).toEqual({ n1: null, n2: 'error' })
+    })
+  })
 })
 
 describe('WorkflowEditor version history YAML source', () => {

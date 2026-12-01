@@ -13,15 +13,22 @@
 // limitations under the License.
 //
 
-import { render, screen } from '@testing-library/react'
-import { describe, expect, it, vi } from 'vitest'
+import { render, screen, waitFor } from '@testing-library/react'
+import { describe, expect, it, vi, beforeEach } from 'vitest'
 
-import { FILTER_INITIAL_STATE } from '@/constants/assistants'
+import { FILTER_INITIAL_STATE, ASSISTANT_INDEX_SCOPES } from '@/constants/assistants'
+import { userStore } from '@/store/user'
 
 import AssistantFilters from '../AssistantFilters'
 
+const { mockLoadMcpServerOptions } = vi.hoisted(() => ({ mockLoadMcpServerOptions: vi.fn() }))
+const mockUseMcpEnabled = vi.fn(() => [true, true])
+
 vi.mock('@/store/assistants', () => ({
-  assistantsStore: { assistantCategories: [] },
+  assistantsStore: {
+    assistantCategories: [],
+    getAssistantCategories: vi.fn(),
+  },
 }))
 vi.mock('@/store/user', () => ({
   userStore: { loadAssistantsUsers: vi.fn().mockResolvedValue([]) },
@@ -35,8 +42,24 @@ vi.mock('@/hooks/useResolvedProjectOptions', () => ({
 vi.mock('@/hooks/useDebounceApply', () => ({
   useDebouncedApply: vi.fn(),
 }))
+vi.mock('@/hooks/useMcpServerOptions', () => {
+  const stable = { mcpServerOptions: [], loadMcpServerOptions: mockLoadMcpServerOptions }
+  return { useMcpServerOptions: () => stable }
+})
+vi.mock('@/hooks/useResolvedMcpOptions', () => ({
+  useResolvedMcpOptions: (options: any) => options,
+}))
+vi.mock('@/hooks/useFeatureFlags', () => ({
+  useMcpEnabled: () => mockUseMcpEnabled(),
+}))
 
 const defaultFilters = { ...FILTER_INITIAL_STATE }
+
+beforeEach(() => {
+  mockLoadMcpServerOptions.mockClear()
+  vi.mocked(userStore.loadAssistantsUsers).mockClear()
+  mockUseMcpEnabled.mockReturnValue([true, true])
+})
 
 describe('AssistantFilters — Clear all visibility', () => {
   it('does NOT show "Clear all" when all user-visible filters are at their default state', () => {
@@ -89,5 +112,47 @@ describe('AssistantFilters — Clear all visibility', () => {
       />
     )
     expect(screen.queryByText(/clear all/i)).not.toBeInTheDocument()
+  })
+})
+
+describe('AssistantFilters — MCP servers section', () => {
+  it('shows "Clear all" when mcp_config_ids filter is selected', () => {
+    render(
+      <AssistantFilters
+        filters={{ ...defaultFilters, mcp_config_ids: ['mcp-id-1'] }}
+        onFilterChange={vi.fn()}
+        activeScope={ASSISTANT_INDEX_SCOPES.VISIBLE_TO_USER}
+      />
+    )
+    expect(screen.getByText(/clear all/i)).toBeInTheDocument()
+  })
+
+  const renderScope = (activeScope: string) =>
+    render(
+      <AssistantFilters
+        filters={defaultFilters}
+        onFilterChange={vi.fn()}
+        activeScope={activeScope}
+      />
+    )
+
+  it('loads MCP server options on mount for visible_to_user when MCP Connect is enabled', async () => {
+    renderScope(ASSISTANT_INDEX_SCOPES.VISIBLE_TO_USER)
+    await waitFor(() => expect(mockLoadMcpServerOptions).toHaveBeenCalledWith(''))
+  })
+
+  it('does not load MCP server options when MCP Connect is disabled', async () => {
+    mockUseMcpEnabled.mockReturnValue([false, true])
+    renderScope(ASSISTANT_INDEX_SCOPES.VISIBLE_TO_USER)
+    await waitFor(() => expect(userStore.loadAssistantsUsers).toHaveBeenCalled())
+    await Promise.resolve()
+    expect(mockLoadMcpServerOptions).not.toHaveBeenCalled()
+  })
+
+  it('does not load MCP server options for non visible_to_user scopes', async () => {
+    renderScope(ASSISTANT_INDEX_SCOPES.MARKETPLACE)
+    await waitFor(() => expect(userStore.loadAssistantsUsers).toHaveBeenCalled())
+    await Promise.resolve()
+    expect(mockLoadMcpServerOptions).not.toHaveBeenCalled()
   })
 })

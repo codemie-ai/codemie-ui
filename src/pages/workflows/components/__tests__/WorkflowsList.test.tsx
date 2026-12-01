@@ -19,10 +19,18 @@ import { describe, expect, it, vi, beforeEach } from 'vitest'
 import WorkflowsList from '../WorkflowsList'
 
 const mockPush = vi.fn()
+const mockUseMcpFilterValidation = vi.fn((_ids?: string[], _isFavorites?: boolean) => ({
+  invalidMcpFilter: false,
+  invalidMcpMessage: undefined as string | undefined,
+}))
 
 vi.mock('@/hooks/useVueRouter', () => ({
   useVueRouter: vi.fn(() => ({ push: mockPush })),
   useVueRoute: vi.fn(() => ({ path: '/workflows', query: {} })),
+}))
+vi.mock('@/hooks/useMcpFilterValidation', () => ({
+  useMcpFilterValidation: (ids?: string[], isFavorites?: boolean) =>
+    mockUseMcpFilterValidation(ids, isFavorites),
 }))
 vi.mock('@/hooks/useSidebarOffsetClass', () => ({
   useSidebarOffsetClass: vi.fn(() => ''),
@@ -41,6 +49,7 @@ vi.mock('@/store/workflows', () => ({
   workflowsStore: {
     workflows: [],
     workflowsLoading: false,
+    workflowsFilters: {},
     workflowsPagination: { page: 0, perPage: 12, totalCount: 0, totalPages: 0 },
     setWorkflowsScope: vi.fn(),
     indexWorkflows: vi.fn().mockResolvedValue(undefined),
@@ -129,5 +138,50 @@ describe('WorkflowsList — unpublish confirmation modal', () => {
     render(<WorkflowsList scope="all" />)
     fireEvent.click(screen.getByTestId('menu-item-remove-from-marketplace'))
     expect(screen.getByRole('button', { name: 'Unpublish' })).toBeInTheDocument()
+  })
+})
+
+describe('WorkflowsList — MCP filter empty state', () => {
+  const setStore = async (workflows: unknown[], filters: Record<string, unknown>) => {
+    const { workflowsStore } = await import('@/store/workflows')
+    ;(workflowsStore as any).workflows = workflows
+    ;(workflowsStore as any).workflowsLoading = false
+    ;(workflowsStore as any).workflowsFilters = filters
+  }
+
+  beforeEach(() => {
+    vi.clearAllMocks()
+    mockUseMcpFilterValidation.mockReturnValue({
+      invalidMcpFilter: false,
+      invalidMcpMessage: undefined,
+    })
+  })
+
+  it('validates the mcp_config_ids from the active workflows filters', async () => {
+    await setStore([], { mcp_config_ids: ['mcp-1'] })
+    render(<WorkflowsList scope="all" />)
+    expect(mockUseMcpFilterValidation).toHaveBeenCalledWith(['mcp-1'], false)
+  })
+
+  it('explains an unknown or inaccessible MCP server in the empty state', async () => {
+    await setStore([], { mcp_config_ids: ['gone'] })
+    mockUseMcpFilterValidation.mockReturnValue({
+      invalidMcpFilter: true,
+      invalidMcpMessage: 'This MCP server could not be found.',
+    })
+    render(<WorkflowsList scope="all" />)
+    expect(screen.getByText('This MCP server could not be found.')).toBeInTheDocument()
+  })
+
+  it('keeps the generic empty state when the MCP filter is valid', async () => {
+    await setStore([], { mcp_config_ids: ['mcp-1'] })
+    render(<WorkflowsList scope="all" />)
+    expect(screen.getByText('No workflows found.')).toBeInTheDocument()
+  })
+
+  it('does not validate the MCP filter for favorites, which never applies it', async () => {
+    await setStore([], { mcp_config_ids: ['gone'] })
+    render(<WorkflowsList scope="favorites" />)
+    expect(mockUseMcpFilterValidation).toHaveBeenCalledWith(['gone'], true)
   })
 })

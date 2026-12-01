@@ -15,7 +15,7 @@
 
 import { act, fireEvent, screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
-import { describe, it, expect, beforeEach, vi } from 'vitest'
+import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest'
 
 import { MARKETPLACE_STATUS } from '@/constants/assistants'
 import { mockRouterState } from '@/hooks/__mocks__/useVueRouter'
@@ -23,6 +23,14 @@ import { preferencesStore } from '@/store/preferences'
 import { projectDisplayNamesStore } from '@/store/projectDisplayNames'
 import { selectMultiSelectOptions } from '@/test-utils/component-interactions'
 import { renderPage, mockAPI } from '@/test-utils/integration'
+
+vi.mock('@/store/mcp', () => ({
+  mcpStore: {
+    searchConfigs: vi.fn().mockResolvedValue([]),
+    getCachedConfig: vi.fn().mockReturnValue(null),
+    getConfig: vi.fn().mockRejectedValue(new Error('Not found')),
+  },
+}))
 
 describe('AssistantsListPage - Integration', () => {
   const user = userEvent.setup()
@@ -1540,6 +1548,151 @@ describe('AssistantsListPage - Integration', () => {
           const decoded = decodeURIComponent(call[0])
           return (
             decoded.includes('"integration_type":["Jira"]') && decoded.includes('"search":"AI"')
+          )
+        })
+        expect(found).toBe(true)
+      })
+    })
+  })
+
+  describe('MCP Config ID Filter', () => {
+    beforeEach(() => {
+      localStorage.clear()
+      vi.clearAllMocks()
+    })
+
+    afterEach(() => {
+      window.history.pushState({}, '', '/')
+    })
+
+    const MCP_INVALID_MESSAGE = 'This MCP server could not be found.'
+
+    it('shows a distinct message when mcp_config_ids references an unknown or inaccessible MCP', async () => {
+      const { mcpStore } = await import('@/store/mcp')
+      vi.mocked(mcpStore.getConfig).mockRejectedValue(new Response(null, { status: 404 }))
+      mockAPI('GET', 'v1/config', [{ id: 'mcpConnect', settings: { enabled: true } }])
+      mockAPI('GET', 'v1/assistants', {
+        data: [],
+        pagination: { page: 0, per_page: 12, pages: 0, total: 0 },
+      })
+      mockAPI('GET', 'v1/user/reactions', { items: [] })
+
+      window.history.pushState({}, '', '/assistants/project?mcp_config_ids=unknown-id')
+      renderPage('/assistants/project?mcp_config_ids=unknown-id')
+
+      await waitFor(() => {
+        expect(screen.getByText(MCP_INVALID_MESSAGE)).toBeInTheDocument()
+      })
+      expect(screen.queryByText('No assistants found.')).not.toBeInTheDocument()
+    })
+
+    it('keeps the generic empty state when the MCP lookup fails transiently', async () => {
+      const { mcpStore } = await import('@/store/mcp')
+      vi.mocked(mcpStore.getConfig).mockRejectedValue(new Error('network'))
+      mockAPI('GET', 'v1/config', [{ id: 'mcpConnect', settings: { enabled: true } }])
+      mockAPI('GET', 'v1/assistants', {
+        data: [],
+        pagination: { page: 0, per_page: 12, pages: 0, total: 0 },
+      })
+      mockAPI('GET', 'v1/user/reactions', { items: [] })
+
+      window.history.pushState({}, '', '/assistants/project?mcp_config_ids=some-id')
+      renderPage('/assistants/project?mcp_config_ids=some-id')
+
+      await waitFor(() => {
+        expect(screen.getByText('No assistants found.')).toBeInTheDocument()
+      })
+      expect(screen.queryByText(MCP_INVALID_MESSAGE)).not.toBeInTheDocument()
+    })
+
+    it('hydrates mcp_config_ids from the URL into the assistants query', async () => {
+      const { mcpStore } = await import('@/store/mcp')
+      vi.mocked(mcpStore.getConfig).mockResolvedValue({ id: 'mcp-1', name: 'GitHub MCP' } as any)
+      mockAPI('GET', 'v1/config', [{ id: 'mcpConnect', settings: { enabled: true } }])
+      mockAPI('GET', 'v1/assistants', {
+        data: [],
+        pagination: { page: 0, per_page: 12, pages: 0, total: 0 },
+      })
+      mockAPI('GET', 'v1/user/reactions', { items: [] })
+
+      window.history.pushState({}, '', '/assistants/project?mcp_config_ids=mcp-1')
+      renderPage('/assistants/project?mcp_config_ids=mcp-1')
+
+      await waitFor(() => {
+        const call = (global.fetch as any).mock.calls.find((c: any[]) =>
+          String(c[0]).includes('v1/assistants')
+        )
+        expect(call).toBeDefined()
+        expect(decodeURIComponent(String(call[0]))).toContain('"mcp_config_ids":["mcp-1"]')
+      })
+    })
+
+    it('selects mcp_config_ids and verifies it is sent in API request payload', async () => {
+      const { mcpStore } = await import('@/store/mcp')
+      vi.mocked(mcpStore.searchConfigs).mockResolvedValue([
+        { id: 'mcp-1', name: 'MCP Server 1' } as any,
+        { id: 'mcp-2', name: 'MCP Server 2' } as any,
+      ])
+
+      mockAPI('GET', 'v1/config', [{ id: 'mcpConnect', settings: { enabled: true } }])
+      mockAPI('GET', 'v1/assistants', {
+        data: [createAssistantFixture()],
+        pagination: { page: 0, per_page: 12, pages: 1, total: 1 },
+      })
+      mockAPI('GET', 'v1/user/reactions', { items: [] })
+
+      renderPage('/assistants')
+
+      await waitFor(() => {
+        expect(screen.getByText('Test Assistant')).toBeInTheDocument()
+      })
+
+      await selectMultiSelectOptions('MCP servers', ['MCP Server 1'], { user })
+
+      await waitFor(() => {
+        const assistantsCalls = (global.fetch as any).mock.calls.filter((call: any[]) =>
+          call[0].includes('v1/assistants')
+        )
+        const found = assistantsCalls.some((call: any[]) =>
+          decodeURIComponent(call[0]).includes('"mcp_config_ids":["mcp-1"]')
+        )
+        expect(found).toBe(true)
+      })
+    })
+
+    it('combines mcp_config_ids with search in same request', async () => {
+      const { mcpStore } = await import('@/store/mcp')
+      vi.mocked(mcpStore.searchConfigs).mockResolvedValue([
+        { id: 'mcp-1', name: 'MCP Server 1' } as any,
+      ])
+
+      mockAPI('GET', 'v1/config', [{ id: 'mcpConnect', settings: { enabled: true } }])
+      mockAPI('GET', 'v1/assistants', {
+        data: [createAssistantFixture()],
+        pagination: { page: 0, per_page: 12, pages: 1, total: 1 },
+      })
+      mockAPI('GET', 'v1/user/reactions', { items: [] })
+
+      renderPage('/assistants')
+
+      await waitFor(() => {
+        expect(screen.getByText('Test Assistant')).toBeInTheDocument()
+      })
+
+      const searchInput = screen.getByPlaceholderText('Search')
+      await user.clear(searchInput)
+      await user.type(searchInput, 'Filter')
+
+      await selectMultiSelectOptions('MCP servers', ['MCP Server 1'], { user })
+
+      await waitFor(() => {
+        const assistantsCalls = (global.fetch as any).mock.calls.filter((call: any[]) =>
+          call[0].includes('v1/assistants')
+        )
+        const found = assistantsCalls.some((call: any[]) => {
+          const decoded = decodeURIComponent(call[0])
+          return (
+            decoded.includes('"mcp_config_ids":["mcp-1"]') && decoded.includes('"search":"Filter"')
           )
         })
         expect(found).toBe(true)

@@ -1,0 +1,278 @@
+{
+  "schema": "sdlc-factory/code-review-final@1",
+  "passed": true,
+  "decision": "request-changes",
+  "gate_decision": {
+    "gate": "code-review.check",
+    "decision": "approve",
+    "source": "hitl",
+    "rationale": "User approved; CR-001..005 verified fixed, CR-006 stands (disposed)"
+  },
+  "gates": [
+    {
+      "gate": "code-review.final",
+      "decision": "request-changes",
+      "source": "hitl",
+      "rationale": "User requested fixing all findings"
+    },
+    {
+      "gate": "code-review.check",
+      "decision": "approve",
+      "source": "hitl",
+      "rationale": "User approved; CR-001..005 verified fixed, CR-006 stands (disposed)"
+    }
+  ],
+  "reviewed_head": "ce39df2c30b4f581a4f64adf388a6158f8490bdb",
+  "rounds": [
+    "final",
+    "check"
+  ],
+  "rationale": "CR-001..CR-005 are resolved on current source (guard, ref lock plus confirmDisabled, required types, sort-retention and filter tests added). CR-006 (commit subjects) is unresolved: it is an evidence finding, fix_evidence has no entry for it, and the history rewrite was left to the user.",
+  "confidence": "medium",
+  "check_confidence": "medium",
+  "risk_flags": [
+    "public-api",
+    "data-contract"
+  ],
+  "open": 0,
+  "closed": {
+    "fixed": 5,
+    "moot": 0,
+    "decided": 0,
+    "wont_fix": 1
+  },
+  "findings": [
+    {
+      "id": "CR-001",
+      "kind": "code",
+      "severity": "major",
+      "triage": "patch",
+      "file": "src/pages/assistants/hooks/useAssistantFilters.ts",
+      "line": 98,
+      "title": "MCP filter cleared before feature flags load",
+      "problem": "useMcpEnabled returns [enabled, isConfigFetched]; the hook reads only the first element. Until appInfoStore config is fetched enabled is false, so the memo blanks mcp_config_ids and the effect at line 107 deletes the saved mcp_config_ids from localStorage via setFilters.",
+      "impact": "Deep links and persisted MCP filters are silently dropped on page load, even when MCP Connect is enabled. Reachable on every load before config arrives.",
+      "recommendation": "Use const [mcpConnectEnabled, mcpLoaded] = useMcpEnabled() and only clear the memo value and storage when mcpLoaded is true.",
+      "status": "resolved",
+      "check_notes": "useAssistantFilters now clears only when mcpLoaded && !enabled; test added",
+      "fix": {
+        "change": "useAssistantFilters clears mcp_config_ids only once feature flags are loaded and MCP is disabled",
+        "test": "useAssistantFilters.test.ts keeps mcp_config_ids while flags load"
+      }
+    },
+    {
+      "id": "CR-002",
+      "kind": "code",
+      "severity": "major",
+      "triage": "patch",
+      "file": "src/pages/settings/administration/components/MCPServerActions.tsx",
+      "line": 60,
+      "title": "Delete confirm lacks in-flight guard",
+      "problem": "confirmDelete now awaits onDelete before closing the dialog, with no pending state or disabled confirm button. A double click can fire duplicate DELETE requests.",
+      "impact": "Second DELETE returns 404 and shows a spurious error toast; no loading feedback. Reachability of the double click depends on ConfirmationModal behaviour, which was unconfirmed.",
+      "recommendation": "Add an isDeleting guard (return early, set/reset in try/finally) and disable the confirm button while pending.",
+      "status": "resolved",
+      "check_notes": "ref guard plus isDeleting and confirmDisabled (prop exists in ConfirmationModal); test added",
+      "fix": {
+        "change": "MCPServerActions confirmDelete has ref/state in-flight guard and disables confirm",
+        "test": "MCPServerActions.delete.test.tsx ignores second confirm click"
+      }
+    },
+    {
+      "id": "CR-003",
+      "kind": "code",
+      "severity": "critical",
+      "triage": "patch",
+      "file": "src/pages/settings/administration/hooks/useMCPManagement.ts",
+      "line": 74,
+      "title": "Usage sort retention on refresh untested",
+      "problem": "Story AC8 requires tests showing sort is kept on pagination and refresh. MCPManagementPage.sort.test.tsx covers pagination only; useMCPManagement.test has no sort-retention test.",
+      "impact": "Partial on a required acceptance criterion; a regression dropping sort_by_usage on refresh would not fail any test.",
+      "recommendation": "Add a test asserting sort_by_usage is sent on a refresh/reload through loadConfigs after the sort is set.",
+      "status": "resolved",
+      "check_notes": "useMCPManagement.test asserts sort_by_usage kept on loadConfigs refresh",
+      "fix": {
+        "change": "added sort retention test through loadConfigs",
+        "test": "useMCPManagement.test.ts usage sort retention"
+      }
+    },
+    {
+      "id": "CR-004",
+      "kind": "code",
+      "severity": "critical",
+      "triage": "patch",
+      "file": "src/types/entity/mcp.ts",
+      "line": 57,
+      "title": "linked_*_count typed optional",
+      "problem": "linked_assistants_count, linked_skills_count and linked_workflows_count are declared with ?: number | null; spec B1 requires number | null against the final backend contract.",
+      "impact": "Partial on a required spec requirement; optionality hides a missing-field regression from the compiler.",
+      "recommendation": "Declare the three fields as number | null (required) and update mocks and fixtures accordingly.",
+      "status": "resolved",
+      "check_notes": "linked_*_count now required number | null in types/entity/mcp.ts; three changed fixtures updated",
+      "fix": {
+        "change": "MCPConfig linked_*_count made required number|null; fixtures updated",
+        "test": "tsc --noEmit"
+      }
+    },
+    {
+      "id": "CR-005",
+      "kind": "code",
+      "severity": "major",
+      "triage": "patch",
+      "file": "src/utils/filters.ts",
+      "title": "Empty-value filtering for multiple keys untested",
+      "problem": "getFiltersFromUrl now applies values.filter(Boolean) to every multiple-type key for all callers; only mcp_config_ids parsing is tested with non-empty ids.",
+      "impact": "Reverting or altering the empty-string behaviour would fail no test, while it affects project, categories, integration_type and other keys on every list page.",
+      "recommendation": "Add getFiltersFromUrl tests: '?project=&project=p1' yields ['p1']; '?categories=' yields undefined.",
+      "status": "resolved",
+      "check_notes": "filters.ts filter(Boolean) at line 170; two getFiltersFromUrl tests added",
+      "fix": {
+        "change": "added getFiltersFromUrl empty-value tests",
+        "test": "filters.test.ts"
+      }
+    },
+    {
+      "id": "CR-006",
+      "kind": "evidence",
+      "severity": "major",
+      "triage": "patch",
+      "file": "unknown",
+      "title": "Commit subjects violate CI regex",
+      "problem": "Commits 7b70466fa (starts with a quote), dea2b1bd3 and 98ebbde14 (lowercase slug after ticket) and eba8b1eff (no ticket prefix) do not match the documented EPMCDME-XXXX: Capital sentence format.",
+      "impact": "Tekton CI blocks commit messages that do not match the regex; the branch cannot merge as is.",
+      "recommendation": "Reword the four commits, e.g. EPMCDME-15649: Implement filtering assistants by MCP Servers.",
+      "status": "wont-fix",
+      "check_notes": "evidence finding with no fix_evidence entry; commit rewrite not done",
+      "disposition": {
+        "rationale": "The four flagged commits (7b70466fa, dea2b1bd3, 98ebbde14, eba8b1eff) are EPMCDME-15629-era commits inherited from the branch base, not this ticket's work. Fixing the subjects needs a history rewrite on a possibly pushed branch; the user accepts leaving it open and will handle it.",
+        "source": "hitl"
+      }
+    }
+  ],
+  "deferred": [],
+  "coverage_graded_at": "final",
+  "business_review": [
+    {
+      "kind": "spec",
+      "item": "B1 Counts: linked_*_count typed number|null; null dash, 0 renders 0",
+      "status": "partial",
+      "notes": "Types declare fields optional (?: number | null); spec says number | null"
+    },
+    {
+      "kind": "spec",
+      "item": "B2 Shared badge: only null renders dash, undefined renders 0",
+      "status": "pass",
+      "notes": "ResourceCounterBadge and tests"
+    },
+    {
+      "kind": "spec",
+      "item": "B3 usage_count removal from MCP types, details, marketplace card, tests",
+      "status": "pass",
+      "notes": "Skills/CLI usage_count untouched"
+    },
+    {
+      "kind": "spec",
+      "item": "B4 Filter links use mcp_config_ids array for all three counts",
+      "status": "pass",
+      "notes": "MCPResourceCounters tests assert hrefs"
+    },
+    {
+      "kind": "spec",
+      "item": "B5 Visibility tooltip: shared constant, numeric counts only",
+      "status": "pass",
+      "notes": "MCP_COUNT_VISIBILITY_NOTE"
+    },
+    {
+      "kind": "spec",
+      "item": "B6 Delete 409: skipErrorHandling, one formatter, single toast",
+      "status": "pass",
+      "notes": "store, formatDeleteError, handleDeleteServer"
+    },
+    {
+      "kind": "spec",
+      "item": "B7 Sortable Assignments via sort_by_usage, admin/maintainer only",
+      "status": "pass",
+      "notes": "useMCPManagement fetchConfigs/handleSort"
+    },
+    {
+      "kind": "spec",
+      "item": "B8 Details panel reuses MCPResourceCounters",
+      "status": "pass",
+      "notes": "counts passed untouched"
+    },
+    {
+      "kind": "story-ac",
+      "item": "AC1 three counts in list and details",
+      "status": "pass",
+      "notes": ""
+    },
+    {
+      "kind": "story-ac",
+      "item": "AC2 Usage Count removed",
+      "status": "pass",
+      "notes": ""
+    },
+    {
+      "kind": "story-ac",
+      "item": "AC3 count links open lists with mcp_config_ids array",
+      "status": "pass",
+      "notes": ""
+    },
+    {
+      "kind": "story-ac",
+      "item": "AC4 tooltip on numeric counts, never on dash",
+      "status": "pass",
+      "notes": ""
+    },
+    {
+      "kind": "story-ac",
+      "item": "AC5 refused delete shows one message, panel stays open",
+      "status": "pass",
+      "notes": ""
+    },
+    {
+      "kind": "story-ac",
+      "item": "AC6 Assignments header sorts via sort_by_usage",
+      "status": "pass",
+      "notes": ""
+    },
+    {
+      "kind": "story-ac",
+      "item": "AC7 badge null dash, undefined 0",
+      "status": "pass",
+      "notes": ""
+    },
+    {
+      "kind": "story-ac",
+      "item": "AC8 tests cover null/undefined/0, delete shapes, sort retention",
+      "status": "partial",
+      "notes": "No test for sort retention on refresh; only pagination covered"
+    }
+  ],
+  "standards_review": [
+    {
+      "kind": "commit-format",
+      "status": "fail",
+      "notes": "4 of 22 subjects in range violate the documented regex EPMCDME-XXXX: Capital sentence: 7b70466fa, dea2b1bd3, 98ebbde14, eba8b1eff"
+    },
+    {
+      "kind": "code-quality",
+      "status": "na",
+      "notes": "guide .ai-run/guides/standards/code-quality.md is absent from the repo; absent standard, not a gap"
+    },
+    {
+      "kind": "security",
+      "status": "pass",
+      "notes": "No new HTML sinks, redirects, window.open, postMessage, config or secrets"
+    }
+  ],
+  "final_round": {
+    "decision": "request-changes",
+    "rationale": "All four lenses and standards ran; no lens failed. Reachability of CR-002 (double-click delete) was unconfirmed so it is capped at major. Standards commit-format failed on 4 commits. 0 deferred; about 20 candidates dismissed as noise or handled (e.g. hand-written key lists match initial state, Favorites no-op filter, style items).",
+    "confidence": "medium",
+    "risk_flags": [
+      "public-api",
+      "data-contract"
+    ]
+  }
+}

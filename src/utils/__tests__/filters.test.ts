@@ -25,7 +25,9 @@ import {
   getFiltersFromUrl,
   updateUrlWithFilters,
   FilterKeys,
+  WORKFLOWS_FILTER_KEYS,
 } from '@/utils/filters'
+import storage from '@/utils/storage'
 
 const mockReplace = vi.hoisted(() => vi.fn())
 vi.mock('@/hooks/useVueRouter', () => ({
@@ -319,6 +321,32 @@ describe('getFiltersFromUrl', () => {
     vi.stubGlobal('location', { ...window.location, search: '' })
     expect(getFiltersFromUrl(ANALYTICS_KEYS)).toEqual({})
   })
+
+  it('parses mcp_config_ids as a multiple-type key when scoped via WORKFLOWS_FILTER_KEYS', () => {
+    vi.stubGlobal('location', {
+      ...window.location,
+      search: '?mcp_config_ids=mcp-1&mcp_config_ids=mcp-2',
+    })
+    expect(getFiltersFromUrl(WORKFLOWS_FILTER_KEYS).mcp_config_ids).toEqual(['mcp-1', 'mcp-2'])
+  })
+
+  it('does not include mcp_config_ids in the default (unscoped) key schema', () => {
+    vi.stubGlobal('location', {
+      ...window.location,
+      search: '?mcp_config_ids=mcp-1&mcp_config_ids=mcp-2',
+    })
+    expect(getFiltersFromUrl().mcp_config_ids).toBeUndefined()
+  })
+
+  it('drops empty values of a multiple-type key but keeps the non-empty ones', () => {
+    vi.stubGlobal('location', { ...window.location, search: '?project=&project=p1' })
+    expect(getFiltersFromUrl().project).toEqual(['p1'])
+  })
+
+  it('omits a multiple-type key whose only value is empty', () => {
+    vi.stubGlobal('location', { ...window.location, search: '?categories=' })
+    expect(getFiltersFromUrl().categories).toBeUndefined()
+  })
 })
 
 describe('getFilters scoped to ANALYTICS_KEYS', () => {
@@ -331,5 +359,54 @@ describe('getFilters scoped to ANALYTICS_KEYS', () => {
     const result = getFilters('analytics', ANALYTICS_KEYS)
     expect((result as any).search).toBeUndefined()
     expect((result as any).status).toBeUndefined()
+  })
+})
+
+describe('getFilters with a filters_only link', () => {
+  const saved = { search: 'old', project: ['p1'], mcp_config_ids: ['mcp-old'] }
+
+  beforeEach(() => {
+    vi.mocked(storage.getObject).mockReturnValue(saved)
+    window.history.replaceState({}, '', '/workflows/all?mcp_config_ids=mcp-1&filters_only=true')
+  })
+
+  afterEach(() => {
+    vi.mocked(storage.getObject).mockReturnValue({})
+    vi.mocked(storage.put).mockClear()
+    window.history.replaceState({}, '', '/')
+  })
+
+  it('returns only the URL filters', () => {
+    expect(getFilters('workflows.all', WORKFLOWS_FILTER_KEYS)).toEqual({
+      is_global: null,
+      mcp_config_ids: ['mcp-1'],
+    })
+  })
+
+  it('replaces the saved filters with the URL filters', () => {
+    getFilters('workflows.all', WORKFLOWS_FILTER_KEYS)
+
+    expect(storage.put).toHaveBeenCalledWith('u1', 'filters_workflows.all', {
+      mcp_config_ids: ['mcp-1'],
+    })
+  })
+
+  it('applies the marker once, so a later read does not overwrite newer saved filters', () => {
+    getFilters('workflows.all', WORKFLOWS_FILTER_KEYS)
+    getFilters('workflows.all', WORKFLOWS_FILTER_KEYS)
+
+    expect(window.location.search).toBe('?mcp_config_ids=mcp-1')
+    expect(storage.put).toHaveBeenCalledTimes(1)
+  })
+
+  it('keeps merging saved filters for a link without the marker', () => {
+    window.history.replaceState({}, '', '/workflows/all?mcp_config_ids=mcp-1')
+
+    expect(getFilters('workflows.all', WORKFLOWS_FILTER_KEYS)).toEqual({
+      is_global: null,
+      ...saved,
+      mcp_config_ids: ['mcp-1'],
+    })
+    expect(storage.put).not.toHaveBeenCalled()
   })
 })

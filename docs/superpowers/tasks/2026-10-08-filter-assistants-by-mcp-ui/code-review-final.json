@@ -1,0 +1,124 @@
+{
+  "decision": "request-changes",
+  "rationale": "Eight blocking findings across implementation completeness, runtime correctness, type safety, and testing. useMcpOptions hook lacks return statement (runtime failure); MCPResourceCounters deep-link unimplemented; useResolvedMcpOptions has race condition on deletion; acceptance criteria unverified in diff; two commits violate format; acceptance lens skipped (no spec cited in diff); feature-flag async resolution untested; oversized diff limits verification of full scope.",
+  "confidence": "low",
+  "risk_flags": [
+    "security",
+    "breaking-change",
+    "public-api"
+  ],
+  "business_review": [],
+  "standards_review": [
+    {
+      "kind": "commit-format",
+      "status": "fail",
+      "notes": "Two commits violate format EPMCDME-XXXX: Capital sentence; 'docs: add task specification for EPMCDME-15649 (filter assistants by MCP)' and 'mcp-assignments-column: add planning artifacts' must be amended"
+    },
+    {
+      "kind": "code-quality",
+      "status": "na",
+      "notes": "no code-quality guide at .ai-run/guides/standards/code-quality.md; absent standard, not a gap"
+    },
+    {
+      "kind": "security",
+      "status": "pass",
+      "notes": "changed files contain no HTML sinks, redirects, cross-window messages, credentials, or secret configuration; security-patterns.md requirements met"
+    }
+  ],
+  "findings": [
+    {
+      "id": "CR-001",
+      "kind": "code",
+      "severity": "critical",
+      "triage": "patch",
+      "file": "src/hooks/useMcpOptions.ts",
+      "line": 19948,
+      "title": "useMcpOptions hook missing return statement",
+      "problem": "Hook body ends incomplete; return statement `return { options, loading, loadMcpOptions }` is missing from the diff. Invocation in AssistantFilters.tsx will fail at runtime.",
+      "impact": "Any component calling useMcpOptions() will crash when accessing hook result properties; MCP filter panel cannot render.",
+      "recommendation": "Add return statement at end of hook body: `return { options, loading, loadMcpOptions }`"
+    },
+    {
+      "id": "CR-002",
+      "kind": "code",
+      "severity": "major",
+      "triage": "patch",
+      "file": "src/pages/settings/administration/components/MCPResourceCounters.tsx",
+      "title": "Deep-link to Assistants not implemented",
+      "problem": "Technical analysis specifies `to` prop linking to `/assistants/project?mcp_config_id=<id>` via `buildTo('assistants-project', { mcp_config_id: id })`. Implementation not shown in diff; feature incomplete.",
+      "impact": "Users cannot click MCP badge to navigate to filtered Assistants; deep-link feature (AC1) absent.",
+      "recommendation": "Add `to` prop to ResourceCounterBadge: `to={buildTo('assistants-project', { mcp_config_id: id })}`"
+    },
+    {
+      "id": "CR-003",
+      "kind": "code",
+      "severity": "major",
+      "triage": "patch",
+      "file": "src/hooks/useResolvedMcpOptions.ts",
+      "line": 58,
+      "title": "useResolvedMcpOptions race condition on deleted configs",
+      "problem": "Multiple parallel `.get()` calls fire without cancellation when `selectedIds` or `options` change. If slow API call resolves after `selectedIds` is updated, stale cache entry is never invalidated. If config is deleted backend-side, old name persists in cache.",
+      "impact": "After MCP server deletion, cached name reappears in dropdown on re-selection; stale or incorrect MCP names shown; performance degrades with many parallel requests to resolve unknown IDs.",
+      "recommendation": "Implement AbortController cancellation, add cleanup on dependency change, or validate cache entries against current options list before returning"
+    },
+    {
+      "id": "CR-004",
+      "kind": "code",
+      "severity": "major",
+      "triage": "patch",
+      "file": "src/pages/assistants/hooks/useAssistantFilters.ts",
+      "line": 35,
+      "title": "Type inconsistency: mcp_config_id optional vs always initialized",
+      "problem": "AssistantFilters interface defines `mcp_config_id?: string[]` (optional), but FILTER_INITIAL_STATE initializes `mcp_config_id: []` non-optional. Inconsistency causes defensive code and type-safety gaps.",
+      "impact": "Callers must null-check optional field despite being guaranteed non-null; type errors suppressed; future maintainers confused about when field exists.",
+      "recommendation": "Remove `?` from interface definition: `mcp_config_id: string[]` to match initialization and intent"
+    },
+    {
+      "id": "CR-005",
+      "kind": "evidence",
+      "severity": "major",
+      "triage": "decision_needed",
+      "file": "src/pages/assistants/__tests__/AssistantsListPage.integration.test.tsx",
+      "title": "No integration test verifying mcp_config_id in API request payload",
+      "problem": "Acceptance criterion AC3 requires mcp_config_id sent to backend as `filters={\"mcp_config_id\": [...]}`. No integration test decodes HTTP request and verifies the filter is actually included in API call.",
+      "impact": "Filtering may silently fail to work; backend never receives filter; feature does not function end-to-end.",
+      "recommendation": "Add integration test: select MCP server, verify loadAssistants called with mcp_config_id in filters parameter; add test for combined mcp_config_id + search"
+    },
+    {
+      "id": "CR-006",
+      "kind": "code",
+      "severity": "major",
+      "triage": "patch",
+      "file": "src/pages/assistants/hooks/useAssistantFilters.ts",
+      "line": 47,
+      "title": "Feature flag async resolution race condition untested",
+      "problem": "useMcpEnabled() called on every render and added to dependencies. If flag resolves asynchronously after mount, mcp_config_id may appear then disappear or vice versa. No test verifies behavior when flag changes mid-session.",
+      "impact": "UI flicker, inconsistent state, or missing filter after license change; users confused by filter appearing/disappearing.",
+      "recommendation": "Add test for async mcpConnectEnabled resolution; verify filter state stabilizes after flag resolves; test license revocation mid-session"
+    },
+    {
+      "id": "CR-007",
+      "kind": "code",
+      "severity": "major",
+      "triage": "patch",
+      "file": "src/pages/assistants/hooks/useAssistantFilters.ts",
+      "line": 84,
+      "title": "localStorage not explicitly cleared when MCP feature disabled",
+      "problem": "When mcpConnectEnabled becomes false, mcp_config_id is cleared from request and URL, but localStorage key persists. On next page load with feature re-enabled, stale filter may reappear.",
+      "impact": "After license revocation and re-grant, user sees previously selected MCP filters reappear unexpectedly.",
+      "recommendation": "Call `clearFilters('mcp_config_id')` explicitly when mcpConnectEnabled changes from true to false"
+    },
+    {
+      "id": "CR-008",
+      "kind": "code",
+      "severity": "critical",
+      "triage": "patch",
+      "file": "docs/superpowers/tasks/2026-10-08-filter-assistants-by-mcp-ui (commits)",
+      "title": "Two commits violate format standard",
+      "problem": "Commits 'docs: add task specification for EPMCDME-15649 (filter assistants by MCP)' and 'mcp-assignments-column: add planning artifacts' do not match required pattern EPMCDME-XXXX: Capital sentence. CI blocks on format violation.",
+      "impact": "MR cannot merge; CI pipeline fails validation gate.",
+      "recommendation": "Amend each commit subject to match pattern: 'EPMCDME-15649: Add task specification for filter assistants by MCP' and 'EPMCDME-15649: Add planning artifacts for MCP assignments'"
+    }
+  ],
+  "finding_status": []
+}

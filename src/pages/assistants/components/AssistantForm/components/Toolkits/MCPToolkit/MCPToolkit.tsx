@@ -13,13 +13,14 @@
 // limitations under the License.
 //
 
-import { useEffect, useMemo, useState } from 'react'
+import { useEffect, useMemo, useState, useContext } from 'react'
 import { useSnapshot } from 'valtio'
 
 import Button from '@/components/Button'
 import ConfirmationModal from '@/components/ConfirmationModal'
 import InfoWarning from '@/components/InfoWarning'
 import { ButtonType, InfoWarningType } from '@/constants'
+import { WorkflowContext } from '@/pages/workflows/editor/hooks/useWorkflowContext'
 import { appInfoStore } from '@/store/appInfo'
 import { mcpStore } from '@/store/mcp'
 import { MCPConfig, MCPServerDetails } from '@/types/entity/mcp'
@@ -65,6 +66,8 @@ const MCPToolkit = ({
   const mcpSnapshot = useSnapshot(mcpStore)
   const appInfoSnapshot = useSnapshot(appInfoStore)
   const isRestricted = isMCPRestrictedMode(appInfoSnapshot.configs)
+  // Set only inside the workflow editor.
+  const getMcpIssue = useContext(WorkflowContext)?.getMcpIssue
 
   useEffect(() => {
     setSelectedIndex(0)
@@ -96,10 +99,12 @@ const MCPToolkit = ({
       .filter((s) => {
         if (!s.mcp_config_id) return false
         const entry = catalogMap.get(s.mcp_config_id)
-        return !entry || !entry.is_active || !entry.is_public
+        if (!entry || !entry.is_active || !entry.is_public) return true
+        // A workflow save reports an unavailable server on its name. The cached entry can be older.
+        return !!getMcpIssue?.({ mcpName: s.name, path: 'name' })
       })
       .map((s) => s.mcp_config_id as string)
-  }, [mcpServers, catalogMap])
+  }, [mcpServers, catalogMap, getMcpIssue])
 
   const showCustomSetup = !isRestricted
 
@@ -369,6 +374,7 @@ const MCPToolkit = ({
           selectedIndex={selectedIndex}
           onSelectIndex={setSelectedIndex}
           isSelected={isSelected}
+          isUnavailable={isServerUnavailable}
           onToggle={toggleMcpServer}
           settingsDefinitions={settingsDefinitions}
           onUpdate={updateMcpServer}

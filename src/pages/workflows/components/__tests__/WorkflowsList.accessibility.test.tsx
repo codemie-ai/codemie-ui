@@ -45,6 +45,7 @@ vi.mock('@/store/workflows', () => ({
   workflowsStore: {
     workflows: [],
     workflowsLoading: false,
+    workflowsFilters: {},
     workflowsPagination: { totalCount: 0, page: 1, perPage: 10, totalPages: 1 },
     favoriteWorkflows: [],
     favoriteWorkflowsLoading: false,

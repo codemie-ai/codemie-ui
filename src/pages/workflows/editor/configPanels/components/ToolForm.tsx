@@ -437,6 +437,7 @@ const ToolForm = forwardRef<ToolFormRef, ToolFormProps>(
     const toolFieldCandidates = [
       baseToolField,
       getIssueField('integration_alias'),
+      getIssueField('mcp_server.name'),
       getIssueField('mcp_server.description'),
       ...summaryStepFields.map((field) => getIssueField(field)),
     ]

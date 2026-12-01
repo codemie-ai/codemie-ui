@@ -1,0 +1,38 @@
+{
+  "decision": "request-changes",
+  "rationale": "Edge-case lens ran clean (parseable, no truncation); acceptance lens never dispatched and no story/spec ArtifactRef was present, so this is a genuine no-spec round (confidence floored at low). Two findings survived verification against the real source: a stale-filter bug (effect deps omit route.query.mcp_config_id in both WorkflowsListPage.tsx and WorkflowsList.tsx) and an unguarded mcp_config_id cast that mishandles a duplicated query param in the same two files. Two edge-case candidates were dismissed: the clearMcpFilter pagination-reset gap has no realistic out-of-range path (clearing a filter only ever grows the result set), and the direct store-field mutation is a style/maintainability nit with no concrete defect. No findings deferred.",
+  "confidence": "low",
+  "risk_flags": [],
+  "business_review": [],
+  "standards_review": [
+    { "kind": "commit-format", "status": "na", "notes": "compact profile omits standards for this round" },
+    { "kind": "code-quality", "status": "na", "notes": "compact profile omits standards for this round" },
+    { "kind": "security", "status": "na", "notes": "compact profile omits standards for this round" }
+  ],
+  "findings": [
+    {
+      "id": "CR-001",
+      "kind": "code",
+      "severity": "major",
+      "triage": "patch",
+      "file": "src/pages/workflows/WorkflowsListPage.tsx",
+      "line": 51,
+      "title": "Stale MCP filter on same-scope navigation",
+      "problem": "The data-loading effect's dependency array is [scope, isFavorites] in both WorkflowsListPage.tsx (line 51) and WorkflowsList.tsx (line 119); neither includes route.query.mcp_config_id. Navigating from one MCP catalog entry's Workflows badge to another's, while staying on the same list scope, does not remount the component and does not re-run the effect.",
+      "impact": "The filter and the fetched list silently keep showing the previous MCP entry's workflows instead of the newly clicked entry's — exactly the entry point this feature adds.",
+      "recommendation": "Add route.query.mcp_config_id to both effects' dependency arrays, e.g. }, [scope, isFavorites, route.query.mcp_config_id])."
+    },
+    {
+      "id": "CR-002",
+      "kind": "code",
+      "severity": "major",
+      "triage": "patch",
+      "file": "src/pages/workflows/components/WorkflowsList.tsx",
+      "line": 112,
+      "title": "Unguarded array cast on mcp_config_id query param",
+      "problem": "parseSearchParams (src/hooks/useVueRouter.tsx) returns a string[] when a query key repeats. Both WorkflowsList.tsx (line 112) and WorkflowsListPage.tsx (line 45) read route.query.mcp_config_id with a bare `as string | undefined` cast and no Array.isArray guard, then wrap it as [mcpConfigId].",
+      "impact": "A URL with mcp_config_id twice produces a nested array (mcp_config_id: [[\"a\",\"b\"]]) sent to GET /v1/workflows, a malformed filters= payload the backend did not design for.",
+      "recommendation": "Normalize with Array.isArray(raw) ? raw[0] : raw before building the filter, in both files."
+    }
+  ]
+}

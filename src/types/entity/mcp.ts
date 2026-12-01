@@ -54,7 +54,9 @@ export interface MCPConfig {
   is_public: boolean
   is_system: boolean
   created_by?: MCPUserInfo
-  usage_count: number
+  linked_assistants_count: number | null
+  linked_skills_count: number | null
+  linked_workflows_count: number | null
   is_active: boolean
   date?: string
   update_date?: string
@@ -88,6 +90,7 @@ export interface MCPFilters {
   search?: string
   is_public?: boolean
   active_only?: boolean
+  sort_by_usage?: 'asc' | 'desc'
 }
 
 export enum MCPCategory {

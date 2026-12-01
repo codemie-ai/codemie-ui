@@ -1,0 +1,36 @@
+{
+  "schema": 1,
+  "task": "Adapt codemie-ui MCP management to the final backend contract: per-type linked counts with null shown as a dash, remove usage_count, sortable Assignments, delete 409 counts, visibility explanation, disabled_mcp_servers messaging on restore.",
+  "generated": "2026-11-11T00:00:00Z",
+  "dimensions": {
+    "component_scope":      { "score": 5, "label": "XL" },
+    "requirements_clarity": { "score": 4, "label": "L" },
+    "technical_risk":       { "score": 4, "label": "L" },
+    "file_change_estimate": { "score": 5, "label": "XL" },
+    "dependencies":         { "score": 1, "label": "XS" },
+    "affected_layers":      { "score": 3, "label": "M" }
+  },
+  "total": 22,
+  "size": "L",
+  "size_legend": {
+    "XS": "6-9 — < half day — plan directly",
+    "S": "10-14 — 1 day — plan directly",
+    "M": "15-20 — 2-3 days — brainstorm first",
+    "L": "21-26 — 4-5 days — brainstorm first",
+    "XL": "27-31 — > 1 sprint — recommend splitting",
+    "XXL": "32-36 — > 1 sprint — must split"
+  },
+  "routing": "brainstorming",
+  "key_reasoning": [
+    { "dimension": "component_scope", "reason": "Touches ResourceCounterBadge (shared with Projects/Categories), MCPResourceCounters, MCPServerDetails, MCPManagementPage sort, MCPMarketplaceCard, mcpStore delete/index, api error handling, list-page visibility explanation, and workflow/assistant restore flow." },
+    { "dimension": "requirements_clarity", "reason": "Jira contradicts the backend in several places (usage_count already removed, mcp_config_ids carried in JSON filters, sort_by_usage param unnamed). Restore item has no existing UI caller of rollback endpoints, so scope and design are open." },
+    { "dimension": "technical_risk", "reason": "No precedent for disabled_mcp_servers messaging or rollback API calls; shared badge null-vs-0 change affects non-MCP screens; delete 409 has two body shapes. Closest pattern is the existing parsedError handling in api.ts, which does not cover the details object." },
+    { "dimension": "file_change_estimate", "reason": "About 10 source files plus about 8 test and mock files for usage_count removal and new cases." }
+  ],
+  "red_flags_applied": [
+    "Vague/contradictory acceptance criteria: Requirements Clarity set to L",
+    "Touches shared component ResourceCounterBadge: Component Scope at XL",
+    "Acceptance criteria enumerate edge cases (null vs 0, 409 shapes, unknown id) with no existing test template: Technical Risk at L"
+  ],
+  "split_recommendation": null
+}

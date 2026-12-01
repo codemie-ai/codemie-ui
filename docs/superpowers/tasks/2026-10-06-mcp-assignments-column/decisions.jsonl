@@ -1,0 +1,4 @@
+{"ts":"2026-10-06T11:45:23Z","gate_id":"spec.approved","mode":"hitl","verdict":{"decision":"approve","rationale":"User approved spec via ask-and-record","follow_ups":[],"confidence":"high","source":"hitl"},"escalated":false}
+{"ts":"2026-10-06T11:47:12Z","gate_id":"plan.approved","mode":"hitl","verdict":{"decision":"approve","rationale":"User approved plan","follow_ups":[],"confidence":"high","source":"hitl"},"escalated":false}
+{"ts":"2026-10-06T11:52:56Z","gate_id":"code-review.final","mode":"hitl","verdict":{"decision":"approve","rationale":"User approved; reviewer approve, 0 findings","follow_ups":[],"confidence":"high","source":"hitl"},"escalated":false}
+{"ts":"2026-10-06T12:17:10Z","gate_id":"feature.verification","mode":"hitl","verdict":{"decision":"approve","rationale":"User accepted unit/integration spending-format failures as pre-existing/environmental; NOT verified against origin/main","follow_ups":[],"confidence":"high","source":"hitl"},"escalated":false}

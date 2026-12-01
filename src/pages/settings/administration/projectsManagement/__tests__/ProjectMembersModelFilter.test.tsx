@@ -134,8 +134,8 @@ describe('ProjectMembersManager — Model Settings filter', () => {
 
     await waitFor(() => {
       expect(screen.queryByText('Project User')).not.toBeInTheDocument()
+      expect(screen.getByText('Custom User')).toBeInTheDocument()
     })
-    expect(screen.getByText('Custom User')).toBeInTheDocument()
   })
 
   it('filters to only users with override_enabled=false when "Project" is selected', async () => {
@@ -150,8 +150,8 @@ describe('ProjectMembersManager — Model Settings filter', () => {
 
     await waitFor(() => {
       expect(screen.queryByText('Custom User')).not.toBeInTheDocument()
+      expect(screen.getByText('Project User')).toBeInTheDocument()
     })
-    expect(screen.getByText('Project User')).toBeInTheDocument()
   })
 
   it('hides the model-override column entirely when the feature flag is off', async () => {

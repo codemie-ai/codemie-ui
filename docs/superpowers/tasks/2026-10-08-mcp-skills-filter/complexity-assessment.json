@@ -1,0 +1,33 @@
+{
+  "schema": 1,
+  "task": "Add an MCP SERVERS multiselect filter to the Skills list (mirroring the existing categories filter) and make the MCP management page's Skills count badge a link that navigates to Skills management pre-filtered by that MCP id.",
+  "generated": "2026-10-08T00:00:00Z",
+  "dimensions": {
+    "component_scope":      { "score": 3, "label": "M" },
+    "requirements_clarity": { "score": 3, "label": "M" },
+    "technical_risk":       { "score": 4, "label": "L" },
+    "file_change_estimate": { "score": 3, "label": "M" },
+    "dependencies":         { "score": 1, "label": "XS" },
+    "affected_layers":      { "score": 2, "label": "S" }
+  },
+  "total": 16,
+  "size": "M",
+  "size_legend": {
+    "XS": "6-9 — < half day — plan directly",
+    "S": "10-14 — 1 day — plan directly",
+    "M": "15-20 — 2-3 days — brainstorm first",
+    "L": "21-26 — 4-5 days — brainstorm first",
+    "XL": "27-31 — > 1 sprint — recommend splitting",
+    "XXL": "32-36 — > 1 sprint — must split"
+  },
+  "routing": "brainstorming",
+  "key_reasoning": [
+    { "dimension": "technical_risk", "reason": "Closest existing patterns (categories multiselect filter; ResourceCounterBadge's already-generic `to` prop) are exact precedents, but the cross-page navigation + filter-hydration-on-mount path is genuinely new, two coexisting router idioms (useVueRouter vs native Link/useNavigate) need a design decision, and the AC's 'unknown/inaccessible catalog ID shows a clear empty/error state' has no existing UI or test precedent to extend — this edge-case AC with no covering defensive-test template bumps the dimension from M to L." },
+    { "dimension": "component_scope", "reason": "Touches Skills filter UI/types/hooks and MCP admin badge/column-renderer across two feature areas, but every piece follows a literal existing template (categories filter, `to`-link prop already wired), keeping it below L." },
+    { "dimension": "file_change_estimate", "reason": "~6 modified files (SkillsFilters, skill.ts types, useSkillsFilters, MCPResourceCounters, columnRenderers, possibly SkillsListPage) plus 2-3 new/extended test files, spanning Skills and MCP-admin directories." }
+  ],
+  "red_flags_applied": [
+    "Edge-case/error AC ('unknown or inaccessible catalog ID shows a clear empty/error state') with no existing defensive-test template to extend — bumped Technical Risk from M to L"
+  ],
+  "split_recommendation": null
+}

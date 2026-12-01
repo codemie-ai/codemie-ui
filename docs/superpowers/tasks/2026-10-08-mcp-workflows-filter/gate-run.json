@@ -1,0 +1,101 @@
+{
+  "schema": 1,
+  "branch": "EPMCDME-15654_mcp-workflows-filter",
+  "head": "df124d6be4b10281307c03a5f1588bea3bafd179",
+  "runner": "npm",
+  "started_at": "2026-10-08T19:42:05Z",
+  "completed_at": "2026-10-08T19:48:52Z",
+  "status": "PASSED",
+  "drift_detected": false,
+  "gates": [
+    {
+      "id": "lint",
+      "source": "guide",
+      "status": "PASS",
+      "duration_ms": 17419,
+      "command": "npm run lint",
+      "exit_code": 0
+    },
+    {
+      "id": "typecheck",
+      "source": "guide",
+      "status": "PASS",
+      "duration_ms": 12627,
+      "command": "npm run typecheck",
+      "exit_code": 0
+    },
+    {
+      "id": "license-check",
+      "source": "guide",
+      "status": "SKIPPED",
+      "duration_ms": 0,
+      "command": "npm run license-check",
+      "exit_code": null,
+      "notes": "No dependency added, removed, or moved in this diff (package.json / package-lock.json unchanged vs origin/main); guide's Skip-if condition met."
+    },
+    {
+      "id": "secrets-check",
+      "source": "guide",
+      "status": "PASS",
+      "duration_ms": 9360,
+      "command": "npm run secrets:check",
+      "exit_code": 0,
+      "notes": "gitleaks reported 'no leaks found'. This also fulfills the pre-commit-hook and MR-pipeline secrets gate."
+    },
+    {
+      "id": "unit",
+      "source": "guide",
+      "status": "PASS",
+      "duration_ms": 241840,
+      "command": "npm run test:unit:slnt",
+      "exit_code": 0,
+      "notes": "676 test files passed; 6885 passed, 1 skipped (pre-existing)."
+    },
+    {
+      "id": "integration",
+      "source": "guide",
+      "status": "PASS",
+      "duration_ms": 84630,
+      "command": "npm run test:integration:slnt",
+      "exit_code": 0,
+      "notes": "48 test files passed; 559 passed, 1 skipped (pre-existing)."
+    },
+    {
+      "id": "ui",
+      "source": "guide",
+      "status": "SKIPPED",
+      "duration_ms": 0,
+      "command": null,
+      "exit_code": null,
+      "notes": "UI surface changed (WorkflowsFilters.tsx, MCPManagementPage.tsx, MCPResourceCounters.tsx, ResourceCounterBadge.tsx, columnRenderers.tsx) but no configured UI test script exists (no test:ui script in package.json); browser verification is a separate caller decision."
+    },
+    {
+      "id": "lint-staged",
+      "source": "hook",
+      "status": "SKIPPED",
+      "duration_ms": 300,
+      "command": "npx lint-staged",
+      "exit_code": 0,
+      "notes": "Self-skip: output was 'No staged files found.' Nothing is currently staged in the working tree; stage the changed files to exercise this hook gate locally."
+    },
+    {
+      "id": "license-headers-check",
+      "source": "hook",
+      "status": "PASS",
+      "duration_ms": 735,
+      "command": "npm run license-headers:check",
+      "exit_code": 0,
+      "notes": "Checked 2321 files, 0 missing license headers. Covers the pre-commit hook's license-header step, which the guide file does not list."
+    },
+    {
+      "id": "sonar-local",
+      "source": "hook",
+      "status": "SKIPPED",
+      "duration_ms": 50,
+      "command": "npm run sonar-local",
+      "exit_code": 0,
+      "notes": "Self-skip despite exit 0: '[sonar-local] Skipping Sonar scan because SONAR_TOKEN is not set.' Set SONAR_TOKEN in the local environment to run this hook gate; CI's compliance-report context still owes this check."
+    }
+  ],
+  "failures": {}
+}

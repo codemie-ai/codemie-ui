@@ -13,15 +13,25 @@
 // limitations under the License.
 //
 
-import { useState, useCallback, useMemo } from 'react'
+import { useState, useCallback, useEffect, useMemo } from 'react'
 
 import { SKILL_FILTER_INITIAL_STATE } from '@/constants/skills'
+import { useMcpEnabled } from '@/hooks/useFeatureFlags'
 import { SkillsFilters } from '@/types/entity/skill'
-import { FILTER_ENTITY, getFilters, setFilters } from '@/utils/filters'
+import { FILTER_ENTITY, FilterKeys, getFilters, setFilters } from '@/utils/filters'
 import { cleanObject } from '@/utils/helpers'
 
 interface UseSkillsFiltersProps {
   scope: string
+}
+
+// Explicit so mcp_config_ids (and any other Skills-only key) stays scoped to Skills instead of
+// defaulting onto unrelated callers of getFilters/getFiltersFromUrl (DataSourcesPage,
+// UserSettings, ProjectSettings via useTableFilters) — see EPMCDME-15653 CR-005.
+const SKILLS_FILTER_KEYS: FilterKeys = {
+  simple: ['search', 'created_by'],
+  boolean: [],
+  multiple: ['project', 'categories', 'mcp_config_ids'],
 }
 
 /**
@@ -29,10 +39,13 @@ interface UseSkillsFiltersProps {
  * Handles getting saved filters, reacting to scope changes, and providing filter change callback
  */
 export const useSkillsFilters = ({ scope }: UseSkillsFiltersProps) => {
+  const [mcpConnectEnabled, mcpLoaded] = useMcpEnabled()
+  // Only treat MCP as disabled once feature flags are known, so persisted filters survive load.
+  const mcpDisabled = mcpLoaded && !mcpConnectEnabled
   const getFilterKey = useCallback(() => `${FILTER_ENTITY.SKILLS}.${scope}`, [scope])
 
   const getSavedFilters = useCallback(() => {
-    return getFilters<SkillsFilters>(getFilterKey())
+    return getFilters<SkillsFilters>(getFilterKey(), SKILLS_FILTER_KEYS)
   }, [getFilterKey])
 
   const [prevScope, setPrevScope] = useState(scope)
@@ -46,7 +59,7 @@ export const useSkillsFilters = ({ scope }: UseSkillsFiltersProps) => {
 
   // Merge saved filters with initial state to ensure all keys exist
   const filters = useMemo(() => {
-    return Object.keys(SKILL_FILTER_INITIAL_STATE).reduce((acc, key) => {
+    const result = Object.keys(SKILL_FILTER_INITIAL_STATE).reduce((acc, key) => {
       if (filterState[key] !== undefined) {
         acc[key] = filterState[key]
       } else {
@@ -54,7 +67,16 @@ export const useSkillsFilters = ({ scope }: UseSkillsFiltersProps) => {
       }
       return acc
     }, {} as SkillsFilters)
-  }, [filterState])
+    if (mcpDisabled) result.mcp_config_ids = []
+    return result
+  }, [filterState, mcpDisabled])
+
+  // Clear the saved MCP filter when the feature is disabled
+  useEffect(() => {
+    if (!mcpDisabled) return
+    const { mcp_config_ids: mcpConfigIds, ...rest } = getSavedFilters()
+    if (mcpConfigIds?.length) setFilters(getFilterKey(), rest)
+  }, [mcpDisabled, getSavedFilters, getFilterKey])
 
   // Handle filter changes
   const handleFilterChange = useCallback(

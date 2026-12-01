@@ -26,7 +26,7 @@ import { useMcpEnabled } from '@/hooks/useFeatureFlags'
 import SettingsLayout from '@/pages/settings/components/SettingsLayout'
 import { mcpStore } from '@/store/mcp'
 import { userStore } from '@/store/user'
-import { ColumnDefinition, DefinitionTypes } from '@/types/table'
+import { ColumnDefinition, DefinitionTypes, SortState } from '@/types/table'
 
 import MCPServerDetails from './components/MCPServerDetails'
 import MCPServerModal from './components/MCPServerModal'
@@ -40,19 +40,27 @@ const columnDefinitions: ColumnDefinition[] = [
     label: 'Name',
     type: DefinitionTypes.Custom,
     sortable: true,
-    headClassNames: 'w-[25%]',
+    headClassNames: 'w-[20%]',
   },
   {
     key: 'categories',
     label: 'Categories',
     type: DefinitionTypes.Custom,
-    headClassNames: 'w-[20%]',
+    headClassNames: 'w-[15%]',
   },
   {
     key: 'description',
     label: 'Description',
     type: DefinitionTypes.Custom,
-    headClassNames: 'w-[30%]',
+    headClassNames: 'w-[16%]',
+  },
+  {
+    key: 'assignments',
+    label: 'Assignments',
+    type: DefinitionTypes.Custom,
+    sortable: true,
+    headClassNames: 'w-[24%]',
+    fullWidthInCard: true,
   },
   {
     key: 'is_public',
@@ -76,6 +84,15 @@ const MCPManagementPage: FC = () => {
   const isMaintainer = currentUser?.isMaintainer ?? false
   const canClone = isAdmin || isMaintainer
 
+  const canSort = isAdmin || isMaintainer
+  const tableColumns = useMemo(
+    () =>
+      columnDefinitions.map((col) =>
+        col.key === 'assignments' || col.key === 'name' ? { ...col, sortable: canSort } : col
+      ),
+    [canSort]
+  )
+
   useEffect(() => {
     if (isConfigLoaded && !isMcpFeatureEnabled) {
       navigate('/settings/administration', { replace: true })
@@ -89,6 +106,9 @@ const MCPManagementPage: FC = () => {
     cloneSource,
     activeCloneId,
     detailsServer,
+    usageSort,
+    loadConfigs,
+    handleSort,
     handleAddMCPServer,
     handleEditServer,
     handleModalClose,
@@ -101,24 +121,23 @@ const MCPManagementPage: FC = () => {
     handleDeleteFromDetails,
   } = useMCPManagement()
 
+  // Name is the backend's default order, so it is the active sort until a usage sort is chosen.
+  const defaultSort: SortState = { sortKey: 'name', sortOrder: 'asc' }
+  const usageSortState: SortState = { sortKey: 'assignments', sortOrder: usageSort }
+  let tableSort: SortState | undefined
+  if (canSort) tableSort = usageSort ? usageSortState : defaultSort
+
   const handlePageChange = useCallback(
     (page: number, newPerPage?: number) => {
-      const promise = mcpStore.indexConfigs({}, page, newPerPage ?? pagination.perPage)
-      promise.catch((error) => {
-        console.error('Failed to load MCP configs:', error)
-      })
+      // noinspection JSIgnoredPromiseFromCall
+      loadConfigs(page, newPerPage ?? pagination.perPage)
     },
-    [pagination.perPage]
+    [loadConfigs, pagination.perPage]
   )
 
   // Wrap async handlers to ensure void return type
   const handleDeleteServerWrapper = useCallback(
-    (server: (typeof configs)[0]) => {
-      const promise = handleDeleteServer(server)
-      promise.catch((error) => {
-        console.error('Failed to delete MCP server:', error)
-      })
-    },
+    (server: (typeof configs)[0]) => handleDeleteServer(server),
     [handleDeleteServer]
   )
 
@@ -142,7 +161,7 @@ const MCPManagementPage: FC = () => {
       canClone,
       activeCloneId,
       startTest,
-      isTesting
+      isTesting,
     ]
   )
 
@@ -170,7 +189,9 @@ const MCPManagementPage: FC = () => {
       <div className="flex flex-col h-full pt-6">
         <Table
           items={configs}
-          columnDefinitions={columnDefinitions}
+          columnDefinitions={tableColumns}
+          sort={tableSort}
+          onSort={handleSort}
           customRenderColumns={customRenderColumns}
           loading={loading}
           pagination={{

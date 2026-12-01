@@ -1,0 +1,13 @@
+{
+  "decision": "approve",
+  "rationale": "Change adds only two test files; no blocking issues. No spec existed (acceptance skipped), so confidence is low. 1 deferred (pre-existing missing role on ResourceCounterBadge non-link div, see code-review-deferred.md); 0 dismissed.",
+  "confidence": "low",
+  "risk_flags": [],
+  "business_review": [],
+  "standards_review": [
+    { "kind": "commit-format", "status": "na", "notes": "Standards audit not expected for this profile." },
+    { "kind": "code-quality", "status": "na", "notes": "Standards audit not expected for this profile." },
+    { "kind": "security", "status": "na", "notes": "Standards audit not expected for this profile." }
+  ],
+  "findings": []
+}

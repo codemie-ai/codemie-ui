@@ -37,6 +37,7 @@ import {
   ExtendedWorkflowExecutionState,
   WorkflowExecutionStatus,
   WorkflowIssue,
+  isWorkflowAssistantMcpIssue,
   isWorkflowAssistantToolIssue,
 } from '@/types/entity'
 import { NodeType, WorkflowEdge, WorkflowNode } from '@/types/workflowEditor/base'
@@ -580,7 +581,10 @@ const WorkflowEditor = forwardRef<WorkflowEditorRef, WorkflowEditorProps>(
         getNodeOutline(
           issuesByState.get(node.id),
           isIssueResolved,
-          (issue) => isWorkflowAssistantToolIssue(issue) || isFieldSupported(issue.path, node.type)
+          (issue) =>
+            isWorkflowAssistantToolIssue(issue) ||
+            isWorkflowAssistantMcpIssue(issue) ||
+            isFieldSupported(issue.path, node.type)
         ),
       [issuesByState, isIssueResolved]
     )

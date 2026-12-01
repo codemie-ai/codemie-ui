@@ -14,18 +14,20 @@
 //
 
 import { act, render } from '@testing-library/react'
-import { describe, it, expect, vi, afterEach } from 'vitest'
+import { describe, it, expect, vi, afterEach, beforeEach } from 'vitest'
 
 import { SkillsFilters } from '@/types/entity/skill'
 
 import SkillsFiltersComponent from '../SkillsFilters'
 
 let capturedOnProjectFilter: (value: string) => void = () => {}
+let capturedFilterDefinitions: any[] = []
 
 vi.mock('@/components/Filters', () => ({
   default: ({ filterDefinitions }: { filterDefinitions: any[] }) => {
     const projectDef = filterDefinitions?.find((d: any) => d.name === 'project')
     if (projectDef?.config?.onFilter) capturedOnProjectFilter = projectDef.config.onFilter
+    capturedFilterDefinitions = filterDefinitions
     return null
   },
 }))
@@ -99,5 +101,82 @@ describe('SkillsFilters — project search debounce', () => {
     // Exactly one request with the final search term
     expect(mockLoadProjectOptions).toHaveBeenCalledTimes(1)
     expect(mockLoadProjectOptions).toHaveBeenCalledWith('abc')
+  })
+})
+
+let mockMcpEnabled = true
+vi.mock('@/hooks/useFeatureFlags', () => ({
+  useMcpEnabled: () => [mockMcpEnabled, true],
+}))
+
+vi.mock('@/store/mcp', () => ({
+  mcpStore: {
+    searchConfigs: vi.fn().mockResolvedValue([
+      { id: 'mcp-1', name: 'GitHub MCP' },
+      { id: 'mcp-2', name: 'Jira MCP' },
+    ]),
+    getCachedConfig: vi.fn(),
+    getConfig: vi.fn(),
+  },
+}))
+
+describe('SkillsFilters — MCP Servers filter', () => {
+  beforeEach(() => {
+    mockMcpEnabled = true
+  })
+
+  afterEach(() => {
+    vi.clearAllMocks()
+  })
+
+  it('includes an MCP SERVERS multiselect definition sourced from mcpStore, after categories', async () => {
+    render(
+      <SkillsFiltersComponent
+        onFilterChange={vi.fn()}
+        filters={{} as SkillsFilters}
+        activeScope="all"
+      />
+    )
+    await act(async () => {})
+
+    const categoriesIndex = capturedFilterDefinitions.findIndex((d) => d.name === 'categories')
+    const mcpIndex = capturedFilterDefinitions.findIndex((d) => d.name === 'mcp_config_ids')
+    const createdByIndex = capturedFilterDefinitions.findIndex((d) => d.name === 'created_by')
+    expect(mcpIndex).toBeGreaterThan(categoriesIndex)
+    expect(mcpIndex).toBeLessThan(createdByIndex)
+    expect(capturedFilterDefinitions[mcpIndex].options).toEqual([
+      { label: 'GitHub MCP', value: 'mcp-1' },
+      { label: 'Jira MCP', value: 'mcp-2' },
+    ])
+  })
+
+  it.each(['favorites', 'marketplace'])(
+    'hides the MCP SERVERS filter on the %s tab, which never applies it',
+    async (scope) => {
+      render(
+        <SkillsFiltersComponent
+          onFilterChange={vi.fn()}
+          filters={{} as SkillsFilters}
+          activeScope={scope as any}
+        />
+      )
+      await act(async () => {})
+
+      expect(capturedFilterDefinitions.map((d) => d.name)).not.toContain('mcp_config_ids')
+    }
+  )
+
+  it('hides the MCP SERVERS filter when the MCP feature flag is off', async () => {
+    mockMcpEnabled = false
+    render(
+      <SkillsFiltersComponent
+        onFilterChange={vi.fn()}
+        filters={{} as SkillsFilters}
+        activeScope="all"
+      />
+    )
+    await act(async () => {})
+
+    expect(capturedFilterDefinitions.map((d) => d.name)).not.toContain('mcp_config_ids')
   })
 })

@@ -31,8 +31,10 @@ const config: MCPConfig = {
   project: 'project',
   is_public: true,
   is_system: true,
-  usage_count: 7,
   is_active: true,
+  linked_assistants_count: null,
+  linked_skills_count: null,
+  linked_workflows_count: null,
 }
 
 describe('MCPMarketplaceCard', () => {
@@ -75,7 +77,7 @@ describe('MCPMarketplaceCard', () => {
     }
   })
 
-  it('deduplicates within each Radar card without changing badges, usage or Add/Added', () => {
+  it('deduplicates within each Radar card without changing badges or Add/Added', () => {
     const onSelect = vi.fn()
     // Synthetic destinations: these do not establish equality of production Radar URLs.
     const configs: MCPConfig[] = ['EPAM Radar', 'Deprecated EPAM Radar', 'Stage EPAM Radar'].map(
@@ -109,7 +111,6 @@ describe('MCPMarketplaceCard', () => {
       expect(links).toHaveLength(1)
       expect(links[0]).toHaveAttribute('title', 'Documentation')
       expect(links[0].getAttribute('href')).toBe('https://example.com/radar')
-      expect(card.getByText('7')).toBeInTheDocument()
       expect(card.getByText('Development')).toBeInTheDocument()
       expect(card.getByText('Public')).toBeInTheDocument()
       expect(card.getByText('System')).toBeInTheDocument()
@@ -126,5 +127,17 @@ describe('MCPMarketplaceCard', () => {
         onSelect.mockClear()
       }
     }
+  })
+
+  it('renders no usage badge', () => {
+    const { container } = render(
+      <MCPMarketplaceCard
+        config={{ ...config, name: 'Plain' }}
+        onSelect={vi.fn()}
+        isSelected={false}
+        isAlreadyAdded={false}
+      />
+    )
+    expect(container.querySelector('svg path[d^="M17 20h5v-2"]')).toBeNull()
   })
 })

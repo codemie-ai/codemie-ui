@@ -28,6 +28,7 @@ import NavigationMore from '@/components/NavigationMore'
 import Pagination from '@/components/Pagination'
 import Spinner from '@/components/Spinner'
 import { ButtonType } from '@/constants'
+import { useMcpFilterValidation } from '@/hooks/useMcpFilterValidation'
 import { useSidebarOffsetClass } from '@/hooks/useSidebarOffsetClass'
 import { useVueRouter, useVueRoute } from '@/hooks/useVueRouter'
 import { WORKFLOW_LIST_SCOPE } from '@/pages/workflows/constants'
@@ -74,7 +75,8 @@ const WorkflowsList: React.FC<WorkflowsListProps> = ({ scope, filters = {} }) =>
   const route = useVueRoute()
   const sidebarOffsetClass = useSidebarOffsetClass()
 
-  const { workflows, workflowsLoading, workflowsPagination } = useSnapshot(workflowsStore)
+  const { workflows, workflowsLoading, workflowsPagination, workflowsFilters } =
+    useSnapshot(workflowsStore)
   useSnapshot(userStore)
 
   const isFavorites = scope === WORKFLOW_LIST_SCOPE.FAVORITES
@@ -87,6 +89,11 @@ const WorkflowsList: React.FC<WorkflowsListProps> = ({ scope, filters = {} }) =>
     handleRefresh,
     handleFavoritesPageChange,
   } = useFavoriteWorkflows(isFavorites, filters)
+
+  const { invalidMcpMessage } = useMcpFilterValidation(
+    workflowsFilters.mcp_config_ids as string[] | undefined,
+    isFavorites
+  )
 
   const activeWorkflows = isFavorites
     ? (favoriteWorkflows as unknown as WorkflowCardType[])
@@ -265,7 +272,7 @@ const WorkflowsList: React.FC<WorkflowsListProps> = ({ scope, filters = {} }) =>
   if (!activeLoading && !activeWorkflows?.length) {
     return (
       <div className="flex justify-center m-40 max-lg:mx-0">
-        <h2>No workflows found.</h2>
+        <h2>{invalidMcpMessage ?? 'No workflows found.'}</h2>
       </div>
     )
   }

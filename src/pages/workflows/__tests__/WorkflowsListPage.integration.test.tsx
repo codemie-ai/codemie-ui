@@ -1961,6 +1961,151 @@ describe('WorkflowsListPage - Integration', () => {
     })
   })
 
+  describe('MCP filter', () => {
+    beforeEach(() => {
+      mockAPI('GET', 'v1/config', [{ id: 'mcpConnect', settings: { enabled: true } }])
+    })
+
+    afterEach(() => {
+      ;(mockRouterState as any).query = {}
+      vi.stubGlobal('location', { ...window.location, search: '' })
+      localStorage.clear()
+    })
+
+    const getLastWorkflowsRequestUrl = () => {
+      const calls = (global.fetch as any).mock.calls as [string, unknown][]
+      const workflowsCall = [...calls].reverse().find(([url]) => url.includes('v1/workflows?'))
+      if (!workflowsCall) throw new Error('No v1/workflows request captured')
+      return workflowsCall[0]
+    }
+
+    const getFiltersFromUrl = (url: string) => {
+      const match = /filters=([^&]*)/.exec(url)
+      if (!match) throw new Error(`No filters= in URL: ${url}`)
+      return JSON.parse(decodeURIComponent(match[1]))
+    }
+
+    // getFilters()/getFiltersFromUrl() read window.location.search directly, which the memory
+    // router used by renderPage() never touches — so the badge-arrival path has to be simulated
+    // by stubbing location.search itself (mockRouterState.query is a different, unrelated mock).
+    const stubUrlQuery = (query: Record<string, string | string[]>) => {
+      const params = new URLSearchParams()
+      Object.entries(query).forEach(([key, value]) => {
+        if (Array.isArray(value)) {
+          value.forEach((v) => params.append(key, v))
+        } else {
+          params.append(key, value)
+        }
+      })
+      vi.stubGlobal('location', { ...window.location, search: `?${params.toString()}` })
+    }
+
+    it('includes mcp_config_ids inside the filters= blob when present in the URL', async () => {
+      stubUrlQuery({ mcp_config_ids: 'mcp-1' })
+      mockAPI('GET', 'v1/workflows', createWorkflowsResponse())
+
+      renderPage('/workflows/all')
+
+      await waitForWorkflowLoaded('Test Workflow')
+
+      const url = getLastWorkflowsRequestUrl()
+      const filters = getFiltersFromUrl(url)
+      expect(filters.mcp_config_ids).toEqual(['mcp-1'])
+    })
+
+    it('carries mcp_config_ids alongside a later name-search fetch', async () => {
+      const user = setupUser()
+      stubUrlQuery({ mcp_config_ids: 'mcp-1' })
+      mockAPI('GET', 'v1/workflows', createWorkflowsResponse())
+
+      renderPage('/workflows/all')
+
+      await waitForWorkflowLoaded('Test Workflow')
+
+      const searchInput = screen.getByPlaceholderText('Search')
+      await user.clear(searchInput)
+      await user.type(searchInput, 'matching')
+
+      mockAPI(
+        'GET',
+        'v1/workflows',
+        createWorkflowsResponse([createWorkflowFixture({ name: 'Matching Workflow' })])
+      )
+
+      await vi.advanceTimersByTimeAsync(1100)
+
+      await waitFor(() => {
+        expect(screen.getByText('Matching Workflow')).toBeInTheDocument()
+      })
+
+      const url = getLastWorkflowsRequestUrl()
+      const filters = getFiltersFromUrl(url)
+      expect(filters.mcp_config_ids).toEqual(['mcp-1'])
+      expect(filters.name).toBe('matching')
+    })
+
+    it('applies a newly selected MCP server from the dropdown to the next request', async () => {
+      const user = setupUser()
+      mockAPI('GET', 'v1/config', [{ id: 'mcpConnect', settings: { enabled: true } }])
+      mockAPI('GET', 'v1/workflows', createWorkflowsResponse())
+      mockAPI('GET', 'v1/mcp-configs', {
+        configs: [{ id: 'mcp-1', name: 'GitHub MCP' }],
+        page: 0,
+        per_page: 20,
+        total: 1,
+      })
+
+      renderPage('/workflows/all')
+
+      await waitForWorkflowLoaded('Test Workflow')
+
+      mockAPI(
+        'GET',
+        'v1/workflows',
+        createWorkflowsResponse([createWorkflowFixture({ name: 'MCP Filtered Workflow' })])
+      )
+
+      await selectMultiSelectOptions('MCP Servers', ['GitHub MCP'], { user })
+      await submitFilterViaSearch(user)
+
+      await waitFor(() => {
+        expect(screen.getByText('MCP Filtered Workflow')).toBeInTheDocument()
+      })
+
+      expect(mockRouterState.push).toHaveBeenCalledWith(
+        expect.objectContaining({
+          query: expect.objectContaining({ mcp_config_ids: ['mcp-1'] }),
+        })
+      )
+    })
+
+    it('picks up mcp_config_ids from the URL on a fresh navigation to a different badge target', async () => {
+      stubUrlQuery({ mcp_config_ids: 'mcp-2' })
+      mockAPI('GET', 'v1/workflows', createWorkflowsResponse())
+      mockAPI('GET', 'v1/mcp-configs', { configs: [], page: 0, per_page: 20, total: 0 })
+
+      renderPage('/workflows/all')
+
+      await waitForWorkflowLoaded('Test Workflow')
+
+      const url = getLastWorkflowsRequestUrl()
+      expect(getFiltersFromUrl(url).mcp_config_ids).toEqual(['mcp-2'])
+    })
+
+    it('treats a duplicated mcp_config_ids query param (string[]) as multiple selected values', async () => {
+      stubUrlQuery({ mcp_config_ids: ['mcp-1', 'mcp-2'] })
+      mockAPI('GET', 'v1/workflows', createWorkflowsResponse())
+
+      renderPage('/workflows/all')
+
+      await waitForWorkflowLoaded('Test Workflow')
+
+      const url = getLastWorkflowsRequestUrl()
+      const filters = getFiltersFromUrl(url)
+      expect(filters.mcp_config_ids).toEqual(['mcp-1', 'mcp-2'])
+    })
+  })
+
   describe('Favorites Pagination', () => {
     const mockFavoritesFeatureFlag = () =>
       mockAPI('GET', 'v1/config', [{ id: 'features:favorites', settings: { enabled: true } }])

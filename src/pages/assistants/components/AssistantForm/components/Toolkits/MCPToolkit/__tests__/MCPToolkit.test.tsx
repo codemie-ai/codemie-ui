@@ -14,9 +14,11 @@
 //
 
 import { render, screen } from '@testing-library/react'
+import userEvent from '@testing-library/user-event'
 import { useSnapshot } from 'valtio'
 import { describe, it, expect, vi, beforeEach } from 'vitest'
 
+import { WorkflowContext } from '@/pages/workflows/editor/hooks/useWorkflowContext'
 import { appInfoStore } from '@/store/appInfo'
 import { mcpStore } from '@/store/mcp'
 import { MCPServerDetails } from '@/types/entity/mcp'
@@ -141,5 +143,64 @@ describe('MCPToolkit', () => {
     })
     render(<MCPToolkit {...defaultProps} mcpServers={[]} />)
     expect(screen.queryByText(/manual setup/i)).not.toBeInTheDocument()
+  })
+})
+
+describe('MCPToolkit with a workflow MCP issue', () => {
+  const banner = 'Some MCP servers are unavailable. Remove them or contact your administrator.'
+  const unavailableText = 'This MCP server is no longer available. You can safely delete it.'
+
+  // The cached catalogue entry still looks healthy: it was loaded before the server was disabled.
+  beforeEach(() => {
+    vi.mocked(mcpStore.getCachedConfig).mockReturnValue({
+      id: 'cfg-1',
+      is_active: true,
+      is_public: true,
+      name: 'GitHub MCP',
+    } as any)
+  })
+
+  const renderInWorkflow = (
+    issueFor: string | null,
+    server: MCPServerDetails = baseServer,
+    isCompactView = false
+  ) => {
+    const getMcpIssue = vi.fn(({ mcpName, path }: { mcpName: string; path: string | RegExp }) =>
+      mcpName === issueFor && path === 'name' ? { fieldError: 'Unavailable' } : null
+    )
+    render(
+      <WorkflowContext.Provider value={{ getMcpIssue } as any}>
+        <MCPToolkit {...defaultProps} mcpServers={[server]} isCompactView={isCompactView} />
+      </WorkflowContext.Provider>
+    )
+  }
+
+  it('marks the server the issue names, although its cached entry looks available', () => {
+    renderInWorkflow('GitHub MCP')
+
+    expect(screen.getByText(banner)).toBeInTheDocument()
+    expect(screen.getByText(unavailableText)).toBeInTheDocument()
+  })
+
+  it('leaves a server unmarked when the issue names another one', () => {
+    renderInWorkflow('Other MCP')
+
+    expect(screen.queryByText(banner)).not.toBeInTheDocument()
+    expect(screen.queryByText(unavailableText)).not.toBeInTheDocument()
+  })
+
+  it('does not mark a server that has no catalogue entry', () => {
+    renderInWorkflow('GitHub MCP', { ...baseServer, mcp_config_id: undefined })
+
+    expect(screen.queryByText(banner)).not.toBeInTheDocument()
+  })
+
+  it('marks the server in the "Configure MCP Servers" popup too', async () => {
+    const user = userEvent.setup()
+    renderInWorkflow('GitHub MCP', baseServer, true)
+
+    await user.click(screen.getByRole('button', { name: 'Configure MCP Servers' }))
+
+    expect(await screen.findByText(unavailableText)).toBeInTheDocument()
   })
 })

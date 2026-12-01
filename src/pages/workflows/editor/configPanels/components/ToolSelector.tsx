@@ -51,7 +51,6 @@ const ToolSelector: React.FC<ToolSelectorProps> = ({
   const { activeIssue, setActiveIssue } = useWorkflowContext()
   const [isToolPopupOpen, setIsToolPopupOpen] = useState(false)
   const [isMcpPopupOpen, setIsMcpPopupOpen] = useState(false)
-  const [isMCPSelected, setIsMCPSelected] = useState(false)
   const [stagedToolkits, setStagedToolkits] = useState<AssistantToolkit[]>([])
   const [stagedMcpServers, setStagedMcpServers] = useState<MCPServerDetails[]>([])
 
@@ -61,12 +60,11 @@ const ToolSelector: React.FC<ToolSelectorProps> = ({
   const selectedTool = selectedToolkit?.tools?.[0]
   const selectedMcpServer = mcpServers?.[0]
   const selectedMcpTool = selectedMcpServer?.tools?.[0]
+  // Derived (not state) so it never lags behind mcpServers, e.g. when a server is deleted
+  const isMCPSelected = mcpServers?.length > 0
 
   useEffect(() => {
-    const mcpSelected = mcpServers?.length > 0
-    setIsMCPSelected(mcpSelected)
-
-    if (mcpSelected && toolkits?.length > 0) {
+    if (isMCPSelected && toolkits?.length > 0) {
       onToolkitsChange([])
     }
   }, [mcpServers?.length])
@@ -108,7 +106,6 @@ const ToolSelector: React.FC<ToolSelectorProps> = ({
   }
 
   const handleClear = () => {
-    setIsMCPSelected(false)
     onToolkitsChange([])
     onMcpServersChange([])
   }

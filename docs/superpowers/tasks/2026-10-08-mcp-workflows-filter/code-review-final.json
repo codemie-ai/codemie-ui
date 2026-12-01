@@ -1,0 +1,61 @@
+{
+  "decision": "request-changes",
+  "rationale": "No story/spec existed so acceptance did not run (no-spec round, confidence capped low); the surviving edge-case and standards findings are a cross-page filter-key leak into DataSourcesPage, a missing resolved-label fallback for a deep-linked MCP filter, and an unprefixed commit subject that fails the CI commit-format regex. 3 edge-case findings (stale options on fetch error, out-of-order search race, unfiltered malformed options) were dismissed as noise: they faithfully replicate the pre-existing useProjectOptions pattern this change was explicitly told to mirror, not a regression it introduced. 0 findings deferred.",
+  "confidence": "low",
+  "risk_flags": ["breaking-change"],
+  "business_review": [],
+  "standards_review": [
+    {
+      "kind": "commit-format",
+      "status": "fail",
+      "notes": "Commit 'mcp-assignments-column: add planning artifacts' carries no EPMCDME ticket prefix and fails the required regex; CI blocks on it."
+    },
+    {
+      "kind": "code-quality",
+      "status": "na",
+      "notes": "No code-quality guide exists in the repo and no code_quality ArtifactRef was passed."
+    },
+    {
+      "kind": "security",
+      "status": "pass",
+      "notes": "No dangerouslySetInnerHTML/innerHTML sinks, no postMessage, no secrets or window._env_ values touched; URL read/write stays within the app's own filter keys."
+    }
+  ],
+  "findings": [
+    {
+      "id": "CR-001",
+      "kind": "code",
+      "severity": "major",
+      "triage": "patch",
+      "file": "commit subject",
+      "title": "Unprefixed commit subject fails CI",
+      "problem": "The commit subject 'mcp-assignments-column: add planning artifacts' in this review range carries no EPMCDME ticket prefix, unlike its siblings 'EPMCDME-15629: ...' and 'EPMCDME-15654: ...', and fails git-workflow.md's required ^EPMCDME-\\d+:... regex.",
+      "impact": "The Tekton CI commit-format gate rejects the push/MR, blocking merge until fixed.",
+      "recommendation": "Reword the commit subject to 'EPMCDME-15629: Add planning artifacts' (or squash it into an adjacent properly-prefixed commit) before merge."
+    },
+    {
+      "id": "CR-002",
+      "kind": "code",
+      "severity": "major",
+      "triage": "patch",
+      "file": "src/pages/workflows/components/WorkflowsFilters.tsx",
+      "line": 256,
+      "title": "Deep-linked MCP filter can render blank",
+      "problem": "The mcp_config_id filter definition at line 256 passes `mcpConfigOptions` straight through, while the project filter at line 227 wraps `resolvedProjectOptions` (via useResolvedProjectOptions) specifically to cover a persisted/URL-selected value that is not in the first loaded options page.",
+      "impact": "A deep link or a filter persisted from a previous session that selects an MCP config outside the first page returned by `loadMcpConfigOptions('')` on mount renders the multiselect chip with a missing/blank label, undermining the task's explicit 'sticky across navigation' requirement for exactly this scenario.",
+      "recommendation": "Mirror useResolvedProjectOptions for MCP ids: merge display names for any `initialFilterValues.mcp_config_id` entries not already present in `mcpConfigOptions`, the same way the project filter already does."
+    },
+    {
+      "id": "CR-003",
+      "kind": "code",
+      "severity": "major",
+      "triage": "patch",
+      "file": "src/utils/filters.ts",
+      "line": 79,
+      "title": "mcp_config_id leaks into unrelated pages' filters",
+      "problem": "'mcp_config_id' was appended directly to the shared, un-scoped `knownFilterKeys.multiple` list, which is the default `filterKeys` for every `getFilters()`/`getFiltersFromUrl()` call that does not pass its own keys explicitly, including `DataSourcesPage.tsx:72`, `DataSourceFilters.tsx:61`, and `useTableFilters.ts:54`.",
+      "impact": "A stray `mcp_config_id` left in the URL or localStorage (e.g. via browser back/forward from the workflows page, or a shared link) is silently absorbed into DataSourcesPage's `activeFilters`, which is spread directly into the `getIndexesStatuses` API request payload at DataSourcesPage.tsx:81 — polluting a request for a filter that page never exposes.",
+      "recommendation": "Scope the new key to a workflows-specific FilterKeys object (e.g. `WORKFLOWS_FILTER_KEYS = { ...knownFilterKeys, multiple: [...knownFilterKeys.multiple, 'mcp_config_id'] }`) and pass it explicitly from WorkflowsFilters, instead of mutating the shared default used by every other entity."
+    }
+  ]
+}

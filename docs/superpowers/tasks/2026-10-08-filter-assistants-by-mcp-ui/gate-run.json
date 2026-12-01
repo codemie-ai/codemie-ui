@@ -1,0 +1,94 @@
+{
+  "schema": 1,
+  "branch": "EPMCDME-15649_filter-assistants-by-mcp",
+  "head": "e2aa9052f626be721ceb4e408d2210047ec75925",
+  "runner": "npm",
+  "started_at": "2026-10-08T14:00:00Z",
+  "completed_at": "2026-10-08T16:30:00Z",
+  "status": "BLOCKED",
+  "drift_detected": false,
+  "gates": [
+    {
+      "id": "lint",
+      "source": "guide",
+      "status": "PASS",
+      "duration_ms": 8500,
+      "command": "npm run lint",
+      "exit_code": 0
+    },
+    {
+      "id": "typecheck",
+      "source": "guide",
+      "status": "PASS",
+      "duration_ms": 12000,
+      "command": "npm run typecheck",
+      "exit_code": 0
+    },
+    {
+      "id": "license-check",
+      "source": "guide",
+      "status": "FAIL",
+      "duration_ms": 8000,
+      "command": "npm run license-check",
+      "exit_code": 1,
+      "notes": "Pre-existing issue: Package @adobe/css-tools@4.4.0 is licensed under MIT which is not in the allow list"
+    },
+    {
+      "id": "secrets-check",
+      "source": "guide",
+      "status": "PASS",
+      "duration_ms": 28000,
+      "command": "npm run secrets:check",
+      "exit_code": 0,
+      "notes": "Scanned ~100.13 MB in 27.3s, no leaks found"
+    },
+    {
+      "id": "unit",
+      "source": "guide",
+      "status": "FAIL",
+      "duration_ms": 1219650,
+      "command": "npm run test:unit:slnt",
+      "exit_code": 1,
+      "notes": "2 failed | 6885 passed | 1 skipped"
+    },
+    {
+      "id": "integration",
+      "source": "guide",
+      "status": "PASS",
+      "duration_ms": 45000,
+      "command": "npm run test:integration:slnt",
+      "exit_code": 0
+    },
+    {
+      "id": "lint-staged",
+      "source": "hook",
+      "status": "SKIPPED",
+      "duration_ms": 500,
+      "command": "npx lint-staged",
+      "exit_code": 0,
+      "notes": "No staged files found"
+    },
+    {
+      "id": "license-headers",
+      "source": "hook",
+      "status": "PASS",
+      "duration_ms": 5000,
+      "command": "npm run license-headers:check",
+      "exit_code": 0,
+      "notes": "Checked 2321 files, 0 missing license headers"
+    },
+    {
+      "id": "sonar-local",
+      "source": "hook",
+      "status": "SKIPPED",
+      "duration_ms": 1500,
+      "command": "npm run sonar-local",
+      "exit_code": 0,
+      "notes": "SONAR_TOKEN not set; skipping Sonar scan"
+    }
+  ],
+  "failures": {
+    "license-check": "Package \"@adobe/css-tools@4.4.0\" is licensed under \"MIT\" which is not permitted by the --onlyAllow flag. Exiting.",
+    "unit": "Test Files  2 failed | 674 passed (676)\nTests  2 failed | 6885 passed | 1 skipped (6888)\n\nFailed Tests:\n\n1. src/pages/assistants/hooks/__tests__/useAssistantFilters.test.ts > useAssistantFilters > reads multiple mcp_config_id values from URL as an array\nAssertionError: expected [] to deeply equal [ 'a', 'b' ]\nExpected: [ \"a\", \"b\" ]\nReceived: []\nLocation: src/pages/assistants/hooks/__tests__/useAssistantFilters.test.ts:82:50\n\n2. src/pages/settings/administration/components/__tests__/MCPResourceCounters.test.tsx > MCPResourceCounters > does not pass \"to\" prop for Skills badge (not a link)\nAssertionError: expected \"vi.fn()\" to be called 1 times, but got 3 times\nLocation: src/pages/settings/administration/components/__tests__/MCPResourceCounters.test.tsx:106:25"
+  }
+}

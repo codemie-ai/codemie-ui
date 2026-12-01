@@ -78,6 +78,19 @@ const knownFilterKeys: FilterKeys = {
     'integration_type',
   ],
 }
+
+/**
+ * Workflows-specific URL parameter schema. `mcp_config_ids` is scoped here rather
+ * than appended to `knownFilterKeys` because that list is the default `filterKeys`
+ * for every `getFilters()`/`getFiltersFromUrl()` call that doesn't pass its own
+ * keys (e.g. DataSourcesPage, DataSourceFilters, useTableFilters) — appending it
+ * there would leak a stray `mcp_config_ids` URL/storage value into those entities'
+ * filters and, for DataSourcesPage, into its API request payload.
+ */
+export const WORKFLOWS_FILTER_KEYS: FilterKeys = {
+  ...knownFilterKeys,
+  multiple: [...knownFilterKeys.multiple, 'mcp_config_ids'],
+}
 /**
  * URL parameter schema per entity, for entities whose params differ from `knownFilterKeys`.
  * `getFilters` picks the entry for the entity it is given.
@@ -91,7 +104,24 @@ const ENTITY_FILTER_KEYS: Record<string, FilterKeys> = {
 }
 
 /**
- * Get filters for a specific entity, prioritizing URL filters over storage filters
+ * URL marker of a drill-down link: the list opens with the URL filters only, and they replace
+ * the saved ones.
+ */
+export const FILTERS_ONLY_PARAM = 'filters_only'
+
+/** Removes the marker so that it applies once and cannot overwrite filters saved later. */
+const consumeFiltersOnlyMarker = (): boolean => {
+  const url = new URL(window.location.href)
+  if (url.searchParams.get(FILTERS_ONLY_PARAM) !== 'true') return false
+
+  url.searchParams.delete(FILTERS_ONLY_PARAM)
+  window.history.replaceState(window.history.state, '', url)
+  return true
+}
+
+/**
+ * Get filters for a specific entity, prioritizing URL filters over storage filters.
+ * A URL carrying `FILTERS_ONLY_PARAM` first replaces the saved filters with the URL ones.
  * @param entityKey - Entity key (e.g. 'assistants')
  * @param filterKeys - URL parameter schema for this entity. Defaults to the entity's entry in
  *   `ENTITY_FILTER_KEYS`, else `knownFilterKeys`, so the global list is not polluted.
@@ -111,7 +141,9 @@ export const getFilters = <T extends object>(
   // Get filters from URL and storage
   const urlFilters = getFiltersFromUrl(filterKeys)
   const key = `${FILTERS_PREFIX}_${entityKey}`
-  const storageFilters = storage.getObject<T>(userId, key)
+  const filtersOnly = consumeFiltersOnlyMarker()
+  if (filtersOnly) storage.put(userId, key, urlFilters)
+  const storageFilters = filtersOnly ? ({} as T) : storage.getObject<T>(userId, key)
 
   // Create a result object to store the combined filters
   const result = {}
@@ -164,8 +196,11 @@ export const getFiltersFromUrl = (keys: FilterKeys = knownFilterKeys): Record<st
           filters[key] = true
         } else if (type === 'boolean' && values === 'false') {
           filters[key] = false
-        } else if (type === 'multiple' && Array.isArray(values) && values.length > 0) {
-          filters[key] = values
+        } else if (type === 'multiple' && Array.isArray(values)) {
+          const nonEmptyValues = values.filter(Boolean)
+          if (nonEmptyValues.length > 0) {
+            filters[key] = nonEmptyValues
+          }
         }
       })
 

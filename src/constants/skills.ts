@@ -25,6 +25,7 @@ export const SKILL_FILTER_INITIAL_STATE = {
   project: [] as string[],
   created_by: '',
   categories: [] as string[],
+  mcp_config_ids: [] as string[],
   visibility: null,
 }
 

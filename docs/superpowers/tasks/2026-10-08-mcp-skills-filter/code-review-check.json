@@ -1,0 +1,103 @@
+{
+  "decision": "approve",
+  "rationale": "All five prior blocking findings (CR-001..CR-005) verified resolved against current source: Favorites-tab message leak is gated by isFavorites; empty mcp_config_ids entries are filtered before validation; Promise.allSettled with a Response-instanceof 404 check replaces the collapsed boolean error; mcpStore.getConfig no longer mutates shared loading/error state; mcp_config_ids was removed from the shared default filterKeys and useSkillsFilters now passes an explicit Skills-only FilterKeys list. Each fix has a matching new/updated test exercising the described scenario. No new findings in scope for this targeted verifier.",
+  "confidence": "high",
+  "risk_flags": ["breaking-change"],
+  "business_review": [
+    { "kind": "spec", "item": "mcp_config_ids Multiselect filter added to SkillsFiltersComponent after categories, before created_by", "status": "pass", "notes": "SkillsFilters.tsx: definition inserted between categories and created_by; order asserted by SkillsFilters.test.tsx" },
+    { "kind": "spec", "item": "mcp_config_ids: string[] added to SkillsFilters type and SKILL_FILTER_INITIAL_STATE", "status": "pass", "notes": "src/types/entity/skill.ts and src/constants/skills.ts both updated" },
+    { "kind": "spec", "item": "No change needed to skillsStore.indexSkills/backend call shape", "status": "pass", "notes": "neither file touched; filters object passed through unchanged" },
+    { "kind": "spec", "item": "MCP option list uses existing bounded option-loading pattern, no new fetch-all mechanism", "status": "pass", "notes": "loadMcpServerOptions calls mcpStore.indexConfigs({}, 0, 100) once, matching loadCreatedByOptions/loadCategoryOptions" },
+    { "kind": "spec", "item": "Skills badge becomes a link via `to` prop into ResourceCounterBadge, no change needed in ResourceCounterBadge itself", "status": "partial", "notes": "Functionally correct but ResourceCounterBadge was in fact modified (optional to, conditional Link/div); documented deviation, well tested" },
+    { "kind": "spec", "item": "Skills link target built via project's existing filter-URL mechanism (filters.ts/useSearchParams Variant B)", "status": "partial", "notes": "MCPResourceCounters.tsx uses router.resolve from useVueRouter instead; resulting query shape still compatible with getFiltersFromUrl, so hydration works" },
+    { "kind": "spec", "item": "columnRenderers assignments renderer passes MCPConfig row through unchanged", "status": "pass", "notes": "assignments: (item: MCPConfig) => <MCPResourceCounters config={item} />" },
+    { "kind": "spec", "item": "On mount, hydrates mcp_config_ids from URL through same getFilters path as other persisted filters", "status": "pass", "notes": "covered by SkillsListPage.integration.test.tsx 'hydrates mcp_config_ids from the URL'" },
+    { "kind": "spec", "item": "Entry hand-off uses native Link/URL query params; SkillsListPage's internal navigation keeps useVueRouter unchanged", "status": "pass", "notes": "router.resolve used only to compute path/query; navigation element is ResourceCounterBadge's Link" },
+    { "kind": "spec", "item": "Unknown/inaccessible mcp_config_ids resolved against MCP catalog on mount; distinct empty-state on failure, no fallback to unfiltered list", "status": "pass", "notes": "useMcpFilterValidation.ts resolves via getCachedConfig/getConfig; granularity gaps CR-002/CR-003 fixed this round" },
+    { "kind": "story-ac", "item": "Activating Skills count for MCP row R navigates to Skills management with mcp_config_ids=[R]", "status": "pass", "notes": "MCPResourceCounters.test.tsx asserts the href" },
+    { "kind": "story-ac", "item": "With filter active, every visible Skill's MCP attachments include R, consistent with badge count", "status": "pending-stage-7", "notes": "filtering delegated to backend; FE passthrough implemented; runtime/API verification remains" },
+    { "kind": "story-ac", "item": "Skills referencing R that current user cannot otherwise see are excluded, consistent with badge count", "status": "na", "notes": "backend-owned visibility scoping per spec Non-goals; no FE mechanism specified" },
+    { "kind": "story-ac", "item": "Search while filter active searches only within the already-MCP-filtered set", "status": "pass", "notes": "activeFilters passed as one object into indexSkills, same path as categories" },
+    { "kind": "story-ac", "item": "Clearing filter restores default unfiltered list and removes mcp_config_ids from URL/persisted state", "status": "pass", "notes": "same generic reset/omit-empty-array path used by categories/created_by" },
+    { "kind": "story-ac", "item": "Unknown/inaccessible MCP id shows distinct empty/error state, never a silently unfiltered list", "status": "pass", "notes": "integration test asserts distinct message and absence of generic empty state; Favorites leak (CR-001) fixed this round" },
+    { "kind": "spec", "item": "Testing notes: extend SkillsFilters.test.tsx with new MCP multiselect definition", "status": "pass", "notes": "new describe block asserts position and options" },
+    { "kind": "spec", "item": "Testing notes: extend columnRenderers.test.tsx with assignments renderer's new `to` wiring", "status": "partial", "notes": "new tests only assert badge counts; href wiring is asserted one layer down in MCPResourceCounters.test.tsx" },
+    { "kind": "spec", "item": "Testing notes: add coverage for ResourceCounterBadge's to-link branch (previously untested)", "status": "partial", "notes": "ResourceCounterBadge.test.tsx untouched; no-to div branch exercised only indirectly via MCPResourceCounters.test.tsx" },
+    { "kind": "spec", "item": "Testing notes: add coverage for MCPResourceCounters passing `to` through", "status": "pass", "notes": "MCPResourceCounters.test.tsx covers link/non-link rendering and href content" },
+    { "kind": "spec", "item": "Testing notes: add coverage for mount-time hydration + unknown-id empty-state path", "status": "pass", "notes": "SkillsListPage.integration.test.tsx 'MCP filter hydration and validation' covers both paths" }
+  ],
+  "standards_review": [
+    { "kind": "commit-format", "status": "partial", "notes": "Merge commit cc08531c8 into EPMCDME-15629_mcp-assets-count doesn't match the enforced regex and used a merge instead of rebase; deferred as pre-existing branch history, not this change's own commits" },
+    { "kind": "code-quality", "status": "na", "notes": "No code-quality guide exists at .ai-run/guides/standards/code-quality.md and no code_quality ArtifactRef was passed" },
+    { "kind": "security", "status": "na", "notes": "No dangerouslySetInnerHTML/innerHTML, untrusted navigation, postMessage, or config/secret misuse in the changed files; no concrete security defect observed" }
+  ],
+  "findings": [
+    {
+      "id": "CR-001",
+      "kind": "code",
+      "severity": "major",
+      "triage": "patch",
+      "file": "src/pages/skills/SkillsListPage.tsx",
+      "line": 157,
+      "title": "MCP-invalid message leaks into Favorites tab",
+      "problem": "skillsEmptyStateMessage is derived from invalidMcpFilter and passed to SkillsGrid regardless of which tab is active; favoritesStore.fetchFavoriteSkills/buildQuery never read or forward mcp_config_ids — FavoritesFilters has no such field — so the Favorites tab's own fetch ignores the MCP filter entirely.",
+      "impact": "A user on the Favorites tab with an invalid/unknown mcp_config_ids still in the URL or persisted filter state sees 'This MCP server could not be found or you no longer have access to it.' as the empty state, even though an empty favorites list has nothing to do with that filter — misleading error attribution.",
+      "recommendation": "Gate skillsEmptyStateMessage (or its use at the SkillsGrid callsite) on `!isFavorites`."
+    },
+    {
+      "id": "CR-002",
+      "kind": "code",
+      "severity": "major",
+      "triage": "patch",
+      "file": "src/pages/skills/hooks/useMcpFilterValidation.ts",
+      "line": 41,
+      "title": "Empty mcp_config_ids entry bypasses validation",
+      "problem": "getFiltersFromUrl's multiple-type branch only checks `values.length > 0`, not per-item emptiness, so a URL like `?mcp_config_ids=&mcp_config_ids=mcp-1` yields `['', 'mcp-1']`. useMcpFilterValidation then calls mcpStore.getConfig('') for the empty id, which hits `v1/mcp-configs/` — the list endpoint — instead of 404ing on a single resource.",
+      "impact": "An id list containing an empty string can resolve as 'valid' instead of surfacing the invalid-filter empty state, and the empty string is still forwarded to the skills query as part of mcp_config_ids.",
+      "recommendation": "Filter out empty entries with `ids.filter(Boolean)` before validating or querying skills."
+    },
+    {
+      "id": "CR-003",
+      "kind": "code",
+      "severity": "major",
+      "triage": "patch",
+      "file": "src/pages/skills/hooks/useMcpFilterValidation.ts",
+      "line": 41,
+      "title": "Validation collapses per-id and error-type signals",
+      "problem": "`Promise.all(ids.map(...)).catch(() => setInvalidMcpFilter(true))` treats any rejection — one bad id among several, or a transient network/5xx failure on an otherwise-valid id — identically, setting a single boolean.",
+      "impact": "With 2+ selected ids, one bad id marks all of them invalid with no way to tell which; a transient fetch error is shown as the permanent 'could not be found' message, which is incorrect and indistinguishable from a real 404.",
+      "recommendation": "Use Promise.allSettled, derive invalidMcpFilter per id (or only for ids whose rejection carries a 404/not-found signal), and treat other failures as transient rather than invalid."
+    },
+    {
+      "id": "CR-004",
+      "kind": "code",
+      "severity": "major",
+      "triage": "patch",
+      "file": "src/store/mcp.ts",
+      "line": 151,
+      "title": "getConfig mutates shared store loading/error state",
+      "problem": "getConfig sets `this.loading`/`this.error` on the shared mcpStore object rather than scoping them per request; useMcpFilterValidation now calls getConfig concurrently for multiple ids via Promise.all, racing any other in-flight mcpStore call (indexConfigs, another getConfig).",
+      "impact": "Concurrent validation calls can leave `mcpStore.loading` stuck false while a request is still outstanding, or surface one request's error message in a UI element driven by a different, unrelated mcpStore call.",
+      "recommendation": "Scope loading/error to the individual request (e.g. return them from the per-id promise or key them by id) instead of mutating the shared store fields."
+    },
+    {
+      "id": "CR-005",
+      "kind": "code",
+      "severity": "major",
+      "triage": "patch",
+      "file": "src/utils/filters.ts",
+      "line": 73,
+      "title": "mcp_config_ids added to default filter keys",
+      "problem": "`mcp_config_ids` was added directly into the shared `knownFilterKeys.multiple` array that `getFilters()`/`getFiltersFromUrl()` default to when a caller passes no explicit `filterKeys`. `useTableFilters` (used by DataSourcesPage, UserSettings, ProjectSettings) calls `getFilters(filterKey!)` with no second argument.",
+      "impact": "If the URL happens to carry `mcp_config_ids` while a user is on one of those unrelated pages, that page's filters object now includes `mcp_config_ids` and forwards it through `onApplyFiltersCallback` into its own list request/local storage — a Skills-only filter key leaking into entities that never asked for it.",
+      "recommendation": "Give Skills its own explicit filterKeys list (as other getFilters callers already do) that includes `mcp_config_ids`, instead of adding it to the shared default."
+    }
+  ],
+  "finding_status": [
+    { "id": "CR-001", "status": "resolved", "notes": "getSkillsEmptyStateMessage gates the message off on isFavorites; integration test added asserting no leak on Favorites tab" },
+    { "id": "CR-002", "status": "resolved", "notes": "idsKey filters empty entries via .filter(Boolean) before validation; URL multiple-type parsing in filters.ts also filters empties" },
+    { "id": "CR-003", "status": "resolved", "notes": "Promise.allSettled + isNotFoundError (Response instanceof check against HTTP_STATUS.NOT_FOUND) replaces the collapsed boolean catch; verified api.ts rejects with the raw Response on non-ok" },
+    { "id": "CR-004", "status": "resolved", "notes": "getConfig no longer mutates this.loading/this.error; new mcp.test.ts cases assert unrelated loading/error state is untouched" },
+    { "id": "CR-005", "status": "resolved", "notes": "mcp_config_ids removed from shared knownFilterKeys.multiple; useSkillsFilters.ts passes explicit SKILLS_FILTER_KEYS covering all Skills-persisted keys; new filters.test.ts case asserts no default leak" }
+  ]
+}

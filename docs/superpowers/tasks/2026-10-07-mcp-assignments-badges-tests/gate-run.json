@@ -1,0 +1,84 @@
+{
+  "schema": 1,
+  "branch": "EPMCDME-15629_mcp-assets-count",
+  "head": "ca651b4c8b8b4289d317eaf179c0f98e79b75a8c",
+  "runner": "npm",
+  "started_at": "2026-10-07T13:38:48.661Z",
+  "completed_at": "2026-10-07T13:53:48.661Z",
+  "status": "BLOCKED",
+  "drift_detected": false,
+  "gates": [
+    {
+      "id": "lint",
+      "source": "guide",
+      "status": "PASS",
+      "duration_ms": 52598,
+      "command": "npm run lint",
+      "exit_code": 0
+    },
+    {
+      "id": "typecheck",
+      "source": "guide",
+      "status": "PASS",
+      "duration_ms": 25337,
+      "command": "npm run typecheck",
+      "exit_code": 0
+    },
+    {
+      "id": "license-check",
+      "source": "guide",
+      "status": "SKIPPED",
+      "duration_ms": 0,
+      "command": "npm run license-check",
+      "exit_code": null,
+      "notes": "Skip if: no dependency added/removed/moved in diff."
+    },
+    {
+      "id": "secrets",
+      "source": "guide",
+      "status": "PASS",
+      "duration_ms": 7000,
+      "command": "npm run secrets:check",
+      "exit_code": 0,
+      "notes": "Output: no leaks found"
+    },
+    {
+      "id": "unit",
+      "source": "guide",
+      "status": "FAIL",
+      "duration_ms": 472274,
+      "command": "npm run test:unit:slnt",
+      "exit_code": 1,
+      "notes": "6 files/10 tests failed; all locale-format failures (e.g. '$1 234,50' vs '$1,234.50') in files not touched by this branch."
+    },
+    {
+      "id": "integration",
+      "source": "guide",
+      "status": "PASS",
+      "duration_ms": 175442,
+      "command": "npm run test:integration:slnt",
+      "exit_code": 0,
+      "notes": "48 files passed"
+    },
+    {
+      "id": "license-headers",
+      "source": "hook",
+      "status": "PASS",
+      "duration_ms": 5000,
+      "command": "npm run license-headers:check",
+      "exit_code": 0
+    },
+    {
+      "id": "sonar-local",
+      "source": "hook",
+      "status": "N/A",
+      "duration_ms": 0,
+      "command": "npm run sonar-local",
+      "exit_code": null,
+      "notes": "Requires SonarQube infra; owed to CI."
+    }
+  ],
+  "failures": {
+    "unit": "    127|     expect(screen.getByText('500')).toBeInTheDocument()\n    128|   })\n\n⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[12/20]⎯\n\n FAIL  |unit| src/utils/__tests__/analyticsFormatters.test.ts > analyticsFormatters > formatMetricValue > formats currency values with two decimal places\n FAIL  |unit| src/utils/__tests__/analyticsFormatters.test.ts > analyticsFormatters > formatMetricValue > formats currency values with two decimal places\nAssertionError: expected '$1 234,50' to be '$1,234.50' // Object.is equality\n\nExpected: \"$1,234.50\"\nReceived: \"$1 234,50\"\n\n ❯ src/utils/__tests__/analyticsFormatters.test.ts:30:64\n     28|\n     29|     it('formats currency values with two decimal places', () => {\n     30|       expect(formatMetricValue(1234.5, MetricFormat.CURRENCY)).toBe('$…\n       |                                                                ^\n     31|     })\n     32|\n\n⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[13/20]⎯\n\n FAIL  |unit| src/utils/__tests__/analyticsFormatters.test.ts > analyticsFormatters > formatMetricValue > formats numbers with locale separators when no explicit format is provided\n FAIL  |unit| src/utils/__tests__/analyticsFormatters.test.ts > analyticsFormatters > formatMetricValue > formats numbers with locale separators when no explicit format is provided\nAssertionError: expected '12 500' to be '12,500' // Object.is equality\n\nExpected: \"12,500\"\nReceived: \"12 500\"\n\n ❯ src/utils/__tests__/analyticsFormatters.test.ts:56:40\n     54|\n     55|     it('formats numbers with locale separators when no explicit format…\n     56|       expect(formatMetricValue(12500)).toBe('12,500')\n       |                                        ^\n     57|     })\n     58|\n\n⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[14/20]⎯\n\n\n Test Files  6 failed | 669 passed (675)\n      Tests  10 failed | 6867 passed | 1 skipped (6878)\n   Start at  16:42:23\n   Duration  467.47s (import 49%, environment 17%, tests 15%, transform 12%, setup 7%)\n\n     Import  |unit| 2891 modules were evaluated 403614 times · 644.93s total, 49% of tracked time\n             ~211.14s faster with isolate: false — shared modules are evaluated once per worker instead of once per file\n             learn more: https://vitest.dev/guide/improving-performance#test-isolation\n\n"
+  }
+}

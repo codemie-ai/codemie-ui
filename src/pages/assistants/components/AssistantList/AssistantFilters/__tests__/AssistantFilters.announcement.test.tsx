@@ -78,6 +78,7 @@ const baseFilters: AssistantFiltersType = {
   shared: null,
   categories: [],
   integration_type: [],
+  mcp_config_ids: [],
   sort_by: null,
   sort_order: 'desc',
 }

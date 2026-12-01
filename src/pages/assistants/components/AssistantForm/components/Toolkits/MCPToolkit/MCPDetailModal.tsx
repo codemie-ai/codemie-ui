@@ -28,6 +28,7 @@ interface MCPDetailModalProps {
   selectedIndex: number
   onSelectIndex: (index: number) => void
   isSelected: (server: MCPServerDetails) => boolean
+  isUnavailable: (server: MCPServerDetails) => boolean
   onToggle: (server: MCPServerDetails) => void
   settingsDefinitions: Setting[]
   onUpdate: (server: MCPServerDetails) => void
@@ -46,6 +47,7 @@ const MCPDetailModal = ({
   selectedIndex,
   onSelectIndex,
   isSelected,
+  isUnavailable,
   onToggle,
   settingsDefinitions,
   onUpdate,
@@ -81,6 +83,7 @@ const MCPDetailModal = ({
                   index={index}
                   selectedIndex={selectedIndex}
                   isSelected={isSelected(server)}
+                  isUnavailable={isUnavailable(server)}
                   onClick={() => onSelectIndex(index)}
                   onToggle={() => onToggle(server)}
                 />
@@ -101,6 +104,7 @@ const MCPDetailModal = ({
                 server={detailServer}
                 settingsDefinitions={settingsDefinitions}
                 isSelected={isSelected(detailServer)}
+                isUnavailable={isUnavailable(detailServer)}
                 onUpdate={onUpdate}
                 onEdit={() => onEdit(detailServer)}
                 onDelete={() => onDelete(detailServer)}

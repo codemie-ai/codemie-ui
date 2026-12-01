@@ -26,6 +26,7 @@ import Sidebar from '@/components/Sidebar'
 import { AssistantTab, ButtonSize } from '@/constants'
 import { ASSISTANT_INDEX_SCOPES } from '@/constants/assistants'
 import { NEW_ASSISTANT, NEW_REMOTE_ASSISTANT } from '@/constants/routes'
+import { useMcpFilterValidation } from '@/hooks/useMcpFilterValidation'
 import { useSidebarOffsetClass } from '@/hooks/useSidebarOffsetClass'
 import { useVueRouter, useVueRoute } from '@/hooks/useVueRouter'
 import AssistantsList from '@/pages/assistants/components/AssistantList'
@@ -77,6 +78,10 @@ const AssistantsListPage = ({ tab }: AssistantsListPageProps) => {
       handleFilterChange(newFilters)
     },
     [handleFilterChange]
+  )
+  const { invalidMcpMessage: emptyStateMessage } = useMcpFilterValidation(
+    filters.mcp_config_ids,
+    isFavorites
   )
 
   const [showExportPopup, setShowExportPopup] = useState(false)
@@ -268,6 +273,7 @@ const AssistantsListPage = ({ tab }: AssistantsListPageProps) => {
           assistants={isFavorites ? assistants : undefined}
           hasActiveFilter={hasActiveFilter}
           searchVersion={isTemplate ? templatesVersion : loadVersion}
+          emptyStateMessage={emptyStateMessage}
         />
         {!!assistants.length && !isTemplate && (
           <Pagination

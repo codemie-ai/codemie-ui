@@ -1,0 +1,23 @@
+{
+  "schema": 1,
+  "generated": "2026-11-11T00:00:00Z",
+  "dimensions": {
+    "component_scope":      { "score": 4, "label": "L" },
+    "requirements_clarity": { "score": 3, "label": "M" },
+    "technical_risk":       { "score": 3, "label": "M" },
+    "file_change_estimate": { "score": 6, "label": "XXL" },
+    "dependencies":         { "score": 1, "label": "XS" },
+    "affected_layers":      { "score": 3, "label": "M" }
+  },
+  "total": 20,
+  "size": "M",
+  "band_range": "15-20",
+  "files_changed": 25,
+  "routing": "brainstorming",
+  "key_reasoning": [
+    { "dimension": "component_scope", "reason": "MCP store, useMCPManagement hook, MCPManagementPage, MCPResourceCounters/ServerActions/Details, ResourceCounterBadge, columnRenderers, formatDeleteError, marketplace card and assistant filters changed across store, hooks, pages and utils." },
+    { "dimension": "file_change_estimate", "reason": "25 files changed per diffstat (765 insertions, 120 deletions); about half are test files, but the rubric maps 16+ files to XXL." }
+  ],
+  "red_flags_applied": [],
+  "split_recommendation": null
+}

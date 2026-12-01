@@ -1,0 +1,31 @@
+{
+  "schema": 1,
+  "task": "Add an Assignments column with non-navigating Assistants and Skills count badges to the MCP management list, reusing the Projects badge pattern.",
+  "generated": "2026-10-06T00:00:00Z",
+  "dimensions": {
+    "component_scope":      { "score": 3, "label": "M" },
+    "requirements_clarity": { "score": 2, "label": "S" },
+    "technical_risk":       { "score": 2, "label": "S" },
+    "file_change_estimate": { "score": 2, "label": "S" },
+    "dependencies":         { "score": 1, "label": "XS" },
+    "affected_layers":      { "score": 1, "label": "XS" }
+  },
+  "total": 11,
+  "size": "S",
+  "size_legend": {
+    "XS": "6-9 — < half day — plan directly",
+    "S": "10-14 — 1 day — plan directly",
+    "M": "15-20 — 2-3 days — brainstorm first",
+    "L": "21-26 — 4-5 days — brainstorm first",
+    "XL": "27-31 — > 1 sprint — recommend splitting",
+    "XXL": "32-36 — > 1 sprint — must split"
+  },
+  "routing": "writing-plans",
+  "key_reasoning": [
+    { "dimension": "component_scope", "reason": "MCPManagementPage column definitions, columnRenderers, MCPConfig type, and a badge component (non-link variant of ResourceCounterBadge or sibling). Highest-scoring dimension, but still M." },
+    { "dimension": "requirements_clarity", "reason": "Acceptance criteria are explicit. Open points are minor: width rebalancing and badge reuse approach." },
+    { "dimension": "technical_risk", "reason": "The closest pattern is the Projects Assignments column (ProjectResourceCounters + ResourceCounterBadge), which covers the display. No security-sensitive surface. The store passes the JSON through unchanged." }
+  ],
+  "red_flags_applied": [],
+  "split_recommendation": null
+}

@@ -19,13 +19,14 @@ import { mcpStore } from '@/store/mcp'
 
 const mockApiGet = vi.fn()
 const mockApiPost = vi.fn()
+const mockApiDelete = vi.fn()
 
 vi.mock('@/utils/api', () => ({
   default: {
     get: (...args: unknown[]) => mockApiGet(...args),
     post: (...args: unknown[]) => mockApiPost(...args),
     put: vi.fn(),
-    delete: vi.fn(),
+    delete: (...args: unknown[]) => mockApiDelete(...args),
   },
 }))
 
@@ -57,7 +58,6 @@ describe('mcpStore.indexConfigs', () => {
         project: 'project-1',
         is_public: true,
         is_system: false,
-        usage_count: 5,
         is_active: true,
       }),
     })
@@ -76,7 +76,6 @@ describe('mcpStore.indexConfigs', () => {
         project: 'project-1',
         is_public: true,
         is_system: false,
-        usage_count: 10,
         is_active: true,
       },
       {
@@ -90,7 +89,6 @@ describe('mcpStore.indexConfigs', () => {
         project: 'project-1',
         is_public: true,
         is_system: false,
-        usage_count: 3,
         is_active: true,
       },
     ]
@@ -131,8 +129,10 @@ describe('mcpStore.indexConfigs', () => {
       project: 'project-1',
       is_public: true,
       is_system: false,
-      usage_count: 5,
       is_active: true,
+      linked_assistants_count: null,
+      linked_skills_count: null,
+      linked_workflows_count: null,
     }
     mcpStore.configs = [oldVersion]
 
@@ -148,8 +148,10 @@ describe('mcpStore.indexConfigs', () => {
       project: 'project-1',
       is_public: true,
       is_system: false,
-      usage_count: 10,
       is_active: true,
+      linked_assistants_count: null,
+      linked_skills_count: null,
+      linked_workflows_count: null,
     }
 
     mockApiGet.mockResolvedValueOnce({
@@ -201,7 +203,6 @@ describe('mcpStore.cloneConfigFromForm', () => {
     project: 'project-1',
     is_public: true,
     is_system: false,
-    usage_count: 0,
     is_active: true,
   }
 
@@ -240,7 +241,6 @@ describe('mcpStore.testConfig', () => {
     project: 'p',
     is_public: true,
     is_system: false,
-    usage_count: 0,
     is_active: true,
   }
   const tested = {
@@ -319,5 +319,153 @@ describe('mcpStore.testConfig', () => {
 
     expect(result.status).toBe('success')
     expect(mcpStore.configs).toEqual([])
+  })
+})
+
+describe('mcpStore.getConfig', () => {
+  beforeEach(() => {
+    vi.clearAllMocks()
+    mcpStore.configs = []
+    mcpStore.loading = false
+    mcpStore.error = null
+    mcpStore.clearCache()
+  })
+
+  afterEach(() => {
+    vi.clearAllMocks()
+  })
+
+  it('does not clear an unrelated in-flight loading flag set by another caller', async () => {
+    mcpStore.loading = true // simulates an unrelated indexConfigs call still in flight
+
+    mockApiGet.mockResolvedValueOnce({ json: async () => ({ id: 'mcp-1', name: 'MCP 1' }) })
+    await mcpStore.getConfig('mcp-1')
+
+    expect(mcpStore.loading).toBe(true)
+  })
+
+  it('does not stomp an unrelated error with its own rejection', async () => {
+    mcpStore.error = null
+
+    mockApiGet.mockRejectedValueOnce(new Error('not found'))
+    await expect(mcpStore.getConfig('missing-id')).rejects.toThrow()
+
+    expect(mcpStore.error).toBeNull()
+  })
+})
+
+describe('mcpStore.searchConfigs', () => {
+  beforeEach(() => {
+    vi.clearAllMocks()
+    mcpStore.configs = []
+    mcpStore.loading = false
+    mcpStore.error = null
+    mcpStore.clearCache()
+  })
+
+  it('requests the first page with the search term and page size', async () => {
+    mockApiGet.mockResolvedValueOnce({ json: async () => ({ configs: [] }) })
+
+    await mcpStore.searchConfigs('git', 25)
+
+    expect(mockApiGet).toHaveBeenCalledWith('v1/mcp-configs?page=0&per_page=25&search=git')
+  })
+
+  it('omits the search param when the term is empty', async () => {
+    mockApiGet.mockResolvedValueOnce({ json: async () => ({ configs: [] }) })
+
+    await mcpStore.searchConfigs('')
+
+    expect(mockApiGet.mock.calls[0][0]).not.toContain('search=')
+  })
+
+  it('returns the configs and caches them for id lookups', async () => {
+    mockApiGet.mockResolvedValueOnce({
+      json: async () => ({ configs: [{ id: 'mcp-1', name: 'GitHub MCP' }] }),
+    })
+
+    const result = await mcpStore.searchConfigs('git')
+
+    expect(result).toEqual([{ id: 'mcp-1', name: 'GitHub MCP' }])
+    expect(mcpStore.getCachedConfig('mcp-1')).toEqual({ id: 'mcp-1', name: 'GitHub MCP' })
+  })
+
+  it('returns an empty array when the response has no configs', async () => {
+    mockApiGet.mockResolvedValueOnce({ json: async () => ({}) })
+
+    expect(await mcpStore.searchConfigs('x')).toEqual([])
+  })
+
+  it('does not touch the shared list, pagination, loading or error state', async () => {
+    mcpStore.configs = [{ id: 'keep', name: 'Keep' }] as typeof mcpStore.configs
+    const paginationBefore = { ...mcpStore.pagination }
+    mockApiGet.mockResolvedValueOnce({
+      json: async () => ({ configs: [{ id: 'mcp-1', name: 'GitHub MCP' }], total: 99 }),
+    })
+
+    await mcpStore.searchConfigs('git')
+
+    expect(mcpStore.configs.map((c) => c.id)).toEqual(['keep'])
+    expect(mcpStore.pagination).toEqual(paginationBefore)
+    expect(mcpStore.loading).toBe(false)
+    expect(mcpStore.error).toBeNull()
+  })
+
+  it('propagates request failures without setting the shared error', async () => {
+    mockApiGet.mockRejectedValueOnce(new Error('boom'))
+
+    await expect(mcpStore.searchConfigs('x')).rejects.toThrow('boom')
+    expect(mcpStore.error).toBeNull()
+  })
+})
+
+describe('mcpStore.deleteConfig', () => {
+  beforeEach(() => {
+    vi.clearAllMocks()
+    mcpStore.configs = [{ id: 'x' } as any, { id: 'y' } as any]
+    mcpStore.error = null
+  })
+
+  it('passes skipErrorHandling and removes the config on success', async () => {
+    mockApiDelete.mockResolvedValueOnce({})
+    await mcpStore.deleteConfig('x')
+    expect(mockApiDelete).toHaveBeenCalledWith('v1/mcp-configs/x', undefined, {
+      skipErrorHandling: true,
+    })
+    expect(mcpStore.configs.map((c) => c.id)).toEqual(['y'])
+  })
+
+  it('rethrows and keeps the list when refused', async () => {
+    const refusal = { parsedError: { message: 'in use' } }
+    mockApiDelete.mockRejectedValueOnce(refusal)
+    await expect(mcpStore.deleteConfig('x')).rejects.toBe(refusal)
+    expect(mcpStore.configs).toHaveLength(2)
+    expect(mcpStore.error).toContain('in use')
+  })
+})
+
+describe('mcpStore.indexConfigs stale responses', () => {
+  it('ignores a slow earlier response that arrives after a later one', async () => {
+    mcpStore.configs = []
+    let resolveSlow!: (value: unknown) => void
+    const slow = new Promise((resolve) => {
+      resolveSlow = resolve
+    })
+    mockApiGet.mockReturnValueOnce(slow)
+    mockApiGet.mockResolvedValueOnce({
+      json: async () => ({ configs: [{ id: 'fast' }], page: 0, per_page: 20, total: 1 }),
+    })
+
+    const first = mcpStore.indexConfigs({ sort_by_usage: 'asc' }, 0, 20)
+    await mcpStore.indexConfigs({ sort_by_usage: 'desc' }, 0, 20)
+    resolveSlow({
+      json: async () => ({ configs: [{ id: 'slow' }], page: 0, per_page: 20, total: 1 }),
+    })
+    await first
+
+    expect(mcpStore.configs.map((c) => c.id)).toEqual(['fast'])
+    expect(mcpStore.loading).toBe(false)
+    expect(mockApiGet.mock.calls[0][0]).toContain('sort_by_usage=asc')
+    expect(mockApiGet.mock.calls[1][0]).toContain('sort_by_usage=desc')
   })
 })

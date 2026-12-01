@@ -1,0 +1,105 @@
+{
+  "schema": 1,
+  "branch": "EPMCDME-15653_skills-filtering-by-mcp",
+  "head": "175a6575d0145e191660cfc508a0e2180643bd69",
+  "runner": "npm",
+  "started_at": "2026-10-08T21:30:00Z",
+  "completed_at": "2026-10-08T21:52:00Z",
+  "status": "BLOCKED",
+  "drift_detected": false,
+  "gates": [
+    {
+      "id": "lint",
+      "source": "guide",
+      "status": "PASS",
+      "duration_ms": 31817,
+      "command": "npm run lint",
+      "exit_code": 0,
+      "notes": "Ran via WSL."
+    },
+    {
+      "id": "typecheck",
+      "source": "guide",
+      "status": "PASS",
+      "duration_ms": 16410,
+      "command": "npm run typecheck",
+      "exit_code": 0,
+      "notes": "Ran via WSL."
+    },
+    {
+      "id": "license-check",
+      "source": "guide",
+      "status": "SKIPPED",
+      "duration_ms": 2736,
+      "command": "npm run license-check",
+      "exit_code": 1,
+      "notes": "Skip condition met: no dependency added/removed/moved in this diff (package.json/package-lock.json untouched since prior run). Ran anyway via WSL; still fails with the same pre-existing repo-wide finding: 'Package \"@adobe/css-tools@4.5.0\" is licensed under \"MIT\" which is not permitted by the --onlyAllow flag.' Unrelated to this branch's changes, so recorded SKIPPED per the guide's Skip-if rule rather than FAIL."
+    },
+    {
+      "id": "secrets",
+      "source": "guide",
+      "status": "PASS",
+      "duration_ms": 8445,
+      "command": "npm run secrets:check",
+      "exit_code": 0,
+      "notes": "gitleaks reported 'no leaks found'; ran via WSL."
+    },
+    {
+      "id": "unit",
+      "source": "guide",
+      "status": "FAIL",
+      "duration_ms": 443950,
+      "command": "npm run test:unit:slnt",
+      "exit_code": 1,
+      "notes": "Re-run after the columnRenderers.test.tsx MemoryRouter fix (commit 175a6575d). columnRenderers.test.tsx now PASSES — the Router-context regression is resolved. Remaining failures are the 6 pre-existing locale-format files flagged out-of-scope by the user (ProjectMembersSpending, ProjectBudgetsSection, WorkflowExecutionInfoPopup, SkillInstructions, currency.test.ts, analyticsFormatters.test.ts), none of which are touched by this branch's diff. 6 files / 10 tests failed of 680 files / 6907 tests. Reported as FAIL per the gate's literal Pass/Fail criteria (exit code 1, not all suites passed); caller should treat this as a pre-existing, out-of-scope condition rather than a new regression per prior decision."
+    },
+    {
+      "id": "integration",
+      "source": "guide",
+      "status": "PASS",
+      "duration_ms": 138800,
+      "command": "npm run test:integration:slnt",
+      "exit_code": 0,
+      "notes": "49 test files / 559 passed, 1 skipped. Ran via WSL."
+    },
+    {
+      "id": "ui",
+      "source": "guide",
+      "status": "SKIPPED",
+      "duration_ms": 0,
+      "command": null,
+      "exit_code": null,
+      "notes": "UI surface changed (diff touches multiple .tsx files, e.g. src/pages/skills/components/SkillsFilters.tsx) but no configured UI test script (no test:ui in package.json); browser verification is a separate caller decision."
+    },
+    {
+      "id": "lint-staged",
+      "source": "hook",
+      "status": "SKIPPED",
+      "duration_ms": 0,
+      "command": "npx lint-staged",
+      "exit_code": null,
+      "notes": "No files currently staged (git diff --cached is empty), so this pre-commit hook command would be a no-op; it is also a staged-files subset of the full-repo 'lint' gate above, which passed. Not run."
+    },
+    {
+      "id": "license-headers",
+      "source": "hook",
+      "status": "PASS",
+      "duration_ms": 982,
+      "command": "npm run license-headers:check",
+      "exit_code": 0,
+      "notes": "Checked 2325 files, 0 missing license headers. Not covered by the guide's own gate list; added from the Husky pre-commit hook chain. Ran via WSL."
+    },
+    {
+      "id": "sonar-local",
+      "source": "hook",
+      "status": "SKIPPED",
+      "duration_ms": 581,
+      "command": "npm run sonar-local",
+      "exit_code": 0,
+      "notes": "Self-skip detected: script printed '[sonar-local] Skipping Sonar scan because SONAR_TOKEN is not set.' Exit code 0 but no analysis actually ran. To enable locally, set SONAR_TOKEN. This check still runs for real in CI/the MR pipeline, so a 'nothing local blocks this' outcome does not mean Sonar is settled."
+    }
+  ],
+  "failures": {
+    "unit": "FAIL  |unit| src/utils/__tests__/analyticsFormatters.test.ts > analyticsFormatters > formatMetricValue > formats currency values with two decimal places\nFAIL  |unit| src/utils/__tests__/analyticsFormatters.test.ts > analyticsFormatters > formatMetricValue > formats numbers with locale separators when no explicit format is provided\nAssertionError: expected '$1 234,50' to be '$1,234.50' (locale separator mismatch)\n\nFAIL  |unit| src/pages/settings/administration/projectsManagement/__tests__/ProjectMembersSpending.test.tsx > ProjectMembersManager — merged Spending column > shows spend and allocation together on one line per category\nFAIL  ... > renders a dash for the spend side when a member has no spending row\nFAIL  ... > still renders the table with dashes when a member has no budget_assignments\nTestingLibraryElementError: Unable to find an element with the text: $120.50 (locale-format mismatch)\n\nFAIL  |unit| src/pages/settings/administration/projectsManagement/__tests__/ProjectBudgetsSection.test.tsx > ProjectBudgetsSection unassigned category spend > shows the spend of a category without an active budget on its empty card\n\nFAIL  |unit| src/pages/workflows/details/__tests__/WorkflowExecutionInfoPopup.test.tsx > WorkflowExecutionInfoPopup > displays spending metrics with correct formatting\n\nFAIL  |unit| src/pages/skills/components/__tests__/SkillInstructions.test.tsx > SkillInstructions > renders character counter with the provided maxContentLength\nFAIL  ... > renders character counter with a different maxContentLength\nTestingLibraryElementError: Unable to find an element with the text: /45,000/ (locale separator mismatch)\n\nFAIL  |unit| src/utils/__tests__/currency.test.ts > formatCliAnalyticsCost > returns rounded integer with locale separator for values >= 100\nAssertionError: expected '$1 235' to be '$1,235'\n\nNOTE: src/pages/settings/administration/utils/__tests__/columnRenderers.test.tsx (the file that previously failed with 'Cannot destructure property basename of React.useContext(...) as it is null' due to a missing Router wrapper) is NOT in this failure list — it now PASSES after the MemoryRouter fix in commit 175a6575d.\n\nTest Files  6 failed | 674 passed (680)\nTests  10 failed | 6896 passed | 1 skipped (6907)\nDuration  443.95s\nEXIT:1 DUR:443950\n\n(Run executed via: wsl -e bash -lc \"cd /mnt/c/Epam/codemie-dev/codemie-ui && npm run test:unit:slnt\"; same 6 locale-format files failing as in the prior gate run, consistent with these being a pre-existing, environment-dependent condition unrelated to this branch's diff.)"
+  }
+}

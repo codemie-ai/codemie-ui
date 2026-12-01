@@ -21,18 +21,18 @@ import CopySvg from '@/assets/icons/copy.svg?react'
 import DeleteSvg from '@/assets/icons/delete.svg?react'
 import EditSvg from '@/assets/icons/edit.svg?react'
 import InfoSvg from '@/assets/icons/info.svg?react'
-import ConfirmationModal from '@/components/ConfirmationModal'
 import NavigationMore from '@/components/NavigationMore'
-import { ButtonType } from '@/constants'
 import { MCPConfig } from '@/types/entity/mcp'
 import { mcpServerNameId } from '@/utils/ariaIds'
 import { copyToClipboard } from '@/utils/utils'
+
+import DeleteMCPServerModal from './DeleteMCPServerModal'
 
 interface MCPServerActionsProps {
   server: MCPConfig
   onViewDetails: (server: MCPConfig) => void
   onEdit: (server: MCPConfig) => void
-  onDelete: (server: MCPConfig) => void
+  onDelete: (server: MCPConfig) => void | Promise<unknown>
   onCloneClick: (server: MCPConfig) => void
   canClone: boolean
   cloneDisabled: boolean
@@ -57,10 +57,9 @@ const MCPServerActions: FC<MCPServerActionsProps> = ({
     setIsDeleteConfirmationVisible(true)
   }, [])
 
-  const confirmDelete = useCallback(() => {
+  const hideDeleteConfirmation = useCallback(() => {
     setIsDeleteConfirmationVisible(false)
-    onDelete(server)
-  }, [server, onDelete])
+  }, [])
 
   const handleCloneClick = useCallback(() => {
     onCloneClick(server)
@@ -112,23 +111,12 @@ const MCPServerActions: FC<MCPServerActionsProps> = ({
     <div className="flex justify-end">
       <NavigationMore hideOnClickInside renderInRoot items={menuActions} contextId={serverNameId} />
 
-      <ConfirmationModal
+      <DeleteMCPServerModal
+        server={server}
         visible={isDeleteConfirmationVisible}
-        onCancel={() => setIsDeleteConfirmationVisible(false)}
-        header="Delete MCP Server?"
-        message={`Are you sure you want to delete "${server.name}"?`}
-        confirmText="Delete"
-        confirmButtonType={ButtonType.DELETE}
-        confirmButtonIcon={<DeleteSvg className="w-4 mr-px" />}
-        onConfirm={confirmDelete}
-      >
-        <div className="mt-4">
-          <p className="text-sm text-text-quaternary">
-            This action cannot be undone. The MCP server entry will be permanently removed from the
-            catalog.
-          </p>
-        </div>
-      </ConfirmationModal>
+        onClose={hideDeleteConfirmation}
+        onDelete={onDelete}
+      />
     </div>
   )
 }

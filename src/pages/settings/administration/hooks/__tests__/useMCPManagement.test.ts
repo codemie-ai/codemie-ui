@@ -18,6 +18,7 @@ import { useSnapshot } from 'valtio'
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest'
 
 import { mcpStore } from '@/store/mcp'
+import { userStore } from '@/store/user'
 import { MCPConfig } from '@/types/entity/mcp'
 import toaster from '@/utils/toaster'
 
@@ -41,6 +42,7 @@ vi.mock('@/store/mcp', () => ({
     cloneConfigFromForm: vi.fn(),
     updateConfig: vi.fn(),
     createConfig: vi.fn(),
+    deleteConfig: vi.fn(),
   },
 }))
 
@@ -59,8 +61,10 @@ const baseServer: MCPConfig = {
   project: 'project-1',
   is_public: false,
   is_system: false,
-  usage_count: 0,
   is_active: true,
+  linked_assistants_count: null,
+  linked_skills_count: null,
+  linked_workflows_count: null,
 }
 
 describe('useMCPManagement - clone flow', () => {
@@ -230,5 +234,75 @@ describe('useMCPManagement details panel', () => {
     rerender()
 
     expect(result.current.detailsServer?.name).toBe('Renamed')
+  })
+})
+
+describe('useMCPManagement delete flow', () => {
+  beforeEach(() => {
+    vi.clearAllMocks()
+    vi.mocked(mcpStore.indexConfigs).mockResolvedValue([])
+  })
+
+  it('shows exactly one toast on refusal, keeps the panel open and does not reject', async () => {
+    vi.mocked(mcpStore.deleteConfig).mockRejectedValueOnce({
+      parsedError: { message: 'conflict', details: { linked_assistants_count: 2 } },
+    })
+    const { result } = renderHook(() => useMCPManagement())
+    act(() => {
+      result.current.handleViewDetails(serverA)
+    })
+
+    let deleted: boolean | undefined
+    await act(async () => {
+      deleted = await result.current.handleDeleteFromDetails(serverA)
+    })
+
+    expect(deleted).toBe(false)
+    expect(toaster.error).toHaveBeenCalledTimes(1)
+    expect(toaster.error).toHaveBeenCalledWith('Cannot delete: used by 2 assistants')
+    expect(result.current.detailsServer?.id).toBe('a')
+  })
+
+  it('closes the panel on success', async () => {
+    vi.mocked(mcpStore.deleteConfig).mockResolvedValueOnce(undefined)
+    const { result } = renderHook(() => useMCPManagement())
+    act(() => {
+      result.current.handleViewDetails(serverA)
+    })
+
+    await act(async () => {
+      await result.current.handleDeleteFromDetails(serverA)
+    })
+
+    expect(toaster.error).not.toHaveBeenCalled()
+    expect(result.current.detailsServer).toBeNull()
+  })
+})
+
+describe('useMCPManagement usage sort retention', () => {
+  beforeEach(() => {
+    vi.clearAllMocks()
+    vi.mocked(mcpStore.indexConfigs).mockResolvedValue([])
+    userStore.user = { isAdmin: true } as any
+  })
+
+  afterEach(() => {
+    userStore.user = null
+  })
+
+  it('keeps sort_by_usage when loadConfigs refreshes the list after the sort is set', async () => {
+    const { result } = renderHook(() => useMCPManagement())
+
+    await act(async () => {
+      result.current.handleSort('assignments')
+    })
+    expect(mcpStore.indexConfigs).toHaveBeenLastCalledWith({ sort_by_usage: 'asc' }, 0, 10)
+
+    vi.mocked(mcpStore.indexConfigs).mockClear()
+    await act(async () => {
+      await result.current.loadConfigs(0, 10)
+    })
+
+    expect(mcpStore.indexConfigs).toHaveBeenCalledWith({ sort_by_usage: 'asc' }, 0, 10)
   })
 })

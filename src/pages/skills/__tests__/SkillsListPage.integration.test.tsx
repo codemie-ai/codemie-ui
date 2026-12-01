@@ -16,6 +16,8 @@
 import { act, screen, waitFor } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
+import { favoritesStore } from '@/store/favorites'
+import { mcpStore } from '@/store/mcp'
 import { preferencesStore } from '@/store/preferences'
 import { projectDisplayNamesStore } from '@/store/projectDisplayNames'
 import { mockAPI, renderPage } from '@/test-utils/integration'
@@ -115,6 +117,113 @@ describe('SkillsListPage - Integration', () => {
       await waitFor(() => {
         expect(screen.getByText('non-roster-proj (Non Roster Project)')).toBeInTheDocument()
       })
+    })
+  })
+
+  describe('MCP filter hydration and validation', () => {
+    const originalLocation = window.location
+
+    beforeEach(() => {
+      localStorage.clear()
+      mcpStore.clearCache()
+    })
+
+    afterEach(() => {
+      window.history.pushState({}, '', originalLocation.pathname)
+    })
+
+    it('hydrates mcp_config_ids from the URL into the Skills query', async () => {
+      mockAPI('GET', 'v1/config', [{ id: 'mcpConnect', settings: { enabled: true } }])
+      mockAPI('GET', 'v1/user', {
+        user_id: 'test-user-id',
+        email: 't@e.com',
+        name: 'T',
+        username: 't',
+        is_admin: true,
+        is_maintainer: false,
+        user_type: 'INTERNAL',
+        applications: [],
+        projects: [],
+      })
+      mockAPI('GET', 'v1/mcp-configs/mcp-1', { id: 'mcp-1', name: 'GitHub MCP' })
+      mockAPI('GET', 'v1/skills', {
+        data: [],
+        pagination: { page: 0, per_page: 12, pages: 0, total: 0 },
+      })
+
+      // getFiltersFromUrl (src/utils/filters.ts) reads window.location.search directly — it is
+      // not synchronized by react-router's in-memory test history, so it must be set explicitly.
+      window.history.pushState({}, '', '/skills/project?mcp_config_ids=mcp-1')
+      renderPage('/skills/project?mcp_config_ids=mcp-1')
+
+      await waitFor(() => {
+        const { calls } = (global.fetch as unknown as ReturnType<typeof vi.fn>).mock
+        const skillsCall = calls.find(([input]) => String(input).includes('v1/skills'))
+        expect(skillsCall).toBeDefined()
+        expect(decodeURIComponent(String(skillsCall?.[0]))).toContain('"mcp_config_ids":["mcp-1"]')
+      })
+    })
+
+    it('shows a distinct message when mcp_config_ids references an unknown or inaccessible MCP', async () => {
+      mockAPI('GET', 'v1/config', [{ id: 'mcpConnect', settings: { enabled: true } }])
+      mockAPI('GET', 'v1/user', {
+        user_id: 'test-user-id',
+        email: 't@e.com',
+        name: 'T',
+        username: 't',
+        is_admin: true,
+        is_maintainer: false,
+        user_type: 'INTERNAL',
+        applications: [],
+        projects: [],
+      })
+      mockAPI('GET', 'v1/mcp-configs/unknown-id', { message: 'Not found' }, 404)
+      mockAPI('GET', 'v1/skills', {
+        data: [],
+        pagination: { page: 0, per_page: 12, pages: 0, total: 0 },
+      })
+
+      window.history.pushState({}, '', '/skills/project?mcp_config_ids=unknown-id')
+      renderPage('/skills/project?mcp_config_ids=unknown-id')
+
+      await waitFor(() => {
+        expect(screen.getByText('This MCP server could not be found.')).toBeInTheDocument()
+      })
+      expect(screen.queryByText('No skills found.')).not.toBeInTheDocument()
+    })
+
+    it('does not leak the MCP-invalid message into the Favorites tab empty state', async () => {
+      mockAPI('GET', 'v1/config', [{ id: 'mcpConnect', settings: { enabled: true } }])
+      mockAPI('GET', 'v1/user', {
+        user_id: 'test-user-id',
+        email: 't@e.com',
+        name: 'T',
+        username: 't',
+        is_admin: true,
+        is_maintainer: false,
+        user_type: 'INTERNAL',
+        applications: [],
+        projects: [],
+      })
+      mockAPI('GET', 'v1/mcp-configs/unknown-id', { message: 'Not found' }, 404)
+      mockAPI('GET', 'v1/mcp-configs', { configs: [], page: 0, per_page: 100, total: 0 })
+      mockAPI('GET', 'v1/preferences/test-user-id/favorites/skills', {
+        data: [],
+        page: 0,
+        per_page: 12,
+        pages: 0,
+        total: 0,
+      })
+
+      window.history.pushState({}, '', '/skills/favorites?mcp_config_ids=unknown-id')
+      renderPage('/skills/favorites?mcp_config_ids=unknown-id')
+
+      await waitFor(() => {
+        expect(favoritesStore.skillsPagination.totalCount).toBe(0)
+      })
+
+      expect(screen.queryByText('This MCP server could not be found.')).not.toBeInTheDocument()
+      expect(screen.getByText('No skills found.')).toBeInTheDocument()
     })
   })
 })

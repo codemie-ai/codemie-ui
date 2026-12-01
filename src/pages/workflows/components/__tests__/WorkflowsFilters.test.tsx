@@ -17,16 +17,30 @@ import { act, render } from '@testing-library/react'
 import { describe, it, expect, vi, afterEach, beforeEach } from 'vitest'
 
 import { assistantsStore } from '@/store'
+import { workflowsStore } from '@/store/workflows'
 import { FilterDefinitionType } from '@/types/filters'
+import { setFilters } from '@/utils/filters'
 
 import WorkflowsFilters from '../WorkflowsFilters'
 
 let capturedOnProjectFilter: (value: string) => void = () => {}
 let capturedFilterDefs: any[] = []
+let capturedAreFiltersEmpty = true
+let capturedOnApply: (filters: Record<string, unknown>) => void = () => {}
 
 vi.mock('@/components/Filters', () => ({
-  default: ({ filterDefinitions }: { filterDefinitions: any[] }) => {
+  default: ({
+    filterDefinitions,
+    areFiltersEmpty,
+    onApply,
+  }: {
+    filterDefinitions: any[]
+    areFiltersEmpty: boolean
+    onApply: (filters: Record<string, unknown>) => void
+  }) => {
     capturedFilterDefs = filterDefinitions ?? []
+    capturedAreFiltersEmpty = areFiltersEmpty
+    capturedOnApply = onApply
     const projectDef = filterDefinitions?.find((d: any) => d.name === 'project')
     if (projectDef?.config?.onFilter) capturedOnProjectFilter = projectDef.config.onFilter
     return null
@@ -40,13 +54,29 @@ vi.mock('@/hooks/useProjectOptions', () => ({
   useProjectOptions: () => ({ projectOptions: [], loadProjectOptions: mockLoadProjectOptions }),
 }))
 
+const mockLoadMcpServerOptions = vi.fn().mockResolvedValue(undefined)
+vi.mock('@/hooks/useMcpServerOptions', () => ({
+  useMcpServerOptions: () => ({
+    mcpServerOptions: [],
+    loadMcpServerOptions: mockLoadMcpServerOptions,
+  }),
+}))
+
+let mockMcpEnabled = true
+let mockFlagsLoaded = true
+vi.mock('@/hooks/useFeatureFlags', () => ({
+  useMcpEnabled: () => [mockMcpEnabled, mockFlagsLoaded],
+}))
+
 vi.mock('@/hooks/useProjectDisplayNames', () => ({
   useProjectDisplayNames: () => new Map(),
 }))
 
+const mockPush = vi.fn()
+let mockRouteQuery: Record<string, unknown> = {}
 vi.mock('@/hooks/useVueRouter', () => ({
-  useVueRouter: () => ({ push: vi.fn() }),
-  useVueRoute: () => ({ query: {}, path: '/' }),
+  useVueRouter: () => ({ push: mockPush }),
+  useVueRoute: () => ({ query: mockRouteQuery, path: '/' }),
 }))
 
 vi.mock('valtio', () => ({
@@ -75,12 +105,15 @@ vi.mock('@/store/workflows', () => ({
   },
 }))
 
+let mockGetFiltersReturn: Record<string, unknown> = {}
 vi.mock('@/utils/filters', () => ({
-  getFilters: () => ({}),
+  getFilters: () => mockGetFiltersReturn,
   setFilters: vi.fn(),
   updateUrlWithFilters: vi.fn(),
   checkEmptyFilters: () => true,
   FILTER_ENTITY: { WORKFLOWS: 'workflows' },
+  FILTERS_ONLY_PARAM: 'filters_only',
+  WORKFLOWS_FILTER_KEYS: { simple: [], boolean: [], multiple: ['mcp_config_ids'] },
 }))
 
 describe('WorkflowsFilters — categories filter visibility', () => {
@@ -212,5 +245,153 @@ describe('WorkflowsFilters — project search debounce', () => {
     // Exactly one request with the final search term
     expect(mockLoadProjectOptions).toHaveBeenCalledTimes(1)
     expect(mockLoadProjectOptions).toHaveBeenCalledWith('abc')
+  })
+})
+
+describe('WorkflowsFilters — MCP Servers filter', () => {
+  beforeEach(() => {
+    capturedFilterDefs = []
+    mockRouteQuery = {}
+    mockGetFiltersReturn = {}
+    mockMcpEnabled = true
+    vi.clearAllMocks()
+  })
+
+  it('includes an MCP Servers multiselect between Integration Type and Created by for scope=all', async () => {
+    await act(async () => {
+      render(<WorkflowsFilters scope="all" onApply={vi.fn()} />)
+    })
+    const names = capturedFilterDefs.map((d: any) => d.name)
+    const integrationIdx = names.indexOf('integration_type')
+    const mcpIdx = names.indexOf('mcp_config_ids')
+    const createdByIdx = names.indexOf('created_by')
+    expect(integrationIdx).toBeGreaterThanOrEqual(0)
+    expect(mcpIdx).toBeGreaterThan(integrationIdx)
+    expect(createdByIdx).toBeGreaterThan(mcpIdx)
+    const mcpDef = capturedFilterDefs.find((d: any) => d.name === 'mcp_config_ids')
+    expect(mcpDef.label).toBe('MCP Servers')
+    expect(mcpDef.type).toBe(FilterDefinitionType.Multiselect)
+  })
+
+  it('calls loadMcpServerOptions on mount for scope=all', async () => {
+    await act(async () => {
+      render(<WorkflowsFilters scope="all" onApply={vi.fn()} />)
+    })
+    expect(mockLoadMcpServerOptions).toHaveBeenCalledWith('')
+  })
+
+  it('hides the MCP Servers filter on Favorites, which never applies it', async () => {
+    await act(async () => {
+      render(<WorkflowsFilters scope="favorites" onApply={vi.fn()} />)
+    })
+    expect(capturedFilterDefs.map((d: any) => d.name)).not.toContain('mcp_config_ids')
+  })
+
+  it('hides the MCP Servers filter when the MCP feature flag is off', async () => {
+    mockMcpEnabled = false
+    await act(async () => {
+      render(<WorkflowsFilters scope="all" onApply={vi.fn()} />)
+    })
+    expect(capturedFilterDefs.map((d: any) => d.name)).not.toContain('mcp_config_ids')
+  })
+
+  it('deletes mcp_config_ids from the query before merging new filters in handleApply', async () => {
+    mockRouteQuery = { mcp_config_ids: 'mcp-1', page: '2' }
+    await act(async () => {
+      render(<WorkflowsFilters scope="all" />)
+    })
+
+    await act(async () => {
+      capturedOnApply({ categories: ['cat-1'] })
+    })
+
+    expect(mockPush).toHaveBeenCalledWith(
+      expect.objectContaining({
+        query: expect.not.objectContaining({ mcp_config_ids: expect.anything() }),
+      })
+    )
+  })
+
+  it('does not carry the filters_only link marker into the applied query', async () => {
+    mockRouteQuery = { filters_only: 'true' }
+    await act(async () => {
+      render(<WorkflowsFilters scope="all" />)
+    })
+
+    await act(async () => {
+      capturedOnApply({ categories: ['cat-1'] })
+    })
+
+    expect(mockPush).toHaveBeenCalledWith(
+      expect.objectContaining({
+        query: expect.not.objectContaining({ filters_only: expect.anything() }),
+      })
+    )
+  })
+
+  it('treats only-mcp_config_ids-selected as not empty', async () => {
+    mockGetFiltersReturn = { mcp_config_ids: ['mcp-1'] }
+    await act(async () => {
+      render(<WorkflowsFilters scope="all" onApply={vi.fn()} />)
+    })
+    expect(capturedAreFiltersEmpty).toBe(false)
+  })
+})
+
+describe('WorkflowsFilters — saved MCP filter with MCP Connect off', () => {
+  beforeEach(() => {
+    vi.clearAllMocks()
+    mockMcpEnabled = false
+    mockFlagsLoaded = true
+    mockRouteQuery = {}
+    mockGetFiltersReturn = { name: 'a', mcp_config_ids: ['mcp-1'] }
+  })
+
+  afterEach(() => {
+    mockMcpEnabled = true
+    mockFlagsLoaded = true
+    mockGetFiltersReturn = {}
+  })
+
+  it('ignores the filter and removes it from the saved filters', async () => {
+    await act(async () => {
+      render(<WorkflowsFilters scope="all" />)
+    })
+
+    expect(workflowsStore.setWorkflowsFilters).toHaveBeenLastCalledWith(
+      expect.objectContaining({ mcp_config_ids: [] })
+    )
+    expect(setFilters).toHaveBeenCalledWith('workflows.all', { name: 'a' })
+    // The list has not loaded yet at this point, so it needs no second request.
+    expect(workflowsStore.indexWorkflows).not.toHaveBeenCalled()
+  })
+
+  it('reloads the list when the flags arrive after it was requested with the filter', async () => {
+    mockFlagsLoaded = false
+    let rerender: (ui: React.ReactElement) => void = () => {}
+    await act(async () => {
+      ;({ rerender } = render(<WorkflowsFilters scope="all" />))
+    })
+    expect(setFilters).not.toHaveBeenCalled()
+
+    mockFlagsLoaded = true
+    await act(async () => {
+      rerender(<WorkflowsFilters scope="all" />)
+    })
+
+    expect(setFilters).toHaveBeenCalledWith('workflows.all', { name: 'a' })
+    expect(workflowsStore.indexWorkflows).toHaveBeenCalledTimes(1)
+  })
+
+  it('keeps the filter while MCP Connect is on', async () => {
+    mockMcpEnabled = true
+    await act(async () => {
+      render(<WorkflowsFilters scope="all" />)
+    })
+
+    expect(workflowsStore.setWorkflowsFilters).toHaveBeenLastCalledWith(
+      expect.objectContaining({ mcp_config_ids: ['mcp-1'] })
+    )
+    expect(setFilters).not.toHaveBeenCalled()
   })
 })
