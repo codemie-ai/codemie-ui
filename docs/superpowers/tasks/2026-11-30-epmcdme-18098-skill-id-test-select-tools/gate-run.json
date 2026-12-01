@@ -1,0 +1,100 @@
+{
+  "schema": 1,
+  "branch": "EPMCDME-18098",
+  "head": "3fe08d13ffe03e69defce363b7392f1647faf0d8",
+  "runner": "npm",
+  "started_at": "2026-11-30T19:39:17Z",
+  "completed_at": "2026-11-30T19:47:23Z",
+  "status": "PASSED",
+  "drift_detected": false,
+  "gates": [
+    {
+      "id": "lint",
+      "source": "guide",
+      "status": "PASS",
+      "duration_ms": 25000,
+      "command": "npm run lint",
+      "exit_code": 0
+    },
+    {
+      "id": "typecheck",
+      "source": "guide",
+      "status": "PASS",
+      "duration_ms": 20000,
+      "command": "npm run typecheck",
+      "exit_code": 0
+    },
+    {
+      "id": "unit-tests",
+      "source": "guide",
+      "status": "PASS",
+      "duration_ms": 234000,
+      "command": "npm run test:unit:slnt",
+      "exit_code": 0,
+      "notes": "Test Files 1013 passed (1013); Tests 11079 passed | 1 skipped"
+    },
+    {
+      "id": "integration-tests",
+      "source": "guide",
+      "status": "PASS",
+      "duration_ms": 111000,
+      "command": "npm run test:integration:slnt",
+      "exit_code": 0,
+      "notes": "Test Files 92 passed (92); Tests 1105 passed | 1 skipped"
+    },
+    {
+      "id": "secrets",
+      "source": "guide",
+      "status": "PASS",
+      "duration_ms": 27000,
+      "command": "npm run secrets:check",
+      "exit_code": 0,
+      "notes": "gitleaks: no leaks found (also a pre-commit hook gate; same command)"
+    },
+    {
+      "id": "license",
+      "source": "guide",
+      "status": "PASS",
+      "duration_ms": 2000,
+      "command": "npm run license-check",
+      "exit_code": 0,
+      "notes": "Summary printed, no 'Found error' on stderr"
+    },
+    {
+      "id": "license-headers",
+      "source": "hook",
+      "status": "PASS",
+      "duration_ms": 3000,
+      "command": "npm run license-headers:check",
+      "exit_code": 0,
+      "notes": "Checked 2971 files, 0 missing license headers"
+    },
+    {
+      "id": "sonar",
+      "source": "guide",
+      "status": "SKIPPED",
+      "duration_ms": 0,
+      "command": "npm run sonar-local",
+      "exit_code": null,
+      "notes": "Pre-commit hook gate too. SONAR_TOKEN is unset in this environment (.env.local, which the hook sources, was not read); guide says exit 0 without scanning. Needs SONAR_TOKEN and reachable Sonar host to run locally; only CI/commit hook settles it."
+    },
+    {
+      "id": "lint-staged",
+      "source": "hook",
+      "status": "N/A",
+      "duration_ms": 0,
+      "command": "npx lint-staged",
+      "exit_code": null,
+      "notes": "Pre-commit hook operates on staged files and rewrites them; nothing staged. Its tsc and eslint parts are covered by typecheck and lint gates."
+    },
+    {
+      "id": "ui",
+      "source": "guide",
+      "status": "SKIPPED",
+      "duration_ms": 0,
+      "exit_code": null,
+      "notes": "UI surface changed (.tsx files) but no configured UI test script; browser verification is a separate caller decision."
+    }
+  ],
+  "failures": {}
+}

@@ -125,7 +125,11 @@ interface AssistantsStoreType {
   getHedgeableToolkits: () => Promise<AssistantToolkit[]>
   getToolSchema: (toolName: string, settingId?: string) => Promise<any>
   getPluginTools: (pluginSettingId?: string) => Promise<AssistantToolkit[]>
-  getMcpTools: (mcpServer: MCPServerRequest, assistantId?: string) => Promise<AssistantToolkit[]>
+  getMcpTools: (
+    mcpServer: MCPServerRequest,
+    assistantId?: string,
+    skillId?: string
+  ) => Promise<AssistantToolkit[]>
   getAssistantContext: (project_name: string, withID?: boolean) => Promise<AssistantContext[]>
   getAssistantOptions: (
     search?: string,
@@ -193,7 +197,8 @@ interface AssistantsStoreType {
   updateAvailableToolkits: (newAvailableToolkit: AssistantToolkit) => void
   testMCP: (
     mcpServer: MCPServerRequest,
-    assistantId?: string
+    assistantId?: string,
+    skillId?: string
   ) => Promise<{ success: boolean; message: string }>
   getAssistantUserPromptVars: (id: string) => Promise<Array<Record<string, string>>>
   updateAssistantUserPromptVariables: (
@@ -526,9 +531,13 @@ export const assistantsStore = proxy<AssistantsStoreType>({
     return api.get(url, { skipErrorHandling: true }).then((response) => response.json())
   },
 
-  async getMcpTools(mcpServer: MCPServerRequest, assistantId?: string) {
-    // Backend contract: assistant_id is a query parameter; the body stays the flat server config.
-    const query = assistantId ? `?assistant_id=${encodeURIComponent(assistantId)}` : ''
+  async getMcpTools(mcpServer: MCPServerRequest, assistantId?: string, skillId?: string) {
+    // Backend contract: assistant_id / skill_id are query parameters (mutually exclusive); the body
+    // stays the flat server config.
+    const params: string[] = []
+    if (assistantId) params.push(`assistant_id=${encodeURIComponent(assistantId)}`)
+    if (skillId) params.push(`skill_id=${encodeURIComponent(skillId)}`)
+    const query = params.length ? `?${params.join('&')}` : ''
     return api
       .post(`v1/assistants/mcp_tools${query}`, mcpServer, { skipErrorHandling: true })
       .then((response) => response.json())
@@ -985,12 +994,14 @@ export const assistantsStore = proxy<AssistantsStoreType>({
     assistantsStore.availableToolkits.unshift(newAvailableToolkit)
   },
 
-  testMCP(mcpServer, assistantId) {
-    // Backend contract: assistant_id is a body field next to mcp_server (MCPServerCheckRequest).
+  testMCP(mcpServer, assistantId, skillId) {
+    // Backend contract: assistant_id / skill_id are body fields next to mcp_server
+    // (MCPServerCheckRequest), mutually exclusive.
     return api
       .post(`v1/assistants/mcp/test`, {
         mcp_server: mcpServer,
         ...(assistantId ? { assistant_id: assistantId } : {}),
+        ...(skillId ? { skill_id: skillId } : {}),
       })
       .then((response) => response.json())
   },

@@ -75,6 +75,7 @@ interface SkillFormProps {
   onSuccess?: () => void
   showNewIntegrationPopup: (project: string, credentialType: string) => void
   isCompactView?: boolean
+  skillId?: string
 }
 
 const SkillForm = forwardRef<SkillFormRef, SkillFormProps>(
@@ -91,6 +92,7 @@ const SkillForm = forwardRef<SkillFormRef, SkillFormProps>(
       onSuccess,
       showNewIntegrationPopup,
       isCompactView = false,
+      skillId,
     },
     ref
   ) => {
@@ -138,8 +140,8 @@ const SkillForm = forwardRef<SkillFormRef, SkillFormProps>(
     const isShared = visibility === SkillVisibility.PROJECT || visibility === SkillVisibility.PUBLIC
 
     const assistantFormContextValue = useMemo(
-      () => ({ project, isChatConfig: isCompactView }),
-      [project, isCompactView]
+      () => ({ project, isChatConfig: isCompactView, skillId }),
+      [project, isCompactView, skillId]
     )
 
     const handleToolkitsChange = useCallback(

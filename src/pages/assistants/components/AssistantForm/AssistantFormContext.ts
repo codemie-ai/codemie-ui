@@ -20,6 +20,7 @@ export const AssistantFormContext = createContext<{
   isEditing?: boolean
   isChatConfig?: boolean
   assistant?: Assistant
+  skillId?: string
   project: string
   goBack?: () => void
 }>({ project: '' })

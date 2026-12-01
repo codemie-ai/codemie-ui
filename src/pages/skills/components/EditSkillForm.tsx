@@ -102,6 +102,7 @@ const EditSkillForm: React.FC<EditSkillFormProps> = ({ skill, onBack }) => {
           onBundleFoldersChange={setBundleFolders}
           onSuccess={handleSuccess}
           showNewIntegrationPopup={showNewIntegrationPopup}
+          skillId={skill.id}
         />
       </PageLayout>
 

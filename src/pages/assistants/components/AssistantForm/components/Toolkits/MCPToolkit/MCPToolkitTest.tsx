@@ -27,6 +27,7 @@ import { MCPServerRequest } from '@/types/entity/mcp'
 import toaster from '@/utils/toaster'
 
 import { useSavedAssistantId } from './useSavedAssistantId'
+import { useSavedSkillId } from './useSavedSkillId'
 
 interface MCPToolkitTestContextValue {
   status: CheckerStatus
@@ -49,6 +50,7 @@ const MCPToolkitTestProvider = ({
 }: MCPToolkitTestProviderProps) => {
   const { testMCP } = useSnapshot(assistantsStore)
   const assistantId = useSavedAssistantId()
+  const skillId = useSavedSkillId()
   const [status, setStatus] = useState<CheckerStatus>(CHECKER_STATUSES.UNDEFINED)
   const [brokerLoginUrl, setBrokerLoginUrl] = useState<string | null>(null)
   const isRetryingRef = useRef(false)
@@ -60,7 +62,7 @@ const MCPToolkitTestProvider = ({
     setStatus(CHECKER_STATUSES.IN_PROGRESS)
 
     try {
-      const response = await testMCP(mcpServer, assistantId)
+      const response = await testMCP(mcpServer, assistantId, skillId)
       if (!response.success) {
         toaster.error(`MCP server configuration test failed: ${response.message}`)
         setStatus(CHECKER_STATUSES.FAILED)
@@ -84,7 +86,7 @@ const MCPToolkitTestProvider = ({
       }
       setStatus(CHECKER_STATUSES.FAILED)
     }
-  }, [mcpServer, testMCP, assistantId])
+  }, [mcpServer, testMCP, assistantId, skillId])
 
   const {
     rows,
