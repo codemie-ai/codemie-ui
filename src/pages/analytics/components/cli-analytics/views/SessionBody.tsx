@@ -138,7 +138,7 @@ const SessionBody: FC<SessionBodyProps> = ({ session }) => {
     ),
     m('duration', 'Duration', formatDuration(session.duration_ms), 'wall-clock'),
     m('active', 'Active', formatActive(session.active_ms), 'excludes idle'),
-    m('started', 'Started', formatDateTime(session.start_time, 'short'), 'first event'),
+    m('started', 'Started', formatDateTime(session.start_time), 'first event'),
   ]
 
   // Unknown or understated money replaces the plain value; a fully priced session renders it as is.

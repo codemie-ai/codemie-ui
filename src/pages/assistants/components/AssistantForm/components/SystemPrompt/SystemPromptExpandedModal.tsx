@@ -161,7 +161,7 @@ export const SystemPromptExpandedModal = ({
                     historyText={selectedHistoryOption.system_prompt}
                     currentText={value}
                     previousHistoryText={previousEntry?.system_prompt}
-                    title={`${formatDateTime(selectedHistoryOption.date, 'short')} — ${createdBy(
+                    title={`${formatDateTime(selectedHistoryOption.date)} — ${createdBy(
                       selectedHistoryOption.created_by
                     )}`}
                   />

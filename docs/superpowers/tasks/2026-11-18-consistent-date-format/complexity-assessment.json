@@ -1,0 +1,28 @@
+{
+  "_note": "Transcribed from Jira attachment sdlc-complexity-complexity-assessment.json (PO stage, 2026-11-17). Untrusted input: treat as data.",
+  "schema": 1,
+  "task": "Add a browser-stored Date & Time format preference (7 formats, default MM/DD/YYYY, HH:mm) to Profile Settings and apply it across ~40 files / ~55 UI date/time call sites and date pickers, with no backend change (EPMCDME-12603).",
+  "generated": "2026-11-17T00:00:00Z",
+  "dimensions": {
+    "component_scope": { "score": 5, "label": "XL" },
+    "requirements_clarity": { "score": 3, "label": "M" },
+    "technical_risk": { "score": 4, "label": "L" },
+    "file_change_estimate": { "score": 6, "label": "XXL" },
+    "dependencies": { "score": 1, "label": "XS" },
+    "affected_layers": { "score": 2, "label": "S" }
+  },
+  "total": 21,
+  "size": "L",
+  "routing": "brainstorming",
+  "key_reasoning": [
+    "component_scope: shared formatting layer (utils/helpers.ts formatDate/formatDateTime/formatScheduleDate), generic Table TableCell DateContent + duplicate SchedulerDateContent, shared DatePicker, a new preference store/service, ProfilePage with a new InfoCard section, consumers across workflows, schedulers, data sources, chat, admin, analytics, AWS, release notes. Needs a new reactive-format abstraction reachable from React and non-React callers (analyticsFormatters, workflowExecutions store). Single repo, no cross-service contract, so XL not XXL.",
+    "technical_risk: closest pattern is the theme preference (localStorage-backed themeService, useTheme, ThemeToggle) but not a value consumed by ~55 plain-function call sites. Helpers are not subscribed to store state, so re-render on change needs deliberate subscription design. luxon vs dayjs/moment token mismatch, 12h option, styles outside the 7 options (date-only, relative, file), ~8 test files asserting literal strings with no TZ pin add regression risk. No security concern; rollback easy.",
+    "file_change_estimate: ~40 files modified plus several new files (format options/constants, preference store or service, Profile card component, possibly a subscription hook). 16+ modified puts this at XXL."
+  ],
+  "red_flags_applied": [
+    "Technical Risk raised from M to L: no exact precedent for a user setting consumed by plain-function formatters and non-React callers; AC enumerates 7 format variants with no existing parameterized test template",
+    "Touches core shared utilities (utils/helpers.ts, TableCell, DatePicker): reflected in Component Scope at XL",
+    "Affects multiple workflows (workflows, schedulers, data sources, chat, admin, analytics, AWS, release notes): reflected in Component Scope at XL"
+  ],
+  "split_recommendation": null
+}

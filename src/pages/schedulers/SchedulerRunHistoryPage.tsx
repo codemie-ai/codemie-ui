@@ -268,7 +268,6 @@ const SchedulerRunHistoryPage = () => {
         value={value as string}
         onChange={updateValue}
         showTime
-        hourFormat="24"
         placeholder={definition.name === 'dateFrom' ? 'Start date' : 'End date'}
       />
     ),

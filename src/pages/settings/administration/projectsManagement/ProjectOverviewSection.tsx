@@ -462,9 +462,7 @@ const ProjectOverviewSection: FC<Props> = ({
                     <InfoItem
                       label="Budget reset"
                       value={
-                        spending?.budget_reset_at
-                          ? formatDateTime(spending.budget_reset_at, 'short')
-                          : '—'
+                        spending?.budget_reset_at ? formatDateTime(spending.budget_reset_at) : '—'
                       }
                     />
                     <InfoItem label="Time until reset" value={spending?.time_until_reset ?? '—'} />

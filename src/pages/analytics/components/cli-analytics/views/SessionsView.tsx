@@ -36,7 +36,7 @@ import { useCliAnalyticsSessions } from '../hooks/useCliAnalyticsSessions'
 import { useSessionModal } from '../hooks/useSessionModal'
 
 const StartTimeCell: FC<{ row: SessionRow }> = ({ row }) => (
-  <div className="whitespace-nowrap">{formatDateTime(row.start_time, 'short')}</div>
+  <div className="whitespace-nowrap">{formatDateTime(row.start_time)}</div>
 )
 
 const PromptCell: FC<{ row: SessionRow }> = ({ row }) => (

@@ -17,7 +17,9 @@ import { act, render, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { beforeEach, describe, it, expect, vi } from 'vitest'
 
+import { DEFAULT_DATE_FORMAT_ID } from '@/constants/dateFormats'
 import api from '@/utils/api'
+import { setDateFormat } from '@/utils/dateFormatPreference'
 
 import ProjectActivityHistoryModal from '../ProjectActivityHistoryModal'
 
@@ -253,6 +255,52 @@ describe('ProjectActivityHistoryModal', () => {
     expect(await screen.findByText('viewer')).toBeInTheDocument()
     expect(screen.queryByText('Difference')).not.toBeInTheDocument()
     expect(screen.queryByText(/^\{/)).not.toBeInTheDocument()
+  })
+
+  it('keeps the When cell and date attributes in MM/DD/YYYY, HH:mm:ss under a non-default date preference', async () => {
+    setDateFormat('dmy-dot')
+    ;(api.get as any).mockImplementation((path: string) =>
+      Promise.resolve(
+        path.includes('/metadata')
+          ? {
+              json: async () => ({
+                categories: ['Members'],
+                domains: [],
+                event_types: [],
+                recording_enabled: true,
+              }),
+            }
+          : mockEventsResponse({
+              data: [
+                {
+                  id: 'dated',
+                  domain: 'members',
+                  event_type: 'member_added',
+                  label: 'Member added',
+                  category: 'Members',
+                  entity_label: 'Jane Doe',
+                  actor_name: 'Admin',
+                  actor_email: 'a@x.com',
+                  attributes: { changed_at: '2026-06-17T18:25:00Z' },
+                  created_at: '2026-06-17T18:25:00Z',
+                },
+              ],
+            })
+      )
+    )
+    try {
+      renderHistory('proj-1')
+      await screen.findByText('Member added')
+      expect(screen.getByText('06/17/2026, 18:25:00')).toBeInTheDocument()
+
+      await userEvent.click(screen.getByRole('button', { name: /expand/i }))
+
+      expect(screen.getByText('Changed at').nextElementSibling).toHaveTextContent(
+        '06/17/2026, 18:25:00'
+      )
+    } finally {
+      setDateFormat(DEFAULT_DATE_FORMAT_ID)
+    }
   })
 
   it('shows a distinct disabled state when recording_enabled is false, not the empty state', async () => {

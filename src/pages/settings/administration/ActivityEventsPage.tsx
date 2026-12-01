@@ -35,7 +35,7 @@ import {
   getEventTargetLabel,
   PresentableActivityEvent,
 } from '@/utils/activityEventPresentation'
-import { formatDate } from '@/utils/helpers'
+import { formatDateWithPattern } from '@/utils/helpers'
 import toaster from '@/utils/toaster'
 
 import { computeFilteredOptions, revalidateSelections } from './components/activityEventsFilters'
@@ -65,7 +65,7 @@ const SYSTEM_ACTOR_OPTION = {
 function renderCreatedAt(item: ActivityEvent) {
   return (
     <span className="whitespace-nowrap text-text-primary text-sm">
-      {formatDate(item.created_at, DATETIME_FORMAT)}
+      {formatDateWithPattern(item.created_at, DATETIME_FORMAT)}
     </span>
   )
 }
@@ -302,10 +302,24 @@ const ActivityEventsPage: FC = () => {
         </div>
         <div className="flex flex-wrap gap-3">
           <div className="w-44">
-            <DatePicker label="From" value={from} onChange={setFrom} showTime hourFormat="24" />
+            <DatePicker
+              label="From"
+              value={from}
+              onChange={setFrom}
+              showTime
+              dateFormat="MM/dd/yyyy"
+              hourFormat="24"
+            />
           </div>
           <div className="w-44">
-            <DatePicker label="To" value={to} onChange={setTo} showTime hourFormat="24" />
+            <DatePicker
+              label="To"
+              value={to}
+              onChange={setTo}
+              showTime
+              dateFormat="MM/dd/yyyy"
+              hourFormat="24"
+            />
           </div>
           <div className="w-40">
             <Select

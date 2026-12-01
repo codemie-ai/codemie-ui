@@ -224,7 +224,7 @@ describe('PeopleTable — chargeback candidates and who pays', () => {
     })
     render(<PeopleTable params={{}} onOpen={vi.fn()} />)
 
-    expect(screen.getByText(/on 5 or more days since Sep 16, 2026/)).toBeInTheDocument()
+    expect(screen.getByText(/on 5 or more days since 09\/16\/2026/)).toBeInTheDocument()
   })
 
   it('"show them" lists the groups over the threshold the tile counts', async () => {

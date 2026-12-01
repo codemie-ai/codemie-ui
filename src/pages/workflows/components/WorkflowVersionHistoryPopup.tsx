@@ -50,7 +50,7 @@ const WorkflowVersionHistoryPopup: React.FC<WorkflowVersionHistoryPopupProps> = 
   } = useWorkflowVersionHistorySelection(visible, history)
 
   const title = selectedEntry
-    ? `${formatDateTime(selectedEntry.date, 'short')} — ${createdBy(selectedEntry.created_by)}`
+    ? `${formatDateTime(selectedEntry.date)} — ${createdBy(selectedEntry.created_by)}`
     : ''
 
   let diffContent: ReactNode = null

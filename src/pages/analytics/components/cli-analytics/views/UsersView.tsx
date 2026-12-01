@@ -131,9 +131,7 @@ const CostCell: FC<{ row: UserRow }> = ({ row }) => (
 )
 
 const LastActiveCell: FC<{ row: UserRow }> = ({ row }) => (
-  <div className="whitespace-nowrap">
-    {row.last_active ? formatDateTime(row.last_active, 'short') : '—'}
-  </div>
+  <div className="whitespace-nowrap">{row.last_active ? formatDateTime(row.last_active) : '—'}</div>
 )
 
 const USER_CELL_RENDERERS = {

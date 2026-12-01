@@ -262,7 +262,6 @@ const AnalyticsFilters: FC<AnalyticsFiltersProps> = ({
             value={localFilters.start_date ?? null}
             onChange={handleStartDateChange}
             showTime
-            hourFormat="24"
             placeholder="Select start date and time"
             rootClassName="w-full"
             maxDate={localFilters.end_date ?? new Date().toISOString()}
@@ -275,7 +274,6 @@ const AnalyticsFilters: FC<AnalyticsFiltersProps> = ({
             value={localFilters.end_date ?? null}
             onChange={handleEndDateChange}
             showTime
-            hourFormat="24"
             placeholder="Select end date and time"
             rootClassName="w-full"
             minDate={localFilters.start_date}

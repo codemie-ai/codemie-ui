@@ -19,7 +19,7 @@ import React from 'react'
 import ChevronDownSvg from '@/assets/icons/chevron-down.svg?react'
 import ChevronUpSvg from '@/assets/icons/chevron-up.svg?react'
 import { ColumnDefinition, DefinitionTypes } from '@/types/table'
-import { parseDate } from '@/utils/helpers'
+import { formatWithPreference } from '@/utils/helpers'
 import { createdBy, truncateInput } from '@/utils/utils'
 
 import { Checkbox } from '../form/Checkbox'
@@ -60,20 +60,13 @@ const ExpandToggle = ({
   </button>
 )
 
-const DateContent = ({ rawDate }: { rawDate: string | null | undefined }): React.ReactNode => {
-  if (!rawDate) return <span>-</span>
-
-  const date = parseDate(rawDate)
-
-  return (
-    <span className="flex min-w-0 flex-col">
-      <span>{date.toLocaleString()}</span>
-      <span className="text-text-quaternary">
-        {date.toLocaleString({ hour: 'numeric', minute: '2-digit', second: '2-digit' })}
-      </span>
-    </span>
-  )
-}
+export const DateContent = ({
+  rawDate,
+  placeholder,
+}: {
+  rawDate: string | null | undefined
+  placeholder?: string
+}): React.ReactNode => <span>{formatWithPreference(rawDate, { placeholder })}</span>
 
 type TableCellContentProps<T> = Pick<
   TableCellProps<T>,

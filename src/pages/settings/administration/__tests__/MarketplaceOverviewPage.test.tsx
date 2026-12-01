@@ -17,10 +17,12 @@ import { fireEvent, render, screen, waitFor, within } from '@testing-library/rea
 import { MemoryRouter } from 'react-router'
 import { describe, expect, it, vi, beforeEach } from 'vitest'
 
+import { DEFAULT_DATE_FORMAT_ID } from '@/constants/dateFormats'
 import { marketplaceManagementStore } from '@/store/marketplaceManagement'
 // setupTests replaces useNavigate() with this shared spy.
 import { overviewFixture } from '@/test-utils/fixtures/marketplace'
 import { navigate } from '@/test-utils/integration'
+import { setDateFormat } from '@/utils/dateFormatPreference'
 
 import MarketplaceOverviewPage, { GATE_COLUMNS } from '../MarketplaceOverviewPage'
 
@@ -99,6 +101,19 @@ describe('MarketplaceOverviewPage', () => {
     // A real formatted date, not an empty span or "Invalid Date".
     expect(freshness.textContent).not.toMatch(/Invalid Date/)
     expect(freshness.textContent).toMatch(/\d{4}/)
+  })
+
+  it.each([
+    ['mdy-slash', 'Last audit: 08/25/2026, 06:18 UTC'],
+    ['mdy-slash-12h', 'Last audit: 08/25/2026, 6:18 AM UTC'],
+  ])('formats the last-audit timestamp by preference %s and ends with the zone', (id, text) => {
+    setDateFormat(id)
+    try {
+      renderPage()
+      expect(screen.getByTestId('mm-audit-freshness').textContent).toContain(text)
+    } finally {
+      setDateFormat(DEFAULT_DATE_FORMAT_ID)
+    }
   })
 
   it('renders when the payload has never been audited and has no timestamp', () => {

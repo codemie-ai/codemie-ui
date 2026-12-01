@@ -36,8 +36,7 @@ export function useWorkflowVersionHistorySelection(
         const versionNumber = history.length - index
         return {
           label: `[${String(versionNumber).padStart(2, '0')}] - ${formatDateTime(
-            entry.date,
-            'short'
+            entry.date
           )} - ${createdBy(entry.created_by)}`,
           value: optionValue(entry, index),
         }

@@ -1,0 +1,29 @@
+{
+  "schema": 1,
+  "generated": "2026-11-18T12:00:00Z",
+  "dimensions": {
+    "component_scope":      { "score": 5, "label": "XL" },
+    "requirements_clarity": { "score": 3, "label": "M" },
+    "technical_risk":       { "score": 4, "label": "L" },
+    "file_change_estimate": { "score": 6, "label": "XXL" },
+    "dependencies":         { "score": 2, "label": "S" },
+    "affected_layers":      { "score": 2, "label": "S" }
+  },
+  "total": 22,
+  "size": "L",
+  "band_range": "21-26",
+  "files_changed": 47,
+  "routing": "brainstorming",
+  "key_reasoning": [
+    { "dimension": "component_scope", "reason": "Diff adds a leaf preference module (dateFormatPreference.ts), a catalogue (dateFormats.ts) and a useDateFormat hook, then rebuilds the formatting core in utils/helpers.ts (formatWithPreference, formatDateWithPattern, getZoneAbbreviation; the 'short' style removed). TableCell, DatePicker, CronInputField, usage-attribution utils and the Marketplace overview are rewired to it, and call sites in about 10 feature areas are migrated (workflows, schedulers, chat, assistants, analytics, administration, projects). A new Profile card is added. This is a new abstraction over shared utilities in one repo, so XL and not XXL." },
+    { "dimension": "technical_risk", "reason": "Closest pattern is themeService/useTheme (localStorage preference). It does not cover plain-function consumers, so the in-memory-authoritative read, id validation against the catalogue and the helper-side read are new. Security is clean: only a non-secret format id in localStorage inside try/catch, with no HTML sinks, redirects or secrets. The seven-option AC had no existing parameterized-test template, so Technical Risk was bumped (M to L). The review found a real edge defect (CR-001: same-day check and display parsed an offset-less ISO string differently, fixed to use parseDate), a guard-regex coverage hole (CR-003) and a non-discriminating Activity Events picker assertion (CR-002). All three are test-coverage or parse-edge problems, not design failures. Rollback is trivial: frontend only, no data or schema." },
+    { "dimension": "file_change_estimate", "reason": "47 files changed (1506 insertions, 141 deletions): about 33 modified and about 14 new (8 test files, preference module, catalogue, hook, card component, icon and guide). It spans src/utils, src/constants, src/hooks, src/components, src/pages/* (many directories), .ai-run/guides and vite.config.ts. The rubric's 16+ modified and 6+ new gives XXL." },
+    { "dimension": "calibration", "reason": "No project examples exist (.ai-run/references/complexity-assessment/examples is absent). Read bundled L example epmcdme-10401 (22, same total, but 8 files, deps XS, layers XL from a config migration): agree on band L. Its file score is 4 and this change is 6, offset by layers 2 versus 5 here. Read bundled XL example epmcdme-10303 (27): this change lacks the external service, new SDK dependencies and credential security that drive that example, so it sits clearly below the XL band. Agree with L." }
+  ],
+  "red_flags_applied": [
+    "Technical Risk bumped from M to L: AC enumerates seven format variants plus edge cases and no existing parameterized-test template covers them; closest pattern (theme preference) does not cover plain-function consumers",
+    "Component Scope held at XL: touches core shared utilities (helpers.ts, TableCell, DatePicker) and affects many workflows and screens",
+    "Dependencies scored S rather than XS: no new package, but a test-wide TZ pin was added to vite.config.ts (minor config addition)"
+  ],
+  "split_recommendation": null
+}

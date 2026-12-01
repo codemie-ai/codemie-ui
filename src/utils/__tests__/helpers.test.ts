@@ -13,16 +13,31 @@
 // limitations under the License.
 //
 
+import { DateTime, Settings } from 'luxon'
 import { vi, describe, it, expect, afterAll, beforeEach, afterEach } from 'vitest'
 
+import { DEFAULT_DATE_FORMAT_ID } from '@/constants/dateFormats'
+import { setDateFormat } from '@/utils/dateFormatPreference'
 import {
   getRootPath,
   formatScheduleDate,
+  formatWithPreference,
+  formatDateWithPattern,
+  formatDate,
+  formatDateTime,
   formatCompactCount,
   formatMetricCount,
   formatExactCount,
+  getZoneAbbreviation,
   humanize,
 } from '@/utils/helpers'
+
+describe('test timezone', () => {
+  it('runs in UTC so literal-time assertions are stable', () => {
+    expect(new Date().getTimezoneOffset()).toBe(0)
+    expect(DateTime.local().zoneName).toBe('UTC')
+  })
+})
 
 describe('formatCompactCount', () => {
   it('formats large numbers using compact notation', () => {
@@ -239,10 +254,10 @@ describe('formatScheduleDate', () => {
   })
 
   describe('date format', () => {
-    it('formats date as "MMM dd, HH:mm"', () => {
+    it('formats date with the preferred full pattern', () => {
       // 2 hours before FIXED_NOW = 08:30 on May 26
       const result = formatScheduleDate(mins(-120))
-      expect(result).toMatch(/^May 26, 08:30/)
+      expect(result).toMatch(/^05\/26\/2026, 08:30/)
     })
 
     it('wraps relative label in parentheses', () => {
@@ -265,5 +280,159 @@ describe('humanize', () => {
 
   it('capitalizes each underscore-separated word by default', () => {
     expect(humanize('azure_devops_wiki')).toBe('Azure Devops Wiki')
+  })
+})
+
+describe('date preference formatting', () => {
+  const ISO = '2026-06-17T18:25:00Z'
+  const EXAMPLES = [
+    ['mdy-slash', '06/17/2026', '18:25'],
+    ['dmy-slash', '17/06/2026', '18:25'],
+    ['dmy-dot', '17.06.2026', '18:25'],
+    ['ymd-dash', '2026-06-17', '18:25'],
+    ['mon-dd-yyyy', 'Jun 17, 2026', '18:25'],
+    ['dd-mon-yyyy', '17 Jun 2026', '18:25'],
+    ['mdy-slash-12h', '06/17/2026', '6:25 PM'],
+  ]
+  const INVALID_INPUTS: [string, string | null | Date][] = [
+    ['empty string', ''],
+    ['null', null],
+    ['garbage string', 'garbage'],
+    ['invalid Date', new Date(NaN)],
+  ]
+
+  afterEach(() => {
+    setDateFormat(DEFAULT_DATE_FORMAT_ID)
+  })
+
+  describe('formatWithPreference', () => {
+    it.each(EXAMPLES)('renders %s as date, time and full', (id, date, time) => {
+      setDateFormat(id)
+
+      expect(formatWithPreference(ISO, { part: 'date' })).toBe(date)
+      expect(formatWithPreference(ISO, { part: 'time' })).toBe(time)
+      expect(formatWithPreference(ISO)).toBe(`${date}, ${time}`)
+      expect(formatWithPreference(ISO, { part: 'full' })).toBe(`${date}, ${time}`)
+    })
+
+    it('formats a Date instance', () => {
+      expect(formatWithPreference(new Date(Date.UTC(2026, 5, 17, 18, 25)))).toBe(
+        '06/17/2026, 18:25'
+      )
+    })
+
+    it.each(INVALID_INPUTS)('returns "-" for %s', (_name, value) => {
+      expect(formatWithPreference(value)).toBe('-')
+    })
+
+    it('returns the custom placeholder for invalid input', () => {
+      expect(formatWithPreference('garbage', { placeholder: '—' })).toBe('—')
+      expect(formatWithPreference(null, { placeholder: '—' })).toBe('—')
+    })
+
+    it('renders in the given zone', () => {
+      expect(formatWithPreference(ISO, { zone: 'Asia/Tokyo' })).toBe('06/18/2026, 03:25')
+    })
+
+    it('falls back to the browser zone for an invalid zone without throwing', () => {
+      expect(formatWithPreference(ISO, { zone: 'Not/AZone' })).toBe('06/17/2026, 18:25')
+    })
+
+    it('appends the label', () => {
+      expect(formatWithPreference(ISO, { zone: 'UTC', label: 'UTC' })).toBe('06/17/2026, 18:25 UTC')
+    })
+
+    it('keeps the month name in English when the Luxon locale is not English', () => {
+      const previousLocale = Settings.defaultLocale
+      Settings.defaultLocale = 'de'
+      setDateFormat('mon-dd-yyyy')
+      try {
+        expect(formatWithPreference(ISO, { part: 'date' })).toBe('Jun 17, 2026')
+      } finally {
+        Settings.defaultLocale = previousLocale
+      }
+    })
+  })
+
+  describe('formatDate', () => {
+    it('formats with the preferred full pattern', () => {
+      setDateFormat('dmy-dot')
+
+      expect(formatDate(ISO)).toBe('17.06.2026, 18:25')
+    })
+
+    it.each(INVALID_INPUTS.filter(([, v]) => typeof v !== 'object' || v === null))(
+      'returns "-" for %s',
+      (_name, value) => {
+        expect(formatDate(value as string | null)).toBe('-')
+      }
+    )
+  })
+
+  describe('formatDateTime', () => {
+    it('default style uses the preferred full pattern', () => {
+      setDateFormat('ymd-dash')
+
+      expect(formatDateTime(ISO)).toBe('2026-06-17, 18:25')
+      expect(formatDateTime(ISO, 'default')).toBe('2026-06-17, 18:25')
+    })
+
+    it('day style uses the preferred date part', () => {
+      setDateFormat('dd-mon-yyyy')
+
+      expect(formatDateTime(ISO, 'day')).toBe('17 Jun 2026')
+    })
+
+    it('file style is unaffected by the preference', () => {
+      setDateFormat('dmy-dot')
+
+      expect(formatDateTime(ISO, 'file')).toBe('2026-06-17_18:25:00')
+    })
+
+    it.each(['default', 'day', 'relative', 'file'] as const)(
+      'returns "-" for garbage input in %s style',
+      (style) => {
+        expect(formatDateTime('garbage', style)).toBe('-')
+        expect(formatDateTime('', style)).toBe('-')
+        expect(formatDateTime(null, style)).toBe('-')
+      }
+    )
+  })
+
+  describe('formatScheduleDate placeholders', () => {
+    it.each(INVALID_INPUTS)('returns "—" for %s', (_name, value) => {
+      expect(formatScheduleDate(value as string | Date | null)).toBe('—')
+    })
+
+    it('uses the preferred full pattern before the relative label', () => {
+      setDateFormat('dmy-slash')
+
+      expect(formatScheduleDate(new Date(Date.UTC(2020, 5, 17, 18, 25)))).toMatch(
+        /^17\/06\/2020, 18:25 \(.+\)$/
+      )
+    })
+  })
+
+  describe('formatDateWithPattern', () => {
+    it('applies the literal pattern regardless of the preference', () => {
+      setDateFormat('dmy-dot')
+
+      expect(formatDateWithPattern(ISO, 'MM/dd/yyyy, HH:mm:ss')).toBe('06/17/2026, 18:25:00')
+    })
+
+    it.each(['', null, 'garbage'])('returns "-" for %j', (value) => {
+      expect(formatDateWithPattern(value, 'MM/dd/yyyy')).toBe('-')
+    })
+  })
+})
+
+describe('getZoneAbbreviation', () => {
+  it('returns the short zone name of the browser zone', () => {
+    expect(getZoneAbbreviation('2026-06-17T18:25:00Z')).toBe('UTC')
+  })
+
+  it('returns an empty string for invalid input', () => {
+    expect(getZoneAbbreviation('garbage')).toBe('')
+    expect(getZoneAbbreviation('')).toBe('')
   })
 })

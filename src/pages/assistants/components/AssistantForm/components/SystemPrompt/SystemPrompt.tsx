@@ -152,8 +152,7 @@ const SystemPrompt = forwardRef<TextareaRef, SystemPromptProps>(
         const versionNumber = assistant.system_prompt_history.length - index
         return {
           label: `[${String(versionNumber).padStart(2, '0')}] - ${formatDateTime(
-            entry.date,
-            'short'
+            entry.date
           )} - ${createdBy(entry.created_by)}`,
           value: entry.date,
         }

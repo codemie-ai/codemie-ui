@@ -286,7 +286,7 @@ const ChatAiMessage: FC<ChatAiMessageProps> = ({
                   {processingTime}s /{' '}
                 </>
               )}
-              <span>{formatDateTime(message.createdAt, 'short')} </span>
+              <span>{formatDateTime(message.createdAt)} </span>
             </div>
           )}
 

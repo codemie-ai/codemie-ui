@@ -135,14 +135,12 @@ const ChatListItemTooltip: FC<ChatListItemTooltipProps> = ({
             <hr className="mx-3 border-0 border-t border-border-primary" />
             <dl className="m-0 px-3 grid grid-cols-[auto_1fr] gap-x-4 gap-y-1 text-xs leading-relaxed">
               <dt className="text-text-quaternary">Created</dt>
-              <dd className="m-0 text-text-quaternary text-right">
-                {formatDate(chat.date, 'dd LLL yyyy, HH:mm')}
-              </dd>
+              <dd className="m-0 text-text-quaternary text-right">{formatDate(chat.date)}</dd>
               {chat.updateDate && (
                 <>
                   <dt className="text-text-quaternary">Last updated</dt>
                   <dd className="m-0 text-text-quaternary text-right">
-                    {formatDate(chat.updateDate, 'dd LLL yyyy, HH:mm')}
+                    {formatDate(chat.updateDate)}
                   </dd>
                 </>
               )}

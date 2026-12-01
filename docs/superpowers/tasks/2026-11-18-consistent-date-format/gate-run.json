@@ -1,0 +1,28 @@
+{
+  "schema": 1,
+  "branch": "EPMCDME-12603_consistent-date-format",
+  "head": "cd75ca9decc23f47bdaf6510431ead3fbfbfe37a",
+  "runner": "npm",
+  "started_at": "2026-11-19T11:08:19Z",
+  "completed_at": "2026-11-19T11:34:58Z",
+  "status": "PASSED",
+  "drift_detected": false,
+  "notes": [
+    "Re-run on the rebased head after the factory run. The branch was rebased onto origin/main (8c5153b97) after the factory run; three commit subjects were shortened to 72 characters or fewer and the branch was renamed from EPMCDME-12603-consistent-date-format. The tree is identical to the pre-reword head (git diff fbf7cbe43 HEAD is empty). The original factory-run results were for head ecaa753e562a02e78ece4339f8caee4540cc4189 on the old base b92af56aa.",
+    "head is the last code commit the gates ran on. The artifact commit that records this file follows it and changes only files under docs/superpowers/tasks/2026-11-18-consistent-date-format/.",
+    "Final test-harness run (npm run test-harness), as reported by the user and not re-run here: 70 passed / 20 failed, and the same 20 tests fail on main b92af56aa. It was done on the same code as this head, before the commit-subject rewrite and the branch rename.",
+    "Durations are measured at one-second resolution (shell clock), so duration_ms values are whole seconds."
+  ],
+  "gates": [
+    {"id": "lint", "source": "guide", "status": "PASS", "duration_ms": 96000, "command": "npm run lint", "exit_code": 0},
+    {"id": "typecheck", "source": "guide", "status": "PASS", "duration_ms": 39000, "command": "npm run typecheck", "exit_code": 0},
+    {"id": "unit-tests", "source": "guide", "status": "PASS", "duration_ms": 782000, "command": "npm run test:unit:slnt", "exit_code": 0, "notes": "Test Files 953 passed (953); Tests 10128 passed | 1 skipped"},
+    {"id": "integration-tests", "source": "guide", "status": "PASS", "duration_ms": 476000, "command": "npm run test:integration:slnt", "exit_code": 0, "notes": "Test Files 89 passed (89); Tests 1026 passed | 1 skipped"},
+    {"id": "secrets", "source": "guide", "status": "PASS", "duration_ms": 29000, "command": "npm run secrets:check", "exit_code": 0, "notes": "gitleaks: no leaks found"},
+    {"id": "license", "source": "guide", "status": "PASS", "duration_ms": 8000, "command": "npm run license-check", "exit_code": 0, "notes": "Run with npm_config_script_shell set to Git bash for that one invocation (no persistent npm config, no repo change), because the default Windows cmd.exe shell does not strip the single quotes in the script and fails with exit 1 (\"@adobe/css-tools@4.5.0 is licensed under MIT which is not permitted by the --onlyAllow flag\"). Exit 0, summary MIT 1014. package.json and package-lock.json are unchanged on this branch and upstream since the old base."},
+    {"id": "sonar", "source": "guide", "status": "SKIPPED", "duration_ms": 0, "command": "npm run sonar-local", "exit_code": null, "notes": "Guide Skip-if: SONAR_TOKEN unset. Set SONAR_TOKEN and ensure the Sonar host is reachable to run locally; CI/pre-commit hook will re-run it. During a rebase the pre-commit hook also needs SONAR_BRANCH_NAME because HEAD is detached."},
+    {"id": "lint-staged", "source": "hook", "status": "N/A", "duration_ms": 0, "command": "npx lint-staged", "exit_code": null, "notes": "Operates on staged files only; nothing staged. Its lint and tsc parts are covered by the lint and typecheck gates."},
+    {"id": "license-headers", "source": "hook", "status": "PASS", "duration_ms": 3000, "command": "npm run license-headers:check", "exit_code": 0, "notes": "Checked 2879 files, 0 missing license headers"}
+  ],
+  "failures": {}
+}

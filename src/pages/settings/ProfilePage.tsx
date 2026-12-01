@@ -20,6 +20,7 @@ import { userStore } from '@/store'
 import { isEnterpriseEdition } from '@/utils/enterpriseEdition'
 
 import ConversationCard from './components/ConversationCard'
+import DateTimeFormatCard from './components/DateTimeFormatCard'
 import ProfileCard from './components/ProfileCard'
 import SettingsLayout from './components/SettingsLayout'
 import SpendingCard from './components/SpendingCard'
@@ -34,6 +35,7 @@ const ProfilePage: FC = () => {
         <ProfileCard user={user!} />
         {isEnterpriseEdition() && <SpendingCard />}
         <ConversationCard />
+        <DateTimeFormatCard />
         <ThemeToggle />
       </div>
     )

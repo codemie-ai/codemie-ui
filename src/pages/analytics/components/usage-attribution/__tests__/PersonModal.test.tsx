@@ -24,6 +24,7 @@ import type {
   UaPersonRow,
   UaRange,
 } from '@/types/usageAttribution'
+import { setDateFormat } from '@/utils/dateFormatPreference'
 
 import { useUaQuery } from '../hooks/useUaQuery'
 import PersonModal from '../modals/PersonModal'
@@ -147,7 +148,7 @@ describe('PersonModal — who pays and the chargeback candidate', () => {
     open()
 
     expect(section()).toHaveTextContent(
-      'Production work from a personal budget on 12 days since Sep 16, 2026.'
+      'Production work from a personal budget on 12 days since 09/16/2026.'
     )
     expect(section()).not.toHaveTextContent('in this period')
   })
@@ -192,5 +193,48 @@ describe('PersonModal — who pays and the chargeback candidate', () => {
     open()
 
     expect(screen.queryByText('Chargeback candidate', { selector: 'h5' })).toBeNull()
+  })
+})
+
+describe('PersonModal — recent sessions date', () => {
+  afterEach(() => {
+    cleanup()
+    vi.clearAllMocks()
+    setDateFormat('mdy-slash')
+  })
+
+  it('shows the session date in the chosen format, read as UTC', () => {
+    setDateFormat('dmy-dot')
+    vi.mocked(useUaQuery).mockReturnValue({
+      data: {
+        data: {
+          row: ROW,
+          detail: {
+            ...detail(CANDIDATE),
+            recent: [
+              {
+                date: '2026-11-19 14:05',
+                repository: 'northwind/api',
+                branch: 'main',
+                category: 'production',
+                client: null,
+                framework: 'codemie-code',
+                turns: 3,
+                requests: 5,
+                spend: 1.5,
+              },
+            ],
+          },
+        },
+        range: {} as UaRange,
+        analysis: {} as UaAnalysisInfo,
+      },
+      error: null,
+      loading: false,
+    })
+    open()
+
+    expect(screen.getByText('19.11.2026, 14:05')).toBeInTheDocument()
+    expect(screen.queryByText('2026-11-19 14:05')).toBeNull()
   })
 })

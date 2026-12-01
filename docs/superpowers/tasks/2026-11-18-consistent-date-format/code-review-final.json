@@ -1,0 +1,310 @@
+{
+  "schema": "sdlc-factory/code-review-final@1",
+  "passed": true,
+  "decision": "request-changes",
+  "gate_decision": {
+    "gate": "code-review.check",
+    "decision": "approve",
+    "source": "hitl",
+    "rationale": "User: fix the picker test, then approve. CR-001 and CR-003 resolved in the check round; CR-002 fixed inline after the check round (picker assertion rewritten, mutation-checked) and not re-reviewed."
+  },
+  "gates": [
+    {
+      "gate": "code-review.final",
+      "decision": "request-changes",
+      "source": "hitl",
+      "rationale": "User: request-changes for CR-001, CR-002, CR-003. CR-003: add DateTime.(DATETIME|TIME)_ to the guard and align the guide wording with the final regex; match Date#toLocaleString only if possible without false positives on Number#toLocaleString in the current codebase, otherwise leave it out and note why in the guide; no allow-list entries to make the guard pass."
+    },
+    {
+      "gate": "code-review.check",
+      "decision": "approve",
+      "source": "hitl",
+      "rationale": "User: fix the picker test, then approve. CR-001 and CR-003 resolved in the check round; CR-002 fixed inline after the check round (picker assertion rewritten, mutation-checked) and not re-reviewed."
+    }
+  ],
+  "reviewed_head": "6c636bc78bf3ebb2e3fc043fb870c07f2001c39a",
+  "reviewed_head_before_rebase": "ecaa753e562a02e78ece4339f8caee4540cc4189",
+  "rebase_note": "The branch was rebased onto origin/main (8c5153b97) after the factory run, and three commit subjects were shortened, so commit hashes changed. 6c636bc78 (\"Address code review findings on date format\") is the rebased commit that holds the review fixes, previously ecaa753e5. The review and its findings are unchanged. Final test-harness run (as reported by the user): 70 passed / 20 failed, the same 20 fail on main b92af56aa; it was done on the same code before the subject rewrite and the branch rename.",
+  "rounds": [
+    "final",
+    "check"
+  ],
+  "rationale": "Targeted check of CR-001..CR-003 against current source: CR-001 and CR-003 are resolved; CR-002 is unresolved because the new Activity Events From/To picker assertions cannot fail when the explicit dateFormat/hourFormat props are removed (only the createdAt cell assertion is discriminating). Final-round pending-stage-7 row still needs browser verification.",
+  "confidence": "medium",
+  "check_confidence": "medium",
+  "risk_flags": [],
+  "open": 0,
+  "closed": {
+    "fixed": 2,
+    "moot": 0,
+    "decided": 0,
+    "wont_fix": 1
+  },
+  "findings": [
+    {
+      "id": "CR-001",
+      "kind": "code",
+      "severity": "major",
+      "triage": "patch",
+      "file": "src/pages/analytics/components/usage-attribution/utils.ts",
+      "line": 73,
+      "title": "Same-day check and display parse ISO differently",
+      "problem": "formatUtcTime decides sameDay with native new Date(iso), which reads an ISO string without an offset as local time. It then formats through formatWithPreference, whose parseDate reads the same string as UTC in production. The old code used new Date for both, so this mismatch is new with this change.",
+      "impact": "For offset-less ISO values and a browser outside UTC, the time-only versus full date-and-time choice can be wrong around the UTC day boundary. Reachability depends on whether the API ever sends offset-less timestamps; that was not confirmed.",
+      "recommendation": "Derive the same-day check from the same parsed value the display uses (parseDate or the core's DateTime) so an ISO string is interpreted once.",
+      "status": "resolved",
+      "check_notes": "usage-attribution/utils.ts now derives sameDay from parseDate(iso).toUTC().toISODate(), the same parse the display uses; Tokyo-zone offset-less test added",
+      "fix": {
+        "change": "formatUtcTime in usage-attribution/utils.ts now takes its same-day check from parseDate(iso), the parser the display uses, and compares UTC dates, so an ISO string is interpreted once",
+        "test": "usage-attribution/__tests__/utils.test.ts: offset-less ISO under Asia/Tokyo; failed before the fix, passes after"
+      }
+    },
+    {
+      "id": "CR-002",
+      "kind": "code",
+      "severity": "major",
+      "triage": "patch",
+      "file": "src/pages/settings/administration/ActivityEventsPage.tsx",
+      "line": 339,
+      "title": "Activity Events fixed format has no regression test",
+      "problem": "The page opts out of the preference with formatDateWithPattern(created_at, DATETIME_FORMAT) and DatePickers pinned with dateFormat=\"MM/dd/yyyy\" hourFormat=\"24\". ActivityEventsPage.test.tsx covers only computeFilteredOptions, and no test renders the cell or pickers under a non-default preference.",
+      "impact": "Removing the explicit props or swapping to formatDate would make the page follow the preference, contradicting the 'unchanged by design' rule, and no test would fail. The guard allow-list cannot catch it.",
+      "recommendation": "Add a test that renders the createdAt cell and From/To pickers with a non-default preference (for example 'dmy-dot', 'mdy-slash-12h') and asserts the cell stays '06/17/2026, 18:25:00' and the pickers keep the 'MM/dd/yyyy HH:mm' mask.",
+      "status": "wont-fix",
+      "check_notes": "cell assertion added and discriminating; From/To picker assertion echoes typed text and cannot fail if explicit props are removed",
+      "fix": {
+        "change": "From/To picker tests now discriminate: typed text is committed and blurred (only the fixed MM/dd/yyyy HH:mm mask parses it), and the time list must be 24-hour; no production change",
+        "test": "administration/__tests__/ActivityEventsPage.dateFormat.test.tsx: mask and time-list cases fail when the explicit dateFormat/hourFormat props are removed (verified by mutation)"
+      },
+      "disposition": {
+        "rationale": "Fixed inline after the check round (6c636bc78 after the rebase, ecaa753e5 before it), not re-reviewed. The check round found the From/To picker assertion in ActivityEventsPage.dateFormat.test.tsx non-discriminating; user chose \"fix the picker test, then approve\". The test now types 06/17/2026 18:25 and blurs, and a second test asserts the From time list is 24-hour; removing dateFormat/hourFormat from both pickers made 3 tests fail. No further automated review round ran (none allowed). The tool records this id as wont-fix only because it is the label for a blocking finding that was still open when the gate approved.",
+        "source": "hitl"
+      }
+    },
+    {
+      "id": "CR-003",
+      "kind": "code",
+      "severity": "major",
+      "triage": "patch",
+      "file": "src/utils/__tests__/dateFormatGuard.test.ts",
+      "line": 29,
+      "title": "Guard test misses date toLocaleString and DATETIME_*",
+      "problem": "RAW_DATE_API matches toLocaleDateString, toLocaleTimeString, DateTimeFormat, .toFormat(, timeZoneName and DateTime.DATE_ only. Date#toLocaleString, Luxon toLocaleString(options), DateTime.DATETIME_* and DateTime.TIME_* are not matched, and these are the APIs the replaced code used. The guide also says the guard fails on Intl.DateTimeFormat while the regex is a bare \\bDateTimeFormat\\b.",
+      "impact": "The guard is the only protection against new code bypassing the preference. Reintroducing the old TableCell or usage-attribution patterns would pass unchanged. No current offender exists, so this is a coverage hole and not a live bypass.",
+      "recommendation": "Extend the regex to match date toLocaleString with a locale or options argument and DateTime.(DATETIME|TIME)_ constants while keeping Number toLocaleString exempt, and align the guide wording with the final pattern.",
+      "status": "resolved",
+      "check_notes": "RAW_DATE_API now matches DateTime.(DATE|DATETIME|TIME)_ with match/no-match tests and guide aligned; Date#toLocaleString left unmatched with documented reason, no current offenders in src",
+      "fix": {
+        "change": "RAW_DATE_API in dateFormatGuard.test.ts now also matches DateTime.(DATE|DATETIME|TIME)_ constants, with no allow-list entries added; Date#toLocaleString is left unmatched because Number#toLocaleString has about 60 call sites, and date-formatting.md says so and describes the final regex",
+        "test": "utils/__tests__/dateFormatGuard.test.ts: match and no-match cases for the new constants (added after the regex edit, never run red against the old regex)"
+      }
+    }
+  ],
+  "deferred": [],
+  "coverage_graded_at": "final",
+  "business_review": [
+    {
+      "kind": "spec",
+      "item": "Format catalogue: seven options, each with date and time pattern, example from a fixed date",
+      "status": "pass",
+      "notes": "dateFormats.ts DATE_FORMAT_OPTIONS; dateFormats.test.ts"
+    },
+    {
+      "kind": "spec",
+      "item": "Preference module: leaf module, key beside THEME_KEY, read once in try/catch, set() returns persisted, hook",
+      "status": "pass",
+      "notes": "dateFormatPreference.ts, useDateFormat.ts and tests"
+    },
+    {
+      "kind": "spec",
+      "item": "Formatting core in helpers.ts owns placeholder, invalid check, English locale, zone, label; dead constants removed",
+      "status": "pass",
+      "notes": "formatWithPreference; no remaining 'short' callers"
+    },
+    {
+      "kind": "spec",
+      "item": "Independent renderers become thin callers (TableCell, CronInputField, Marketplace, Usage Attribution, ChatListItemTooltip)",
+      "status": "pass",
+      "notes": "all routed through the core"
+    },
+    {
+      "kind": "spec",
+      "item": "Re-render: helpers read in-memory value per call; only Profile card and DatePicker subscribe",
+      "status": "pass",
+      "notes": "getDateFormat() per call; useDateFormat in card and DatePicker"
+    },
+    {
+      "kind": "spec",
+      "item": "DatePicker: absent dateFormat/hourFormat follow preference, present ones used as given",
+      "status": "pass",
+      "notes": "DatePicker.tsx; DatePicker.test.tsx per option"
+    },
+    {
+      "kind": "spec",
+      "item": "Explicit hourFormat removed from Analytics/RunHistory; Activity Events pickers explicit; a2ui passes neither",
+      "status": "pass",
+      "notes": "props verified at call sites"
+    },
+    {
+      "kind": "spec",
+      "item": "Profile UI: Date & Time InfoCard before ThemeToggle, full-width Select, label '<format> – <example>'",
+      "status": "pass",
+      "notes": "DateTimeFormatCard.tsx; placement test"
+    },
+    {
+      "kind": "spec",
+      "item": "AC1: dropdown of exactly the seven formats with examples",
+      "status": "pass",
+      "notes": "card test lists seven formats"
+    },
+    {
+      "kind": "spec",
+      "item": "AC2: no stored choice selects MM/DD/YYYY, HH:mm",
+      "status": "pass",
+      "notes": "DEFAULT_DATE_FORMAT_ID='mdy-slash'"
+    },
+    {
+      "kind": "spec",
+      "item": "AC3: picking a format applies without reload and survives reload",
+      "status": "pass",
+      "notes": "setDateFormat persists and updates memory"
+    },
+    {
+      "kind": "spec",
+      "item": "AC18: open screens switch to the new format without manual refresh",
+      "status": "pass",
+      "notes": "helpers read live value; card and DatePicker subscribe"
+    },
+    {
+      "kind": "spec",
+      "item": "Page opened after pick shows new format; Profile opened from Chat/Workflow Executions has no stale mounted date text",
+      "status": "pending-stage-7",
+      "notes": "no code gap seen; needs browser verification"
+    },
+    {
+      "kind": "spec",
+      "item": "Tables show one value in chosen format, no seconds line",
+      "status": "pass",
+      "notes": "TableCell.tsx single span; TableCell.date.test.tsx"
+    },
+    {
+      "kind": "spec",
+      "item": "Workflow screens: Execution History, info popup, version history",
+      "status": "pass",
+      "notes": "moved to default style"
+    },
+    {
+      "kind": "spec",
+      "item": "Scheduler screens: Run History, Run Details, cron next-run in scheduler zone",
+      "status": "pass",
+      "notes": "CronInputField via core; tests for Asia/Tokyo and unknown zone"
+    },
+    {
+      "kind": "spec",
+      "item": "Data Source details keep '(in 5 min)' note",
+      "status": "pass",
+      "notes": "formatScheduleDate keeps relative suffix"
+    },
+    {
+      "kind": "spec",
+      "item": "Chat and assistants timestamps, tooltips, system prompt version history, Marketplace details",
+      "status": "pass",
+      "notes": "call sites migrated"
+    },
+    {
+      "kind": "spec",
+      "item": "Administration screens follow preference; Usage Attribution keeps UTC; Activity Events keeps MM/DD/YYYY, HH:mm:ss",
+      "status": "pass",
+      "notes": "formatDateWithPattern and explicit picker props; test coverage gap in CR-002"
+    },
+    {
+      "kind": "spec",
+      "item": "Analytics: timestamp metrics, CLI analytics, Marketplace overview keeps zone label",
+      "status": "pass",
+      "notes": "analyticsFormatters and Marketplace tests"
+    },
+    {
+      "kind": "spec",
+      "item": "Date-only screens show the date part",
+      "status": "pass",
+      "notes": "'day' style routes to part 'date'"
+    },
+    {
+      "kind": "spec",
+      "item": "Pickers and filters show date part of chosen format with 12h/24h clock",
+      "status": "pass",
+      "notes": "DatePicker round-trip tests"
+    },
+    {
+      "kind": "spec",
+      "item": "12h option: Run History and Analytics filters show 12-hour list; Activity Events stay 24h",
+      "status": "pass",
+      "notes": "DatePicker tests"
+    },
+    {
+      "kind": "spec",
+      "item": "Time-only values (Usage Attribution) show time part with UTC kept",
+      "status": "pass",
+      "notes": "formatUtcTime; see CR-001 for the parse edge"
+    },
+    {
+      "kind": "spec",
+      "item": "AC13 catch-all: other date/time text follows the format",
+      "status": "pass",
+      "notes": "dateFormatGuard allow-list; guard gaps in CR-003"
+    },
+    {
+      "kind": "spec",
+      "item": "Missing or invalid date shows existing placeholder, never 'Invalid DateTime'",
+      "status": "pass",
+      "notes": "toDateTime returns null; helpers tests"
+    },
+    {
+      "kind": "spec",
+      "item": "Relative times, file names, durations and chart labels unchanged",
+      "status": "pass",
+      "notes": "branches unchanged"
+    },
+    {
+      "kind": "spec",
+      "item": "Missing, unreadable or unknown stored value falls back to default",
+      "status": "pass",
+      "notes": "readStoredOption try/catch; tests"
+    },
+    {
+      "kind": "spec",
+      "item": "Storage unavailable: pick applies for session and a toast warns",
+      "status": "pass",
+      "notes": "setDateFormat returns false; card test"
+    },
+    {
+      "kind": "spec",
+      "item": "Non-goals: no time-zone change, no custom formats, no cross-tab sync, no new library, no backend change",
+      "status": "pass",
+      "notes": "none violated"
+    }
+  ],
+  "standards_review": [
+    {
+      "kind": "commit-format",
+      "status": "pass",
+      "notes": "9 subjects in diff_base..HEAD all match the documented EPMCDME-<n>: <Capitalised summary> format (git-workflow.md R1), non-zero ticket key EPMCDME-12603"
+    },
+    {
+      "kind": "code-quality",
+      "status": "na",
+      "notes": "guide .ai-run/guides/standards/code-quality.md is absent from the repo and no ref was passed; no standard to adjudicate against"
+    },
+    {
+      "kind": "security",
+      "status": "pass",
+      "notes": "guide security-practices.md is absent; adjudicated against development/security-patterns.md instead. No HTML sinks, redirects, postMessage, env reads, nosonar or secrets added; only a non-secret format id in localStorage inside try/catch"
+    }
+  ],
+  "final_round": {
+    "decision": "request-changes",
+    "rationale": "All four lenses and the standards audit ran; AC1-AC18 pass in code, with one row pending-stage-7. Three major findings remain: a UTC same-day parse mismatch (reachability unconfirmed for offset-less ISO), a missing Activity Events format test, and a guard regex that misses date toLocaleString and DateTime.DATETIME_*. 13 candidates were dismissed as noise or non-goals (cross-tab sync, intended layout changes, memoized labels); nothing was deferred.",
+    "confidence": "medium",
+    "risk_flags": []
+  }
+}

@@ -18,6 +18,12 @@ import path from 'path'
 // retry ("Found multiple elements"). If a test fails only in CI with a timeout, raise this value.
 const CI_COVERAGE_TEST_TIMEOUT_MS = 30000
 
+// Literal-time assertions in tests need a pinned zone. Guarded to Vitest only: this file is also
+// loaded by dev, build, preview and keycloakify, which must keep the machine's zone.
+if (process.env.VITEST) {
+  process.env.TZ = 'UTC'
+}
+
 // https://vitejs.dev/config/
 export default defineConfig(({ mode }) => {
   const env = loadEnv(mode, process.cwd(), '')

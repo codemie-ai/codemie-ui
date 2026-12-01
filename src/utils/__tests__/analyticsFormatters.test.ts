@@ -18,6 +18,7 @@ import { describe, expect, it } from 'vitest'
 import { ABSENT_VALUE_MARKER } from '@/constants'
 import { MetricFormat } from '@/types/analytics'
 import { formatMetricValue, humanizeAnalyticsLabel } from '@/utils/analyticsFormatters'
+import { setDateFormat } from '@/utils/dateFormatPreference'
 import { formatDateTime } from '@/utils/helpers'
 
 describe('analyticsFormatters', () => {
@@ -56,6 +57,20 @@ describe('analyticsFormatters', () => {
       expect(formatMetricValue('2026-03-24T10:20:30Z', MetricFormat.TIMESTAMP)).toBe(
         formatDateTime('2026-03-24T10:20:30Z')
       )
+    })
+
+    it('formats timestamps by the date format preference on every call', () => {
+      try {
+        expect(formatMetricValue('2026-06-17T18:25:00Z', MetricFormat.TIMESTAMP)).toBe(
+          '06/17/2026, 18:25'
+        )
+        setDateFormat('dmy-dot')
+        expect(formatMetricValue('2026-06-17T18:25:00Z', MetricFormat.TIMESTAMP)).toBe(
+          '17.06.2026, 18:25'
+        )
+      } finally {
+        setDateFormat('mdy-slash')
+      }
     })
 
     it('formats numbers with locale separators when no explicit format is provided', () => {

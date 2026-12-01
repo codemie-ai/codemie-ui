@@ -13,9 +13,18 @@
 // limitations under the License.
 //
 
-import { describe, expect, it } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 
-import { errorTextWithWait, formatShare, formatWait } from '../utils'
+import { setDateFormat } from '@/utils/dateFormatPreference'
+
+import {
+  errorTextWithWait,
+  formatShare,
+  formatUtcDate,
+  formatUtcSessionDate,
+  formatUtcTime,
+  formatWait,
+} from '../utils'
 
 describe('formatShare', () => {
   it.each([
@@ -96,5 +105,72 @@ describe('errorTextWithWait', () => {
 
   it('is empty without an error', () => {
     expect(errorTextWithWait(null)).toBe('')
+  })
+})
+
+describe('formatUtcTime and formatUtcDate', () => {
+  const iso = '2026-06-17T18:25:00Z'
+  const sameDay = new Date('2026-06-17T23:59:00Z')
+  const nextDay = new Date('2026-06-18T00:01:00Z')
+
+  afterEach(() => {
+    setDateFormat('mdy-slash')
+  })
+
+  it('shows the time alone with the UTC label on the same UTC day', () => {
+    expect(formatUtcTime(iso, sameDay)).toBe('18:25 UTC')
+  })
+
+  it('shows the full date and time with the UTC label on another day', () => {
+    expect(formatUtcTime(iso, nextDay)).toBe('06/17/2026, 18:25 UTC')
+  })
+
+  describe('in a browser zone ahead of UTC', () => {
+    const originalTz = process.env.TZ
+
+    beforeEach(() => {
+      process.env.TZ = 'Asia/Tokyo'
+    })
+
+    afterEach(() => {
+      if (originalTz === undefined) delete process.env.TZ
+      else process.env.TZ = originalTz
+    })
+
+    it('reads an ISO string without an offset as UTC for the same-day check too', () => {
+      // 05:00 UTC on the 17th; read as Tokyo local time it would be the 16th in UTC.
+      expect(formatUtcTime('2026-06-17T05:00:00', sameDay)).toBe('05:00 UTC')
+    })
+  })
+
+  it('follows the 12-hour preference', () => {
+    setDateFormat('mdy-slash-12h')
+    expect(formatUtcTime(iso, sameDay)).toBe('6:25 PM UTC')
+  })
+
+  it('shows the date alone under the day-first preference', () => {
+    setDateFormat('dmy-dot')
+    expect(formatUtcDate(iso)).toBe('17.06.2026')
+  })
+
+  it.each([null, undefined, '', 'garbage'])('shows a dash for %s', (value) => {
+    expect(formatUtcTime(value)).toBe('—')
+    expect(formatUtcDate(value)).toBe('—')
+    expect(formatUtcSessionDate(value)).toBe('—')
+  })
+})
+
+describe('formatUtcSessionDate', () => {
+  afterEach(() => {
+    setDateFormat('mdy-slash')
+  })
+
+  it('reads the backend "YYYY-MM-DD HH:mm" value as UTC in the default format', () => {
+    expect(formatUtcSessionDate('2026-11-19 14:05')).toBe('11/19/2026, 14:05')
+  })
+
+  it('follows the chosen format', () => {
+    setDateFormat('dmy-dot')
+    expect(formatUtcSessionDate('2026-11-19 14:05')).toBe('19.11.2026, 14:05')
   })
 })

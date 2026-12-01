@@ -26,7 +26,13 @@ import { useUaQuery } from '../hooks/useUaQuery'
 import { UA_CONDITION_LABELS } from '../tables/PeopleGroupsTable'
 import { personLocation } from '../tables/PeopleTable'
 import { LocalTable, UaColumn } from '../tables/UaTable'
-import { formatMoney, formatNumber, formatPct, productionDaysWhen } from '../utils'
+import {
+  formatMoney,
+  formatNumber,
+  formatPct,
+  formatUtcSessionDate,
+  productionDaysWhen,
+} from '../utils'
 import { AgentsTable, AssetsTable, EvidenceList, ModalBody, Section } from './ModalParts'
 import { CategoryBadge, PayPill, Pill } from '../widgets/Badges'
 import { ModelsDonut } from '../widgets/Charts'
@@ -205,7 +211,7 @@ const PersonModal: FC<Props> = ({ uid, params, periodQuery, onHide, onOpenGroup 
     {
       key: 'date',
       label: 'Date (UTC)',
-      render: (r) => <span className="whitespace-nowrap">{r.date}</span>,
+      render: (r) => <span className="whitespace-nowrap">{formatUtcSessionDate(r.date)}</span>,
     },
     {
       key: 'repository',

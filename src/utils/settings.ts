@@ -26,7 +26,7 @@ import {
   CredentialRoleRestriction,
 } from '@/types/settingsUI'
 import { isEnterpriseEdition } from '@/utils/enterpriseEdition'
-import { capitalize, formatDate } from '@/utils/helpers'
+import { capitalize, formatDateWithPattern } from '@/utils/helpers'
 import { IntegrationScope } from '@/utils/integrationScope'
 import { CREDENTIAL_UI_MAPPING } from '@/utils/settingsUIConfig'
 import { isUserProjectAdmin } from '@/utils/user'
@@ -252,6 +252,6 @@ export const generateDefaultAlias = (type: string): string => {
   if (!type) return ''
   const typeSlug = slugifyType(type)
   if (!typeSlug) return ''
-  const dateSuffix = formatDate(new Date().toISOString(), ALIAS_DATE_FORMAT)
+  const dateSuffix = formatDateWithPattern(new Date().toISOString(), ALIAS_DATE_FORMAT)
   return [typeSlug, dateSuffix].join(ALIAS_SEPARATOR)
 }

@@ -14,7 +14,10 @@
 //
 
 import { formatCurrency } from '@/utils/currency'
-import { formatDate } from '@/utils/helpers'
+import { formatDateWithPattern } from '@/utils/helpers'
+
+// Activity events are exempt from the user's date-format preference.
+export const DATETIME_FORMAT = 'MM/dd/yyyy, HH:mm:ss'
 
 /**
  * Structural shape shared by both the project-activity-events store's `ActivityEventListItem`
@@ -63,8 +66,8 @@ export function getEventActorLabel(event: PresentableActivityEvent): string {
 
 function formatDateHintValue(value: string | number): string {
   const dateValue = typeof value === 'number' ? new Date(value).toISOString() : value
-  const formatted = formatDate(dateValue)
-  return formatted === 'Invalid DateTime' ? String(value) : formatted
+  const formatted = formatDateWithPattern(dateValue, DATETIME_FORMAT)
+  return formatted === '-' ? String(value) : formatted
 }
 
 function formatAttributeValue(key: string, value: unknown): string {

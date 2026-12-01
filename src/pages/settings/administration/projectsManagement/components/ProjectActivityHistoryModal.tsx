@@ -31,6 +31,7 @@ import {
 } from '@/types/entity/projectActivityEvent'
 import { ColumnDefinition, DefinitionTypes } from '@/types/table'
 import {
+  DATETIME_FORMAT,
   getBudgetDifference,
   getEventActorLabel,
   getEventAttributeRows,
@@ -38,7 +39,7 @@ import {
   getEventTargetLabel,
 } from '@/utils/activityEventPresentation'
 import { formatLabel } from '@/utils/formatLabel'
-import { formatDate } from '@/utils/helpers'
+import { formatDateWithPattern } from '@/utils/helpers'
 
 export interface ProjectActivityHistoryModalProps {
   projectInstanceId: string
@@ -61,7 +62,7 @@ const columnDefinitions: ColumnDefinition[] = [
 function renderCreatedAt(item: ActivityEventListItem) {
   return (
     <span className="whitespace-nowrap text-text-primary text-sm">
-      {formatDate(item.created_at)}
+      {formatDateWithPattern(item.created_at, DATETIME_FORMAT)}
     </span>
   )
 }

@@ -26,13 +26,23 @@ import { history } from '@/hooks/appLevel/useHistoryStack'
 import { router, findRouteObject } from '@/hooks/useVueRouter'
 import { getRouter } from '@/routerInstance'
 import { appInfoStore } from '@/store/appInfo'
+import { getDateFormat } from '@/utils/dateFormatPreference'
 import toaster from '@/utils/toaster'
 
-export const DEFAULT_DATE_FORMAT = 'MM/dd/yyyy, HH:mm'
-export const SHORT_DATE_FORMAT = 'MMM dd, HH:mm'
 export const FILE_DATE_FORMAT = 'yyyy-MM-dd_HH:mm:ss'
 
-export type DateStyle = 'default' | 'short' | 'day' | 'file' | 'relative'
+export type DateStyle = 'default' | 'day' | 'relative' | 'file'
+
+export type DatePart = 'date' | 'time' | 'full'
+
+type DateInput = string | Date | null | undefined
+
+export interface FormatOptions {
+  part?: DatePart
+  zone?: string
+  label?: string
+  placeholder?: string
+}
 
 const SYSTEM_CREATED_BY = 'System'
 
@@ -48,12 +58,48 @@ export const parseDate = (dateString?: string | null): DateTime => {
   return DateTime.fromISO(dateString, { zone: serverZone }).setZone(currentZone)
 }
 
-export const formatDate = (dateString?: string | null, format = DEFAULT_DATE_FORMAT): string => {
-  if (!dateString) return '-'
-  const dateObj = parseDate(dateString)
+const toDateTime = (value: DateInput): DateTime | null => {
+  if (!value) return null
+  const dt = value instanceof Date ? DateTime.fromJSDate(value) : parseDate(value)
 
-  return dateObj.toFormat(format)
+  return dt.isValid ? dt : null
 }
+
+const getPattern = (part: DatePart): string => {
+  const { datePattern, timePattern } = getDateFormat()
+  if (part === 'date') return datePattern
+  if (part === 'time') return timePattern
+
+  return `${datePattern}, ${timePattern}`
+}
+
+export const formatWithPreference = (
+  value: DateInput,
+  { part = 'full', zone, label, placeholder = '-' }: FormatOptions = {}
+): string => {
+  const parsed = toDateTime(value)
+  if (!parsed) return placeholder
+
+  const zoned = zone ? parsed.setZone(zone) : parsed
+  const dt = zoned.isValid ? zoned : parsed
+  const formatted = dt.setLocale('en').toFormat(getPattern(part))
+
+  return label ? `${formatted} ${label}` : formatted
+}
+
+export const getZoneAbbreviation = (iso: string): string =>
+  toDateTime(iso)?.setLocale('en').offsetNameShort ?? ''
+
+export const formatDateWithPattern = (
+  iso: string | null | undefined,
+  luxonPattern: string
+): string => {
+  const dt = toDateTime(iso)
+
+  return dt ? dt.setLocale('en').toFormat(luxonPattern) : '-'
+}
+
+export const formatDate = (dateString?: string | null): string => formatWithPreference(dateString)
 
 const getRelativeLabel = (absMinutes: number, isFuture: boolean): string => {
   if (absMinutes < 1) return 'just now'
@@ -66,31 +112,30 @@ const getRelativeLabel = (absMinutes: number, isFuture: boolean): string => {
 }
 
 export const formatScheduleDate = (date: Date | string | null | undefined): string => {
-  if (!date) return '—'
-  const dt = date instanceof Date ? DateTime.fromJSDate(date) : parseDate(date as string)
+  const dt = toDateTime(date)
+  if (!dt) return '—'
   const totalMinutes = Math.round((dt.toMillis() - DateTime.now().toMillis()) / 60000)
   const relative = getRelativeLabel(Math.abs(totalMinutes), totalMinutes > 0)
-  return `${dt.toFormat(SHORT_DATE_FORMAT)} (${relative})`
+
+  return `${formatWithPreference(date, { placeholder: '—' })} (${relative})`
 }
 
 export const formatDateTime = (
   dateString?: string | null,
   style: DateStyle = 'default'
 ): string => {
-  if (!dateString) return '-'
-  const dt = parseDate(dateString)
+  const dt = toDateTime(dateString)
+  if (!dt) return '-'
 
   switch (style) {
-    case 'short':
-      return dt.toFormat(SHORT_DATE_FORMAT)
     case 'day':
-      return dt.toLocaleString(DateTime.DATE_FULL)
+      return formatWithPreference(dateString, { part: 'date' })
     case 'file':
       return dt.toFormat(FILE_DATE_FORMAT)
     case 'relative':
       return dt.toRelative() ?? '-'
     default:
-      return dt.toFormat(DEFAULT_DATE_FORMAT)
+      return formatWithPreference(dateString)
   }
 }
 

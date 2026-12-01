@@ -18,6 +18,7 @@ import { Control, useWatch } from 'react-hook-form'
 
 import Input from '@/components/form/Input'
 import { getCronDescription, getNextCronRun, isValidCronExpression } from '@/utils/cronValidator'
+import { formatWithPreference } from '@/utils/helpers'
 
 interface CronPreview {
   desc: string
@@ -41,21 +42,7 @@ const computeCronPreview = (v: string): CronPreview | null => {
   return { desc: getCronDescription(v), nextRun: getNextCronRun(v) }
 }
 
-const formatNextRun = (date: Date, tz?: string): string => {
-  try {
-    return new Intl.DateTimeFormat('en-US', {
-      month: 'short',
-      day: 'numeric',
-      year: 'numeric',
-      hour: '2-digit',
-      minute: '2-digit',
-      hour12: false,
-      timeZone: tz || undefined,
-    }).format(date)
-  } catch {
-    return date.toLocaleString()
-  }
-}
+const formatNextRun = (date: Date, tz?: string): string => formatWithPreference(date, { zone: tz })
 
 const CronInputField: React.FC<CronInputFieldProps> = ({
   name,

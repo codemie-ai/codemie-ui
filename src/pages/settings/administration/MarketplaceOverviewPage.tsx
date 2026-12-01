@@ -19,6 +19,7 @@ import Table from '@/components/Table'
 import MarketplaceKpiRow from '@/pages/settings/administration/marketplaceManagement/components/MarketplaceKpiRow'
 import TableLoadErrorBanner from '@/pages/settings/administration/marketplaceManagement/components/TableLoadErrorBanner'
 import { marketplaceManagementStore } from '@/store/marketplaceManagement'
+import { formatWithPreference, getZoneAbbreviation } from '@/utils/helpers'
 
 import {
   REASON_CUSTOM_RENDER,
@@ -93,19 +94,10 @@ const MarketplaceOverviewPage: FC = () => {
           <span>
             Last audit:{' '}
             <span className="text-text-secondary">
-              {/* Individual component options, NOT dateStyle/timeStyle:
-                      ECMA-402 forbids combining those with timeZoneName and
-                      throws `TypeError: Invalid option : option`, which took
-                      the whole Overview page down. The timezone matters here
-                      because the audit result is shared between admins in
-                      different regions. */}
-              {new Date(overview.last_run_at).toLocaleString(undefined, {
-                year: 'numeric',
-                month: 'short',
-                day: 'numeric',
-                hour: '2-digit',
-                minute: '2-digit',
-                timeZoneName: 'short',
+              {/* The zone label matters here because the audit result is shared
+                  between admins in different regions. */}
+              {formatWithPreference(overview.last_run_at, {
+                label: getZoneAbbreviation(overview.last_run_at),
               })}
             </span>
           </span>

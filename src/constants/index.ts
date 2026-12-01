@@ -63,6 +63,7 @@ export const MARKDOWN_ENABLED_AUTHORS: readonly string[] = [
   'Browser Take Screenshot',
 ]
 export const THEME_KEY = 'app-theme'
+export const DATE_FORMAT_KEY = 'app-date-format'
 export const APPEARANCE_KEY = 'app-appearance'
 export const DARK_THEME_KEY = 'codemieDark'
 export const LIGHT_THEME_KEY = 'codemieLight'

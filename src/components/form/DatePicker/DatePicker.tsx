@@ -17,6 +17,7 @@ import { Dropdown } from 'primereact/dropdown'
 import { forwardRef, useRef } from 'react'
 import ReactDatePicker from 'react-datepicker'
 
+import { useDateFormat } from '@/hooks/useDateFormat'
 import { cn } from '@/utils/utils'
 
 export interface DatePickerProps {
@@ -169,14 +170,19 @@ const DatePicker = forwardRef<ReactDatePicker, DatePickerProps>(
       errorClassName,
       minDate,
       maxDate,
-      dateFormat = 'MM/dd/yyyy',
+      dateFormat: dateFormatProp,
       showTime = false,
-      hourFormat = '24',
+      hourFormat: hourFormatProp,
       required = false,
       timeIntervals = 30,
     },
     ref
   ) => {
+    const { format } = useDateFormat()
+    const dateFormat = dateFormatProp ?? format.datePattern
+    const hourFormat = hourFormatProp ?? format.clock
+    const timePattern = hourFormat === '12' ? 'h:mm aa' : 'HH:mm'
+
     const dateValue = value ? new Date(value) : null
     const minDateValue = minDate ? new Date(minDate) : undefined
     const maxDateValue = maxDate ? new Date(maxDate) : undefined
@@ -215,9 +221,9 @@ const DatePicker = forwardRef<ReactDatePicker, DatePickerProps>(
             placeholderText={placeholder}
             minDate={minDateValue}
             maxDate={maxDateValue}
-            dateFormat={showTime ? `${dateFormat} HH:mm` : dateFormat}
+            dateFormat={showTime ? `${dateFormat} ${timePattern}` : dateFormat}
             showTimeSelect={showTime}
-            timeFormat={hourFormat === '12' ? 'h:mm aa' : 'HH:mm'}
+            timeFormat={timePattern}
             timeIntervals={timeIntervals}
             timeCaption="Time"
             filterTime={(time) => {

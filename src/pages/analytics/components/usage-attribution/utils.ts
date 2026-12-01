@@ -13,10 +13,12 @@
 // limitations under the License.
 //
 
+import { DateTime } from 'luxon'
 import { useEffect, useMemo, useState } from 'react'
 
 import { useTheme } from '@/hooks/useTheme'
 import type { UaCategory, UaError, UaPayer, UaRange } from '@/types/usageAttribution'
+import { formatWithPreference, parseDate } from '@/utils/helpers'
 import { getTailwindColor } from '@/utils/tailwindColors'
 
 import {
@@ -68,39 +70,37 @@ export const formatShare = (value: number | null | undefined): string => {
 export const formatNumber = (value: number | null | undefined): string =>
   value === null || value === undefined ? '—' : Math.round(Number(value)).toLocaleString('en-US')
 
-/** "14:05 UTC" for today, otherwise "Oct 12, 14:05 UTC". */
+/** The time alone for today (UTC), otherwise the full date and time, both labelled UTC. */
 export const formatUtcTime = (iso: string | null | undefined, now: Date = new Date()): string => {
-  if (!iso) return '—'
-  const d = new Date(iso)
-  if (Number.isNaN(d.getTime())) return '—'
-  const time = `${String(d.getUTCHours()).padStart(2, '0')}:${String(d.getUTCMinutes()).padStart(
-    2,
-    '0'
-  )} UTC`
+  // Parsed the way the display parses it (parseDate), so an ISO string without an offset is read once, as UTC.
+  const parsed = iso ? parseDate(iso) : null
   const sameDay =
-    d.getUTCFullYear() === now.getUTCFullYear() &&
-    d.getUTCMonth() === now.getUTCMonth() &&
-    d.getUTCDate() === now.getUTCDate()
-  if (sameDay) return time
-  const month = d.toLocaleString('en-US', { month: 'short', timeZone: 'UTC' })
-  return `${month} ${d.getUTCDate()}, ${time}`
+    parsed !== null &&
+    parsed.isValid &&
+    parsed.toUTC().toISODate() === DateTime.fromJSDate(now).toUTC().toISODate()
+  return formatWithPreference(iso, {
+    part: sameDay ? 'time' : 'full',
+    zone: 'UTC',
+    label: 'UTC',
+    placeholder: '—',
+  })
 }
 
-export const formatUtcDate = (iso: string | null | undefined): string => {
-  if (!iso) return '—'
-  const d = new Date(iso)
-  if (Number.isNaN(d.getTime())) return '—'
-  return d.toLocaleString('en-US', {
-    month: 'short',
-    day: 'numeric',
-    year: 'numeric',
-    timeZone: 'UTC',
+export const formatUtcDate = (iso: string | null | undefined): string =>
+  formatWithPreference(iso, { part: 'date', zone: 'UTC', placeholder: '—' })
+
+/** A backend "YYYY-MM-DD HH:mm" UTC value (not ISO: no "T", no offset), date and time, in the chosen format. */
+export const formatUtcSessionDate = (value: string | null | undefined): string => {
+  const parsed = value ? DateTime.fromSQL(value, { zone: 'utc' }) : null
+  return formatWithPreference(parsed?.isValid ? parsed.toJSDate() : null, {
+    zone: 'UTC',
+    placeholder: '—',
   })
 }
 
 /**
  * When production days were counted: over the period, or over the longer evidence window (at least the last 30 days)
- * on a shorter period, "since Sep 16, 2026".
+ * on a shorter period, "since 09/16/2026".
  */
 export const productionDaysWhen = (
   range: Pick<UaRange, 'from' | 'evidence_from'> | null | undefined

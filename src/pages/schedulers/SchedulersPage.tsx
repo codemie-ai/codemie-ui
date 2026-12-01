@@ -28,6 +28,7 @@ import SelectButton from '@/components/SelectButton/SelectButton'
 import Sidebar from '@/components/Sidebar'
 import StatusBadge, { StatusEnum } from '@/components/StatusBadge/StatusBadge'
 import Table from '@/components/Table'
+import { DateContent } from '@/components/Table/TableCell'
 import { DECIMAL_PAGINATION_OPTIONS } from '@/constants'
 import { IntegrationOption } from '@/constants/integration'
 import { useSearchParams } from '@/hooks/useSearchParams'
@@ -36,7 +37,6 @@ import { userStore } from '@/store'
 import { Scheduler, schedulersStore, SchedulersQuery } from '@/store/schedulers'
 import { ColumnDefinition } from '@/types/table'
 import { getCronDescription, isValidCronExpression } from '@/utils/cronValidator'
-import { parseDate } from '@/utils/helpers'
 import toaster from '@/utils/toaster'
 
 import SchedulerFilters, { SchedulerFilterValues } from './SchedulerFilters'
@@ -59,19 +59,6 @@ const getScheduleDescription = (cron: string, backendDescription: string): strin
 const renderSchedulerSchedule = (item: Scheduler) => (
   <span>{getScheduleDescription(item.schedule.cron, item.schedule.description)}</span>
 )
-
-const SchedulerDateContent = ({ rawDate }: { rawDate: string | null | undefined }) => {
-  if (!rawDate) return <span className="text-text-secondary">—</span>
-  const date = parseDate(rawDate)
-  return (
-    <span className="flex min-w-0 flex-col">
-      <span>{date.toLocaleString()}</span>
-      <span className="text-text-quaternary">
-        {date.toLocaleString({ hour: 'numeric', minute: '2-digit', second: '2-digit' })}
-      </span>
-    </span>
-  )
-}
 
 const SchedulersPage = () => {
   const router = useVueRouter()
@@ -236,7 +223,7 @@ const SchedulersPage = () => {
     if (!item.lastRun) {
       return <span className="text-text-secondary">Never run</span>
     }
-    return <SchedulerDateContent rawDate={item.lastRun.startedAt} />
+    return <DateContent rawDate={item.lastRun.startedAt} placeholder="—" />
   }, [])
 
   const renderLastRunStatus = useCallback((item: Scheduler) => {
@@ -254,7 +241,7 @@ const SchedulersPage = () => {
   }, [])
 
   const renderNextRun = useCallback((item: Scheduler) => {
-    return <SchedulerDateContent rawDate={item.schedule.nextRunAt} />
+    return <DateContent rawDate={item.schedule.nextRunAt} placeholder="—" />
   }, [])
 
   const renderStatus = useCallback((item: Scheduler) => {

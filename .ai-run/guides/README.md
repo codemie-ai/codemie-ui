@@ -37,6 +37,7 @@ One entry point; it routes onward.
 | Building a modal or popup | [`patterns/modal-patterns.md`](patterns/modal-patterns.md) |
 | Adding a constant or a magic value | [`development/constants-usage.md`](development/constants-usage.md) |
 | Handling or surfacing an error | [`development/error-handling-patterns.md`](development/error-handling-patterns.md) |
+| Showing a date or time, or adding a date picker | [`development/date-formatting.md`](development/date-formatting.md) |
 | A render is slow or a list is large | [`development/performance-patterns.md`](development/performance-patterns.md) |
 | Changing the workflow editor | [`development/workflow-editor-patterns.md`](development/workflow-editor-patterns.md) |
 | Restructuring existing code rather than adding to it | [`development/refactoring-patterns.md`](development/refactoring-patterns.md) |
