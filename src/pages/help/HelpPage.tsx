@@ -32,6 +32,7 @@ import { TERMS_AND_CONDITIONS_ROUTE } from '@/pages/terms/constants'
 import { useTermsAndConditions } from '@/pages/terms/hooks/useTermsAndConditions'
 import { userStore, assistantsStore } from '@/store'
 import { appInfoStore } from '@/store/appInfo'
+import { resolveIconUrl } from '@/utils/iconUrl'
 import { getConfigItemSettings, isConfigItemEnabled } from '@/utils/settings'
 
 import HelpSection from './components/HelpSection'
@@ -71,7 +72,7 @@ const HelpPage: FC = () => {
       description: assistant.description,
       type: 'chat',
       link: resolvePath(`assistants/${slug}/start`).pathname,
-      iconUrl: assistant.icon_url,
+      iconUrl: resolveIconUrl(assistant.icon_url) ?? undefined,
     })
 
     return items

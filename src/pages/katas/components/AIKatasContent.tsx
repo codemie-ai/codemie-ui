@@ -23,7 +23,6 @@ import PlaySvg from '@/assets/icons/play.svg?react'
 import ThumbDownSvg from '@/assets/icons/thumb-down.svg?react'
 import ThumbUpFilledSvg from '@/assets/icons/thumb-up-filled.svg?react'
 import ThumbUpSvg from '@/assets/icons/thumb-up.svg?react'
-import aiAvatarImage from '@/assets/images/ai-avatar.png'
 import Button from '@/components/Button'
 import Card from '@/components/Card'
 import Tooltip from '@/components/Tooltip'
@@ -40,6 +39,7 @@ import {
 
 import CompleteKataConfirmation from './CompleteKataConfirmation'
 import KataActions from './KataActions'
+import KataImage from './KataImage'
 
 interface AIKatasContentProps {
   filterType: KataFilterType
@@ -157,7 +157,6 @@ const AIKatasContent = ({ filterType, totalCount }: AIKatasContentProps) => {
   }
 
   const renderAvatar = (kata: AIKataListItem) => {
-    const imageUrl = kata.image_url || aiAvatarImage
     const isCompleted = kata.user_progress.status === KataProgressStatus.COMPLETED
 
     const completedBadge = isCompleted ? (
@@ -176,9 +175,9 @@ const AIKatasContent = ({ filterType, totalCount }: AIKatasContentProps) => {
 
     return (
       <div className="relative">
-        <img
-          src={imageUrl}
-          alt={kata.title}
+        <KataImage
+          src={kata.image_url}
+          name={kata.title}
           className="w-[4.5rem] h-[4.5rem] min-w-[4.5rem] min-h-[4.5rem] rounded-full object-cover border-2 border-border-specific-assistant-avatar bg-white/90 shrink-0"
         />
         {completedBadge}

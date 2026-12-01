@@ -84,6 +84,21 @@ describe('resolveIconUrl', () => {
     expect(resolveIconUrl('evict-token-20')).toBe('data:image/png;base64,eA==')
   })
 
+  it('resolves a known AI/Run asset URL to its bundled copy', () => {
+    const resolved = resolveIconUrl(
+      'https://epam-gen-ai-run.github.io/ai-run-install/docs/assets/ai/ai-run-codemie-logo-dark_bg.svg'
+    )
+
+    expect(resolved).toContain('ai-run-codemie-logo-dark_bg')
+    expect(filesStore.getFileURL).not.toHaveBeenCalled()
+  })
+
+  it('leaves an unbundled AI/Run asset URL unchanged', () => {
+    const url = 'https://epam-gen-ai-run.github.io/ai-run-install/docs/assets/ai/BA_Bettie.png'
+
+    expect(resolveIconUrl(url)).toBe(url)
+  })
+
   it('leaves a decodable token that is not a workflow icon unchanged', () => {
     expect(resolveIconUrl(OTHER_FILE_TOKEN)).toBe(OTHER_FILE_TOKEN)
     expect(filesStore.getFileURL).not.toHaveBeenCalled()

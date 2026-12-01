@@ -13,7 +13,7 @@
 // limitations under the License.
 //
 
-import React, { useMemo } from 'react'
+import React, { useMemo, useState } from 'react'
 
 import aiAvatarImage from '@/assets/images/ai-avatar.png'
 import Tooltip from '@/components/Tooltip'
@@ -74,7 +74,10 @@ const Avatar: React.FC<AvatarProps> = ({
     ? generateAssistantAvatarDataUrl(name ?? '')
     : aiAvatarImage
 
-  const icon = resolveIconUrl(iconUrl) || fallbackIcon
+  const [failedIcon, setFailedIcon] = useState<string | null>(null)
+  const resolvedIcon = resolveIconUrl(iconUrl)
+  const icon = resolvedIcon && resolvedIcon !== failedIcon ? resolvedIcon : fallbackIcon
+  const handleIconError = () => setFailedIcon(resolvedIcon ?? null)
   const tooltip = withTooltip ? name || 'Avatar' : ''
 
   return (
@@ -94,6 +97,7 @@ const Avatar: React.FC<AvatarProps> = ({
           <img
             src={icon}
             alt=""
+            onError={handleIconError}
             className={cn('w-full h-full object-cover rounded-full', imgClassName)}
           />
         </button>
@@ -101,6 +105,7 @@ const Avatar: React.FC<AvatarProps> = ({
         <img
           src={icon}
           alt={tooltip}
+          onError={handleIconError}
           {...(withTooltip && {
             'data-tooltip-id': 'react-tooltip',
             'data-tooltip-content': tooltip,

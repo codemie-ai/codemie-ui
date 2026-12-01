@@ -13,7 +13,7 @@
 // limitations under the License.
 //
 
-import { render, screen } from '@testing-library/react'
+import { fireEvent, render, screen } from '@testing-library/react'
 import { BrowserRouter } from 'react-router'
 import { describe, it, expect, vi, beforeEach } from 'vitest'
 
@@ -125,6 +125,15 @@ describe('HelpItem', () => {
     expect(img).toBeInTheDocument()
     expect(img).toHaveAttribute('src', 'ai-avatar.png')
     expect(img).toHaveAttribute('alt', '')
+  })
+
+  it('falls back to the default avatar when the iconUrl fails to load', () => {
+    renderWithRouter(<HelpItem {...defaultProps} iconUrl="https://example.com/broken.png" />)
+    const img = screen.getByRole('presentation')
+
+    fireEvent.error(img)
+
+    expect(screen.getByRole('presentation')).toHaveAttribute('src', 'ai-avatar.png')
   })
 
   it('prioritizes iconUrl over custom icon', () => {

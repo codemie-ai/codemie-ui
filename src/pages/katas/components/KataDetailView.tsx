@@ -29,7 +29,6 @@ import PublishSvg from '@/assets/icons/publish.svg?react'
 import ThumbUpFilledSvg from '@/assets/icons/thumb-up-filled.svg?react'
 import ThumbUpSvg from '@/assets/icons/thumb-up.svg?react'
 import UnpublishSvg from '@/assets/icons/unpublish.svg?react'
-import aiAvatarImage from '@/assets/images/ai-avatar.png'
 import Button from '@/components/Button'
 import DetailsProperty from '@/components/details/DetailsProperty'
 import DetailsSidebar from '@/components/details/DetailsSidebar'
@@ -48,6 +47,7 @@ import toaster from '@/utils/toaster'
 
 import ArchiveKataConfirmation from './ArchiveKataConfirmation'
 import CompleteKataConfirmation from './CompleteKataConfirmation'
+import KataImage from './KataImage'
 import KataMenu, { KataActionItem } from './KataMenu'
 import KatasNavigation from './KatasNavigation'
 import StepByStepNavigator from './StepByStepNavigator'
@@ -499,9 +499,9 @@ const KataDetailView = () => {
           <div className="flex justify-between flex-row gap-3 max-view-details-bp:flex-col">
             {/* Profile Section */}
             <div className="flex gap-4 items-start min-w-0 flex-1">
-              <img
-                src={currentKata.image_url || aiAvatarImage}
-                alt={currentKata.title}
+              <KataImage
+                src={currentKata.image_url}
+                name={currentKata.title}
                 className="w-16 h-16 rounded-xl object-cover border-2 border-border-specific-assistant-avatar bg-white/90 shrink-0"
               />
               <div className="flex flex-col gap-1 min-w-0 flex-1 mt-1">

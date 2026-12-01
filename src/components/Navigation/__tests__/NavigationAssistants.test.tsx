@@ -13,7 +13,7 @@
 // limitations under the License.
 //
 
-import { render, screen } from '@testing-library/react'
+import { fireEvent, render, screen } from '@testing-library/react'
 import { describe, it, expect, vi, beforeEach } from 'vitest'
 
 import NavigationAssistants from '../NavigationAssistants'
@@ -137,6 +137,36 @@ describe('NavigationAssistants', () => {
 
     const link = screen.getByRole('link', { name: /Onboarding Assistant/i })
     const img = link.querySelector('img')
+
+    expect(img).toHaveAttribute('src', expect.stringContaining('data:image/svg+xml'))
+  })
+
+  it('serves the github.io chatbot icon from a bundled asset', () => {
+    setAssistants([
+      {
+        id: 'chatbot-id',
+        slug: 'ai-run-chatbot',
+        name: 'AI/Run Chatbot',
+        description: 'Chat',
+        icon_url: 'https://epam-gen-ai-run.github.io/ai-run-install/docs/assets/ai/chat_bot.png',
+      },
+    ])
+    render(<NavigationAssistants isExpanded={false} />)
+
+    const img = screen.getByRole('link', { name: /Chatbot/i }).querySelector('img')
+
+    expect(img?.getAttribute('src')).toContain('chat_bot.png')
+    expect(img?.getAttribute('src')).not.toContain('github.io')
+  })
+
+  it('swaps to the fallback icon when the image fails to load', () => {
+    setAssistants([mockOnboardingAssistant])
+    render(<NavigationAssistants isExpanded={false} />)
+
+    const img = screen.getByRole('link', { name: /Onboarding Assistant/i }).querySelector('img')!
+    expect(img).toHaveAttribute('src', 'onboarding.png')
+
+    fireEvent.error(img)
 
     expect(img).toHaveAttribute('src', expect.stringContaining('data:image/svg+xml'))
   })

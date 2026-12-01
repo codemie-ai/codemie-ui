@@ -1,0 +1,23 @@
+{
+  "schema": 1,
+  "generated": "2026-11-27T00:00:00Z",
+  "dimensions": {
+    "component_scope":      { "score": 4, "label": "L" },
+    "requirements_clarity": { "score": 2, "label": "S" },
+    "technical_risk":       { "score": 3, "label": "M" },
+    "file_change_estimate": { "score": 6, "label": "XXL" },
+    "dependencies":         { "score": 1, "label": "XS" },
+    "affected_layers":      { "score": 2, "label": "S" }
+  },
+  "total": 18,
+  "size": "M",
+  "band_range": "15-20",
+  "files_changed": 16,
+  "routing": "brainstorming",
+  "key_reasoning": [
+    { "dimension": "component_scope", "reason": "Shared resolveIconUrl util in iconUrl.ts plus consumers: NavigationAssistants, Avatar, KataImage/KataDetailView/AIKatasContent, HelpPage/HelpItem; onError fallback added to each." },
+    { "dimension": "file_change_estimate", "reason": "16 files per diffstat (XXL by count), but 3 are bundled binary assets and 5 are test files; the bulk of the 2498 insertions is assets/tests, so the real logic change is small." }
+  ],
+  "red_flags_applied": [],
+  "split_recommendation": null
+}

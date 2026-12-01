@@ -13,7 +13,7 @@
 // limitations under the License.
 //
 
-import { FC, useId, useRef } from 'react'
+import { FC, useId, useRef, useState } from 'react'
 import { Link } from 'react-router'
 
 import ChatNewFilledSvg from '@/assets/icons/chat-new-filled.svg?react'
@@ -38,6 +38,7 @@ const HelpItem: FC<HelpItemType> = ({
 }) => {
   const descriptionRef = useRef<HTMLParagraphElement>(null)
   const isTruncated = useIsTruncated(descriptionRef)
+  const [iconFailed, setIconFailed] = useState(false)
   const uid = useId()
   const finalButtonText = buttonText ?? (type === 'chat' ? 'Chat Now' : 'Explore')
   const tooltipTargetClass = `help-item-${uid.replace(/:/g, '')}`
@@ -61,7 +62,14 @@ const HelpItem: FC<HelpItemType> = ({
       >
         <div className="flex items-center gap-x-5 flex-1 min-w-0">
           <div className="border flex justify-center items-center rounded-full size-8 min-w-8 min-h-8 overflow-hidden border-border-specific-icon-outline bg-surface-interactive-active">
-            {iconUrl && <img src={iconUrl} alt="" role="presentation" />}
+            {iconUrl && (
+              <img
+                src={iconFailed ? DefaultIconPng : iconUrl}
+                alt=""
+                role="presentation"
+                onError={() => setIconFailed(true)}
+              />
+            )}
             {!iconUrl &&
               (Icon ? (
                 <Icon aria-hidden="true" />

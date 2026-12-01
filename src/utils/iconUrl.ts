@@ -13,10 +13,26 @@
 // limitations under the License.
 //
 
+import aiRunCodemieLogo from '@/assets/images/ai-run/ai-run-codemie-logo-dark_bg.svg'
+import faqAssistantIcon from '@/assets/images/ai-run/ai-run-codemie-new.png'
+import chatBotIcon from '@/assets/images/ai-run/chat_bot.png'
 import { filesStore } from '@/store/files'
 import { decodeFileName } from '@/utils/sandboxFileLink'
 
 export const WORKFLOW_ICON_NAME_PREFIX = 'workflow-icons/'
+
+const AI_RUN_ASSETS_URL = 'https://epam-gen-ai-run.github.io/ai-run-install/docs/assets/ai/'
+
+const BUNDLED_AI_RUN_ASSETS: Record<string, string> = {
+  'chat_bot.png': chatBotIcon,
+  'ai-run-codemie-new.png': faqAssistantIcon,
+  'ai-run-codemie-logo-dark_bg.svg': aiRunCodemieLogo,
+}
+
+const bundledAiRunAsset = (value: string): string | undefined =>
+  value.startsWith(AI_RUN_ASSETS_URL)
+    ? BUNDLED_AI_RUN_ASSETS[value.slice(AI_RUN_ASSETS_URL.length)]
+    : undefined
 
 export const WORKFLOW_ICON_ACCEPT = 'image/png,image/jpeg,image/svg+xml'
 export const WORKFLOW_ICON_HINT = 'Must be PNG, JPEG or SVG and max size 512kb'
@@ -58,6 +74,8 @@ export const resolveIconUrl = (value: string | null | undefined): string | null 
   if (!value) return value
   const localPreview = localIconPreviews.get(value)
   if (localPreview) return localPreview
+  const bundledAsset = bundledAiRunAsset(value)
+  if (bundledAsset) return bundledAsset
   if (ABSOLUTE_OR_INLINE_URL.test(value)) return value
   return decodeIconName(value) ? filesStore.getFileURL(value) : value
 }

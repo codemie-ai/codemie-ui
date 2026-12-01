@@ -1,0 +1,71 @@
+{
+  "decision": "request-changes",
+  "rationale": "AC3 is partial: the Help page still renders FAQ/Chatbot icons from github.io without resolution or fallback, and the sidebar onError path is untested. 2 advisory findings; 6 dismissed as noise; 0 deferred.",
+  "confidence": "medium",
+  "risk_flags": [],
+  "business_review": [
+    {"kind": "story-ac", "item": "AC1: FAQ and Chatbot icons render for external users", "status": "pass", "notes": "bundled assets mapped in resolveIconUrl"},
+    {"kind": "story-ac", "item": "AC2: Icons still render from EPAM laptop", "status": "pass", "notes": "unmapped URLs unchanged"},
+    {"kind": "story-ac", "item": "AC3: Icons render in all affected locations", "status": "partial", "notes": "Help page (HelpPage.tsx:74) still uses raw icon_url"},
+    {"kind": "story-ac", "item": "AC4: Valid fallback avatar when icon fails", "status": "pass", "notes": "Avatar, KataImage, NavigationAssistants onError"},
+    {"kind": "story-ac", "item": "AC5: No broken image indicators in Chats UI", "status": "pending-stage-7", "notes": "visual confirmation"},
+    {"kind": "story-ac", "item": "AC6: Verified for FAQ and Chatbot assistants", "status": "pending-stage-7", "notes": "runtime verification"},
+    {"kind": "story-ac", "item": "AC7: No regression for other icons", "status": "pending-stage-7", "notes": "regression run"}
+  ],
+  "standards_review": [
+    {"kind": "commit-format", "status": "pass", "notes": "1 subject in range matches EPMCDME-<n>: <Capitalised summary> with non-zero ticket key"},
+    {"kind": "code-quality", "status": "na", "notes": "no .ai-run/guides/standards/code-quality.md in the repo and no ref passed; absent standard"},
+    {"kind": "security", "status": "na", "notes": "no security-practices.md in the repo; spot check found no concrete security issue"}
+  ],
+  "findings": [
+    {
+      "id": "CR-001",
+      "kind": "code",
+      "severity": "major",
+      "triage": "patch",
+      "file": "src/components/Navigation/NavigationAssistants.tsx",
+      "line": 132,
+      "title": "Sidebar icon fallback has no test",
+      "problem": "The onError swap via failedIconIds and the resolveIconUrl wiring for FAQ/Chatbot have no test at the NavigationAssistants boundary. Existing tests only check src for onboarding.png and an empty icon_url.",
+      "impact": "This is the ticket's exact scenario; dropping the handler or resolveIconUrl would regress with no failing test.",
+      "recommendation": "Add tests: fireEvent.error on the img expects the fallback src; the github.io chat_bot.png URL expects a src without github.io."
+    },
+    {
+      "id": "CR-002",
+      "kind": "code",
+      "severity": "major",
+      "triage": "patch",
+      "file": "src/pages/help/HelpPage.tsx",
+      "line": 74,
+      "title": "Help page icons bypass local asset resolution",
+      "problem": "addAssistantItem passes assistant.icon_url raw to HelpItem, which renders <img src={iconUrl}> (HelpItem.tsx:64) with no resolveIconUrl and no onError fallback. The FAQ and Chatbot help assistants use the github.io URLs.",
+      "impact": "External users on client networks still see broken FAQ/Chatbot icons on the Help page, so AC3 is only partially met.",
+      "recommendation": "Use resolveIconUrl(assistant.icon_url) and add an onError fallback to the default icon in HelpItem."
+    },
+    {
+      "id": "CR-003",
+      "kind": "code",
+      "severity": "minor",
+      "triage": "advisory",
+      "file": "src/components/Navigation/NavigationAssistants.tsx",
+      "line": 132,
+      "title": "Failed icon tracked by id, not URL",
+      "problem": "failedIconIds is keyed by assistant id and never cleared, so a corrected icon_url for the same assistant stays on the fallback.",
+      "impact": "Narrow trigger: the icon_url must change for a mounted assistant; a remount clears it.",
+      "recommendation": "Track failed URLs instead of ids."
+    },
+    {
+      "id": "CR-004",
+      "kind": "code",
+      "severity": "minor",
+      "triage": "advisory",
+      "file": "src/utils/iconUrl.ts",
+      "line": 34,
+      "title": "Prototype keys leak from asset map",
+      "problem": "BUNDLED_AI_RUN_ASSETS is a plain object, so a URL under the AI/Run prefix ending in constructor or toString returns an inherited function.",
+      "impact": "Needs a backend icon URL of that exact shape; unlikely, and the result is a broken image.",
+      "recommendation": "Guard with Object.hasOwn(BUNDLED_AI_RUN_ASSETS, key) or use a Map."
+    }
+  ],
+  "deferred": []
+}

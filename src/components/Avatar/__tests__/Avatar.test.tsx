@@ -64,6 +64,24 @@ describe('Avatar', () => {
     expect(getImg(container).getAttribute('src')).toBe('https://example.com/icon.png')
   })
 
+  it('uses the bundled copy of a known AI/Run asset instead of the external URL', () => {
+    const { container } = render(
+      <Avatar iconUrl="https://epam-gen-ai-run.github.io/ai-run-install/docs/assets/ai/chat_bot.png" />
+    )
+
+    const src = getImg(container).getAttribute('src') ?? ''
+    expect(src).not.toContain('github.io')
+    expect(src).toContain('chat_bot')
+  })
+
+  it('shows the default icon when the icon fails to load', () => {
+    const { container } = render(<Avatar iconUrl="https://example.com/broken.png" name="Test" />)
+
+    fireEvent.error(getImg(container))
+
+    expect(getImg(container)).toHaveAttribute('src', 'ai-avatar.png')
+  })
+
   it('renders an img element when no onClick is provided', () => {
     const { container } = render(<Avatar name="Test Assistant" />)
 

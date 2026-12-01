@@ -22,6 +22,7 @@ import { useCoreAvailable, useFeatureFlag } from '@/hooks/useFeatureFlags'
 import { useVueRouter } from '@/hooks/useVueRouter'
 import { assistantsStore } from '@/store/assistants'
 import { generateAssistantAvatarDataUrl } from '@/utils/assistantAvatar'
+import { resolveIconUrl } from '@/utils/iconUrl'
 import { cn } from '@/utils/utils'
 
 interface NavigationAssistantsProps {
@@ -34,6 +35,7 @@ interface AssistantItem {
   description: string
   link: string
   iconUrl: string
+  fallbackIconUrl: string
 }
 
 const NavigationAssistantsContent: React.FC<NavigationAssistantsProps> = ({ isExpanded }) => {
@@ -41,6 +43,7 @@ const NavigationAssistantsContent: React.FC<NavigationAssistantsProps> = ({ isEx
   const { helpAssistants } = useSnapshot(assistantsStore)
   const [assistantItems, setAssistantItems] = useState<AssistantItem[]>([])
   const [isGeneratedAvatarsEnabled] = useFeatureFlag('features:generatedAssistantIcons')
+  const [failedIconIds, setFailedIconIds] = useState<Set<string>>(new Set())
 
   useEffect(() => {
     const items: AssistantItem[] = []
@@ -49,10 +52,16 @@ const NavigationAssistantsContent: React.FC<NavigationAssistantsProps> = ({ isEx
       return name.replace('AI/Run', '')
     }
 
+    const fallbackIconFor = (name: string) =>
+      isGeneratedAvatarsEnabled
+        ? generateAssistantAvatarDataUrl(normalizeName(name))
+        : DefaultIconPng
+
     const onboardingAssistant = helpAssistants.find(
       (item) => item.slug === ONBOARDING_ASSISTANT_SLUG
     )
     if (onboardingAssistant) {
+      const fallbackIconUrl = fallbackIconFor(onboardingAssistant.name)
       items.push({
         id: onboardingAssistant.id,
         name: normalizeName(onboardingAssistant.name),
@@ -62,17 +71,15 @@ const NavigationAssistantsContent: React.FC<NavigationAssistantsProps> = ({ isEx
             name: 'start-assistant-chat',
             params: { slug: onboardingAssistant.slug },
           })?.fullPath || '',
-        iconUrl:
-          onboardingAssistant.icon_url ||
-          (isGeneratedAvatarsEnabled
-            ? generateAssistantAvatarDataUrl(normalizeName(onboardingAssistant.name))
-            : DefaultIconPng),
+        iconUrl: resolveIconUrl(onboardingAssistant.icon_url) || fallbackIconUrl,
+        fallbackIconUrl,
       })
     }
 
     const chatbotAssistant = helpAssistants.find((item) => item.slug === CHATBOT_ASSISTANT_SLUG)
 
     if (chatbotAssistant) {
+      const fallbackIconUrl = fallbackIconFor(chatbotAssistant.name)
       items.push({
         id: chatbotAssistant.id,
         name: normalizeName(chatbotAssistant.name),
@@ -82,11 +89,8 @@ const NavigationAssistantsContent: React.FC<NavigationAssistantsProps> = ({ isEx
             name: 'start-assistant-chat',
             params: { slug: chatbotAssistant.slug },
           })?.fullPath || '',
-        iconUrl:
-          chatbotAssistant.icon_url ||
-          (isGeneratedAvatarsEnabled
-            ? generateAssistantAvatarDataUrl(normalizeName(chatbotAssistant.name))
-            : DefaultIconPng),
+        iconUrl: resolveIconUrl(chatbotAssistant.icon_url) || fallbackIconUrl,
+        fallbackIconUrl,
       })
     }
 
@@ -125,7 +129,8 @@ const NavigationAssistantsContent: React.FC<NavigationAssistantsProps> = ({ isEx
           <img
             alt=""
             aria-hidden="true"
-            src={assistant.iconUrl}
+            src={failedIconIds.has(assistant.id) ? assistant.fallbackIconUrl : assistant.iconUrl}
+            onError={() => setFailedIconIds((ids) => new Set(ids).add(assistant.id))}
             className="rounded-full min-w-6 w-6 min-h-6 h-6 flex-shrink-0 border-border-primary border"
           />
 
