@@ -34,11 +34,7 @@ import Table from '@/components/Table'
 import { ButtonSize, DECIMAL_PAGINATION_OPTIONS, ButtonType, InfoWarningType } from '@/constants'
 import { PROJECTS_MANAGEMENT_MEMBERS } from '@/constants/routes'
 import { useDebouncedApply } from '@/hooks/useDebounceApply'
-import {
-  useFeatureFlag,
-  useUserManagementEnabled,
-  useBudgetManagementEnabled,
-} from '@/hooks/useFeatureFlags'
+import { useFeatureFlag, useBudgetManagementEnabled } from '@/hooks/useFeatureFlags'
 import { useVueRouter } from '@/hooks/useVueRouter'
 import BudgetSpendCell from '@/pages/settings/administration/components/BudgetSpendCell'
 import NameLinkCell from '@/pages/settings/administration/components/NameLinkCell'
@@ -226,7 +222,6 @@ const ProjectsManagementFull: FC = () => {
   const [transferringProject, setTransferringProject] = useState<Project | null>(null)
   const skipPaginationReloadRef = useRef(false)
 
-  const [isUserManagementEnabled] = useUserManagementEnabled()
   const [isBudgetManagementEnabled] = useBudgetManagementEnabled()
 
   // Initialized from live state so Effect 2's hasBudgetFiltersChanged is false on mount when
@@ -619,13 +614,11 @@ const ProjectsManagementFull: FC = () => {
 
         const menuItems: NavigationItem[] = []
 
-        if (isUserManagementEnabled) {
-          menuItems.push({
-            title: 'View',
-            icon: <ViewSvg className="w-[18px] h-[18px]" />,
-            onClick: () => handleOpenProjectDetails(item.name),
-          })
-        }
+        menuItems.push({
+          title: 'View',
+          icon: <ViewSvg className="w-[18px] h-[18px]" />,
+          onClick: () => handleOpenProjectDetails(item.name),
+        })
 
         if (canManage) {
           menuItems.push({
@@ -665,8 +658,6 @@ const ProjectsManagementFull: FC = () => {
           }
         }
 
-        if (menuItems.length === 0) return null
-
         return (
           <div className="flex justify-end">
             <NavigationMore
@@ -684,7 +675,6 @@ const ProjectsManagementFull: FC = () => {
       handleChangeOwnership,
       handleOpenProjectDetails,
       canManageProject,
-      isUserManagementEnabled,
       buildUsersLink,
       idpManagedEnabled,
       isAppInfoLoaded,

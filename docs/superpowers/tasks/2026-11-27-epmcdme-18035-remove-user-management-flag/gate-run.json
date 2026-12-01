@@ -1,0 +1,82 @@
+{
+  "schema": 1,
+  "branch": "EPMCDME-18035_remove-user-management-flag",
+  "head": "030a31df6c2dd7802017a6ff59b08c2313eb7413",
+  "runner": "npm",
+  "started_at": "2026-11-27T15:06:41Z",
+  "completed_at": "2026-11-27T15:16:20Z",
+  "status": "PASSED",
+  "drift_detected": false,
+  "gates": [
+    {
+      "id": "lint",
+      "source": "guide",
+      "status": "PASS",
+      "duration_ms": 35000,
+      "command": "npm run lint",
+      "exit_code": 0
+    },
+    {
+      "id": "typecheck",
+      "source": "guide",
+      "status": "PASS",
+      "duration_ms": 26000,
+      "command": "npm run typecheck",
+      "exit_code": 0
+    },
+    {
+      "id": "unit-tests",
+      "source": "guide",
+      "status": "PASS",
+      "duration_ms": 308000,
+      "command": "npm run test:unit:slnt",
+      "exit_code": 0,
+      "notes": "Test Files  1013 passed (1013); Tests 11071 passed | 1 skipped"
+    },
+    {
+      "id": "integration-tests",
+      "source": "guide",
+      "status": "PASS",
+      "duration_ms": 146000,
+      "command": "npm run test:integration:slnt",
+      "exit_code": 0,
+      "notes": "Test Files  92 passed (92); Tests 1104 passed | 1 skipped"
+    },
+    {
+      "id": "secrets",
+      "source": "guide",
+      "status": "PASS",
+      "duration_ms": 31000,
+      "command": "npm run secrets:check",
+      "exit_code": 0,
+      "notes": "gitleaks: no leaks found"
+    },
+    {
+      "id": "license",
+      "source": "guide",
+      "status": "PASS",
+      "duration_ms": 2000,
+      "command": "npm run license-check",
+      "exit_code": 0,
+      "notes": "summary printed, stderr empty"
+    },
+    {
+      "id": "sonar",
+      "source": "guide",
+      "status": "SKIPPED",
+      "duration_ms": 0,
+      "command": "npm run sonar-local",
+      "notes": "SONAR_TOKEN unset in runner environment; script exits 0 without scanning. Enable by exporting SONAR_TOKEN (pre-commit hook sources .env.local, which was not read). Sonar quality gate is still owed to CI/hook."
+    },
+    {
+      "id": "license-headers",
+      "source": "hook",
+      "status": "PASS",
+      "duration_ms": 500,
+      "command": "npm run license-headers:check",
+      "exit_code": 0,
+      "notes": "Checked 2966 files, 0 missing license headers"
+    }
+  ],
+  "failures": {}
+}

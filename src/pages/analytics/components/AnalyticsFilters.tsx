@@ -24,7 +24,6 @@ import Select from '@/components/form/Select'
 import ProjectSelector from '@/components/ProjectSelector'
 import { useAbortController } from '@/hooks/useAbortController'
 import { useDebouncedApply } from '@/hooks/useDebounceApply'
-import { useUserManagementEnabled } from '@/hooks/useFeatureFlags'
 import { userStore } from '@/store/user'
 import type { AnalyticsQueryParams } from '@/types/analytics'
 
@@ -57,12 +56,11 @@ const AnalyticsFilters: FC<AnalyticsFiltersProps> = ({
   note,
 }) => {
   const { user } = useSnapshot(userStore)
-  const [isUserManagementEnabled] = useUserManagementEnabled()
   const isAdmin = user?.isAdmin ?? false
   const isMaintainer = user?.isMaintainer ?? false
   const isAuditor = user?.isAuditor ?? false
   const showMeCheckbox = isAdmin || isMaintainer || isAuditor
-  const isAdminSearch = (isAdmin || isAuditor) && isUserManagementEnabled
+  const isAdminSearch = isAdmin || isAuditor
   const [userOptions, setUserOptions] = useState<Array<{ label: string; value: string }>>([])
   const [userOptionsSearchTerm, setUserOptionsSearchTerm] = useState('')
   const [isLoadingUsers, setIsLoadingUsers] = useState(true)

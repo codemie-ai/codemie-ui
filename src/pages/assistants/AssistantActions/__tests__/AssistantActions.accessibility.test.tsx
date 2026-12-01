@@ -37,15 +37,10 @@ vi.mock('@/assets/icons/share.svg?react', () => ({ default: () => <span /> }))
 vi.mock('@/components/ConfirmationModal', () => ({ default: () => null }))
 vi.mock('@/pages/assistants/components/ShareAssistantPopup', () => ({ default: () => null }))
 
-const { mockUserStore, mockIsUserManagementEnabled } = vi.hoisted(() => ({
+const { mockUserStore } = vi.hoisted(() => ({
   mockUserStore: { user: { userId: 'u1' } as { userId: string } | undefined },
-  mockIsUserManagementEnabled: vi.fn(() => true),
 }))
 vi.mock('@/store/user', () => ({ userStore: mockUserStore }))
-vi.mock('@/utils/featureFlags', async (importOriginal) => ({
-  ...(await importOriginal<typeof import('@/utils/featureFlags')>()),
-  isUserManagementEnabled: () => mockIsUserManagementEnabled(),
-}))
 
 const makeAssistant = (overrides: Record<string, unknown> = {}) => ({
   id: 'asst-1',
@@ -69,22 +64,13 @@ const makeAssistant = (overrides: Record<string, unknown> = {}) => ({
 describe('Share action visibility', () => {
   beforeEach(() => {
     mockUserStore.user = { userId: 'u1' }
-    mockIsUserManagementEnabled.mockReturnValue(true)
   })
 
-  it('shows Share action for owner when user management is enabled', async () => {
+  it('shows Share action for owner', async () => {
     const user = userEvent.setup()
     render(<AssistantActions assistant={makeAssistant()} />)
     await user.click(screen.getByRole('button', { name: /More options/ }))
     expect(await screen.findByText('Share')).toBeInTheDocument()
-  })
-
-  it('hides Share action for owner when user management is disabled', async () => {
-    mockIsUserManagementEnabled.mockReturnValue(false)
-    const user = userEvent.setup()
-    render(<AssistantActions assistant={makeAssistant()} />)
-    await user.click(screen.getByRole('button', { name: /More options/ }))
-    expect(screen.queryByText('Share')).not.toBeInTheDocument()
   })
 
   it('hides Share action for non-owners regardless of edit rights', async () => {

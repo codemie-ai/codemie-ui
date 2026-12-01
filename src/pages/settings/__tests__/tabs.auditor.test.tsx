@@ -17,7 +17,6 @@ import { describe, it, expect, vi } from 'vitest'
 
 vi.mock('@/utils/featureFlags', () => ({
   isBudgetManagementEnabled: () => true,
-  isUserManagementEnabled: () => true,
   isMcpEnabled: () => false,
   isCostCentersEnabled: () => false,
   isTeamsEnabled: () => false,
@@ -79,39 +78,11 @@ describe('getNavigationTabs — auditor role', () => {
     expect(childIds).toContain('users_management')
   })
 
-  it('Users management is hidden for all roles when the feature flag is off', async () => {
-    vi.resetModules()
-    vi.doMock('@/utils/featureFlags', () => ({
-      isBudgetManagementEnabled: () => true,
-      isUserManagementEnabled: () => false,
-      isMcpEnabled: () => false,
-      isCostCentersEnabled: () => false,
-      isTeamsEnabled: () => false,
-      // Added alongside isMarketplaceManagementEnabled's introduction to
-      // getNavigationTabs (tabs.tsx) — this local mock predated that change
-      // and was never updated, so every call here threw instead of testing
-      // the Users-management-hidden behavior it's named for.
-      isMarketplaceManagementEnabled: () => false,
-    }))
-    const { getNavigationTabs } = await import('@/pages/settings/tabs')
-    const adminChildIds =
-      getNavigationTabs(true, false, false, false, false)
-        .find((t) => t.id === 'administration')
-        ?.children?.map((c) => c.id) ?? []
-    const auditorChildIds =
-      getNavigationTabs(false, false, false, false, true)
-        .find((t) => t.id === 'administration')
-        ?.children?.map((c) => c.id) ?? []
-    expect(adminChildIds).not.toContain('users_management')
-    expect(auditorChildIds).not.toContain('users_management')
-  })
-
   describe('Cost centers tab (EPMCDME-17380)', () => {
     const loadChildIds = async (flags: { costCenters: boolean }, args: boolean[]) => {
       vi.resetModules()
       vi.doMock('@/utils/featureFlags', () => ({
         isBudgetManagementEnabled: () => true,
-        isUserManagementEnabled: () => true,
         isMcpEnabled: () => false,
         isCostCentersEnabled: () => flags.costCenters,
         isTeamsEnabled: () => false,

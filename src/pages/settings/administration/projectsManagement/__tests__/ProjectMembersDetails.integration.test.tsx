@@ -25,8 +25,6 @@ import ProjectMembersManager from '@/pages/settings/administration/projectsManag
 import { projectBudgetsStore } from '@/store/projectBudgets'
 import { userStore } from '@/store/user'
 import type { ProjectDetail } from '@/types/entity/projectManagement'
-import { isUserManagementEnabled } from '@/utils/featureFlags'
-import toaster from '@/utils/toaster'
 
 const { push } = vi.hoisted(() => ({ push: vi.fn() }))
 
@@ -37,11 +35,6 @@ vi.mock('@/utils/enterpriseEdition', () => ({
 vi.mock('@/utils/toaster', () => ({
   default: { info: vi.fn(), error: vi.fn() },
 }))
-
-vi.mock('@/utils/featureFlags', async (importOriginal) => {
-  const original = await importOriginal<Record<string, unknown>>()
-  return { ...original, isUserManagementEnabled: vi.fn(() => true) }
-})
 
 vi.mock('@/hooks/useVueRouter', async (importOriginal) => {
   const original = await importOriginal<Record<string, unknown>>()
@@ -115,7 +108,6 @@ describe('ProjectMembersManager — Details action', () => {
 
   beforeEach(() => {
     vi.clearAllMocks()
-    vi.mocked(isUserManagementEnabled).mockReturnValue(true)
     userStore.user = { userId: 'admin-1', isAdmin: true } as never
     userStore.getUsers = vi
       .fn()
@@ -169,17 +161,5 @@ describe('ProjectMembersManager — Details action', () => {
     // Without Users tab access every row action is hidden, so no menu trigger renders at all.
     expect(screen.queryByRole('button', { name: /more options/i })).not.toBeInTheDocument()
     expect(screen.queryByRole('menuitem', { name: /details/i })).not.toBeInTheDocument()
-  })
-
-  it('shows an info toast and does not navigate when user management is disabled', async () => {
-    vi.mocked(isUserManagementEnabled).mockReturnValue(false)
-
-    renderManager()
-
-    await openMenu()
-    await userEvent.setup().click(await screen.findByRole('menuitem', { name: /details/i }))
-
-    expect(toaster.info).toHaveBeenCalledWith('Users Management is unavailable in this environment')
-    expect(push).not.toHaveBeenCalled()
   })
 })

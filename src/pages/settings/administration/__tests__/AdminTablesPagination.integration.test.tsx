@@ -16,19 +16,16 @@
 import { screen, fireEvent } from '@testing-library/react'
 import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest'
 
-import { useUserManagementEnabled } from '@/hooks/useFeatureFlags'
 import { appInfoStore } from '@/store/appInfo'
 import { requestRegistry } from '@/test-utils/_mock-state'
 import { mockAPI, renderPage } from '@/test-utils/integration'
 
 // Allow MCPManagementPage to render: bypass the appInfoStore feature-flag check.
-// Mock useUserManagementEnabled as a spy so per-suite setup can override the return value.
 vi.mock('@/hooks/useFeatureFlags', async (importOriginal) => {
   const actual = await importOriginal<typeof import('@/hooks/useFeatureFlags')>()
   return {
     ...actual,
     useMcpEnabled: (): [boolean, boolean] => [true, true],
-    useUserManagementEnabled: vi.fn((): [boolean, boolean] => [false, true]),
   }
 })
 
@@ -317,13 +314,6 @@ const TABLE_CONFIGS: TableConfig[] = [
     },
     page0Text: 'alpha-project',
     page1Text: 'beta-project',
-    // Enable full project management view (otherwise renders the default non-paginated page).
-    setup: () => {
-      vi.mocked(useUserManagementEnabled).mockReturnValue([true, true])
-    },
-    teardown: () => {
-      vi.mocked(useUserManagementEnabled).mockReturnValue([false, true])
-    },
   },
 
   // ── Activity Events ───────────────────────────────────────────────────────

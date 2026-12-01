@@ -57,10 +57,6 @@ vi.mock('valtio', () => ({
   subscribe: vi.fn(),
 }))
 
-vi.mock('@/hooks/useFeatureFlags', () => ({
-  useUserManagementEnabled: vi.fn(() => [true, true]),
-}))
-
 let capturedOnSearchChange: ((term: string) => void) | undefined
 
 vi.mock('../AnalyticsUserFilter', () => ({

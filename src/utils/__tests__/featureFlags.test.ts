@@ -19,7 +19,6 @@ import { FEATURE_FLAGS } from '@/constants'
 import { appInfoStore } from '@/store/appInfo'
 
 import {
-  isUserManagementEnabled,
   isBudgetManagementEnabled,
   isTeamsEnabled,
   isProjectChargebackEnabled,
@@ -32,43 +31,6 @@ vi.mock('@/store/appInfo', () => ({
     isConfigFetched: false,
   },
 }))
-
-describe('isUserManagementEnabled', () => {
-  beforeEach(() => {
-    vi.mocked(appInfoStore).configs = []
-    vi.mocked(appInfoStore).isConfigFetched = false
-  })
-
-  it('should return true when features:userManagement is enabled', () => {
-    vi.mocked(appInfoStore).configs = [
-      { id: 'features:userManagement', settings: { enabled: true } },
-    ]
-    vi.mocked(appInfoStore).isConfigFetched = true
-
-    const result = isUserManagementEnabled()
-
-    expect(result).toBe(true)
-  })
-
-  it('should return false when features:userManagement is disabled', () => {
-    vi.mocked(appInfoStore).configs = [
-      { id: 'features:userManagement', settings: { enabled: false } },
-    ]
-    vi.mocked(appInfoStore).isConfigFetched = true
-
-    const result = isUserManagementEnabled()
-
-    expect(result).toBe(false)
-  })
-
-  it('should return false when config not fetched', () => {
-    vi.mocked(appInfoStore).isConfigFetched = false
-
-    const result = isUserManagementEnabled()
-
-    expect(result).toBe(false)
-  })
-})
 
 describe('isBudgetManagementEnabled', () => {
   beforeEach(() => {

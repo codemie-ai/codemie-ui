@@ -17,7 +17,6 @@ import { describe, it, expect, vi } from 'vitest'
 
 vi.mock('@/utils/featureFlags', () => ({
   isBudgetManagementEnabled: () => true,
-  isUserManagementEnabled: () => true,
   isMcpEnabled: () => false,
   isCostCentersEnabled: () => false,
   isTeamsEnabled: () => false,

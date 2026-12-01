@@ -96,10 +96,6 @@ export const useHeadroomEnabled = (): boolean => {
   return isEnabled
 }
 
-export const useUserManagementEnabled = (): FeatureFlagResult => {
-  return useFeatureFlag(FEATURE_FLAGS.USER_MANAGEMENT)
-}
-
 export const useBudgetManagementEnabled = (): FeatureFlagResult => {
   return useFeatureFlag(FEATURE_FLAGS.BUDGET_MANAGEMENT)
 }

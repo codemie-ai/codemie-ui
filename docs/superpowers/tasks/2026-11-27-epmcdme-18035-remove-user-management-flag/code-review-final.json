@@ -1,0 +1,206 @@
+{
+  "schema": "sdlc-factory/code-review-final@1",
+  "passed": true,
+  "decision": "approve",
+  "gate_decision": {
+    "gate": "code-review.final",
+    "decision": "approve",
+    "source": "hitl",
+    "rationale": "Full-profile review approved, 0 findings"
+  },
+  "gates": [
+    {
+      "gate": "code-review.final",
+      "decision": "approve",
+      "source": "hitl",
+      "rationale": "Full-profile review approved, 0 findings"
+    }
+  ],
+  "reviewed_head": "56ce30016f8ad2087cdd85c7813892884e08ef21",
+  "rounds": [
+    "final"
+  ],
+  "rationale": "All four lenses and the standards audit ran with parseable output; no blocking findings survived triage. 0 deferred, 0 advisory, 10 dismissed as noise (intended per spec, already handled, or false positive). AC10 (tests pass) is pending-stage-7.",
+  "confidence": "high",
+  "check_confidence": null,
+  "risk_flags": [],
+  "open": 0,
+  "closed": {
+    "fixed": 0,
+    "moot": 0,
+    "decided": 0,
+    "wont_fix": 0
+  },
+  "findings": [],
+  "deferred": [],
+  "coverage_graded_at": "final",
+  "business_review": [
+    {
+      "kind": "spec",
+      "item": "R1 Router: administration-users renders UsersManagementPage with no FeatureGuard",
+      "status": "pass",
+      "notes": "router.tsx element is UsersManagementPage; FeatureGuard/FEATURE_FLAGS imports still used elsewhere."
+    },
+    {
+      "kind": "spec",
+      "item": "R2 Settings tabs: Users tab for Admin/Maintainer/Auditor without flag; drop isUserMgmtEnabled",
+      "status": "pass",
+      "notes": "tabs.tsx condition is role-only; field, const, import and context arg removed."
+    },
+    {
+      "kind": "spec",
+      "item": "R3 projects-management route renders ProjectsManagementFull; delete Page and Default",
+      "status": "pass",
+      "notes": "Route uses ProjectsManagementFull; both files deleted; AdminToolsCard retained and used by AdministrationPage."
+    },
+    {
+      "kind": "spec",
+      "item": "R4 ProjectsManagementFull: View always added; flag removed from memo deps",
+      "status": "pass",
+      "notes": "View pushed unconditionally; flag removed from deps."
+    },
+    {
+      "kind": "spec",
+      "item": "R5 ProjectMembersManager Details always pushes administration-users",
+      "status": "pass",
+      "notes": "Unconditional router.push; else-branch and unavailable toast removed."
+    },
+    {
+      "kind": "spec",
+      "item": "R6 AssistantActions Share isVisible is owner-only",
+      "status": "pass",
+      "notes": "isVisible is isOwner(...) only."
+    },
+    {
+      "kind": "spec",
+      "item": "R7 AnalyticsFilters isAdminSearch = isAdmin || isAuditor",
+      "status": "pass",
+      "notes": "Expression and unused import removed."
+    },
+    {
+      "kind": "spec",
+      "item": "R8 useProjectDisplayNames: remove flag early return and effect dependency",
+      "status": "pass",
+      "notes": "Hook call, early return and dep removed."
+    },
+    {
+      "kind": "spec",
+      "item": "R9 BudgetsManagementPage canViewUserCounts = isAdmin || isMaintainer",
+      "status": "pass",
+      "notes": "Auditor excluded as specified; import removed."
+    },
+    {
+      "kind": "spec",
+      "item": "R10 Delete USER_MANAGEMENT constant, isUserManagementEnabled, useUserManagementEnabled",
+      "status": "pass",
+      "notes": "Removed; src grep clean."
+    },
+    {
+      "kind": "spec",
+      "item": "Tests: delete the seven flag-off tests",
+      "status": "pass",
+      "notes": "All seven deletions present in the diff."
+    },
+    {
+      "kind": "spec",
+      "item": "Tests: remove every flag mock from affected tests and v1/config seeds",
+      "status": "pass",
+      "notes": "No remaining flag identifiers in src."
+    },
+    {
+      "kind": "spec",
+      "item": "Tests: no new tests required (optional View assertion)",
+      "status": "pass",
+      "notes": "Optional View assertion added in editFlow test."
+    },
+    {
+      "kind": "story-ac",
+      "item": "AC1 Admin, Maintainer and Auditor see Users management tab; users route opens",
+      "status": "pass",
+      "notes": "Role-only tab condition; unguarded route."
+    },
+    {
+      "kind": "story-ac",
+      "item": "AC2 Other roles: access and visibility identical to flag-on today",
+      "status": "pass",
+      "notes": "Role checks unchanged; no guard added."
+    },
+    {
+      "kind": "story-ac",
+      "item": "AC3 Admin sees full projects table with View per project; no simple view",
+      "status": "pass",
+      "notes": "Route to Full; View always pushed; Default/Page deleted."
+    },
+    {
+      "kind": "story-ac",
+      "item": "AC4 Member Details opens Users management filtered by member; no unavailable branch",
+      "status": "pass",
+      "notes": "Unconditional push with search query; toast string absent."
+    },
+    {
+      "kind": "story-ac",
+      "item": "AC5 Assistant owner sees Share",
+      "status": "pass",
+      "notes": "Owner-only isVisible."
+    },
+    {
+      "kind": "story-ac",
+      "item": "AC6 Admin/Auditor analytics user filter uses admin user search",
+      "status": "pass",
+      "notes": "isAdminSearch = isAdmin || isAuditor."
+    },
+    {
+      "kind": "story-ac",
+      "item": "AC7 Admin gets missing project display names resolved from backend",
+      "status": "pass",
+      "notes": "Effect calls ensure for admin with no flag check."
+    },
+    {
+      "kind": "story-ac",
+      "item": "AC8 Behaviours unchanged regardless of v1/config entry; UI never reads it",
+      "status": "pass",
+      "notes": "No source reads features:userManagement."
+    },
+    {
+      "kind": "story-ac",
+      "item": "AC9 Dead-code check: no flag identifiers, unused imports or exports",
+      "status": "pass",
+      "notes": "Grep clean across src; lint/type-check execution owned by Stage 7."
+    },
+    {
+      "kind": "story-ac",
+      "item": "AC10 Unit and integration tests pass",
+      "status": "pending-stage-7",
+      "notes": "Test edits present; execution evidence owned by Stage 7."
+    },
+    {
+      "kind": "spec",
+      "item": "Non-goals: no backend change, no permission change, no new Users route guard",
+      "status": "pass",
+      "notes": "Diff confined to src; no guard added; Budgets role set unchanged."
+    }
+  ],
+  "standards_review": [
+    {
+      "kind": "commit-format",
+      "status": "pass",
+      "notes": "5 subjects in the review range all match the documented EPMCDME-<n>: <Capitalised summary> format with a non-zero ticket key (EPMCDME-18035)"
+    },
+    {
+      "kind": "code-quality",
+      "status": "na",
+      "notes": "guide .ai-run/guides/standards/code-quality.md is absent from the repo and no ref was passed; no standard to adjudicate against"
+    },
+    {
+      "kind": "security",
+      "status": "na",
+      "notes": "guide .ai-run/guides/security/security-practices.md is absent and no ref was passed; no concrete security issue seen: the removed FeatureGuard was a flag gate, tabs.tsx still role-gates the Users tab"
+    }
+  ],
+  "final_round": {
+    "decision": "approve",
+    "rationale": "All four lenses and the standards audit ran with parseable output; no blocking findings survived triage. 0 deferred, 0 advisory, 10 dismissed as noise (intended per spec, already handled, or false positive). AC10 (tests pass) is pending-stage-7.",
+    "confidence": "high",
+    "risk_flags": []
+  }
+}

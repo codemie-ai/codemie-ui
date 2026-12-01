@@ -48,7 +48,6 @@ vi.mock('@/hooks/useFeatureFlags', async (importOriginal) => {
   return {
     ...actual,
     useFeatureFlag: vi.fn(() => [false, true]),
-    useUserManagementEnabled: vi.fn(() => [false, true]),
     useBudgetManagementEnabled: vi.fn(() => [false, true]),
   }
 })

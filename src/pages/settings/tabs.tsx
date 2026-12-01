@@ -23,15 +23,14 @@ import { isEnterpriseEdition } from '@/utils/enterpriseEdition'
 import {
   isCostCentersEnabled,
   isMcpEnabled,
-  isUserManagementEnabled,
   isBudgetManagementEnabled,
   isTeamsEnabled,
   isMarketplaceManagementEnabled,
 } from '@/utils/featureFlags'
 
 // Enterprise-only admin items. Users management is intentionally NOT part of this list —
-// it is available to Admin, Maintainer, and Auditor regardless of Enterprise Edition,
-// gated only by the `features:userManagement` flag (see `usersManagementTab` below).
+// it is available to Admin, Maintainer, and Auditor regardless of Enterprise Edition
+// (see `usersManagementTab` below).
 const getEnterpriseAdminItems = (isMcpFeatureEnabled: boolean): LayoutTab[] => [
   {
     id: SettingsTab.CATEGORIES_MANAGEMENT,
@@ -64,7 +63,6 @@ interface AdminChildrenContext {
   isProjectAdmin: boolean
   isMcpFeatureEnabled: boolean
   isCostCentersFeatureEnabled: boolean
-  isUserMgmtEnabled: boolean
   isTeamsBotEnabled: boolean
   isMarketplaceMgmtEnabled: boolean
   isEnterprise: boolean
@@ -158,7 +156,6 @@ export const getNavigationTabs = (
 ): LayoutTab[] => {
   const isMcpFeatureEnabled = isMcpEnabled()
   const isCostCentersFeatureEnabled = isCostCentersEnabled()
-  const isUserMgmtEnabled = isUserManagementEnabled()
   const isBudgetMgmtEnabled = isBudgetManagementEnabled()
   const isTeamsBotEnabled = isTeamsEnabled()
   const isMarketplaceMgmtEnabled = isMarketplaceManagementEnabled()
@@ -177,7 +174,7 @@ export const getNavigationTabs = (
       : []
 
   const usersManagementTab: LayoutTab[] =
-    isUserMgmtEnabled && (isAdmin || isMaintainer || isAuditor)
+    isAdmin || isMaintainer || isAuditor
       ? [
           {
             id: SettingsTab.USERS_MANAGEMENT,
@@ -213,7 +210,6 @@ export const getNavigationTabs = (
     isProjectAdmin,
     isMcpFeatureEnabled,
     isCostCentersFeatureEnabled,
-    isUserMgmtEnabled,
     isTeamsBotEnabled,
     isMarketplaceMgmtEnabled,
     isEnterprise,

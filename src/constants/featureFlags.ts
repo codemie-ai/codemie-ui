@@ -18,7 +18,6 @@
  */
 export const FEATURE_FLAGS = {
   ENTERPRISE_EDITION: 'features:enterpriseEdition',
-  USER_MANAGEMENT: 'features:userManagement',
   BUDGET_MANAGEMENT: 'features:budgetManagement',
   FAVORITES: 'features:favorites',
   PINNED_ASSISTANTS: 'features:pinnedAssistants',

@@ -14,6 +14,7 @@
 //
 
 import { render, screen } from '@testing-library/react'
+import { MemoryRouter } from 'react-router'
 import { describe, it, expect, vi } from 'vitest'
 
 import api from '@/utils/api'
@@ -94,7 +95,11 @@ vi.mock('@/components/form/Select/Select', () => ({ default: () => <div /> }))
 
 describe('BudgetsManagementPage Created By column', () => {
   it('renders the API-provided creator names, System and em dash', () => {
-    render(<BudgetsManagementPage />)
+    render(
+      <MemoryRouter>
+        <BudgetsManagementPage />
+      </MemoryRouter>
+    )
     expect(screen.getByText('Created By')).toBeInTheDocument()
     expect(screen.getByText('Jane Doe')).toBeInTheDocument()
     expect(screen.getByText('jdoe_user')).toBeInTheDocument()
@@ -104,7 +109,11 @@ describe('BudgetsManagementPage Created By column', () => {
 
   it('never looks up users to resolve a creator name', () => {
     const spy = vi.spyOn(api, 'get')
-    render(<BudgetsManagementPage />)
+    render(
+      <MemoryRouter>
+        <BudgetsManagementPage />
+      </MemoryRouter>
+    )
     expect(spy).not.toHaveBeenCalledWith(
       expect.stringContaining('v1/admin/users'),
       expect.anything()

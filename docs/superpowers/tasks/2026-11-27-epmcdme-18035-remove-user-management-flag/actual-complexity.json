@@ -1,0 +1,23 @@
+{
+  "schema": 1,
+  "generated": "2026-11-27T00:00:00Z",
+  "dimensions": {
+    "component_scope":      { "score": 4, "label": "L" },
+    "requirements_clarity": { "score": 1, "label": "XS" },
+    "technical_risk":       { "score": 2, "label": "S" },
+    "file_change_estimate": { "score": 6, "label": "XXL" },
+    "dependencies":         { "score": 1, "label": "XS" },
+    "affected_layers":      { "score": 2, "label": "S" }
+  },
+  "total": 16,
+  "size": "M",
+  "band_range": "15-20",
+  "files_changed": 38,
+  "routing": "brainstorming",
+  "key_reasoning": [
+    { "dimension": "component_scope", "reason": "Flag removal touches the feature-flag constant, hook and util, router, settings tabs, analytics filters, assistant actions, budgets and projects management pages, and deletes two page components (ProjectsManagementPage, ProjectsManagementDefault) across several UI subsystems. Each edit is a mechanical removal of a flag-off branch, so scope stays at L rather than XL." },
+    { "dimension": "file_change_estimate", "reason": "38 files changed per diffstat (13 source files including 2 deletions, 25 test files). Mapped by file count to XXL, although the diff is small (66 insertions, 317 deletions) and 25 of the files are test updates." }
+  ],
+  "red_flags_applied": [],
+  "split_recommendation": null
+}

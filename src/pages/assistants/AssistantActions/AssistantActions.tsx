@@ -32,7 +32,6 @@ import { assistantsStore } from '@/store'
 import { userStore } from '@/store/user'
 import { Assistant } from '@/types/entity/assistant'
 import { canDelete, canEdit, isOwner } from '@/utils/entity'
-import { isUserManagementEnabled } from '@/utils/featureFlags'
 import { copyToClipboard } from '@/utils/utils'
 
 import ActionConfirmationModal from './components/ActionConfirmationModal'
@@ -119,7 +118,7 @@ const AssistantActions: React.FC<AssistantActionsProps> = ({
       id: 'share',
       label: 'Share',
       icon: <ShareSvg />,
-      isVisible: isOwner(assistant, userStore.user?.userId) && isUserManagementEnabled(),
+      isVisible: isOwner(assistant, userStore.user?.userId),
       onClick: () => setIsSharePopupVisible(true),
     },
     // {

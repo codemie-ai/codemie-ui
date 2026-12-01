@@ -14,6 +14,7 @@
 //
 
 import { fireEvent, render, screen, within } from '@testing-library/react'
+import { MemoryRouter } from 'react-router'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
 import BudgetsManagementPage from '../BudgetsManagementPage'
@@ -107,7 +108,11 @@ describe('BudgetsManagementPage budget details action', () => {
   })
 
   it('gives an auditor View details on every budget, including preconfigured ones, and no Edit', () => {
-    render(<BudgetsManagementPage />)
+    render(
+      <MemoryRouter>
+        <BudgetsManagementPage />
+      </MemoryRouter>
+    )
 
     for (const budgetId of ['manual', 'default']) {
       expect(rowMenu(budgetId).getByText('View details')).toBeInTheDocument()
@@ -117,7 +122,11 @@ describe('BudgetsManagementPage budget details action', () => {
 
   it('gives a maintainer Edit only on budgets that are not preconfigured', () => {
     mockUserStore.user = { isAdmin: false, isMaintainer: true, isAuditor: false }
-    render(<BudgetsManagementPage />)
+    render(
+      <MemoryRouter>
+        <BudgetsManagementPage />
+      </MemoryRouter>
+    )
 
     expect(rowMenu('manual').getByText('Edit')).toBeInTheDocument()
     expect(rowMenu('default').queryByText('Edit')).not.toBeInTheDocument()
@@ -125,7 +134,11 @@ describe('BudgetsManagementPage budget details action', () => {
   })
 
   it('opens the details popup for the chosen budget', () => {
-    render(<BudgetsManagementPage />)
+    render(
+      <MemoryRouter>
+        <BudgetsManagementPage />
+      </MemoryRouter>
+    )
 
     fireEvent.click(rowMenu('default').getByText('View details'))
 

@@ -21,7 +21,6 @@ const flags = vi.hoisted(() => ({ marketplaceManagement: false }))
 
 vi.mock('@/utils/featureFlags', () => ({
   isBudgetManagementEnabled: () => false,
-  isUserManagementEnabled: () => false,
   isMcpEnabled: () => false,
   isCostCentersEnabled: () => false,
   isTeamsEnabled: () => false,

@@ -35,7 +35,6 @@ vi.mock('@/hooks/useVueRouter', () => ({
 
 vi.mock('@/hooks/useFeatureFlags', () => ({
   useFeatureFlag: vi.fn(() => [false, true]),
-  useUserManagementEnabled: vi.fn(() => [false, true]),
   useBudgetManagementEnabled: vi.fn(() => [false, true]),
 }))
 
@@ -164,6 +163,12 @@ describe('ProjectsManagementFull — edit save flow', () => {
     projectDisplayNamesStore.invalidate = vi.fn()
     projectModalMock.mockClear()
     vi.mocked(toaster.info).mockClear()
+  })
+
+  it('shows the View action in the project row menu', () => {
+    render(<ProjectsManagementFull />)
+
+    expect(screen.getByRole('button', { name: 'View' })).toBeInTheDocument()
   })
 
   it('forwards display_name on edit save and refreshes stale display-name caches', async () => {

@@ -49,8 +49,6 @@ const { mockUserStore, mockBudgetsStore } = vi.hoisted(() => ({
   },
 }))
 
-let mockIsUserManagementEnabled = true
-
 // setupTests.tsx globally mocks @/hooks/useVueRouter for every test; this suite needs the
 // real hook (per plan) so resolve()/findRouteObject() actually walk the mocked router routes.
 vi.unmock('@/hooks/useVueRouter')
@@ -78,10 +76,6 @@ vi.mock('@/store/budgets', () => ({ budgetsStore: mockBudgetsStore }))
 vi.mock('@/utils/toaster', () => ({
   default: { error: vi.fn(), success: vi.fn(), info: vi.fn() },
 }))
-vi.mock('@/utils/featureFlags', async (importOriginal) => {
-  const actual = await importOriginal<typeof import('@/utils/featureFlags')>()
-  return { ...actual, isUserManagementEnabled: () => mockIsUserManagementEnabled }
-})
 vi.mock('@/pages/settings/components/SettingsLayout', () => ({
   default: ({ content }: any) => <div>{content}</div>,
 }))
@@ -112,7 +106,6 @@ describe('BudgetsManagementPage — users column', () => {
   const originalBudgets = mockBudgetsStore.budgets
 
   beforeEach(() => {
-    mockIsUserManagementEnabled = true
     mockBudgetsStore.budgets = originalBudgets
   })
 
@@ -176,17 +169,6 @@ describe('BudgetsManagementPage — users column', () => {
 
   it('auditor never sees the column, but the rest of the table still renders', async () => {
     mockUserStore.user = { isAdmin: false, isMaintainer: false, isAuditor: true }
-    await renderPage()
-    expect(
-      screen.queryByRole('link', { name: 'Users assigned to this budget' })
-    ).not.toBeInTheDocument()
-    expect(screen.getByText('Budget One')).toBeInTheDocument()
-    expect(screen.getByText('Budget Two')).toBeInTheDocument()
-  })
-
-  it('hides the column for every role when isUserManagementEnabled is false, but the rest of the table still renders', async () => {
-    mockIsUserManagementEnabled = false
-    mockUserStore.user = { isAdmin: true, isMaintainer: true, isAuditor: false }
     await renderPage()
     expect(
       screen.queryByRole('link', { name: 'Users assigned to this budget' })

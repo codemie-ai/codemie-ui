@@ -46,7 +46,6 @@ import {
 } from '@/types/entity/budget'
 import { ColumnDefinition, DefinitionTypes } from '@/types/table'
 import { formatCurrency } from '@/utils/currency'
-import { isUserManagementEnabled } from '@/utils/featureFlags'
 import { formatDateTime } from '@/utils/helpers'
 import toaster from '@/utils/toaster'
 import { displayValue } from '@/utils/utils'
@@ -203,7 +202,7 @@ const BudgetsManagementPage: FC = () => {
   const isAuditor = currentUser?.isAuditor ?? false
   const canViewBudgets = isAdmin || isMaintainer || isAuditor
   const canManageBudgets = isMaintainer
-  const canViewUserCounts = isUserManagementEnabled() && (isAdmin || isMaintainer)
+  const canViewUserCounts = isAdmin || isMaintainer
   const [category, setCategory] = useState<BudgetCategoryFilter>('all')
   const [editingBudget, setEditingBudget] = useState<Budget | null>(null)
   const [showModal, setShowModal] = useState(false)

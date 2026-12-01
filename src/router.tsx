@@ -102,7 +102,7 @@ import MarketplaceOverviewPage from '@/pages/settings/administration/Marketplace
 import MCPManagementPage from '@/pages/settings/administration/MCPManagementPage'
 import ModelsManagementPage from '@/pages/settings/administration/ModelsManagementPage'
 import ProjectDetailsPage from '@/pages/settings/administration/ProjectDetailsPage'
-import ProjectsManagementPage from '@/pages/settings/administration/ProjectsManagementPage'
+import ProjectsManagementFull from '@/pages/settings/administration/projectsManagement/ProjectsManagementFull'
 import ProvidersCreatePage from '@/pages/settings/administration/ProvidersCreatePage'
 import ProvidersEditPage from '@/pages/settings/administration/ProvidersEditPage'
 import ProvidersManagementPage from '@/pages/settings/administration/ProvidersManagementPage'
@@ -620,7 +620,7 @@ const settingsRoutes: RouteObject[] = [
   {
     id: 'projects-management',
     path: '/settings/administration/projects',
-    Component: ProjectsManagementPage,
+    Component: ProjectsManagementFull,
   },
   {
     id: 'customer-configuration',
@@ -696,11 +696,7 @@ const settingsRoutes: RouteObject[] = [
   {
     id: 'administration-users',
     path: '/settings/administration/users',
-    element: (
-      <FeatureGuard featureFlags={FEATURE_FLAGS.USER_MANAGEMENT}>
-        <UsersManagementPage />
-      </FeatureGuard>
-    ),
+    element: <UsersManagementPage />,
   },
   {
     // Single layout route: SettingsLayout + the tab bar are rendered once

@@ -87,10 +87,6 @@ export const isInteractiveElementsEnabled = (): boolean => {
   return isFeatureEnabled('features:interactiveElements')
 }
 
-export const isUserManagementEnabled = (): boolean => {
-  return isFeatureEnabled(FEATURE_FLAGS.USER_MANAGEMENT)
-}
-
 export const isBudgetManagementEnabled = (): boolean => {
   return isFeatureEnabled(FEATURE_FLAGS.BUDGET_MANAGEMENT)
 }

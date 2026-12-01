@@ -62,7 +62,6 @@ import { UserListItem } from '@/types/entity/user'
 import { ProjectMemberSpendingRow } from '@/types/entity/userProjectSpending'
 import { ColumnDefinition, DefinitionTypes } from '@/types/table'
 import { isEnterpriseEdition } from '@/utils/enterpriseEdition'
-import { isUserManagementEnabled } from '@/utils/featureFlags'
 import { getAnalyticsMemberLink } from '@/utils/getAnalyticsMemberLink'
 import { canAccessUsersTab } from '@/utils/permissions'
 import toaster from '@/utils/toaster'
@@ -960,16 +959,12 @@ const ProjectMembersManager: FC<ProjectMembersManagerProps> = ({
             title: 'Details',
             icon: <InfoSvg className="w-[18px] h-[18px]" />,
             onClick: () => {
-              if (isUserManagementEnabled()) {
-                router.push({
-                  name: 'administration-users',
-                  query: {
-                    search: user.name || user.email || user.username,
-                  },
-                })
-              } else {
-                toaster.info('Users Management is unavailable in this environment')
-              }
+              router.push({
+                name: 'administration-users',
+                query: {
+                  search: user.name || user.email || user.username,
+                },
+              })
             },
             hidden: !hasUsersTabAccess,
           },
