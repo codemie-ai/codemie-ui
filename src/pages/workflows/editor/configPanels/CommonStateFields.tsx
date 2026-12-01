@@ -23,7 +23,7 @@ import {
   useMemo,
   type Ref,
 } from 'react'
-import { useForm } from 'react-hook-form'
+import { useForm, useWatch } from 'react-hook-form'
 import * as Yup from 'yup'
 
 import ExpandableTextarea from '@/components/form/ExpandableTextarea/ExpandableTextarea'
@@ -31,7 +31,10 @@ import Input from '@/components/form/Input'
 import Select from '@/components/form/Select'
 import Switch from '@/components/form/Switch'
 import TooltipButton from '@/components/TooltipButton'
-import { useWorkflowContractsEnabled } from '@/hooks/useFeatureFlags'
+import {
+  useWorkflowContractRuntimeChecksEnabled,
+  useWorkflowContractsEnabled,
+} from '@/hooks/useFeatureFlags'
 import { NodeTypes } from '@/types/workflowEditor'
 import { CommonStateConfiguration, RetryPolicy } from '@/types/workflowEditor/configuration'
 import {
@@ -44,7 +47,7 @@ import { VALIDATION_MODES, ValidationMode } from '@/utils/workflowEditor/helpers
 import ConfigAccordion from './components/ConfigAccordion'
 import ContractFields from './components/ContractFields'
 import FieldController from './components/FieldController'
-import { SKIP_WHEN_CONTRACTS_OFF } from './utils/contractModes'
+import { hasRuntimeContractCheck, SKIP_WHEN_CONTRACTS_OFF } from './utils/contractModes'
 import { useWorkflowContext } from '../hooks/useWorkflowContext'
 import { registerFields } from '../utils/visualEditorFieldRegistry'
 
@@ -131,7 +134,7 @@ registerFields(
  * shared exact-path entry contract-only (see mergeTypes).
  */
 registerFields(
-  ['input_schema', 'save_validation', 'output_schema'],
+  ['input_schema', 'save_validation', 'runtime_validation', 'output_schema'],
   [
     NodeTypes.ASSISTANT,
     NodeTypes.TOOL,
@@ -152,6 +155,8 @@ export interface CommonNodeFieldValues {
   output_schema?: string
   /** Empty string means "use the workflow default"; the key is then omitted on save. */
   save_validation?: ValidationMode | ''
+  /** Same as `save_validation`, for runtime checks. */
+  runtime_validation?: ValidationMode | ''
   interrupt_before?: boolean
   finish_iteration?: boolean
   resolve_dynamic_values_in_prompt?: boolean
@@ -188,6 +193,7 @@ const getDefaultValues = (state: CommonStateConfiguration): CommonNodeFieldValue
     input_schema: state?.input_schema || '',
     output_schema: state?.output_schema || '',
     save_validation: state?.save_validation || '',
+    runtime_validation: state?.runtime_validation || '',
     interrupt_before: state?.interrupt_before || false,
     finish_iteration: state?.finish_iteration || false,
     resolve_dynamic_values_in_prompt: state?.resolve_dynamic_values_in_prompt || false,
@@ -238,6 +244,17 @@ const validationSchema = Yup.object().shape({
     .oneOf(['', ...VALIDATION_MODES])
     .optional()
     .when('$contractsEnabled', SKIP_WHEN_CONTRACTS_OFF),
+  // Checked only where its control is shown: runtime checks on and the node has a runtime check.
+  runtime_validation: Yup.string()
+    .oneOf(['', ...VALIDATION_MODES])
+    .optional()
+    .when(
+      ['$runtimeChecksEnabled', 'input_schema', 'output_schema'],
+      ([runtimeChecksEnabled, inputSchema, outputSchema], rule) =>
+        runtimeChecksEnabled && hasRuntimeContractCheck(inputSchema, outputSchema)
+          ? rule
+          : Yup.mixed().optional()
+    ),
   interrupt_before: Yup.boolean().optional(),
   finish_iteration: Yup.boolean().optional(),
   resolve_dynamic_values_in_prompt: Yup.boolean().optional(),
@@ -268,6 +285,7 @@ const CommonStateFields = forwardRef<CommonStateFieldsRef, CommonNodeFieldsProps
   ({ state, idDisabled = false, showAllFields = true, showTask = true, contractFields }, ref) => {
     const { setActiveIssue, activeIssue } = useWorkflowContext()
     const [contractsEnabled] = useWorkflowContractsEnabled()
+    const [runtimeChecksEnabled] = useWorkflowContractRuntimeChecksEnabled()
     const {
       control,
       getValues,
@@ -278,9 +296,15 @@ const CommonStateFields = forwardRef<CommonStateFieldsRef, CommonNodeFieldsProps
       resolver: yupResolver(validationSchema) as any,
       mode: 'onChange',
       defaultValues: getDefaultValues(state),
-      context: { contractsEnabled },
+      context: { contractsEnabled, runtimeChecksEnabled },
     })
 
+    // On transform `output_schema` here is the state-level one, which the runtime check reads too.
+    const [inputSchema, outputSchema] = useWatch({
+      control,
+      name: ['input_schema', 'output_schema'],
+    })
+    const showRuntime = runtimeChecksEnabled && hasRuntimeContractCheck(inputSchema, outputSchema)
     const [transitionExpanded, setTransitionExpanded] = useState(false)
     const [retryExpanded, setRetryExpanded] = useState(false)
 
@@ -416,12 +440,13 @@ const CommonStateFields = forwardRef<CommonStateFieldsRef, CommonNodeFieldsProps
           </div>
         </ConfigAccordion>
 
-        {contractFields && (contractsEnabled || contractFields === 'full') && (
+        {contractFields && (contractsEnabled || showRuntime || contractFields === 'full') && (
           <ConfigAccordion title="Contracts" defaultExpanded={true}>
             <ContractFields
               control={control}
               showOutput={contractFields === 'full'}
               showLinking={contractsEnabled}
+              showRuntime={showRuntime}
             />
           </ConfigAccordion>
         )}

@@ -1,0 +1,294 @@
+{
+  "schema": "sdlc-factory/code-review-final@1",
+  "passed": true,
+  "decision": "approve",
+  "gate_decision": {
+    "gate": "code-review.check",
+    "decision": "approve",
+    "source": "hitl",
+    "rationale": "Check round approved, 5/5 resolved"
+  },
+  "gates": [
+    {
+      "gate": "code-review.final",
+      "decision": "request-changes",
+      "source": "hitl",
+      "rationale": "User chose fix round for 5 blocking findings"
+    },
+    {
+      "gate": "code-review.check",
+      "decision": "approve",
+      "source": "hitl",
+      "rationale": "Check round approved, 5/5 resolved"
+    }
+  ],
+  "reviewed_head": "9802e314389b17fd8684259583dd96c9fafb7dcb",
+  "rounds": [
+    "final",
+    "check"
+  ],
+  "rationale": "All 5 prior blocking findings verified resolved against current source and test changes; no new findings discovered in this targeted round.",
+  "confidence": "low",
+  "check_confidence": "high",
+  "risk_flags": [
+    "security",
+    "public-api",
+    "data-contract"
+  ],
+  "open": 0,
+  "closed": {
+    "fixed": 5,
+    "moot": 0,
+    "decided": 0,
+    "wont_fix": 0
+  },
+  "findings": [
+    {
+      "id": "CR-001",
+      "kind": "code",
+      "severity": "major",
+      "triage": "patch",
+      "file": "src/pages/workflows/EditWorkflowPage.tsx",
+      "line": 165,
+      "title": "Stale saved-with-warnings state after clean save",
+      "problem": "savedWithWarnings is set true on a warned save or hand-over and reset only when id changes (effect at line 156). A later clean Save and Run rebaselines the form, isDirty goes false, and the header shows Saved / Run anyway though the latest save had no warnings.",
+      "impact": "Users see a misleading warned-saved header after a clean save; the Run anyway affordance misrepresents state.",
+      "recommendation": "Call setSavedWithWarnings(false) on the clean save path so the flag reflects the latest save only.",
+      "status": "resolved",
+      "check_notes": "setSavedWithWarnings(false) now on clean save path (EditWorkflowPage.tsx:293).",
+      "fix": {
+        "change": "Clear savedWithWarnings on the clean save path in EditWorkflowPage",
+        "test": "n/a"
+      }
+    },
+    {
+      "id": "CR-002",
+      "kind": "code",
+      "severity": "major",
+      "triage": "patch",
+      "file": "src/pages/workflows/WorkflowDetailsPage.tsx",
+      "line": 1244,
+      "title": "Findings wiring in details page untested",
+      "problem": "Only leaf pieces are tested. No test renders WorkflowDetailsPage with findings in the store; the wiring of executionFindings, findingsTotal and findingsDropped into findingsByNode, findingsSummary and drawer props is unverified.",
+      "impact": "Dropping the Math.max rule, passing the wrong prop or omitting onSelectNode/findings ships a drawer or canvas with no or wrong findings and no test fails.",
+      "recommendation": "Add an integration test in WorkflowDetailsPage.integration.test.tsx seeding the store findings and asserting the canvas chip, summary total, dropped count and drawer cards.",
+      "status": "resolved",
+      "check_notes": "Integration test added in WorkflowDetailsPage.integration.test.tsx asserting summary total and drawer cards.",
+      "fix": {
+        "change": "Added details-page integration test seeding findings via execution API",
+        "test": "WorkflowDetailsPage.integration.test.tsx Runtime findings wiring"
+      }
+    },
+    {
+      "id": "CR-003",
+      "kind": "code",
+      "severity": "critical",
+      "triage": "patch",
+      "file": "src/pages/workflows/details/WorkflowDrawer/WorkflowFindings/provenanceText.ts",
+      "line": 29,
+      "title": "Provenance 'no producer' text unreachable",
+      "problem": "normalizeFindings toProvenance discards sources_checked, and provenanceText returns 'Producer: not available for this run' for any entry with available false. A full entry with neither producers nor removed_by has available false, so it renders as the bare-failure text and 'No node in this workflow produces it' never displays.",
+      "impact": "Spec behavior B8 / AC8 is only partly met: users get a misleading explanation of a missing input.",
+      "recommendation": "Preserve sources_checked (or a full-entry marker) in the normalized provenance and branch on it in provenanceText so full entries with no producer show the 'no node produces it' text and bare {available:false} keeps the not-available text.",
+      "status": "resolved",
+      "check_notes": "normalizer keeps sourcesChecked; provenanceText branches on it (line 30).",
+      "fix": {
+        "change": "normalizer keeps sourcesChecked marker; provenanceText shows no-producer text for full entries",
+        "test": "provenanceText.test.ts, normalizeFindings.test.ts"
+      }
+    },
+    {
+      "id": "CR-004",
+      "kind": "code",
+      "severity": "major",
+      "triage": "patch",
+      "file": "src/pages/workflows/details/popups/WorkflowStartExecutionPopup.tsx",
+      "line": 60,
+      "title": "Popup unsaved-changes formId lacks regression test",
+      "problem": "useUnsavedChanges formId changed from WORKFLOW_FORM to WORKFLOW_START_EXECUTION_POPUP, but both popup test files mock the hook wholesale and never assert its arguments.",
+      "impact": "Reverting the id would let the popup's always-false check replace the workflow form's unsaved-changes guard while tests still pass.",
+      "recommendation": "Assert useUnsavedChanges is called with { formId: FormIDs.WORKFLOW_START_EXECUTION_POPUP }, or add a hook-level test that two ids register independently.",
+      "status": "resolved",
+      "check_notes": "Popup test now asserts useUnsavedChanges called with WORKFLOW_START_EXECUTION_POPUP.",
+      "fix": {
+        "change": "Popup test asserts useUnsavedChanges formId",
+        "test": "WorkflowStartExecutionPopup.test.tsx"
+      }
+    },
+    {
+      "id": "CR-005",
+      "kind": "code",
+      "severity": "major",
+      "triage": "patch",
+      "file": "src/utils/workflowWarnings.ts",
+      "line": 148,
+      "title": "Unescaped backend message in HTML toast",
+      "problem": "notifyContractSummary interpolates backend warning.message into toaster.info without escapeHtml, though toast text is rendered as HTML (the toaster test assigns it to innerHTML) and sibling call sites escape. Reachability from backend-controlled text was not fully confirmed.",
+      "impact": "A warning message containing markup would be injected into the page; reachability unconfirmed, so graded major.",
+      "recommendation": "Escape each warning message with escapeHtml before joining, and update the test that pins the raw string.",
+      "status": "resolved",
+      "check_notes": "notifyContractSummary maps messages through escapeHtml (line 144).",
+      "fix": {
+        "change": "escapeHtml applied to each message in notifyContractSummary",
+        "test": "workflowWarnings.test.ts escapes markup"
+      }
+    }
+  ],
+  "deferred": [],
+  "coverage_graded_at": "final",
+  "business_review": [
+    {
+      "kind": "spec",
+      "item": "B1 Cards in drawer",
+      "status": "pass",
+      "notes": "FindingsGroup/FindingCard"
+    },
+    {
+      "kind": "spec",
+      "item": "B2 Plain-text rendering, clamped values, provenance links",
+      "status": "pass",
+      "notes": ""
+    },
+    {
+      "kind": "spec",
+      "item": "B3 Row count chip",
+      "status": "pass",
+      "notes": ""
+    },
+    {
+      "kind": "spec",
+      "item": "B4 Canvas count",
+      "status": "pass",
+      "notes": ""
+    },
+    {
+      "kind": "spec",
+      "item": "B5 Run summary and first-row selection",
+      "status": "pass",
+      "notes": ""
+    },
+    {
+      "kind": "spec",
+      "item": "B6 Live updates via existing poll",
+      "status": "pass",
+      "notes": ""
+    },
+    {
+      "kind": "spec",
+      "item": "B7 Strict failure text stays in Result column",
+      "status": "pass",
+      "notes": ""
+    },
+    {
+      "kind": "spec",
+      "item": "B8 Provenance line: four texts",
+      "status": "partial",
+      "notes": "'No node in this workflow produces it' unreachable; sources_checked dropped by normalizer"
+    },
+    {
+      "kind": "spec",
+      "item": "B9 Hidden row expands iterator group",
+      "status": "pass",
+      "notes": ""
+    },
+    {
+      "kind": "spec",
+      "item": "B10 Tolerant normalizer",
+      "status": "pass",
+      "notes": ""
+    },
+    {
+      "kind": "spec",
+      "item": "B11 Help text for warn/strict",
+      "status": "pass",
+      "notes": ""
+    },
+    {
+      "kind": "story-ac",
+      "item": "AC1 Cards in correct column",
+      "status": "pass",
+      "notes": ""
+    },
+    {
+      "kind": "story-ac",
+      "item": "AC2 Row count and iterator sum",
+      "status": "pass",
+      "notes": ""
+    },
+    {
+      "kind": "story-ac",
+      "item": "AC3 Canvas count top-left",
+      "status": "pass",
+      "notes": ""
+    },
+    {
+      "kind": "story-ac",
+      "item": "AC4 Run summary and first-row selection",
+      "status": "pass",
+      "notes": ""
+    },
+    {
+      "kind": "story-ac",
+      "item": "AC5 Total and N not shown",
+      "status": "pass",
+      "notes": ""
+    },
+    {
+      "kind": "story-ac",
+      "item": "AC6 New finding appears without reload",
+      "status": "pass",
+      "notes": ""
+    },
+    {
+      "kind": "story-ac",
+      "item": "AC7 Strict-failed node status",
+      "status": "pass",
+      "notes": ""
+    },
+    {
+      "kind": "story-ac",
+      "item": "AC8 Provenance links and four texts",
+      "status": "partial",
+      "notes": "three of four texts reachable"
+    },
+    {
+      "kind": "story-ac",
+      "item": "AC9 No findings renders as today",
+      "status": "pass",
+      "notes": ""
+    },
+    {
+      "kind": "story-ac",
+      "item": "AC10 Help text",
+      "status": "pass",
+      "notes": ""
+    }
+  ],
+  "standards_review": [
+    {
+      "kind": "commit-format",
+      "status": "pass",
+      "notes": "All commit subjects in the range match EPMCDME-<n>: <Capitalised summary> with non-zero ticket numbers (EPMCDME-16505, EPMCDME-16508)"
+    },
+    {
+      "kind": "code-quality",
+      "status": "na",
+      "notes": "No .ai-run/guides/standards/code-quality.md in the repo and no ref passed; absent standard"
+    },
+    {
+      "kind": "security",
+      "status": "na",
+      "notes": "No security-practices.md guide in the repo and no ref passed; spot grep of new components found no dangerouslySetInnerHTML, innerHTML, window.open or console.log"
+    }
+  ],
+  "final_round": {
+    "decision": "request-changes",
+    "rationale": "Diff is oversized, so coverage was partial and 2.3 verified only the main candidates; AC8 (provenance text) is partial and an unescaped HTML toast sink exists. 18 candidates were dismissed as noise or already handled; 0 deferred. Sidecars: brief and fix pack written.",
+    "confidence": "low",
+    "risk_flags": [
+      "security",
+      "public-api",
+      "data-contract"
+    ]
+  }
+}

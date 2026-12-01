@@ -441,4 +441,27 @@ describe('IteratorNode', () => {
       expect(mockFindState).toHaveBeenCalledWith('custom-iterator-id')
     })
   })
+
+  describe('findings count', () => {
+    it('shows the findings count when data.findings is set', () => {
+      mockFindState.mockReturnValue({ id: 'iterator1', _meta: { type: 'iterator' } })
+
+      renderIteratorNode({
+        data: {
+          ...createMockProps().data,
+          findings: { count: 4, hasStrict: false },
+        },
+      })
+
+      expect(screen.getByText('4').className).toContain('text-aborted-primary')
+    })
+
+    it('shows no count without findings', () => {
+      mockFindState.mockReturnValue({ id: 'iterator1', _meta: { type: 'iterator' } })
+
+      renderIteratorNode()
+
+      expect(screen.queryByTestId('node-findings-count')).not.toBeInTheDocument()
+    })
+  })
 })

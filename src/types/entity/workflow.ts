@@ -104,6 +104,36 @@ export interface WorkflowExecution {
   file_names: string[] | null
   created_by: CreatedBy | null
   tokens_usage: WorkflowExecutionTokensUsage | null
+  // Raw runtime contract findings; absent when runtime checks are off. Read via normalizeFindings.
+  findings?: unknown[]
+  findings_total?: number
+  dropped_count?: number
+}
+
+export interface RuntimeProvenance {
+  available: boolean
+  producers: string[]
+  overwrittenBy: string | null
+  removedBy: string | null
+  /**
+   * Set when the backend sent a full entry (sources_checked present), even without producers. The
+   * names can include nodes whose output could not be analysed, so a producer may still exist.
+   */
+  sourcesChecked?: string[]
+}
+
+export interface RuntimeFinding {
+  id: string
+  executionStateId: string
+  stateId: string
+  iterationKey: string
+  check: 'input' | 'output'
+  field?: string
+  expected: string
+  actual: string
+  mode: 'warn' | 'strict'
+  message: string
+  provenance: RuntimeProvenance | null
 }
 
 export interface ExtendedWorkflowExecution extends WorkflowExecution {

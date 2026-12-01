@@ -283,6 +283,7 @@ describe('visualEditorFieldRegistry', () => {
 
     it('returns true for the workflow-level contract defaults', () => {
       expect(isAdvancedConfigField('save_validation')).toBe(true)
+      expect(isAdvancedConfigField('runtime_validation')).toBe(true)
       expect(isAdvancedConfigField('require_input_contracts')).toBe(true)
     })
 

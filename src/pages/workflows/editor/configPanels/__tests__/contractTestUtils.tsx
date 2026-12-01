@@ -37,6 +37,15 @@ export const enableWorkflowContracts = () => {
   appInfoStore.isConfigFetched = true
 }
 
+/** Turns runtime contract checks on, with the linking flag on or off. Call it in `beforeEach`. */
+export const enableRuntimeContractChecks = ({ linking = true }: { linking?: boolean } = {}) => {
+  appInfoStore.configs = [
+    { id: FEATURE_FLAGS.WORKFLOW_CONTRACTS, settings: { enabled: linking } },
+    { id: FEATURE_FLAGS.WORKFLOW_CONTRACT_RUNTIME_CHECKS, settings: { enabled: true } },
+  ]
+  appInfoStore.isConfigFetched = true
+}
+
 export interface ContractInput {
   input?: string
   output?: string

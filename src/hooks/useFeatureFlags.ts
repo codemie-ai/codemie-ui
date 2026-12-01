@@ -128,6 +128,10 @@ export const useWorkflowContractsEnabled = (): FeatureFlagResult => {
   return useFeatureFlag(FEATURE_FLAGS.WORKFLOW_CONTRACTS)
 }
 
+export const useWorkflowContractRuntimeChecksEnabled = (): FeatureFlagResult => {
+  return useFeatureFlag(FEATURE_FLAGS.WORKFLOW_CONTRACT_RUNTIME_CHECKS)
+}
+
 export const useBudgetSoftLimitNotificationEnabled = (): FeatureFlagResult => {
   return useFeatureFlag(FEATURE_FLAGS.BUDGET_SOFT_LIMIT_NOTIFICATION)
 }

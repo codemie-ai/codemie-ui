@@ -19,7 +19,13 @@ import ExpandableTextarea from '@/components/form/ExpandableTextarea/ExpandableT
 import Select from '@/components/form/Select'
 
 import FieldController from './FieldController'
-import { buildModeOptions, NODE_MODE_HINT, NODE_MODE_SELECT_ID } from '../utils/contractModes'
+import {
+  buildModeOptions,
+  NODE_MODE_HINT,
+  NODE_MODE_SELECT_ID,
+  NODE_RUNTIME_HINT,
+  NODE_RUNTIME_SELECT_ID,
+} from '../utils/contractModes'
 
 import type { CommonNodeFieldValues } from '../CommonStateFields'
 
@@ -33,13 +39,16 @@ interface ContractFieldsProps {
   showOutput?: boolean
   /** Off while the platform does not analyse contracts: only the output contract stays. */
   showLinking?: boolean
+  /** On while runtime checks are enabled on the platform and a check runs on this node. */
+  showRuntime?: boolean
 }
 
-/** Input contract, output contract and save validation of an action node. */
+/** Input contract, output contract, save validation and runtime validation of an action node. */
 const ContractFields = ({
   control,
   showOutput = true,
   showLinking = true,
+  showRuntime = false,
 }: Readonly<ContractFieldsProps>) => (
   <div className="flex flex-col gap-4">
     {showLinking && (
@@ -86,6 +95,28 @@ const ContractFields = ({
             id={NODE_MODE_SELECT_ID}
             label="Save validation"
             hint={NODE_MODE_HINT}
+            value={field.value || null}
+            placeholder={WORKFLOW_DEFAULT_LABEL}
+            inputRef={field.ref}
+            error={fieldState.error?.message}
+            warning={fieldState.warning}
+            options={MODE_OPTIONS}
+            onChangeValue={(value) => field.onChange(value ?? '')}
+          />
+        )}
+      />
+    )}
+
+    {showRuntime && (
+      <FieldController
+        name="runtime_validation"
+        control={control}
+        stateOnly
+        render={({ field, fieldState }) => (
+          <Select
+            id={NODE_RUNTIME_SELECT_ID}
+            label="Runtime validation"
+            hint={NODE_RUNTIME_HINT}
             value={field.value || null}
             placeholder={WORKFLOW_DEFAULT_LABEL}
             inputRef={field.ref}

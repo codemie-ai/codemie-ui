@@ -40,6 +40,10 @@ import WorkflowDrawer from './details/WorkflowDrawer/WorkflowDrawer'
 import WorkflowExecutionEditor from './details/WorkflowExecutionEditor'
 import WorkflowExecutionHeader from './details/WorkflowExecutionHeader'
 import WorkflowExecutions from './details/WorkflowExecutions/WorkflowExecutions'
+import {
+  aggregateFindings,
+  findingsForRecord,
+} from '../../utils/workflowEditor/helpers/executions/aggregateFindings'
 import { extendExecutionStates } from '../../utils/workflowEditor/helpers/executions/extendExecutionStates'
 import { groupIterationStates } from '../../utils/workflowEditor/helpers/executions/groupIterationStates'
 
@@ -49,7 +53,8 @@ const WorkflowDetailsPage = () => {
   const executionId = (route.params.executionId ?? null) as string | null
 
   const [isConfigExpanded, setIsConfigExpanded] = useState(false)
-  const { execution, executionStates } = useSnapshot(workflowExecutionsStore)
+  const { execution, executionStates, executionFindings, findingsTotal, findingsDropped } =
+    useSnapshot(workflowExecutionsStore)
   const trackedAuthConfigIds = useMemo(() => {
     if (execution?.overall_status !== 'AUTHENTICATION_REQUIRED' || !execution.output) return []
 
@@ -124,6 +129,30 @@ const WorkflowDetailsPage = () => {
   const extendedStates = useMemo(() => {
     return extendExecutionStates(executionStates, editor.config.states)
   }, [executionStates, editor.config.states])
+
+  // Per-node runtime-finding counts for the canvas (all runs of a node).
+  const findingsAggregate = useMemo(
+    () => aggregateFindings([...executionFindings], extendedStates),
+    [executionFindings, extendedStates]
+  )
+  const findingsByNode = findingsAggregate.byNode
+
+  const findingsSummary = useMemo(
+    () => ({
+      // findings_total from the backend also counts findings that are not stored.
+      total: Math.max(findingsTotal, findingsAggregate.total),
+      nodes: findingsAggregate.nodesWithFindings,
+      dropped: findingsDropped,
+      hasStrict: [...findingsAggregate.byNode.values()].some((c) => c.hasStrict),
+    }),
+    [findingsTotal, findingsDropped, findingsAggregate]
+  )
+
+  const selectedFindings = useMemo(
+    () =>
+      stateId ? findingsForRecord([...executionFindings], extendedStates, stateId) : undefined,
+    [executionFindings, extendedStates, stateId]
+  )
 
   const groupedStates = useMemo(
     () => groupIterationStates(extendedStates, editor.config.states),
@@ -207,6 +236,7 @@ const WorkflowDetailsPage = () => {
                       states={extendedStates}
                       onNodeClick={handleNodeClick}
                       highlightedNodeIds={highlightedNodeIds}
+                      findingsByNode={findingsByNode}
                     />
                   )}
                 </div>
@@ -233,6 +263,10 @@ const WorkflowDetailsPage = () => {
                   stateId={stateId}
                   executionPrompt={execution?.prompt}
                   onSelectedStateIdChange={setStateId}
+                  findings={selectedFindings}
+                  findingsByRecord={findingsAggregate.byStateRecord}
+                  findingsSummary={findingsSummary}
+                  onSelectNode={setStateId}
                 />
               </Panel>
             </Group>

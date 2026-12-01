@@ -87,3 +87,41 @@ describe('BaseNode outline', () => {
     expect(node.className).not.toContain(HIGHLIGHT)
   })
 })
+
+describe('BaseNode findings count', () => {
+  const renderNode = (props: Record<string, unknown>) =>
+    render(
+      <NodeRenderContext.Provider value={{ mode: NODE_RENDER_MODE.EDITOR }}>
+        <BaseNode {...props}>
+          <span>content</span>
+        </BaseNode>
+      </NodeRenderContext.Provider>
+    )
+
+  it('shows a red count at the top-left for strict findings and keeps the status border', () => {
+    const { container, getByText } = renderNode({
+      status: 'Failed',
+      findings: { count: 3, hasStrict: true },
+    })
+
+    const chip = getByText('3')
+    expect(chip.className).toContain('text-text-error')
+    expect(chip.className).toContain('left-')
+    expect(container.firstElementChild?.className).toContain('!border-failed-primary')
+  })
+
+  it('shows an amber count when no finding is strict', () => {
+    const { getByText } = renderNode({ findings: { count: 2, hasStrict: false } })
+
+    expect(getByText('2').className).toContain('text-aborted-primary')
+  })
+
+  it('renders the same DOM as before when there are no findings', () => {
+    const without = renderNode({ status: 'Succeeded' }).container.innerHTML
+    const empty = renderNode({ status: 'Succeeded', findings: { count: 0, hasStrict: false } })
+      .container.innerHTML
+
+    expect(empty).toBe(without)
+    expect(without).not.toContain('text-text-error')
+  })
+})

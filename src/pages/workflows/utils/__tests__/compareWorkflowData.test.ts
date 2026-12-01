@@ -31,6 +31,7 @@ describe('compareWorkflowData — new workflow', () => {
 
   it.each([
     ['save_validation', 'states: []\nsave_validation: strict\n'],
+    ['runtime_validation', 'states: []\nruntime_validation: strict\n'],
     ['require_input_contracts', 'states: []\nrequire_input_contracts: true\n'],
   ])('counts a lone %s default as a change', (_key, yamlConfig) => {
     expect(compareWorkflowData(emptyNew, withYaml(yamlConfig))).toBeTruthy()

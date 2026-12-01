@@ -57,6 +57,7 @@ const hasWorkflowChanges = (current: any) => {
         parsed.recursion_limit !== undefined ||
         parsed.tokens_limit_before_summarization !== undefined ||
         parsed.save_validation !== undefined ||
+        parsed.runtime_validation !== undefined ||
         parsed.require_input_contracts !== undefined
 
       // Check if user added nodes (they appear as disconnected in meta_states)

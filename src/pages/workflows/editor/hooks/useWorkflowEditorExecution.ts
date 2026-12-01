@@ -33,6 +33,8 @@ import {
 } from '../../../../utils/workflowEditor/helpers/executions/buildIterationMaps'
 import { groupIterationStates } from '../../../../utils/workflowEditor/helpers/executions/groupIterationStates'
 
+import type { NodeFindings } from '../nodes/NodeFindingsCount'
+
 export type StatesStatusMap = Map<string, WorkflowExecutionStatus>
 export type EdgeStatusMap = Map<string, WorkflowExecutionStatus>
 export type HandlesStatusMap = Map<string, Map<string, WorkflowExecutionStatus | null>>
@@ -45,6 +47,7 @@ interface UseWorkflowEditorExecutionParams {
   nodes: WorkflowNode[]
   edges: WorkflowEdge[]
   configStates: StateConfiguration[]
+  findingsByNode?: Map<string, NodeFindings>
 }
 
 export interface UseWorkflowEditorExecutionReturn {
@@ -68,6 +71,7 @@ export interface NodeExecutionData {
     failures: number
   }
   totalItems?: number
+  findings?: NodeFindings
 }
 
 /**
@@ -90,6 +94,7 @@ export const useWorkflowEditorExecution = ({
   configStates,
   edges,
   nodes,
+  findingsByNode,
 }: UseWorkflowEditorExecutionParams): UseWorkflowEditorExecutionReturn => {
   const enabled = executionEnabled ?? false
   const executionStates = removeNonExistingStates(executionStates2, configStates)
@@ -267,9 +272,17 @@ export const useWorkflowEditorExecution = ({
             executionActiveStateId === undefined ? false : nodeId === executionActiveStateId,
           iterationStats: iterationStatsMap.get(nodeId),
           totalItems: iterationSummariesMap.get(nodeId),
+          findings: enabled ? findingsByNode?.get(nodeId) : undefined,
         }
       },
-    [statesStatusMap, iterationStatsMap, iterationSummariesMap, executionActiveStateId]
+    [
+      enabled,
+      statesStatusMap,
+      iterationStatsMap,
+      iterationSummariesMap,
+      executionActiveStateId,
+      findingsByNode,
+    ]
   )
 
   return {

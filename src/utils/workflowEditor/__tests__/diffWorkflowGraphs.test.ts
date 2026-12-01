@@ -731,4 +731,14 @@ describe('diffWorkflowGraphs', () => {
 
     expect(result.nodes[0]).toMatchObject({ id: 'state-v', status: 'modified' })
   })
+
+  it('(15) a change of only a state-level runtime validation is classified as modified', () => {
+    const canvas = makeConfig([
+      makeState({ id: 'state-r', task: 't', runtime_validation: 'strict' }),
+    ])
+    const baseline = makeConfig([makeState({ id: 'state-r', task: 't' })])
+    const result = diffWorkflowGraphs(canvas, baseline)
+
+    expect(result.nodes[0]).toMatchObject({ id: 'state-r', status: 'modified' })
+  })
 })

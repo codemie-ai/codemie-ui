@@ -41,6 +41,7 @@ export const ConditionalNode = ({ data, selected, id }: CommonNodeProps) => {
       outline={data.outline}
       status={data.status}
       active={data.active}
+      findings={data.findings}
     >
       <Handle type="target" position={Position.Left} status={data.status} />
       <NodeHeader type={NodeTypes.CONDITIONAL} title="Conditional" />

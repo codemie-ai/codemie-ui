@@ -20,17 +20,46 @@ import { NodeTypes } from '@/types/workflowEditor'
 import { buildIterationSummariesMap } from '@/utils/workflowEditor/helpers/executions/buildIterationMaps'
 
 import WorkflowDrawerListItem from './WorkflowDrawerListItem'
+import FindingsSummary from '../WorkflowFindings/FindingsSummary'
 
 interface WorkflowDrawerListProps {
   states: GroupedWorkflowExecutionState[]
   stateId: string | null
   onSelectedStateIdChange: (stateId: string) => void
+  findingsByRecord?: Map<string, { count: number; hasStrict: boolean }>
+  findingsSummary?: { total: number; nodes: number; dropped: number; hasStrict: boolean }
+}
+
+type FindingsMap = NonNullable<WorkflowDrawerListProps['findingsByRecord']>
+
+/** Own findings plus, for iterator rows, those of every child item. */
+const sumFindings = (state: GroupedWorkflowExecutionState, map: FindingsMap) =>
+  [state, ...(state.items ?? [])].reduce(
+    (sum, row) => {
+      const own = map.get(row.id)
+      return own ? { count: sum.count + own.count, hasStrict: sum.hasStrict || own.hasStrict } : sum
+    },
+    { count: 0, hasStrict: false }
+  )
+
+/** First row from the top with a finding, counting the rows inside iterator groups. */
+const findFirstFindingRow = (states: GroupedWorkflowExecutionState[], map: FindingsMap) => {
+  for (const state of states) {
+    if (map.has(state.id)) return state.id
+    const child = [...(state.items ?? [])]
+      .sort((a, b) => (a.iteration_number ?? 0) - (b.iteration_number ?? 0))
+      .find((item) => map.has(item.id))
+    if (child) return child.id
+  }
+  return null
 }
 
 const WorkflowDrawerList = ({
   states,
   stateId,
   onSelectedStateIdChange,
+  findingsByRecord,
+  findingsSummary,
 }: WorkflowDrawerListProps) => {
   const iteratorSummaries = useMemo(() => {
     return states ? buildIterationSummariesMap(states) : null
@@ -50,6 +79,16 @@ const WorkflowDrawerList = ({
 
   return (
     <div className="flex flex-col gap-1 py-4 pr-4 max-w-sm w-full overflow-y-scroll hide-scrollbar shrink-0">
+      {findingsSummary && (
+        <FindingsSummary
+          {...findingsSummary}
+          onSelect={() => {
+            const id = findingsByRecord ? findFirstFindingRow(states, findingsByRecord) : null
+            if (id) onSelectedStateIdChange(id)
+          }}
+        />
+      )}
+
       <WorkflowDrawerListItem
         id="start"
         name="Starting Prompt"
@@ -74,6 +113,8 @@ const WorkflowDrawerList = ({
             }
           }
 
+          const rowFindings = findingsByRecord ? sumFindings(state, findingsByRecord) : undefined
+
           return (
             <WorkflowDrawerListItem
               key={state.id}
@@ -91,6 +132,8 @@ const WorkflowDrawerList = ({
               onClick={onSelectedStateIdChange}
               items={state.items}
               truncated={state.truncated}
+              findings={rowFindings}
+              findingsByRecord={findingsByRecord}
             />
           )
         })

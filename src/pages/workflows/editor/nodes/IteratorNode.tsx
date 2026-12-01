@@ -26,6 +26,7 @@ import {
 
 import { CommonNodeProps, NODE_OUTLINE_CLASS } from './common'
 import { DIFF_ITERATOR_SVG_CLASS, useNodeRenderState } from './diffChromeContext'
+import NodeFindingsCount from './NodeFindingsCount'
 
 export const IteratorNode = ({ data, selected, id }: CommonNodeProps) => {
   const state = data.findState(id)
@@ -40,6 +41,7 @@ export const IteratorNode = ({ data, selected, id }: CommonNodeProps) => {
         !diffStatus && data.outline && NODE_OUTLINE_CLASS[data.outline]
       )}
     >
+      <NodeFindingsCount findings={data.findings} />
       <NodeIteratorBorderSvg
         className={cn(
           'absolute inset-0 w-full h-full pointer-events-none transition-all rounded-[8px]',

@@ -61,6 +61,8 @@ import { getEdgeStatusClass } from './nodes/common'
 import Sidebar from './Sidebar'
 import { isFieldSupported } from './utils/visualEditorFieldRegistry'
 
+import type { NodeFindings } from './nodes/NodeFindingsCount'
+
 const edgeTypeComponents = {
   backwards: BackwardsEdge,
 }
@@ -124,6 +126,8 @@ interface WorkflowEditorProps {
   executionStates?: ExtendedWorkflowExecutionState[]
   executionActiveStateId?: string | null
   executionOverallStatus?: WorkflowExecutionStatus | null
+  // Runtime-finding counts per node id; execution view only.
+  findingsByNode?: Map<string, NodeFindings>
   // When provided, ReactFlow's onNodeClick is wired without enabling node selection/drag.
   onExecutionNodeClick?: (nodeId: string) => void
   highlightedNodeIds?: string[]
@@ -194,6 +198,7 @@ const WorkflowEditor = forwardRef<WorkflowEditorRef, WorkflowEditorProps>(
       executionStates,
       executionActiveStateId,
       executionOverallStatus,
+      findingsByNode,
       onExecutionNodeClick,
       highlightedNodeIds,
       onShowVersionHistory,
@@ -260,6 +265,7 @@ const WorkflowEditor = forwardRef<WorkflowEditorRef, WorkflowEditorProps>(
       executionStates,
       executionActiveStateId,
       overallExecutionStatus: executionOverallStatus,
+      findingsByNode,
       nodes: editor.nodes,
       edges: editor.edges,
       configStates: editor.config.states,
@@ -596,6 +602,7 @@ const WorkflowEditor = forwardRef<WorkflowEditorRef, WorkflowEditorProps>(
             success: execStateData.iterationStats?.success,
             failures: execStateData.iterationStats?.failures,
             totalItems: execStateData.totalItems,
+            findings: execStateData.findings,
             active: execStateData.isActive,
             outline: getOutline(node),
             handlesStatus: execution.handlesStatusMap.get(node.id),

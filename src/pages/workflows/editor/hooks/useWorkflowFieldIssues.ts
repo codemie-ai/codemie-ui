@@ -15,7 +15,10 @@
 
 import { Dispatch, Ref, SetStateAction, useCallback, useEffect, useRef } from 'react'
 
-import { useWorkflowContractsEnabled } from '@/hooks/useFeatureFlags'
+import {
+  useWorkflowContractRuntimeChecksEnabled,
+  useWorkflowContractsEnabled,
+} from '@/hooks/useFeatureFlags'
 import {
   WorkflowIssue,
   isWorkflowAssistantToolIssue,
@@ -24,6 +27,7 @@ import {
 import { StateConfiguration } from '@/types/workflowEditor'
 import { NodeType, NodeTypes } from '@/types/workflowEditor/base'
 import {
+  CommonStateConfiguration,
   CustomNodeConfiguration,
   CustomNodeType,
   ToolStateConfiguration,
@@ -36,6 +40,7 @@ import { ISSUE_SEVERITY } from '@/utils/workflowEditor/helpers/issueSeverity'
 import { getCustomActorType } from '@/utils/workflowEditor/helpers/nodes/nodeTypeCheckers'
 
 import { CUSTOM_NODE_TYPES_USING_TASK } from '../configPanels/components/CustomNodeSelector'
+import { hasRuntimeContractCheck } from '../configPanels/utils/contractModes'
 import { isFieldSupported, isAdvancedConfigField } from '../utils/visualEditorFieldRegistry'
 
 const getStateById = (
@@ -88,6 +93,24 @@ const WORKFLOW_CONTRACT_KEYS = ['save_validation', 'require_input_contracts']
 const isContractKeyPath = (path: string, keys: string[]) =>
   keys.some((key) => path === key || path.startsWith(`${key}.`))
 
+const RUNTIME_MODE_KEY = ['runtime_validation']
+
+/**
+ * `runtime_validation` has a control only while runtime checks are on (the workflow control) and, on
+ * a node, only where a runtime check runs (CommonStateFields `showRuntime`).
+ */
+const isHiddenRuntimeMode = (
+  path: string,
+  runtimeChecksEnabled: boolean,
+  state: StateConfiguration | null
+): boolean => {
+  if (!isContractKeyPath(path, RUNTIME_MODE_KEY)) return false
+  if (!runtimeChecksEnabled) return true
+  if (!state) return false
+  const { input_schema, output_schema } = state as CommonStateConfiguration
+  return !hasRuntimeContractCheck(input_schema, output_schema)
+}
+
 /**
  * No visual control can receive this issue, so it is shown and opened in the YAML editor. With the
  * contracts flag off the backend still rejects a malformed contract key (a schema check that does not
@@ -97,9 +120,11 @@ const isYamlOnlyIssue = (
   issue: WorkflowIssue,
   state: StateConfiguration | null,
   customNodes: CustomNodeConfiguration[] | undefined,
-  contractsEnabled: boolean
+  contractsEnabled: boolean,
+  runtimeChecksEnabled: boolean
 ): boolean =>
   (!contractsEnabled && isContractKeyPath(issue.path, STATE_CONTRACT_KEYS)) ||
+  isHiddenRuntimeMode(issue.path, runtimeChecksEnabled, state) ||
   isHiddenControlIssue(issue, state, customNodes) ||
   isStateOwnedToolArg(issue, state)
 
@@ -179,6 +204,7 @@ const useWorkflowFieldIssues = ({
 }: UseWorkflowFieldsParams) => {
   const fieldRefs = useRef<WorkflowFields>(new Map())
   const [contractsEnabled] = useWorkflowContractsEnabled()
+  const [runtimeChecksEnabled] = useWorkflowContractRuntimeChecksEnabled()
 
   const clearAllDirtyMcpIssues = useCallback(
     (mcpName: string) => {
@@ -233,7 +259,8 @@ const useWorkflowFieldIssues = ({
     (issue) => {
       if (!issue.stateId) {
         const isHiddenContractKey =
-          !contractsEnabled && isContractKeyPath(issue.path, WORKFLOW_CONTRACT_KEYS)
+          (!contractsEnabled && isContractKeyPath(issue.path, WORKFLOW_CONTRACT_KEYS)) ||
+          isHiddenRuntimeMode(issue.path, runtimeChecksEnabled, null)
         if (isAdvancedConfigField(issue.path) && !isHiddenContractKey) {
           openAdvancedConfigTab(issue)
           return
@@ -255,7 +282,7 @@ const useWorkflowFieldIssues = ({
       const state = getStateById(issue.stateId, configStates)
       if (
         state &&
-        !isYamlOnlyIssue(issue, state, customNodes, contractsEnabled) &&
+        !isYamlOnlyIssue(issue, state, customNodes, contractsEnabled, runtimeChecksEnabled) &&
         isFieldSupported(issue.path, state._meta?.type, issue.error_type)
       ) {
         openNodeTab(issue)
@@ -270,6 +297,7 @@ const useWorkflowFieldIssues = ({
       configStates,
       customNodes,
       contractsEnabled,
+      runtimeChecksEnabled,
       openNodeTab,
       openYamlTab,
       openAdvancedConfigTab,
@@ -290,7 +318,8 @@ const useWorkflowFieldIssues = ({
             issue,
             getStateById(issue.stateId ?? '', configStates),
             customNodes,
-            contractsEnabled
+            contractsEnabled,
+            runtimeChecksEnabled
           )
         }) ?? []
       const selectedIssues = selectedStateId
@@ -346,6 +375,7 @@ const useWorkflowFieldIssues = ({
       configStates,
       customNodes,
       contractsEnabled,
+      runtimeChecksEnabled,
       setFieldRef,
       markIssueDirty,
     ]

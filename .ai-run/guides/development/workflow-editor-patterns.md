@@ -213,6 +213,39 @@ Obtain `reactFlowInstance` via the `useReactFlow()` hook inside a component wrap
 
 ---
 
+## Execution View Overlays (runtime findings)
+
+Run-time data reaches canvas nodes and the execution drawer through one chain; add new per-node run overlays to it rather than fetching in a node component.
+
+| Step | Where | Rule |
+|------|-------|------|
+| Normalize | `src/utils/workflowEditor/helpers/executions/normalizeFindings.ts::normalizeFindings` | Called in `workflowExecutionsStore.getExecution`; tolerates a missing or malformed field; `dropped` is the backend `dropped_count`, never a subtraction |
+| Store | `src/store/workflowExecutions.ts::workflowExecutionsStore` | `executionFindings`, `findingsTotal`, `findingsDropped`; cleared by `resetFindings` (also on `removeExecution` and a new run) |
+| Aggregate | `src/utils/workflowEditor/helpers/executions/aggregateFindings.ts::aggregateFindings` | Pure; per row (state record) and per node (all runs); memoize on `[findings, states]` in `WorkflowDetailsPage` |
+| Canvas | `findingsByNode` prop: `WorkflowExecutionEditor` → `WorkflowEditor` → `useWorkflowEditorExecution` → `node.data.findings` | Only set when execution mode is enabled; `BaseNode` and `IteratorNode` render `NodeFindingsCount` |
+| Drawer | `WorkflowDrawer` props `findings`, `findingsByRecord`, `findingsSummary` | List rows use `src/components/FindingsCountBadge`; a finding links to a node via `findLatestRun` |
+
+Severity colour comes from `ISSUE_SEVERITY` (`src/utils/workflowEditor/helpers/issueSeverity`): strict findings use `ERROR`, warn findings use `WARNING`.
+
+---
+
+## Adding a Workflow or State Config Key
+
+A key such as `runtime_validation` (state level and workflow level) is spread over several files; a missed one breaks dirty-checking or diffing silently.
+
+| File | Change |
+|------|--------|
+| `src/types/workflowEditor/configuration.ts`, `src/utils/workflowEditor/serialization/types.ts` | Add the field to the config and serialized-state types |
+| `src/pages/workflows/editor/utils/visualEditorFieldRegistry.ts::ADVANCED_CONFIG_FIELDS` | Register workflow-level keys so the visual editor treats them as supported |
+| `src/utils/workflowEditor/diffWorkflowGraphSnapshot.ts::STATE_LEVEL_MODES` | Add the key when it is also valid per state, else the diff drops it from state objects |
+| `src/pages/workflows/utils/compareWorkflowData.ts` | Add it to the "workflow config changed" check |
+| `src/pages/workflows/editor/configPanels/utils/formUtils.ts::buildCommonStateConfig` | Map the per-state form value, coercing an empty string to `undefined` so a cleared value drops the key |
+| `src/pages/workflows/editor/configPanels/AdvancedConfigTab.tsx::withContractDefaults` | Send workflow-level keys always (as `undefined` when unset) so the update can clear them |
+
+Gate the form field on its feature flag (`useWorkflowContractsEnabled`, `useWorkflowContractRuntimeChecksEnabled` in `src/hooks/useFeatureFlags.ts`) and skip its Yup rule with `SKIP_WHEN_CONTRACTS_OFF`. The per-state `runtime_validation` select is not gated by the flag alone: `CommonStateFields` shows it (`showRuntime`) only when `useWorkflowContractRuntimeChecksEnabled` is on and `src/pages/workflows/editor/configPanels/utils/contractModes.ts::hasRuntimeContractCheck` finds an input contract or a JSON-schema output contract. The "Contracts" accordion in `CommonStateFields` and in `AdvancedConfigTab` renders when either flag is on, and each field inside is gated separately. In tests, turn the flags on with `src/pages/workflows/editor/configPanels/__tests__/contractTestUtils.tsx::enableRuntimeContractChecks` (`{ linking }` toggles the contracts flag).
+
+---
+
 ## Common Pitfalls
 
 | Problem | Fix |

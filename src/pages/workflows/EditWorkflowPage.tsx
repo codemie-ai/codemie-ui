@@ -228,6 +228,7 @@ const EditWorkflowPage: React.FC = () => {
         return 'stayed'
       }
 
+      setSavedWithWarnings(false)
       toaster.info('Workflow has been updated successfully!')
 
       // Slots whose integration is left to whoever runs the workflow do not block saving, but the

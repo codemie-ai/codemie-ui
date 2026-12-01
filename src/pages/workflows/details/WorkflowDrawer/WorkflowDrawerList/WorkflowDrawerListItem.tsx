@@ -13,9 +13,10 @@
 // limitations under the License.
 //
 
-import { useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 
 import ChevronRightSvg from '@/assets/icons/chevron-right.svg?react'
+import FindingsCountBadge from '@/components/FindingsCountBadge'
 import StatusIndicator from '@/components/StatusIndicator'
 import TruncationBadge from '@/components/TruncationBadge'
 import { WORKFLOW_STATUS_BADGE_MAPPING } from '@/pages/workflows/constants'
@@ -38,6 +39,9 @@ interface WorkflowDrawerListItemProps {
   onClick: (stateId: string) => void
   nested?: boolean
   truncated?: boolean
+  findings?: { count: number; hasStrict: boolean }
+  /** Per state-record findings, used for the chips of expanded child rows. */
+  findingsByRecord?: Map<string, { count: number; hasStrict: boolean }>
 }
 
 const WorkflowDrawerListItem = ({
@@ -52,8 +56,24 @@ const WorkflowDrawerListItem = ({
   nested,
   onClick,
   truncated,
+  findings,
+  findingsByRecord,
 }: WorkflowDrawerListItemProps) => {
   const [isOpen, setIsOpen] = useState(false)
+
+  // A programmatic selection (summary, provenance link) must not stay hidden in a collapsed group.
+  // stateId is a dependency so selecting a different child re-opens a group the user closed.
+  const hasSelectedChild = !!stateId && !!items?.some((item) => item.id === stateId)
+  useEffect(() => {
+    if (hasSelectedChild) setIsOpen(true)
+  }, [hasSelectedChild, stateId])
+
+  // Nor scrolled out of the list: a selected row scrolls into view (inside a group, once it opens).
+  const isSelected = stateId === id
+  const rowRef = useRef<HTMLButtonElement>(null)
+  useEffect(() => {
+    if (isSelected) rowRef.current?.scrollIntoView?.({ block: 'nearest' })
+  }, [isSelected])
 
   const isSucceeded = status === 'Succeeded'
   const isAborted = status === 'Aborted'
@@ -65,13 +85,14 @@ const WorkflowDrawerListItem = ({
   return (
     <div className="flex flex-col gap-1">
       <button
+        ref={rowRef}
         onClick={() => {
           if (items) setIsOpen((prev) => !prev)
           else onClick(id)
         }}
         className={cn(
           'flex justify-between rounded-lg items-center gap-4 p-2 text-xs hover:bg-surface-specific-secondary-button-hover transition duration-75 hover:duration-0',
-          stateId === id && 'bg-surface-specific-button-secondary',
+          isSelected && 'bg-surface-specific-button-secondary',
           nested && 'pl-5'
         )}
       >
@@ -85,6 +106,7 @@ const WorkflowDrawerListItem = ({
           <div className="truncate text-left">{name}</div>
         </div>
         <div className="flex gap-2 items-center text-nowrap">
+          {findings && <FindingsCountBadge count={findings.count} hasStrict={findings.hasStrict} />}
           <div
             className={cn(
               'text-text-quaternary',
@@ -132,6 +154,7 @@ const WorkflowDrawerListItem = ({
               onClick={onClick}
               nested
               truncated={state.truncated}
+              findings={findingsByRecord?.get(state.id)}
             />
           ))}
     </div>

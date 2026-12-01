@@ -22,6 +22,8 @@ import { ConfigurationUpdate } from '@/utils/workflowEditor/actions'
 import { NodeHandlesStatus } from '@/utils/workflowEditor/helpers/executions/common'
 import type { NodeOutline } from '@/utils/workflowEditor/helpers/issueSeverity'
 
+import type { NodeFindings } from './NodeFindingsCount'
+
 export interface CommonNodeProps extends NodeProps {
   id: string
   data: {
@@ -40,6 +42,7 @@ export interface CommonNodeProps extends NodeProps {
     active?: boolean
     handlesStatus?: NodeHandlesStatus
     assistantHighlighted?: boolean
+    findings?: NodeFindings
   }
 }
 

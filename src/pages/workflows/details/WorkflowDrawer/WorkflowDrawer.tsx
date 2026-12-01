@@ -20,6 +20,7 @@ import {
   type WorkflowExecutionState as WorkflowExecutionStateType,
   GroupedWorkflowExecutionState,
 } from '@/types/entity'
+import type { RuntimeFinding } from '@/types/entity/workflow'
 import { START_NODE_ID } from '@/utils/workflowEditor/constants'
 
 import WorkflowDrawerHeader from './WorkflowDrawerHeader/WorkflowDrawerHeader'
@@ -28,6 +29,8 @@ import WorkflowDrawerState from './WorkflowDrawerState/WorkflowDrawerState'
 import RunChatButton from '../../components/RunChatButton'
 import RunWorkflowButton from '../../components/RunWorkflowButton'
 import useExecutionsContext from '../hooks/useExecutionsContext'
+
+import type { ComponentProps } from 'react'
 
 interface WorkflowDrawerProps {
   expanded: boolean
@@ -41,6 +44,10 @@ interface WorkflowDrawerProps {
   refreshOutputKey: number
   states: GroupedWorkflowExecutionState[] | null
   executionPrompt?: string | null
+  findings?: RuntimeFinding[]
+  findingsByRecord?: ComponentProps<typeof WorkflowDrawerList>['findingsByRecord']
+  findingsSummary?: ComponentProps<typeof WorkflowDrawerList>['findingsSummary']
+  onSelectNode?: (stateId: string) => void
 }
 
 export type WorkflowDrawerPopupId = 'transition' | 'call-history'
@@ -55,6 +62,10 @@ const WorkflowDrawer = ({
   executionPrompt,
   state,
   onSelectedStateIdChange,
+  findings,
+  findingsByRecord,
+  findingsSummary,
+  onSelectNode,
 }: WorkflowDrawerProps) => {
   const { workflowId, executionStatus } = useExecutionsContext()
 
@@ -77,6 +88,8 @@ const WorkflowDrawer = ({
             states={states}
             stateId={stateId}
             onSelectedStateIdChange={onSelectedStateIdChange}
+            findingsByRecord={findingsByRecord}
+            findingsSummary={findingsSummary}
           />
 
           <WorkflowDrawerState
@@ -87,6 +100,9 @@ const WorkflowDrawer = ({
             stateUpdatedDate={state?.update_date ?? ''}
             stateCompletedDate={state?.completed_at ?? ''}
             refreshKey={refreshOutputKey}
+            findings={findings}
+            states={states?.flatMap((g) => [g, ...(g.items ?? [])])}
+            onSelectNode={onSelectNode}
           />
         </>
       )}

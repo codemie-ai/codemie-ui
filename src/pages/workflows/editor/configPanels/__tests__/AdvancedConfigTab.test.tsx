@@ -29,12 +29,14 @@ import AdvancedConfigTab, { AdvancedConfigTabRef } from '../AdvancedConfigTab'
 const {
   mockUseSubWorkflowEnabled,
   mockUseWorkflowContractsEnabled,
+  mockUseWorkflowContractRuntimeChecksEnabled,
   mockWorkflowContextValue,
   headroomFlag,
 } = vi.hoisted(() => ({
   headroomFlag: { enabled: false },
   mockUseSubWorkflowEnabled: vi.fn(),
   mockUseWorkflowContractsEnabled: vi.fn(() => [true, true]),
+  mockUseWorkflowContractRuntimeChecksEnabled: vi.fn(() => [false, true]),
   mockWorkflowContextValue: {
     activeIssue: null as { path: string } | null,
     getIssueField: vi.fn().mockReturnValue(null),
@@ -46,6 +48,7 @@ const {
 vi.mock('@/hooks/useFeatureFlags', () => ({
   useSubWorkflowEnabled: mockUseSubWorkflowEnabled,
   useWorkflowContractsEnabled: mockUseWorkflowContractsEnabled,
+  useWorkflowContractRuntimeChecksEnabled: mockUseWorkflowContractRuntimeChecksEnabled,
   useHeadroomEnabled: () => headroomFlag.enabled,
 }))
 
@@ -180,6 +183,7 @@ describe('AdvancedConfigTab — contract defaults', () => {
     mockWorkflowContextValue.activeIssue = null
     mockUseSubWorkflowEnabled.mockReturnValue([false, true])
     mockUseWorkflowContractsEnabled.mockReturnValue([true, true])
+    mockUseWorkflowContractRuntimeChecksEnabled.mockReturnValue([false, true])
   })
 
   it('hides the Contracts accordion while workflow contracts are disabled', () => {
@@ -269,7 +273,7 @@ describe('AdvancedConfigTab — contract defaults', () => {
     expect(merged).not.toHaveProperty('require_input_contracts')
   })
 
-  it.each(['save_validation', 'require_input_contracts'])(
+  it.each(['save_validation', 'runtime_validation', 'require_input_contracts'])(
     'auto-expands the contracts accordion when activeIssue path is %s',
     async (path) => {
       mockWorkflowContextValue.activeIssue = { path }
@@ -324,5 +328,127 @@ describe('AdvancedConfigTab — Headroom save and dirty paths', () => {
     expect(onConfigChange).toHaveBeenCalledWith(
       expect.objectContaining({ headroom: { enabled: true } })
     )
+  })
+})
+
+describe('AdvancedConfigTab — runtime validation', () => {
+  const lastSaved = () => {
+    const { calls } = defaultProps.onConfigChange.mock
+    return calls[calls.length - 1][0] as Partial<WorkflowConfiguration>
+  }
+  const runtimeLabel = () =>
+    document.querySelector<HTMLElement>('#workflow_runtime_validation_select .p-dropdown-label')
+  const save = async (ref: React.RefObject<AdvancedConfigTabRef | null>) => {
+    await act(async () => {
+      await ref.current?.save()
+    })
+  }
+
+  beforeEach(() => {
+    vi.clearAllMocks()
+    mockWorkflowContextValue.activeIssue = null
+    mockUseSubWorkflowEnabled.mockReturnValue([false, true])
+    mockUseWorkflowContractsEnabled.mockReturnValue([true, true])
+    mockUseWorkflowContractRuntimeChecksEnabled.mockReturnValue([true, true])
+  })
+
+  it('is hidden while runtime checks are disabled on the platform', () => {
+    mockUseWorkflowContractRuntimeChecksEnabled.mockReturnValue([false, true])
+    render(<AdvancedConfigTab {...defaultProps} />)
+
+    expect(screen.getByText('Save validation')).toBeInTheDocument()
+    expect(screen.queryByText('Runtime validation')).not.toBeInTheDocument()
+  })
+
+  it('shows the unset mode as "Default (warn)" next to save validation', () => {
+    render(<AdvancedConfigTab {...defaultProps} />)
+
+    expect(screen.getByText('Save validation')).toBeInTheDocument()
+    expect(runtimeLabel()?.textContent).toBe('Default (warn)')
+  })
+
+  it('linking off: the Contracts section holds only runtime validation', () => {
+    mockUseWorkflowContractsEnabled.mockReturnValue([false, true])
+    render(<AdvancedConfigTab {...defaultProps} />)
+
+    expect(screen.getByTestId('accordion-Contracts')).toBeInTheDocument()
+    expect(screen.getByText('Runtime validation')).toBeInTheDocument()
+    expect(screen.queryByText('Save validation')).not.toBeInTheDocument()
+    expect(
+      screen.queryByRole('switch', { name: /require input contracts/i })
+    ).not.toBeInTheDocument()
+  })
+
+  it('explains runtime validation for a run only', () => {
+    render(<AdvancedConfigTab {...defaultProps} />)
+    const hints = screen
+      .getAllByRole('button', { name: 'More information' })
+      .map((b) => b.getAttribute('data-tooltip-content') ?? '')
+    const runtimeHint = hints.find((h) => h.startsWith('Workflow-level runtime validation'))
+    const saveHint = hints.find((h) => h.startsWith('Workflow-level save validation'))
+
+    expect(runtimeHint).toContain(
+      '- warn: a failed check is recorded as a finding and the node continues.'
+    )
+    expect(runtimeHint).toContain('- strict: the node fails and is not retried.')
+    expect(runtimeHint).not.toMatch(/save|platform/i)
+    expect(saveHint).not.toMatch(/run/i)
+  })
+
+  it('writes runtime_validation through the save and omits it again when reset to the default', async () => {
+    const user = userEvent.setup()
+    const ref = createRef<AdvancedConfigTabRef>()
+    render(<AdvancedConfigTab {...defaultProps} ref={ref} />)
+
+    await selectDropdownOption('Runtime validation', 'strict', { user })
+    await save(ref)
+    const merged = updateAdvancedConfig(emptyConfig, lastSaved()).config
+    expect(merged.runtime_validation).toBe('strict')
+    expect(merged).not.toHaveProperty('save_validation')
+
+    await selectDropdownOption('Runtime validation', 'Default (warn)', { user })
+    await save(ref)
+    expect(updateAdvancedConfig(merged, lastSaved()).config).not.toHaveProperty(
+      'runtime_validation'
+    )
+  })
+
+  it('keeps a stored runtime_validation while runtime checks are disabled', async () => {
+    mockUseWorkflowContractRuntimeChecksEnabled.mockReturnValue([false, true])
+    const ref = createRef<AdvancedConfigTabRef>()
+    const config: WorkflowConfiguration = { states: [], runtime_validation: 'strict' }
+    render(<AdvancedConfigTab {...defaultProps} ref={ref} config={config} />)
+
+    await save(ref)
+
+    expect(updateAdvancedConfig(config, lastSaved()).config.runtime_validation).toBe('strict')
+  })
+
+  it('an invalid runtime_validation from YAML does not block the save while its control is hidden', async () => {
+    mockUseWorkflowContractRuntimeChecksEnabled.mockReturnValue([false, true])
+    const ref = createRef<AdvancedConfigTabRef>()
+    const config = { states: [], runtime_validation: 'loud' } as unknown as WorkflowConfiguration
+    render(<AdvancedConfigTab {...defaultProps} ref={ref} config={config} />)
+
+    let saved: boolean | undefined
+    await act(async () => {
+      saved = await ref.current?.save()
+    })
+
+    expect(saved).toBe(true)
+  })
+
+  it('linking off: an invalid runtime_validation is still checked while its control is shown', async () => {
+    mockUseWorkflowContractsEnabled.mockReturnValue([false, true])
+    const ref = createRef<AdvancedConfigTabRef>()
+    const config = { states: [], runtime_validation: 'loud' } as unknown as WorkflowConfiguration
+    render(<AdvancedConfigTab {...defaultProps} ref={ref} config={config} />)
+
+    let saved: boolean | undefined
+    await act(async () => {
+      saved = await ref.current?.save()
+    })
+
+    expect(saved).toBe(false)
   })
 })

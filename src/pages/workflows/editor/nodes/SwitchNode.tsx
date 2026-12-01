@@ -43,6 +43,7 @@ export const SwitchNode = ({ id, data, selected }: CommonNodeProps) => {
       outline={data.outline}
       status={data.status}
       active={data.active}
+      findings={data.findings}
     >
       <Handle type="target" position={Position.Left} status={data.status} />
       <NodeHeader type={NodeTypes.SWITCH} title="Switch" />

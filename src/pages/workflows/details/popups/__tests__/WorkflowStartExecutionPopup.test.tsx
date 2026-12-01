@@ -16,6 +16,9 @@
 import { render, screen, fireEvent, waitFor } from '@testing-library/react'
 import { describe, it, expect, vi, beforeEach } from 'vitest'
 
+import { FormIDs } from '@/constants/formIds'
+import { useUnsavedChanges } from '@/hooks/useUnsavedChangesWarning'
+
 import WorkflowStartExecutionPopup from '../WorkflowStartExecutionPopup'
 
 vi.mock('@/store/workflowExecutions', () => ({
@@ -109,6 +112,13 @@ describe('WorkflowStartExecutionPopup', () => {
       openFilePicker: vi.fn(),
       hasActiveUploads: false,
     })
+  })
+
+  it('registers its own unsaved-changes form id, not the workflow form', () => {
+    render(<WorkflowStartExecutionPopup {...defaultProps} />)
+    expect(useUnsavedChanges).toHaveBeenCalledWith(
+      expect.objectContaining({ formId: FormIDs.WORKFLOW_START_EXECUTION_POPUP })
+    )
   })
 
   it('renders the popup when isVisible is true', () => {

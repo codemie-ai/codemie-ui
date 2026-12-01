@@ -27,7 +27,10 @@ import {
 
 // The real editor entry: importing it pulls in every config panel and so every registerFields side effect.
 import '../../WorkflowEditor'
-import { enableWorkflowContracts } from '../../configPanels/__tests__/contractTestUtils'
+import {
+  enableRuntimeContractChecks,
+  enableWorkflowContracts,
+} from '../../configPanels/__tests__/contractTestUtils'
 import useWorkflowFieldIssues from '../../hooks/useWorkflowFieldIssues'
 import { isFieldSupported } from '../visualEditorFieldRegistry'
 
@@ -84,7 +87,11 @@ const makeIssue = (overrides: Partial<WorkflowIssue>): WorkflowIssue =>
     ...overrides,
   } as WorkflowIssue)
 
-const renderFieldIssues = (type: NodeType, tempIssues: WorkflowIssue[] = []) => {
+const renderFieldIssues = (
+  type: NodeType,
+  tempIssues: WorkflowIssue[] = [],
+  stateFields: Record<string, unknown> = {}
+) => {
   const handlers = {
     openNodeTab: vi.fn(),
     openYamlTab: vi.fn(),
@@ -93,7 +100,9 @@ const renderFieldIssues = (type: NodeType, tempIssues: WorkflowIssue[] = []) => 
   }
   const { result } = renderHook(() =>
     useWorkflowFieldIssues({
-      configStates: [{ id: 's1', _meta: { type } } as unknown as StateConfiguration],
+      configStates: [
+        { id: 's1', _meta: { type }, ...stateFields } as unknown as StateConfiguration,
+      ],
       activeIssue: null,
       selectedStateId: 's1',
       issues: tempIssues,
@@ -212,6 +221,76 @@ describe('contract path registration', () => {
       const issue = makeIssue({ path: 'input_schema', error_type: 'schema_validation' })
       const { getIssueField } = renderFieldIssues(NodeTypes.ASSISTANT, [issue])
       expect(getIssueField('input_schema').fieldError).toBeUndefined()
+    })
+  })
+
+  describe('runtime_validation follows the runtime-checks flag, not the contracts flag', () => {
+    const INPUT_SCHEMA = '{"type":"object","properties":{"a":{"type":"string"}}}'
+    const schemaIssue = (overrides: Partial<WorkflowIssue> = {}) =>
+      makeIssue({ path: 'runtime_validation', error_type: 'schema_validation', ...overrides })
+
+    describe('runtime checks off', () => {
+      it('a state issue opens YAML, even on a node with an input contract', () => {
+        const { goToField, openNodeTab, openYamlTab } = renderFieldIssues(NodeTypes.ASSISTANT, [], {
+          input_schema: INPUT_SCHEMA,
+        })
+        const issue = schemaIssue()
+        goToField(issue)
+        expect(openYamlTab).toHaveBeenCalledWith(issue)
+        expect(openNodeTab).not.toHaveBeenCalled()
+      })
+
+      it('a workflow-level issue opens YAML, not the Advanced tab', () => {
+        const { goToField, openAdvancedConfigTab, openYamlTab } = renderFieldIssues(
+          NodeTypes.ASSISTANT
+        )
+        const issue = schemaIssue({ stateId: undefined })
+        goToField(issue)
+        expect(openYamlTab).toHaveBeenCalledWith(issue)
+        expect(openAdvancedConfigTab).not.toHaveBeenCalled()
+      })
+
+      it('does not bind a state issue to a field', () => {
+        const issue = schemaIssue()
+        const { getIssueField } = renderFieldIssues(NodeTypes.ASSISTANT, [issue], {
+          input_schema: INPUT_SCHEMA,
+        })
+        expect(getIssueField('runtime_validation').fieldError).toBeUndefined()
+      })
+    })
+
+    describe('runtime checks on', () => {
+      beforeEach(() => enableRuntimeContractChecks())
+
+      it('a state issue on a node without a runtime check opens YAML', () => {
+        const { goToField, openNodeTab, openYamlTab } = renderFieldIssues(NodeTypes.TRANSFORM)
+        const issue = schemaIssue()
+        goToField(issue)
+        expect(openYamlTab).toHaveBeenCalledWith(issue)
+        expect(openNodeTab).not.toHaveBeenCalled()
+      })
+
+      it('a state issue on a node with an input contract opens the node tab', () => {
+        const { goToField, openNodeTab, openState, openYamlTab } = renderFieldIssues(
+          NodeTypes.TRANSFORM,
+          [],
+          { input_schema: INPUT_SCHEMA }
+        )
+        goToField(schemaIssue())
+        expect(openNodeTab).toHaveBeenCalled()
+        expect(openState).toHaveBeenCalledWith('s1')
+        expect(openYamlTab).not.toHaveBeenCalled()
+      })
+
+      it('a workflow-level issue opens the Advanced tab', () => {
+        const { goToField, openAdvancedConfigTab, openYamlTab } = renderFieldIssues(
+          NodeTypes.ASSISTANT
+        )
+        const issue = schemaIssue({ stateId: undefined })
+        goToField(issue)
+        expect(openAdvancedConfigTab).toHaveBeenCalledWith(issue)
+        expect(openYamlTab).not.toHaveBeenCalled()
+      })
     })
   })
 

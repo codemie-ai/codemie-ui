@@ -19,6 +19,7 @@ import { WORKFLOW_FINAL_STATUSES } from '@/constants/workflows'
 import { Pagination, PaginatedResponse } from '@/types/common'
 import { Thought } from '@/types/entity'
 import {
+  RuntimeFinding,
   Workflow,
   WorkflowExecution,
   WorkflowExecutionState,
@@ -33,6 +34,7 @@ import {
 import api from '@/utils/api'
 import { formatDateTime, sleep } from '@/utils/helpers'
 import toaster from '@/utils/toaster'
+import { normalizeFindings } from '@/utils/workflowEditor/helpers/executions/normalizeFindings'
 
 import { mapPagination } from './utils/workflowExecutions'
 import { workflowsStore } from './workflows'
@@ -47,6 +49,9 @@ interface WorkflowExecutionsStoreType {
 
   isExecutionLoading: boolean
   execution: WorkflowExecution | null
+  executionFindings: RuntimeFinding[]
+  findingsTotal: number
+  findingsDropped: number
   executionStatesThoughts: Thought[]
   executionStates: WorkflowExecutionState[]
   executionStatesPagination: Pagination
@@ -70,6 +75,7 @@ interface WorkflowExecutionsStoreType {
   refreshExecutions: (workflowId: string) => Promise<WorkflowExecution[]>
   loadMoreExecutions: (workflowId: string) => Promise<void>
   removeExecution: () => void
+  resetFindings: () => void
 
   getExecutionStates: (
     workflowId: string,
@@ -198,6 +204,9 @@ export const workflowExecutionsStore = proxy<WorkflowExecutionsStoreType>({
 
   isExecutionLoading: false,
   execution: null,
+  executionFindings: [],
+  findingsTotal: 0,
+  findingsDropped: 0,
   executionStatesThoughts: [],
   executionStates: [],
   executionStatesPagination: {
@@ -218,6 +227,12 @@ export const workflowExecutionsStore = proxy<WorkflowExecutionsStoreType>({
     }
   },
 
+  resetFindings() {
+    this.executionFindings = []
+    this.findingsTotal = 0
+    this.findingsDropped = 0
+  },
+
   setExecutionStatesPagination(newPagination) {
     this.executionStatesPagination = {
       ...this.executionStatesPagination,
@@ -227,6 +242,7 @@ export const workflowExecutionsStore = proxy<WorkflowExecutionsStoreType>({
 
   removeExecution() {
     this.execution = null
+    this.resetFindings()
   },
 
   /**
@@ -568,7 +584,11 @@ export const workflowExecutionsStore = proxy<WorkflowExecutionsStoreType>({
 
       const execution: WorkflowExecution = await response.json()
 
+      const { findings, total, dropped } = normalizeFindings(execution)
       this.execution = execution
+      this.executionFindings = findings
+      this.findingsTotal = total
+      this.findingsDropped = dropped
       this.updateExecutionList()
 
       return execution
@@ -747,6 +767,7 @@ export const workflowExecutionsStore = proxy<WorkflowExecutionsStoreType>({
     const execution: WorkflowExecution = await response.json()
 
     this.execution = execution
+    this.resetFindings()
     this.executions.unshift(execution)
 
     this.executionsPagination.totalCount += 1

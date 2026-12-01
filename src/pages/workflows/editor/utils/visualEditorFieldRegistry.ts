@@ -141,6 +141,7 @@ const ADVANCED_CONFIG_FIELDS = [
   'retry_policy.max_interval',
   'retry_policy.backoff_factor',
   'save_validation',
+  'runtime_validation',
   'require_input_contracts',
 ] as const
 

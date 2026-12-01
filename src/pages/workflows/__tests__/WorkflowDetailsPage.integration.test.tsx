@@ -13,7 +13,7 @@
 // limitations under the License.
 //
 
-import { act, screen, waitFor } from '@testing-library/react'
+import { act, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
@@ -125,6 +125,88 @@ describe('WorkflowDetailsPage - Integration', () => {
     await waitFor(() => expect(screen.getByText('My Workflow')).toBeInTheDocument())
     await waitFor(() => expect(screen.queryByLabelText('Loading')).not.toBeInTheDocument())
   }
+
+  describe('Runtime findings wiring', () => {
+    it('shows summary total, dropped count and drawer cards from the execution findings', async () => {
+      mockBaseAPIsWithStates()
+      mockAPI('GET', 'v1/workflows/wf-123/executions/exec-1', {
+        ...createExecutionFixture(),
+        findings: [
+          {
+            id: 'f1',
+            execution_state_id: 'state-1',
+            state_id: 'llm-step',
+            iteration_key: '',
+            check: 'input',
+            field: 'topic',
+            expected: 'string',
+            actual: 'missing',
+            mode: 'warn',
+            message: 'Missing topic input',
+            provenance: null,
+          },
+        ],
+        findings_total: 5,
+        dropped_count: 4,
+      })
+
+      renderPage('/workflows/wf-123/workflow-executions/exec-1')
+
+      await waitFor(() => {
+        expect(screen.getByText('5 contract findings on 1 node')).toBeInTheDocument()
+      })
+      expect(screen.getByText('4 not shown')).toBeInTheDocument()
+      expect(screen.getByText('1 finding')).toBeInTheDocument()
+    })
+
+    it('badges a finding with its runtime mode, not the save validation', async () => {
+      mockBaseAPIsWithStates()
+      mockAPI(
+        'GET',
+        'v1/workflows/id/wf-123',
+        createWorkflowFixture({
+          yaml_config: [
+            'save_validation: strict',
+            'states:',
+            '  - id: llm-step',
+            '    save_validation: strict',
+          ].join('\n'),
+        })
+      )
+      mockAPI('GET', 'v1/workflows/wf-123/executions/exec-1/states/state-1/output', {
+        output: '',
+      })
+      mockAPI('GET', 'v1/workflows/wf-123/executions/exec-1', {
+        ...createExecutionFixture(),
+        findings: [
+          {
+            id: 'f1',
+            execution_state_id: 'state-1',
+            state_id: 'llm-step',
+            iteration_key: '',
+            check: 'input',
+            field: 'topic',
+            expected: 'string',
+            actual: 'missing',
+            // runtime_validation is not set, so the backend records the run under warn
+            mode: 'warn',
+            message: 'Missing topic input',
+            provenance: null,
+          },
+        ],
+        findings_total: 1,
+        dropped_count: 0,
+      })
+
+      renderPage('/workflows/wf-123/workflow-executions/exec-1')
+      await waitFor(() => expect(screen.getByText('LLM Step')).toBeInTheDocument())
+      await user.click(screen.getByText('LLM Step'))
+
+      const card = await screen.findByTestId('finding-card-f1')
+      expect(within(card).getByText('warn')).toBeInTheDocument()
+      expect(within(card).queryByText('strict')).not.toBeInTheDocument()
+    })
+  })
 
   describe('Workflow Description', () => {
     it('shows description in the configuration panel when workflow has a description', async () => {

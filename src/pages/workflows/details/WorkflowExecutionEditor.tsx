@@ -13,6 +13,7 @@
 // limitations under the License.
 //
 
+import type { NodeFindings } from '@/pages/workflows/editor/nodes/NodeFindingsCount'
 import WorkflowNodeEditor from '@/pages/workflows/editor/WorkflowEditor'
 import {
   ExtendedWorkflowExecutionState,
@@ -30,6 +31,7 @@ interface WorkflowExecutionEditorProps {
   states: ExtendedWorkflowExecutionState[]
   onNodeClick?: (nodeId: string) => void
   highlightedNodeIds?: string[]
+  findingsByNode?: Map<string, NodeFindings>
 }
 
 const WorkflowExecutionEditor = ({
@@ -39,6 +41,7 @@ const WorkflowExecutionEditor = ({
   states,
   onNodeClick,
   highlightedNodeIds,
+  findingsByNode,
 }: WorkflowExecutionEditorProps) => {
   let activeStateId: string | null = START_NODE_ID
 
@@ -68,6 +71,7 @@ const WorkflowExecutionEditor = ({
       executionOverallStatus={execution?.overall_status}
       onExecutionNodeClick={onNodeClick}
       highlightedNodeIds={highlightedNodeIds}
+      findingsByNode={findingsByNode}
     />
   )
 }

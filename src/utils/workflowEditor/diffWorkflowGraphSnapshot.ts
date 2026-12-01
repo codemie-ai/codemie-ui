@@ -26,6 +26,8 @@ function isPlainRecord(value: unknown): value is Record<string, unknown> {
   return value !== null && typeof value === 'object' && !Array.isArray(value)
 }
 
+const STATE_LEVEL_MODES = new Set(['save_validation', 'runtime_validation'])
+
 function omitNonSemanticFields(obj: Record<string, unknown>): Record<string, unknown> {
   const result: Record<string, unknown> = {}
   for (const key of Object.keys(obj)) {
@@ -36,8 +38,8 @@ function omitNonSemanticFields(obj: Record<string, unknown>): Record<string, unk
       }
       continue
     }
-    // `save_validation` is also a per-state setting, so it stays semantic on a state
-    if (key !== 'save_validation' && isAdvancedConfigField(key)) continue
+    // The validation modes are also per-state settings, so they stay semantic on a state
+    if (!STATE_LEVEL_MODES.has(key) && isAdvancedConfigField(key)) continue
     result[key] = obj[key]
   }
   return result

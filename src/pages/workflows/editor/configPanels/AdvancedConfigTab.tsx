@@ -28,6 +28,7 @@ import TooltipButton from '@/components/TooltipButton'
 import {
   useHeadroomEnabled,
   useSubWorkflowEnabled,
+  useWorkflowContractRuntimeChecksEnabled,
   useWorkflowContractsEnabled,
 } from '@/hooks/useFeatureFlags'
 import { HeadroomOverride, HeadroomScope } from '@/types/entity/assistant'
@@ -46,8 +47,11 @@ import {
   buildModeOptions,
   REQUIRE_INPUT_CONTRACTS_HINT,
   SKIP_WHEN_CONTRACTS_OFF,
+  SKIP_WHEN_RUNTIME_CHECKS_OFF,
   WORKFLOW_MODE_HINT,
   WORKFLOW_MODE_SELECT_ID,
+  WORKFLOW_RUNTIME_HINT,
+  WORKFLOW_RUNTIME_SELECT_ID,
 } from './utils/contractModes'
 
 const MSG_POSITIVE = 'Must be a positive number'
@@ -74,6 +78,11 @@ const schema = yup.object().shape({
     .oneOf(['', ...VALIDATION_MODES])
     .optional()
     .when('$contractsEnabled', SKIP_WHEN_CONTRACTS_OFF),
+  runtime_validation: yup
+    .string()
+    .oneOf(['', ...VALIDATION_MODES])
+    .optional()
+    .when('$runtimeChecksEnabled', SKIP_WHEN_RUNTIME_CHECKS_OFF),
   require_input_contracts: yup
     .boolean()
     .optional()
@@ -195,6 +204,7 @@ const getDefaultValues = (
     recursion_limit: config?.recursion_limit ?? workflow?.recursion_limit ?? undefined,
     max_nesting_level: config?.max_nesting_level ?? workflow?.max_nesting_level ?? undefined,
     save_validation: config?.save_validation ?? workflow?.save_validation ?? undefined,
+    runtime_validation: config?.runtime_validation ?? workflow?.runtime_validation ?? undefined,
     require_input_contracts:
       config?.require_input_contracts ?? workflow?.require_input_contracts ?? false,
   }
@@ -242,10 +252,11 @@ const cleanFormValues = (values: any) => {
 }
 
 // updateAdvancedConfig keeps the old value of a key that is absent from the update, so the
-// two contract defaults are always sent, as undefined when unset, to be able to clear them.
+// contract defaults are always sent, as undefined when unset, to be able to clear them.
 const withContractDefaults = (data: Partial<WorkflowConfiguration>) => ({
   ...data,
   save_validation: data.save_validation,
+  runtime_validation: data.runtime_validation,
   require_input_contracts: data.require_input_contracts,
 })
 
@@ -254,12 +265,13 @@ const AdvancedConfigTab = forwardRef<AdvancedConfigTabRef, AdvancedConfigTabProp
     const defaultValuesRef = useRef(getDefaultValues(config, workflow))
     const { activeIssue } = useWorkflowContext()
     const [contractsEnabled] = useWorkflowContractsEnabled()
+    const [runtimeChecksEnabled] = useWorkflowContractRuntimeChecksEnabled()
 
     const { control, reset, trigger, getValues } = useForm<Partial<WorkflowConfiguration>>({
       resolver: yupResolver(schema) as any,
       mode: 'onChange',
       defaultValues: defaultValuesRef.current,
-      context: { contractsEnabled },
+      context: { contractsEnabled, runtimeChecksEnabled },
     })
 
     const [summarizationExpanded, setSummarizationExpanded] = useState(true)
@@ -294,7 +306,11 @@ const AdvancedConfigTab = forwardRef<AdvancedConfigTabRef, AdvancedConfigTabProp
       if (path === 'max_nesting_level') {
         return 'subWorkflow'
       }
-      if (path === 'save_validation' || path === 'require_input_contracts') {
+      if (
+        path === 'save_validation' ||
+        path === 'runtime_validation' ||
+        path === 'require_input_contracts'
+      ) {
         return 'contracts'
       }
       return null
@@ -578,46 +594,70 @@ const AdvancedConfigTab = forwardRef<AdvancedConfigTabRef, AdvancedConfigTabProp
             </div>
           </ConfigAccordion>
 
-          {contractsEnabled && (
+          {(contractsEnabled || runtimeChecksEnabled) && (
             <ConfigAccordion
               title="Contracts"
               expanded={contractsExpanded}
               onExpandedChange={setContractsExpanded}
             >
               <div className="flex flex-col gap-4">
-                <FieldController
-                  name="save_validation"
-                  control={control}
-                  render={({ field, fieldState }) => (
-                    <Select
-                      id={WORKFLOW_MODE_SELECT_ID}
-                      label="Save validation"
-                      hint={WORKFLOW_MODE_HINT}
-                      value={field.value || null}
-                      placeholder={DEFAULT_MODE_LABEL}
-                      inputRef={field.ref}
-                      error={fieldState.error?.message}
-                      options={MODE_OPTIONS}
-                      onChangeValue={(value) => field.onChange(value ?? '')}
+                {contractsEnabled && (
+                  <>
+                    <FieldController
+                      name="save_validation"
+                      control={control}
+                      render={({ field, fieldState }) => (
+                        <Select
+                          id={WORKFLOW_MODE_SELECT_ID}
+                          label="Save validation"
+                          hint={WORKFLOW_MODE_HINT}
+                          value={field.value || null}
+                          placeholder={DEFAULT_MODE_LABEL}
+                          inputRef={field.ref}
+                          error={fieldState.error?.message}
+                          options={MODE_OPTIONS}
+                          onChangeValue={(value) => field.onChange(value ?? '')}
+                        />
+                      )}
                     />
-                  )}
-                />
 
-                <FieldController
-                  name="require_input_contracts"
-                  control={control}
-                  render={({ field, fieldState }) => (
-                    <Switch
-                      id="require_input_contracts"
-                      label="Require input contracts"
-                      hint={REQUIRE_INPUT_CONTRACTS_HINT}
-                      value={field.value || false}
-                      onChange={(e) => field.onChange(e.target.checked)}
-                      error={fieldState.error?.message}
-                      ref={field.ref}
+                    <FieldController
+                      name="require_input_contracts"
+                      control={control}
+                      render={({ field, fieldState }) => (
+                        <Switch
+                          id="require_input_contracts"
+                          label="Require input contracts"
+                          hint={REQUIRE_INPUT_CONTRACTS_HINT}
+                          value={field.value || false}
+                          onChange={(e) => field.onChange(e.target.checked)}
+                          error={fieldState.error?.message}
+                          ref={field.ref}
+                        />
+                      )}
                     />
-                  )}
-                />
+                  </>
+                )}
+
+                {runtimeChecksEnabled && (
+                  <FieldController
+                    name="runtime_validation"
+                    control={control}
+                    render={({ field, fieldState }) => (
+                      <Select
+                        id={WORKFLOW_RUNTIME_SELECT_ID}
+                        label="Runtime validation"
+                        hint={WORKFLOW_RUNTIME_HINT}
+                        value={field.value || null}
+                        placeholder={DEFAULT_MODE_LABEL}
+                        inputRef={field.ref}
+                        error={fieldState.error?.message}
+                        options={MODE_OPTIONS}
+                        onChangeValue={(value) => field.onChange(value ?? '')}
+                      />
+                    )}
+                  />
+                )}
               </div>
             </ConfigAccordion>
           )}

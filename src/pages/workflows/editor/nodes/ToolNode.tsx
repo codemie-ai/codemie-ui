@@ -35,6 +35,7 @@ export const ToolNode = ({ data, selected, id }: CommonNodeProps) => {
       success={data.success}
       failures={data.failures}
       active={data.active}
+      findings={data.findings}
     >
       <Handle type="target" position={Position.Left} status={data.status} />
       <NodeHeader type={NodeTypes.TOOL} title={id} />

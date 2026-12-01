@@ -52,3 +52,57 @@ export const SKIP_WHEN_CONTRACTS_OFF = {
   is: false,
   then: () => Yup.mixed().optional(),
 } as const
+
+/**
+ * `.when()` option for `runtime_validation`. Its control follows the runtime-checks flag
+ * (`$runtimeChecksEnabled`), not the contracts flag, so its rule is skipped by the same flag.
+ */
+export const SKIP_WHEN_RUNTIME_CHECKS_OFF = SKIP_WHEN_CONTRACTS_OFF
+/** What each mode does when a runtime contract check fails during a run. */
+const RUNTIME_MODE_LINES = `- warn: a failed check is recorded as a finding and the node continues.
+- strict: the node fails and is not retried.`
+
+export const NODE_RUNTIME_HINT = `How a failed contract check on this node is treated during a run.
+
+- Use workflow default: follow the workflow-level runtime validation (warn when that is unset).
+${RUNTIME_MODE_LINES}`
+
+export const WORKFLOW_RUNTIME_HINT = `Workflow-level runtime validation, used by nodes set to "Use workflow default".
+
+- Default (warn): same as warn.
+${RUNTIME_MODE_LINES}`
+
+export const NODE_RUNTIME_SELECT_ID = 'node_runtime_validation_select'
+export const WORKFLOW_RUNTIME_SELECT_ID = 'workflow_runtime_validation_select'
+
+const isPlainObject = (value: unknown): value is Record<string, unknown> =>
+  value !== null && typeof value === 'object' && !Array.isArray(value)
+
+/**
+ * Whether an output contract is a JSON schema, the only form the backend checks on a run
+ * (`classify_output_contract`): an object whose `type` is a string other than `array` and whose
+ * `properties` is an object. The backend also requires a valid Draft 7 schema; the editor has no
+ * JSON Schema validator, so a malformed schema of that shape counts as one here.
+ */
+export const isSchemaOutputContract = (value: unknown): boolean => {
+  let document = value
+  if (typeof value === 'string') {
+    if (!value.trim()) return false
+    try {
+      document = JSON.parse(value)
+    } catch {
+      return false
+    }
+  }
+  return (
+    isPlainObject(document) &&
+    typeof document.type === 'string' &&
+    document.type !== 'array' &&
+    isPlainObject(document.properties)
+  )
+}
+
+/** A runtime check runs on a node with an input contract or a JSON schema output contract. */
+export const hasRuntimeContractCheck = (inputSchema: unknown, outputSchema: unknown): boolean =>
+  (typeof inputSchema === 'string' && inputSchema.trim() !== '') ||
+  isSchemaOutputContract(outputSchema)

@@ -1,0 +1,36 @@
+{
+  "schema": 1,
+  "task": "Render per-node runtime contract findings from the execution API in the codemie-ui execution view (drawer cards, list/canvas counts, run summary, live updates, strict-failure reason, provenance links, missing-field tolerance, updated validation-mode help text).",
+  "generated": "2026-11-13T00:00:00Z",
+  "dimensions": {
+    "component_scope":      { "score": 5, "label": "XL" },
+    "requirements_clarity": { "score": 4, "label": "L" },
+    "technical_risk":       { "score": 4, "label": "L" },
+    "file_change_estimate": { "score": 5, "label": "XL" },
+    "dependencies":         { "score": 2, "label": "S" },
+    "affected_layers":      { "score": 4, "label": "L" }
+  },
+  "total": 24,
+  "size": "L",
+  "size_legend": {
+    "XS": "6-9 — < half day — plan directly",
+    "S": "10-14 — 1 day — plan directly",
+    "M": "15-20 — 2-3 days — brainstorm first",
+    "L": "21-26 — 4-5 days — brainstorm first",
+    "XL": "27-31 — > 1 sprint — recommend splitting",
+    "XXL": "32-36 — > 1 sprint — must split"
+  },
+  "routing": "brainstorming",
+  "key_reasoning": [
+    { "dimension": "component_scope", "reason": "Touches entity types, executions store, two polling hooks, drawer list item and state panes, canvas node data contract (BaseNode, IteratorNode, useWorkflowEditorExecution), run summary with selection, and two help-text components; iterator/repeated-run aggregation is new." },
+    { "dimension": "requirements_clarity", "reason": "Backend response shape (location of findings, counts, provenance format) is unverified and depends on EPMCDME-16507 in review; the KB design page with card layout and wording is unread." },
+    { "dimension": "technical_risk", "reason": "Closest pattern is the additive truncated flag with TruncationBadge, which does not cover per-node aggregation, name-to-latest-run lookup, or rendering state.error. Shared canvas components must stay unchanged elsewhere, useWorkflowEditorExecution has no tests, and findings arriving after the final status transition depend on a one-time refetch." },
+    { "dimension": "file_change_estimate", "reason": "Roughly 11-15 modified files (types, store, hooks, drawer, canvas, nodes, help strings) plus several new components/helpers." },
+    { "dimension": "affected_layers", "reason": "UI (drawer and canvas), API client/store, and state/hook layers, with an unmerged backend contract as an integration dependency; no DB layer." }
+  ],
+  "red_flags_applied": [
+    "Component Scope kept at XL: affects multiple workflows/views (drawer, canvas, summary) and shared canvas data contract",
+    "Technical Risk at L: closest pattern (truncated badge) does not cover aggregation or live-update edge cases; edge cases enumerated in AC with weak test templates"
+  ],
+  "split_recommendation": null
+}

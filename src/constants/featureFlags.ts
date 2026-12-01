@@ -34,6 +34,8 @@ export const FEATURE_FLAGS = {
   SUB_WORKFLOW: 'features:subWorkflow',
   // Mirrors the backend's WORKFLOW_CONTRACT_LINKING_ENABLED: off, contracts are not analysed.
   WORKFLOW_CONTRACTS: 'features:workflowContracts',
+  // Mirrors the backend's WORKFLOW_CONTRACT_RUNTIME_CHECKS_ENABLED: off, contracts are not checked on a run.
+  WORKFLOW_CONTRACT_RUNTIME_CHECKS: 'features:workflowContractRuntimeChecks',
   COST_CENTERS: 'features:costCenters',
   BUDGET_SOFT_LIMIT_NOTIFICATION: 'features:budgetSoftLimitNotification',
   BUDGET_SOFT_LIMIT_EMAIL: 'features:budgetSoftLimitEmail',

@@ -38,6 +38,7 @@ export interface SerializedState {
   input_schema?: string
   output_schema?: string
   save_validation?: ValidationMode
+  runtime_validation?: ValidationMode
   retry_policy?: RetryPolicy
   wait_for_user_confirmation?: boolean
   interrupt_before?: boolean

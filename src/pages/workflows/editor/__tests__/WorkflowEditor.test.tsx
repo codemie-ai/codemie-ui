@@ -493,3 +493,51 @@ describe('WorkflowEditor version history YAML source', () => {
     expect(onShowVersionHistory).toHaveBeenCalledWith('yaml-panel-visible-yaml')
   })
 })
+
+describe('WorkflowEditor findings on nodes', () => {
+  const nodes = [
+    { id: 'n1', type: 'assistant', position: { x: 0, y: 0 }, data: {} },
+    { id: 'n2', type: 'assistant', position: { x: 0, y: 0 }, data: {} },
+  ]
+  const findingsOf = () =>
+    Object.fromEntries(
+      flowState.nodes.map((n) => [n.id, (n.data as { findings?: unknown }).findings])
+    )
+
+  it('passes no findings when no execution props are given', () => {
+    editorHookState.nodes = nodes
+    renderEditor()
+
+    expect(findingsOf()).toEqual({ n1: undefined, n2: undefined })
+  })
+
+  it('merges findingsByNode into node data in execution view', () => {
+    editorHookState.nodes = nodes
+    render(
+      <WorkflowEditor
+        yamlConfig="states: []"
+        onConfigurationUpdate={vi.fn()}
+        isFullscreen={false}
+        executionEnabled
+        executionStates={[]}
+        findingsByNode={new Map([['n1', { count: 2, hasStrict: true }]])}
+      />
+    )
+
+    expect(findingsOf()).toEqual({ n1: { count: 2, hasStrict: true }, n2: undefined })
+  })
+
+  it('ignores findingsByNode when execution is not enabled', () => {
+    editorHookState.nodes = nodes
+    render(
+      <WorkflowEditor
+        yamlConfig="states: []"
+        onConfigurationUpdate={vi.fn()}
+        isFullscreen
+        findingsByNode={new Map([['n1', { count: 2, hasStrict: true }]])}
+      />
+    )
+
+    expect(findingsOf()).toEqual({ n1: undefined, n2: undefined })
+  })
+})

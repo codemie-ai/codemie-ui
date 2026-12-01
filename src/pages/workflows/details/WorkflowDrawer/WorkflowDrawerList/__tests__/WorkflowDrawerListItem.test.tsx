@@ -284,4 +284,40 @@ describe('WorkflowDrawerListItem', () => {
     // The warning icon should appear in the nested item
     expect(screen.getByTestId('warning-icon')).toBeInTheDocument()
   })
+  describe('findings chip', () => {
+    it('shows the count left of the duration', () => {
+      render(
+        <WorkflowDrawerListItem
+          {...defaultProps}
+          status="Succeeded"
+          startedAt="2026-01-01T00:00:00Z"
+          completedAt="2026-01-01T00:00:05Z"
+          findings={{ count: 2, hasStrict: false }}
+        />
+      )
+      const text = screen.getByRole('button').textContent ?? ''
+      expect(text.indexOf('2 findings')).toBeGreaterThan(-1)
+      expect(text.indexOf('2 findings')).toBeLessThan(text.indexOf('5s'))
+    })
+
+    it('renders nothing extra without the prop', () => {
+      render(<WorkflowDrawerListItem {...defaultProps} />)
+      expect(screen.queryByText(/finding/)).not.toBeInTheDocument()
+    })
+
+    it('shows per-child chips from findingsByRecord when expanded', async () => {
+      const items = [{ id: 'c1', name: 'Item 1', iteration_number: 0 }] as never
+      render(
+        <WorkflowDrawerListItem
+          {...defaultProps}
+          items={items}
+          findings={{ count: 1, hasStrict: true }}
+          findingsByRecord={new Map([['c1', { count: 1, hasStrict: true }]])}
+        />
+      )
+      expect(screen.getAllByText('1 finding')).toHaveLength(1)
+      await user.click(screen.getByText('Test State'))
+      expect(screen.getAllByText('1 finding')).toHaveLength(2)
+    })
+  })
 })

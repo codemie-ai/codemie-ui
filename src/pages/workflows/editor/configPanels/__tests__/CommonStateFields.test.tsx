@@ -12,7 +12,7 @@
 // See the License for the specific language governing permissions and
 // limitations under the License.
 //
-import { fireEvent, render, screen } from '@testing-library/react'
+import { act, fireEvent, render, screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import React, { createRef } from 'react'
 import { Controller, useForm } from 'react-hook-form'
@@ -22,9 +22,12 @@ import { DEFAULT_RETRY_MAX_ATTEMPTS } from '@/utils/workflowEditor/constants'
 
 import CommonStateFields, { ResetKeysInput } from '../CommonStateFields'
 import {
+  enableRuntimeContractChecks,
   enableWorkflowContracts,
   INPUT_CONTRACT_PLACEHOLDER,
+  INPUT_SCHEMA,
   OUTPUT_CONTRACT_PLACEHOLDER,
+  OUTPUT_SCHEMA,
 } from './contractTestUtils'
 
 import type { CommonStateFieldsRef } from '../CommonStateFields'
@@ -208,6 +211,141 @@ describe('CommonStateFields — workflow contracts flag', () => {
     expect(screen.getByPlaceholderText(INPUT_CONTRACT_PLACEHOLDER)).toBeInTheDocument()
     expect(screen.queryByPlaceholderText(OUTPUT_CONTRACT_PLACEHOLDER)).not.toBeInTheDocument()
     expect(document.querySelector('#node_validation_mode_select')).not.toBeNull()
+  })
+})
+
+describe('CommonStateFields — runtime validation', () => {
+  const runtimeSelect = () => document.querySelector('#node_runtime_validation_select')
+
+  it('runtime checks off: hidden even on a node with an input contract', () => {
+    enableWorkflowContracts()
+    render(
+      <CommonStateFields state={{ id: 's', input_schema: INPUT_SCHEMA }} contractFields="full" />
+    )
+
+    expect(runtimeSelect()).toBeNull()
+  })
+
+  it('shown next to save validation for a node with an input contract', () => {
+    enableRuntimeContractChecks()
+    render(
+      <CommonStateFields state={{ id: 's', input_schema: INPUT_SCHEMA }} contractFields="full" />
+    )
+
+    expect(screen.getByText('Runtime validation')).toBeInTheDocument()
+    expect(runtimeSelect()).not.toBeNull()
+    expect(document.querySelector('#node_validation_mode_select')).not.toBeNull()
+  })
+
+  it('linking off: shown for a JSON schema output contract, without the linking fields', () => {
+    enableRuntimeContractChecks({ linking: false })
+    render(
+      <CommonStateFields state={{ id: 's', output_schema: OUTPUT_SCHEMA }} contractFields="full" />
+    )
+
+    expect(runtimeSelect()).not.toBeNull()
+    expect(screen.queryByText('Save validation')).not.toBeInTheDocument()
+    expect(screen.queryByPlaceholderText(INPUT_CONTRACT_PLACEHOLDER)).not.toBeInTheDocument()
+  })
+
+  it.each([
+    ['an example', '{"b":1}'],
+    ['a list', '[{"b":1}]'],
+    ['an invalid contract', '{"type":"object",'],
+    ['an empty contract', ''],
+  ])('hidden for %s output contract without an input contract', (_name, output) => {
+    enableRuntimeContractChecks()
+    render(<CommonStateFields state={{ id: 's', output_schema: output }} contractFields="full" />)
+
+    expect(runtimeSelect()).toBeNull()
+  })
+
+  it('appears once the output contract becomes a JSON schema', () => {
+    enableRuntimeContractChecks()
+    render(
+      <CommonStateFields state={{ id: 's', output_schema: '{"b":1}' }} contractFields="full" />
+    )
+    expect(runtimeSelect()).toBeNull()
+
+    fireEvent.change(screen.getByPlaceholderText(OUTPUT_CONTRACT_PLACEHOLDER), {
+      target: { value: OUTPUT_SCHEMA },
+    })
+
+    expect(runtimeSelect()).not.toBeNull()
+  })
+
+  it('linking off: transform with an input contract shows a Contracts section with only runtime validation', () => {
+    enableRuntimeContractChecks({ linking: false })
+    render(
+      <CommonStateFields state={{ id: 's', input_schema: INPUT_SCHEMA }} contractFields="input" />
+    )
+
+    expect(screen.getByTestId('accordion-Contracts')).toBeInTheDocument()
+    expect(runtimeSelect()).not.toBeNull()
+    expect(screen.queryByPlaceholderText(INPUT_CONTRACT_PLACEHOLDER)).not.toBeInTheDocument()
+    expect(screen.queryByText('Save validation')).not.toBeInTheDocument()
+  })
+
+  it('linking off: transform with no runtime check shows no Contracts section', () => {
+    enableRuntimeContractChecks({ linking: false })
+    render(<CommonStateFields state={{ id: 's' }} contractFields="input" />)
+
+    expect(screen.queryByTestId('accordion-Contracts')).not.toBeInTheDocument()
+  })
+
+  it('transform: a JSON schema state-level output_schema counts, though it has no control here', () => {
+    enableRuntimeContractChecks()
+    render(
+      <CommonStateFields state={{ id: 's', output_schema: OUTPUT_SCHEMA }} contractFields="input" />
+    )
+
+    expect(runtimeSelect()).not.toBeNull()
+  })
+
+  it('keeps a stored runtime_validation while the dropdown is hidden', () => {
+    enableRuntimeContractChecks()
+    const ref = createRef<CommonStateFieldsRef>()
+    render(
+      <CommonStateFields
+        ref={ref}
+        state={{ id: 's', runtime_validation: 'strict' }}
+        contractFields="full"
+      />
+    )
+
+    expect(runtimeSelect()).toBeNull()
+    fireEvent.change(screen.getByPlaceholderText('e.g., analyze_code'), {
+      target: { value: 's-renamed' },
+    })
+    expect(ref.current!.getValues().runtime_validation).toBe('strict')
+  })
+
+  const validateWith = async (state: Record<string, unknown>) => {
+    const ref = createRef<CommonStateFieldsRef>()
+    render(<CommonStateFields ref={ref} state={{ id: 's', ...state }} contractFields="full" />)
+    let valid: boolean | undefined
+    await act(async () => {
+      valid = await ref.current!.validate()
+    })
+    return valid
+  }
+
+  it.each([
+    ['runtime checks are off', enableWorkflowContracts, { input_schema: INPUT_SCHEMA }],
+    ['the node has no runtime check', () => enableRuntimeContractChecks(), {}],
+  ])(
+    'an invalid runtime_validation from YAML does not block validate while hidden: %s',
+    async (_name, enable, extra) => {
+      enable()
+      expect(await validateWith({ runtime_validation: 'loud', ...extra })).toBe(true)
+    }
+  )
+
+  it('linking off: an invalid runtime_validation is still checked while its control is shown', async () => {
+    enableRuntimeContractChecks({ linking: false })
+    expect(await validateWith({ runtime_validation: 'loud', input_schema: INPUT_SCHEMA })).toBe(
+      false
+    )
   })
 })
 

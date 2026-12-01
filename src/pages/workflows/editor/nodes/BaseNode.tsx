@@ -25,6 +25,7 @@ import type { NodeOutline } from '@/utils/workflowEditor/helpers/issueSeverity'
 
 import { getNodeOutlineClass, getStatusBorderClass } from './common'
 import { DIFF_BORDER_CLASS, NODE_RENDER_MODE, useNodeRenderState } from './diffChromeContext'
+import NodeFindingsCount, { NodeFindings } from './NodeFindingsCount'
 import { ExecutionContext } from '../../details/hooks/useExecutionsContext'
 
 export interface BaseNodeProps {
@@ -38,6 +39,7 @@ export interface BaseNodeProps {
   failures?: number
   active?: boolean
   highlighted?: boolean
+  findings?: NodeFindings
 }
 
 const BaseNode: React.FC<BaseNodeProps> = ({
@@ -51,6 +53,7 @@ const BaseNode: React.FC<BaseNodeProps> = ({
   failures,
   active = true,
   highlighted = false,
+  findings,
 }) => {
   const ctx = useContext(ExecutionContext)
   const { diffStatus, mode } = useNodeRenderState()
@@ -96,6 +99,8 @@ const BaseNode: React.FC<BaseNodeProps> = ({
           title={isConnected ? 'Connected' : 'Disconnected'}
         />
       )}
+
+      <NodeFindingsCount findings={findings} />
 
       {children}
 

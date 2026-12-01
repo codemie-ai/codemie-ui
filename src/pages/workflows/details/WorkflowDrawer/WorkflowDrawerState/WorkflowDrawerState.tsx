@@ -13,13 +13,16 @@
 // limitations under the License.
 //
 
+import { ComponentProps } from 'react'
 import { Panel, Group } from 'react-resizable-panels'
 
 import ResizableSeparator from '@/components/ResizableSeparator/ResizableSeparator'
+import type { RuntimeFinding } from '@/types/entity/workflow'
 
 import WorkflowStateInput from './WorkflowStateInput'
 import WorkflowStateOutput from './WorkflowStateOutput'
 import useExecutionsContext from '../../hooks/useExecutionsContext'
+import FindingsGroup from '../WorkflowFindings/FindingsGroup'
 
 interface WorkflowDrawerStateProps {
   stateName?: string
@@ -29,6 +32,9 @@ interface WorkflowDrawerStateProps {
   stateUpdatedDate: string
   stateCompletedDate: string
   refreshKey: number
+  findings?: RuntimeFinding[]
+  states?: ComponentProps<typeof FindingsGroup>['states']
+  onSelectNode?: (stateId: string) => void
 }
 
 const WorkflowDrawerState = ({
@@ -39,23 +45,37 @@ const WorkflowDrawerState = ({
   stateUpdatedDate,
   stateCompletedDate,
   refreshKey,
+  findings = [],
+  states,
+  onSelectNode,
 }: WorkflowDrawerStateProps) => {
   const { executionId } = useExecutionsContext()
 
   if (!executionId) return null
 
+  const group = (check: 'input' | 'output') => (
+    <FindingsGroup check={check} findings={findings} states={states} onSelectNode={onSelectNode} />
+  )
+
   return (
     <div className="gap-4 pl-2 w-full flex overflow-hidden min-w-0">
-      {!showOutput && <WorkflowStateInput text={input} className="py-4" />}
+      {!showOutput && (
+        <div className="flex flex-col w-full min-w-0 py-4">
+          {group('input')}
+          <WorkflowStateInput text={input} />
+        </div>
+      )}
       {showOutput && (
         <Group orientation="horizontal" className="shrink min-w-0">
           <Panel defaultSize={50} minSize={250} className="pr-2 py-4">
+            {group('input')}
             <WorkflowStateInput text={input} />
           </Panel>
 
           <ResizableSeparator orientation="horizontal" />
 
           <Panel defaultSize={50} minSize={250} className="px-2 py-4">
+            {group('output')}
             {showOutput && stateId && (
               <WorkflowStateOutput
                 stateId={stateId}
