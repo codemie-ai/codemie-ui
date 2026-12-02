@@ -449,6 +449,35 @@ describe('DataSourceCreatePage - xWiki', () => {
     )
   })
 
+  // shouldShowScheduling must handle provider datasources whose indexType is a UUID
+  // (the value DataSourceTypeSelector sets when the user picks a registered provider).
+  // Using id='provider' would pass the old Object.values(INDEX_TYPES).includes() guard
+  // accidentally — this test uses a real UUID to pin the correct code path.
+  it('shows the schedule field for provider datasources', async () => {
+    mockAPI('GET', 'v1/providers/datasource_schemas', [
+      {
+        id: 'b81dd4d5-81c3-4288-9e98-d5111ad14533',
+        provider_name: 'test_provider',
+        name: 'test_provider',
+        base_schema: { description: '', parameters: [] },
+        create_schema: { description: '', parameters: [] },
+      },
+    ])
+
+    const user = userEvent.setup()
+    renderPage('/data-sources/create')
+    await waitForFormReady()
+
+    await selectAutocompleteOption('Datasource Type', 'Test Provider', { user }) // humanize('test_provider')
+
+    await waitFor(
+      () => {
+        expect(screen.getByText('Expression')).toBeInTheDocument()
+      },
+      { timeout: 5000 }
+    )
+  })
+
   it('marks the xWiki option with a NEW badge in the type selector', async () => {
     const user = userEvent.setup()
     renderPage('/data-sources/create')

@@ -72,13 +72,16 @@ import IndexTypeField from './IndexTypeField'
 export const FULL_REINDEX = 'full_reindex'
 
 const shouldShowScheduling = (indexType: IndexType, sharepointAuthType: string | null = null) => {
+  const isKnownIndexType = Object.values(INDEX_TYPES).includes(indexType)
+  // Registered providers use their UUID as indexType in the type selector, not INDEX_TYPES.PROVIDER
+  const isProviderDatasource = !!indexType && !isKnownIndexType
   return (
+    (isKnownIndexType || isProviderDatasource) &&
     !blockedReindexingIndexTypes.has(indexType) &&
     !(
       indexType === INDEX_TYPES.SHAREPOINT &&
       sharepointAuthType !== SHAREPOINT_AUTH_TYPES.INTEGRATION
-    ) &&
-    Object.values(INDEX_TYPES).includes(indexType as IndexType)
+    )
   )
 }
 

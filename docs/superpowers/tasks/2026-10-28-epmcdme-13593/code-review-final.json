@@ -1,0 +1,315 @@
+{
+  "decision": "request-changes",
+  "rationale": "14 blocking findings (12 patch, 2 decision_needed): actor lacks error recovery on init-raise leaving the index permanently stuck, webhook bypasses the new atomic claim guard, and code-quality standard fails on typing.Optional[X] in new code. 2 decision_needed items (null-cron delete semantics on update/reindex; stale-in-progress escape hatch) require spec decisions and cap confidence at low. 5 dismissed (1 log-format false positive confirmed by pre-existing callers, 1 pre-handled guard in code, 1 harmless return-type change, 2 below emission floor); 1 finding (CR-012 stale in-memory IndexInfo) kept at major with unconfirmed reachability; 0 deferred.",
+  "confidence": "low",
+  "risk_flags": ["public-api"],
+  "business_review": [
+    {
+      "kind": "story-ac",
+      "item": "POST /index/provider with a valid cron_expression creates a scheduler Settings row and returns 200",
+      "status": "pass",
+      "notes": "validate_cron_expression + cron/tz forwarded to ProviderDatasourceCreationService; _update_datasource_scheduler called inside run() after index_info.save() when _cron_provided=True"
+    },
+    {
+      "kind": "story-ac",
+      "item": "POST /index/provider with an invalid cron_expression returns 422 with a validation message; no Settings row is created",
+      "status": "pending-stage-7",
+      "notes": "validate_cron_expression called before service construction so no Settings row on exception; exact HTTP 422 vs 400 requires execution to confirm"
+    },
+    {
+      "kind": "story-ac",
+      "item": "PUT /index/provider/{id} and PUT /index/provider/{id}/reindex accept and persist cron_expression/timezone with same validation behavior",
+      "status": "pass",
+      "notes": "both endpoints call validate_cron_expression when key present, then _update_datasource_scheduler after primary operation"
+    },
+    {
+      "kind": "story-ac",
+      "item": "The cron watcher registers a Provider APScheduler job within 10 seconds of the Settings row being created",
+      "status": "pending-stage-7",
+      "notes": "PROVIDER branch added to __schedule_knowledge_base_job dispatching via _tracked_run_sync; 10-second pickup timing is a runtime/infrastructure concern"
+    },
+    {
+      "kind": "story-ac",
+      "item": "The reindex_provider actor reloads IndexInfo from the database before every dispatch",
+      "status": "pass",
+      "notes": "IndexInfo.find_by_id called at actor start; test_reindex_provider_reloads_fresh_index_info asserts find_by_id called with payload id"
+    },
+    {
+      "kind": "story-ac",
+      "item": "When a Provider datasource is in progress, the actor logs a skip and makes no DSP call",
+      "status": "pass",
+      "notes": "try_claim_provider_reindex returning False triggers skip log and reindex_outcome('skipped'); test asserts ProviderDatasourceReindexService not called"
+    },
+    {
+      "kind": "story-ac",
+      "item": "Two concurrent actor invocations for the same datasource result in exactly one DSP call",
+      "status": "pass",
+      "notes": "atomic single-UPDATE claim ensures exactly one pod wins; @with_datasource_job_lock and APScheduler max_instances=1 also in place"
+    },
+    {
+      "kind": "story-ac",
+      "item": "SchedulerRun records start, completion, failure, and skip outcomes for Provider runs",
+      "status": "pending-stage-7",
+      "notes": "actor returns reindex_outcome routed through _tracked_run_sync (same as all other datasource actors); SchedulerRun row creation is runtime evidence"
+    },
+    {
+      "kind": "story-ac",
+      "item": "Manual Provider datasource create, update, and reindex work without change",
+      "status": "pass",
+      "notes": "cron_expression/timezone are optional params with None defaults; existing callers pass neither — no signature break"
+    },
+    {
+      "kind": "story-ac",
+      "item": "No other datasource type's scheduling or reindex behavior is altered",
+      "status": "pass",
+      "notes": "only new elif branch added in __schedule_knowledge_base_job and new actor/task class; no existing branches or actors modified"
+    },
+    {
+      "kind": "story-ac",
+      "item": "The scheduling UI (cron field) is visible on Provider datasource forms in the frontend",
+      "status": "pass",
+      "notes": "INDEX_TYPES.PROVIDER removed from blockedReindexingIndexTypes; integration test 'shows the schedule field for provider datasources' verifies Expression field renders"
+    },
+    {
+      "kind": "spec",
+      "item": "Add ProviderReindexTask(ReindexTaskPayload) with no extra fields to trigger_models.py",
+      "status": "pass",
+      "notes": "class ProviderReindexTask(ReindexTaskPayload): pass added; test_trigger_models.py verifies instantiation and isinstance(ReindexTaskPayload)"
+    },
+    {
+      "kind": "spec",
+      "item": "Add PROVIDER branch to Cron.__schedule_knowledge_base_job registering reindex_provider via _tracked_run_sync",
+      "status": "pass",
+      "notes": "elif index_type_str == FullDatasourceTypes.PROVIDER.value branch added; test_schedule_knowledge_base_job_provider_type verifies actor_fn == reindex_provider"
+    },
+    {
+      "kind": "spec",
+      "item": "reindex_provider actor decorated with @with_datasource_job_lock, reloads IndexInfo, validates type, claims with try_claim_provider_reindex, invokes service, logs result, handles exceptions",
+      "status": "pass",
+      "notes": "all seven steps implemented; four actor tests cover skip/dispatch/reload/missing-info paths"
+    },
+    {
+      "kind": "spec",
+      "item": "IndexInfo.try_claim_provider_reindex uses single SQL UPDATE WHERE id=index_id AND (completed=True OR error=True), not read-then-check",
+      "status": "pass",
+      "notes": "single sa_update with or_(completed==True, error==True) WHERE clause sets completed=False, error=False atomically; IN_PROGRESS is a status constant, not a boolean column"
+    },
+    {
+      "kind": "spec",
+      "item": "ProviderDatasourceReindexService handles all DSP response statuses (Started/InProgress, Completed, Error, Unexpected) and returns ProviderReindexResult(dispatched, status, error)",
+      "status": "pass",
+      "notes": "ProviderReindexResult added; run() returns structured result for all status paths; four result tests cover Started/Completed/Error/Unexpected"
+    },
+    {
+      "kind": "spec",
+      "item": "UNSUPPORTED_RESUME_TYPES retains 'provider' — stale-indexing watchdog does not auto-resume provider datasources",
+      "status": "pass",
+      "notes": "UNSUPPORTED_RESUME_TYPES set unchanged; 'provider' remains in the set at datasource.py:839-844"
+    },
+    {
+      "kind": "spec",
+      "item": "No changes to DSP/provider external API contract or callback protocol",
+      "status": "pass",
+      "notes": "callbacks.py not in diff; no adapter contract changes; ProviderDatasourceReindexService.run() return type change is internal only"
+    },
+    {
+      "kind": "spec",
+      "item": "No new database migrations — SchedulerRun, Settings, IndexInfo tables already support this use case",
+      "status": "pass",
+      "notes": "try_claim_provider_reindex uses existing IndexInfo columns; no migration files in diff"
+    },
+    {
+      "kind": "spec",
+      "item": "No new UI components — only unblocking CronScheduleInput via blockedReindexingIndexTypes change",
+      "status": "pass",
+      "notes": "diff removes INDEX_TYPES.PROVIDER from the denylist set only; no new components added"
+    }
+  ],
+  "standards_review": [
+    {
+      "kind": "commit-format",
+      "status": "pass",
+      "notes": "All 6 subjects follow the documented EPMCDME-####: Description format (ticket EPMCDME-13593 throughout)."
+    },
+    {
+      "kind": "code-quality",
+      "status": "fail",
+      "notes": "code-quality.md forbids Optional[X]; prefer X | None. Violations: ProviderReindexResult.error (reindex_service.py:23) and cron_expression/timezone (creation_service.py)."
+    },
+    {
+      "kind": "security",
+      "status": "pass",
+      "notes": "Auth uses existing dependency; no credentials or tokens logged in new code; cron expressions pass through validate_cron_expression; try_claim_provider_reindex uses parameterized SQL UPDATE."
+    }
+  ],
+  "findings": [
+    {
+      "id": "CR-001",
+      "kind": "decision",
+      "severity": "major",
+      "triage": "decision_needed",
+      "file": "src/codemie/rest_api/models/index.py",
+      "line": 1133,
+      "title": "No stale-in-progress escape hatch for stuck Provider index",
+      "problem": "try_claim_provider_reindex requires completed=True OR error=True to succeed. A newly created index (or one mid-reindex when the claim runs) starts with completed=False, error=False. If the external provider never calls back after the first reindex dispatch, the index permanently stays unclaimed by the scheduler. UNSUPPORTED_RESUME_TYPES explicitly excludes 'provider' from the watchdog, leaving no automatic recovery path.",
+      "impact": "A provider datasource whose very first scheduled reindex never receives a completion callback becomes permanently unclaimable — the scheduler skips it every run, and no automatic mechanism resets the state.",
+      "recommendation": "Define stale-in-progress semantics in the spec: options include adding a last_reindex_triggered_at age threshold to the claim condition (e.g., also claim when last triggered > N hours ago), or a manual reset endpoint. Requires a product decision on acceptable stale interval."
+    },
+    {
+      "id": "CR-002",
+      "kind": "code",
+      "severity": "major",
+      "triage": "patch",
+      "file": "src/codemie/rest_api/routers/index/providers.py",
+      "line": 77,
+      "title": "Null cron_expression key-presence check inconsistent with service value-check",
+      "problem": "The create endpoint checks `'cron_expression' in request` to gate validate_cron_expression and pass the value to the service, but ProviderDatasourceCreationService sets `_cron_provided = cron_expression is not None`. When a client sends {\"cron_expression\": null}, the router calls validate_cron_expression(None) (a no-op) and passes None to the service, which sets _cron_provided=False and skips the _update_datasource_scheduler call entirely.",
+      "impact": "A client explicitly setting cron_expression to null on create gets a 200 response with no scheduler registration and no error — the schedule is silently not created.",
+      "recommendation": "Align the gate: either reject null explicitly at the router with a 400 (no schedule on null), or change _cron_provided to `'cron_expression' in values` to match the router's key-presence intent and document null-means-no-schedule."
+    },
+    {
+      "id": "CR-003",
+      "kind": "decision",
+      "severity": "major",
+      "triage": "decision_needed",
+      "file": "src/codemie/rest_api/routers/index/providers.py",
+      "line": 111,
+      "title": "Null cron_expression silently deletes existing schedule on update/reindex",
+      "problem": "On update and reindex endpoints, when cron_provided=True and cron_expression=None (key present with null value), validate_cron_expression(None) returns silently and _update_datasource_scheduler is called with None. handle_schedule(cron_expression=None) explicitly deletes the existing schedule.",
+      "impact": "A client sending {\"cron_expression\": null} silently loses its existing scheduled reindex with a 200 OK — data loss with no indication. Ambiguous whether null is intended to signal schedule deletion or a client error.",
+      "recommendation": "Decide the API contract: if null means delete schedule, document it explicitly and consider returning a response field or 204; if null means no change, reject it with 400. This requires an explicit spec decision."
+    },
+    {
+      "id": "CR-004",
+      "kind": "code",
+      "severity": "major",
+      "triage": "patch",
+      "file": "src/codemie/rest_api/routers/index/providers.py",
+      "line": 121,
+      "title": "Reindex background task queued before scheduler update",
+      "problem": "On the reindex endpoint, background_tasks.add_task(service.run) is called before _update_datasource_scheduler; if _update_datasource_scheduler raises, the code ordering means the reindex was already added to the task list before the failure. In FastAPI, background tasks queued before an exception may or may not execute depending on how the exception is propagated through the ASGI stack — the behavior on this specific failure path is not guaranteed.",
+      "impact": "Fragile ordering creates an uncertain partial-success window: the scheduler update fails but reindex task execution depends on ASGI exception-propagation behavior, making the failure mode non-deterministic.",
+      "recommendation": "Move _update_datasource_scheduler before background_tasks.add_task, or wrap both in a try/except that ensures consistent state on failure."
+    },
+    {
+      "id": "CR-005",
+      "kind": "code",
+      "severity": "major",
+      "triage": "patch",
+      "file": "src/codemie/service/provider/datasource/provider_datasource_creation_service.py",
+      "line": 42,
+      "title": "Optional[X] annotations on new creation service parameters",
+      "problem": "ProviderDatasourceCreationService.__init__ declares cron_expression: Optional[str] = None and timezone: Optional[str] = None using typing.Optional[X], which code-quality.md explicitly prohibits in new code in favour of X | None unions.",
+      "impact": "Conflicts with Ruff-enforced style guide; will block CI on code-quality gates.",
+      "recommendation": "Change both parameters to `str | None = None`; drop `from typing import Optional` if no other usages remain in the file after the change."
+    },
+    {
+      "id": "CR-006",
+      "kind": "code",
+      "severity": "major",
+      "triage": "patch",
+      "file": "src/codemie/service/provider/datasource/provider_datasource_creation_service.py",
+      "line": 84,
+      "title": "Service layer deferred-imports from router layer",
+      "problem": "ProviderDatasourceCreationService.run() uses `from codemie.rest_api.routers.index._common import _update_datasource_scheduler` inside a conditional block. A service-layer class importing from the router layer inverts the expected dependency direction (router → service, not service → router).",
+      "impact": "Creates a service-on-router dependency that risks circular imports as the codebase grows and makes ProviderDatasourceCreationService untestable in isolation from the router module.",
+      "recommendation": "Move _update_datasource_scheduler to a shared utility module (e.g., codemie.service.settings or codemie.service.common) importable from both the router and service without a layer inversion."
+    },
+    {
+      "id": "CR-007",
+      "kind": "code",
+      "severity": "major",
+      "triage": "patch",
+      "file": "src/codemie/service/provider/datasource/provider_datasource_creation_service.py",
+      "line": 86,
+      "title": "Scheduler raise before adapter create() leaves index in ghost DB state",
+      "problem": "In ProviderDatasourceCreationService.run(), the _update_datasource_scheduler call (lines 83-91) is outside the try/except block that wraps the adapter call (lines 93-113). If _update_datasource_scheduler raises, index_info was already saved to DB (line 81) but the adapter's create() is never called and no error flag is set on the index.",
+      "impact": "The index record exists in DB in a ghost state: visible to the scheduler and the UI, never initialised via the adapter, and with no error flag for the user to observe or act on.",
+      "recommendation": "Wrap _update_datasource_scheduler in a try/except that logs the error and sets the error flag on index_info, or call it after adapter.create() succeeds so a scheduler failure does not block datasource creation."
+    },
+    {
+      "id": "CR-008",
+      "kind": "code",
+      "severity": "major",
+      "triage": "patch",
+      "file": "src/codemie/service/provider/datasource/provider_datasource_creation_service.py",
+      "line": 145,
+      "title": "No test exercises creation-service scheduler call path",
+      "problem": "ProviderDatasourceCreationService.run() calls _update_datasource_scheduler when _cron_provided=True (lines 145-153), but the only service unit test (test_run) constructs the service with no cron_expression, and the router test (TestCreateProviderCron) patches the service entirely. No test calls run() with a non-None cron_expression.",
+      "impact": "Deleting the `if self._cron_provided: _update_datasource_scheduler(...)` block from run() ships silently — all tests pass while provider datasources created with a cron expression never get a scheduled reindex job registered.",
+      "recommendation": "Add a unit test for ProviderDatasourceCreationService.run() with cron_expression set, mocking _update_datasource_scheduler and asserting it is called with the correct user_id, index_info, cron_expression, and timezone arguments."
+    },
+    {
+      "id": "CR-009",
+      "kind": "code",
+      "severity": "major",
+      "triage": "patch",
+      "file": "src/codemie/service/provider/datasource/provider_datasource_reindex_service.py",
+      "line": 23,
+      "title": "Optional[X] annotation in new ProviderReindexResult dataclass",
+      "problem": "The new ProviderReindexResult dataclass declares `error: Optional[str] = None` using typing.Optional[X], which code-quality.md explicitly prohibits in new code in favour of X | None unions.",
+      "impact": "Conflicts with Ruff-enforced style guide; will block CI on code-quality gates.",
+      "recommendation": "Replace `Optional[str]` with `str | None`; remove `Optional` from the typing import if unused after the change."
+    },
+    {
+      "id": "CR-010",
+      "kind": "code",
+      "severity": "major",
+      "triage": "patch",
+      "file": "src/codemie/triggers/actors/datasource.py",
+      "line": 817,
+      "title": "Failed claim logged as in-progress when index was deleted",
+      "problem": "When try_claim_provider_reindex returns False because the index record was deleted between find_by_id and the claim attempt (TOCTOU), the actor logs 'already in progress' — the actual cause (deleted record) is unobservable from the log.",
+      "impact": "Deletion of a provider datasource concurrent with a scheduled reindex silently appears as a normal skip in operational logs, making the deletion undiagnosable without querying the DB directly.",
+      "recommendation": "After a failed claim, re-fetch the record by ID; if it no longer exists, log 'index deleted' rather than 'already in progress' to distinguish the two causes."
+    },
+    {
+      "id": "CR-011",
+      "kind": "code",
+      "severity": "major",
+      "triage": "patch",
+      "file": "src/codemie/triggers/actors/datasource.py",
+      "line": 822,
+      "title": "No exception handler if service construction raises after claim success",
+      "problem": "ProviderDatasourceReindexService(datasource=fresh_info, user=payload.user).run() at line 822 has no surrounding try/except. If __init__ raises (e.g., Provider.get_by_id raises NotFoundError because the provider was deleted after the claim), the exception propagates unhandled: the index remains in its claimed state (completed=False, error=False) but the service never ran and never set error=True.",
+      "impact": "Index permanently stuck: the scheduler's claim condition (completed=True OR error=True) can never be satisfied again, so the datasource is silently never reindexed. No error flag is visible to the user.",
+      "recommendation": "Wrap the service construction and run() call in a try/except that sets fresh_info.error = True and saves on any exception, mirroring the error-recovery pattern used by other datasource actors."
+    },
+    {
+      "id": "CR-012",
+      "kind": "code",
+      "severity": "major",
+      "triage": "patch",
+      "file": "src/codemie/triggers/actors/datasource.py",
+      "line": 822,
+      "title": "Stale in-memory IndexInfo passed to service after atomic claim",
+      "problem": "try_claim_provider_reindex updates completed/error in the DB atomically but fresh_info retains its pre-claim values in memory. The service receives an IndexInfo whose completed/error fields do not match the actual DB state. Whether _clear_error resets completed as well as error was not confirmed. Reachability unconfirmed — capped at major.",
+      "impact": "Service-level logic or future code reading completed/error on the datasource argument could branch on stale values; a full update() call on fresh_info after the claim would overwrite the DB-claimed state.",
+      "recommendation": "Reload fresh_info from DB after a successful claim (`fresh_info = IndexInfo.find_by_id(fresh_info.id)`), or pass only the id to the service and let it fetch a clean copy internally."
+    },
+    {
+      "id": "CR-013",
+      "kind": "code",
+      "severity": "major",
+      "triage": "patch",
+      "file": "src/codemie/triggers/bindings/webhook.py",
+      "line": 562,
+      "title": "Webhook provider reindex bypasses atomic claim guard",
+      "problem": "The webhook PROVIDER branch (lines 561-563) creates ProviderDatasourceReindexService and calls background_tasks.add_task(service.run) directly, without calling try_claim_provider_reindex first. The atomic claim that prevents duplicate scheduled dispatches provides no protection for webhook-triggered reindexes.",
+      "impact": "A webhook-triggered reindex can run concurrently with a scheduled reindex dispatch, sending the same provider datasource to the DSP twice — potential duplicate indexing, inconsistent in-progress state, and undefined DSP behavior.",
+      "recommendation": "Apply try_claim_provider_reindex before background_tasks.add_task in the webhook PROVIDER branch, consistent with the scheduled path; return an appropriate response (e.g., 409 or a 'reindex already in progress' message) when the claim fails."
+    },
+    {
+      "id": "CR-014",
+      "kind": "code",
+      "severity": "major",
+      "triage": "patch",
+      "file": "tests/codemie/rest_api/routers/index/test_providers.py",
+      "line": 507,
+      "title": "Missing negative test: reindex without cron should not call scheduler",
+      "problem": "TestReindexProviderCron tests the 'with cron calls scheduler' path but has no counterpart test asserting that omitting cron_expression on the reindex endpoint does NOT call _update_datasource_scheduler. TestUpdateProviderCron covers both directions; TestReindexProviderCron does not.",
+      "impact": "A regression that adds a spurious _update_datasource_scheduler call on cron-less reindex requests would go undetected.",
+      "recommendation": "Add a test case in TestReindexProviderCron that calls the reindex endpoint without cron_expression in the request body and asserts _update_datasource_scheduler is not called, matching the negative-path coverage of TestUpdateProviderCron."
+    }
+  ]
+}
