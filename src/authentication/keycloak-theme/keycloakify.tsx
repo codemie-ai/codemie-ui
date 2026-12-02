@@ -18,6 +18,7 @@ import ReactDOM from 'react-dom/client'
 import { themeService } from '@/utils/themeService'
 
 import { KcPage, type KcContext } from './kc.gen'
+import { applyBrandToHead, resolveBrand } from './login/brand'
 
 import '@/assets/stylesheets/main.scss'
 import '@/assets/stylesheets/vue_components.scss'
@@ -30,6 +31,26 @@ declare global {
 
 themeService.watchSystemTheme()
 
-ReactDOM.createRoot(document.getElementById('app')!).render(
-  <KcPage kcContext={window.kcContext!} />
-)
+const kcContext = window.kcContext!
+
+const renderPage = () =>
+  ReactDOM.createRoot(document.getElementById('app')!).render(<KcPage kcContext={kcContext} />)
+
+// Render after brand.css has loaded: the page reads brand CSS variables on its first render, and this
+// avoids a flash of the default colours. applyBrandToHead resolves on load, error and a timeout, and a
+// throw is caught too, so the login page is never left blank.
+let brandReady: Promise<void>
+try {
+  brandReady = applyBrandToHead(
+    document,
+    resolveBrand(kcContext.properties ?? {}, kcContext.themeName),
+    kcContext.url.resourcesPath,
+    kcContext.realm.displayName?.trim() || 'Sign in'
+  )
+} catch (error) {
+  // eslint-disable-next-line no-console
+  console.error('Keycloak brand could not be applied, rendering without it', error)
+  brandReady = Promise.resolve()
+}
+
+brandReady.then(renderPage)

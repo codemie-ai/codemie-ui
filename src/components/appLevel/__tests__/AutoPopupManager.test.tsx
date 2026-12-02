@@ -204,6 +204,32 @@ describe('AutoPopupManager — release popup vs. profile-settings fetch race', (
   })
 })
 
+describe('AutoPopupManager — white-label brand name', () => {
+  afterEach(() => {
+    ;(window as unknown as { _env_?: unknown })._env_ = undefined
+  })
+
+  it('shows the brand product name in the release popup header and body when BRAND is set', () => {
+    ;(window as unknown as { _env_?: unknown })._env_ = {
+      BRAND: { product: { name: 'Acme', shortName: 'A' }, assets: {} },
+    }
+    mockProfileSettingsStore.profileSettings = {
+      user_id: 'user-123',
+      theme: 'system',
+      onboarding: { completed: true, completed_flows: [], visited_pages: [] },
+      recent_assistant_ids: [],
+      last_viewed_release_version: '2.40.0',
+    }
+    mockProfileSettingsStore.error = null
+
+    renderWithRouter()
+
+    const dialog = screen.getByRole('dialog', { name: 'New Acme Release' })
+    expect(dialog).toHaveTextContent('new Acme version')
+    expect(dialog).not.toHaveTextContent('CodeMie')
+  })
+})
+
 describe('AutoPopupManager — tours on phones and tablets', () => {
   let restoreLayout = () => {}
 

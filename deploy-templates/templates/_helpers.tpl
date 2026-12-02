@@ -101,6 +101,31 @@ Create a configmap name unique to each deployment
 {{- define "codemie-ui.configmapName" -}}
 {{- printf "%s-configjs" (include "codemie-ui.fullname" .) -}}
 {{- end -}}
+{{/*
+Shell command of the brand init container. Needs only sh, cat, test, tr and sed.
+Writes config.js (chart copy, plus BRAND when brand-config.json exists and is not blank)
+and brand.css (the css ConfigMap key, else the image default) into the emptyDir.
+The content of brand-config.json is not checked here. It is written as a JavaScript string and
+parsed with JSON.parse in the browser: a file that is not valid JSON gives BRAND null and one
+console error, and the rest of config.js still runs.
+*/}}
+{{- define "codemie-ui.brandInitCommand" -}}
+cat /brand/chart/config.js > /brand/runtime/config.js
+if test -f /brand/config/brand-config.json; then
+  brand="$(cat /brand/config/brand-config.json)"
+  case "$brand" in
+    *[![:space:]]*)
+      brand="$(printf '%s' "$brand" | tr '\r\n' '  ' | sed -e 's/\\/\\\\/g' -e 's/"/\\"/g')"
+      printf '\nwindow._env_.BRAND = (function () { try { return JSON.parse("%s"); } catch (e) { console.error("brand-config.json is not valid JSON, the default brand is used"); return null; } })();\n' "$brand" >> /brand/runtime/config.js
+      ;;
+  esac
+fi
+if test -f /brand/css/brand.css; then
+  cat /brand/css/brand.css > /brand/runtime/brand.css
+else
+  cat /usr/share/nginx/html/brand.css > /brand/runtime/brand.css
+fi
+{{- end -}}
 
 {{/*
 Create a configmap with default nginx server config

@@ -16,7 +16,7 @@
 import React, { useState, useRef, useCallback } from 'react'
 
 import QuestionSVG from '@/assets/icons/question.svg?react'
-import { DEFAULT_POPUP_TITLE, DEFAULT_POPUP_DESCRIPTION } from '@/constants/helpLinks'
+import { getDefaultPopupTitle, DEFAULT_POPUP_DESCRIPTION } from '@/constants/helpLinks'
 import type { OnboardingFlow } from '@/types/onboarding'
 import { cn } from '@/utils/utils'
 
@@ -125,7 +125,7 @@ const HelpLauncher: React.FC<HelpLauncherProps> = ({
       {isPopupVisible && (
         <HelpPopup
           onClose={() => setIsPopupVisible(false)}
-          title={DEFAULT_POPUP_TITLE}
+          title={getDefaultPopupTitle()}
           description={DEFAULT_POPUP_DESCRIPTION}
           links={links}
           onboardingFlows={onboardingFlows}

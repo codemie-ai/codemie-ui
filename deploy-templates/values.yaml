@@ -192,6 +192,18 @@ affinity: {}
 # Keys should follow the VITE_ naming convention.
 extraConfig: {}
 
+# -- Names of the external brand ConfigMaps (contract with the wrapper-chart-assets chart, which creates them).
+# css holds key brand.css, config holds key brand-config.json, assets holds the files served from /brand/.
+# A missing ConfigMap starts the pod with the default theme.
+brandConfigMaps:
+  css: codemie-brand-css
+  config: codemie-brand-config
+  assets: codemie-brand-assets
+
+# -- Value written to the checksum/brand-config pod annotation to restart pods when brand content changes.
+# Set by helm-charts.sh (hash of the assets folder). Empty writes no annotation.
+brandChecksum: ""
+
 # -- Prevent Kubernetes from injecting service environment variables into pods.
 enableServiceLinks: false
 

@@ -13,6 +13,8 @@
 // limitations under the License.
 //
 
+import { getProductName } from '@/utils/brand'
+
 export enum HelpPageId {
   CHAT = 'chat',
   ASSISTANTS = 'assistants',
@@ -22,7 +24,7 @@ export enum HelpPageId {
   KATAS = 'katas',
 }
 
-export const DEFAULT_POPUP_TITLE = 'CodeMie Helper'
+export const getDefaultPopupTitle = (): string => `${getProductName()} Helper`
 export const DEFAULT_POPUP_DESCRIPTION =
   "If you'd like to learn more or understand how it works in detail, check the resources below:"
 

@@ -1627,7 +1627,7 @@
       "addReadTokenRoleOnCreate": false,
       "alias": "entra-id",
       "authenticateByDefault": false,
-      "displayName": "EPAM SSO",
+      "displayName": "SSO",
       "enabled": true,
       "hideOnLogin": false,
       "internalId": "f2f56af5-b740-4067-a2d3-94c806905aee",

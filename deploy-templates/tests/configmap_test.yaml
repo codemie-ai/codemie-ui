@@ -55,6 +55,35 @@ tests:
           path: data["config.js"]
           pattern: 'VITE_BAZ: "qux"'
 
+  - it: should render the same with the removed brand.* keys set as without them
+    set:
+      brand:
+        enabled: true
+        product: { name: "Acme", shortName: "A" }
+        assets: { logoLight: logo.svg }
+        brandCssContent: ":root {}"
+        logoLightData: "AAAA"
+        podAnnotations: { "checksum/brand": "abc" }
+    asserts:
+      - matchRegex:
+          path: data["config.js"]
+          pattern: 'VITE_ENV'
+      - notMatchRegex:
+          path: data["config.js"]
+          pattern: 'BRAND'
+
+  - it: should hold only the config.js key and no brand content
+    asserts:
+      - notMatchRegex:
+          path: data["config.js"]
+          pattern: 'BRAND'
+      - notExists:
+          path: data["brand.css"]
+      - notExists:
+          path: data["brand-config.json"]
+      - exists:
+          path: data["config.js"]
+
   # --- nginxConfig configmap tests ---
 
   - it: should not render nginx configmap when nginxConfig.enabled is false

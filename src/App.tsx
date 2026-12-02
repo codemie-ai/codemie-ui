@@ -39,8 +39,8 @@ import { usePageTitle } from '@/hooks/appLevel/usePageTitle'
 import usePrismThemeToggle from '@/hooks/appLevel/usePrismThemeToggle'
 import { useResponseReadyTab } from '@/hooks/appLevel/useResponseReadyTab'
 import { useKatasEnabled } from '@/hooks/useFeatureFlags'
+import { useGradientsEnabled } from '@/hooks/useGradientsEnabled'
 import { useIsMobileLayout } from '@/hooks/useIsMobileLayout'
-import { useTheme } from '@/hooks/useTheme'
 import { UnsavedChangesProvider } from '@/hooks/useUnsavedChangesWarning'
 import { chatViewSettingsStore, setChatViewSettingsUserId } from '@/store/chatViewSettings'
 import { floatingKataStore } from '@/store/floatingKata'
@@ -53,7 +53,6 @@ const App: React.FC = () => {
   const { isConfigFetched, mobileNavigationOpen } = useSnapshot(appInfoStore)
   const [katasEnabled] = useKatasEnabled()
   const kataLoadedFor = useRef<string | undefined>(undefined)
-  const { appearance } = useTheme()
   const isMobileLayout = useIsMobileLayout()
 
   useHistoryStack()
@@ -62,7 +61,7 @@ const App: React.FC = () => {
   usePageTitle()
   useResponseReadyTab()
 
-  const showGradient = appearance?.gradients ?? true
+  const showGradient = useGradientsEnabled()
 
   // Load per-user localStorage state after user is loaded
   useEffect(() => {

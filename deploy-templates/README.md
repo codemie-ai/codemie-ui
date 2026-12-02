@@ -21,6 +21,8 @@ A Helm chart for AI/Run UI
 | Key | Type | Default | Description |
 |-----|------|---------|-------------|
 | affinity | object | `{}` | Assign affinity rules to the deployment. |
+| brandChecksum | string | `""` | Value written to the checksum/brand-config pod annotation to restart pods when brand content changes. Set by helm-charts.sh (hash of the assets folder). Empty writes no annotation. |
+| brandConfigMaps | object | `{"assets":"codemie-brand-assets","config":"codemie-brand-config","css":"codemie-brand-css"}` | Names of the external brand ConfigMaps (contract with the wrapper-chart-assets chart, which creates them). css holds key brand.css, config holds key brand-config.json, assets holds the files served from /brand/. A missing ConfigMap starts the pod with the default theme. |
 | enableServiceLinks | bool | `false` | Prevent Kubernetes from injecting service environment variables into pods. |
 | extraConfig | object | `{}` | Extra config keys injected into window._env_ via ConfigMap. Keys should follow the VITE_ naming convention. |
 | fullnameOverride | string | `""` |  |
@@ -89,3 +91,23 @@ A Helm chart for AI/Run UI
 | tolerations | list | `[]` | Node selector to be added to the AI/Run UI pods. |
 | viteApiUrl | string | `"https://codemie.%%DOMAIN%%/code-assistant-api"` | AI/Run UI API URL |
 | viteEnv | string | `"prod"` | AI/Run UI ENV. Set to local for dev development |
+
+## Brand ConfigMaps
+
+The chart does not hold brand content. It mounts three external ConfigMaps, all optional, so a missing one starts the pod with the default theme.
+
+| Value | Default | Content |
+|-------|---------|---------|
+| `brandConfigMaps.css` | `codemie-brand-css` | key `brand.css` |
+| `brandConfigMaps.config` | `codemie-brand-config` | key `brand-config.json` |
+| `brandConfigMaps.assets` | `codemie-brand-assets` | files served from `/brand/` |
+
+An init container (`brand-init`, same image and `securityContext` as the app) writes `config.js` and `brand.css` into an `emptyDir`. `config.js` is the chart copy, plus `window._env_.BRAND = <brand-config.json>;` only when the key exists and is not blank. `brand.css` is the `brand.css` key, or the image default when the key or the ConfigMap is missing. The app container mounts both files from the `emptyDir` by subPath. The chart does not validate `brand-config.json`.
+
+**Restart.** Kubelet does not update subPath mounts. Set `brandChecksum` (for example `--set brandChecksum=<hash>`) to write the `checksum/brand-config` pod annotation and restart the pods when it changes. `helm-charts.sh` passes it. A plain `helm upgrade` without it does not restart the pods. Argo CD and CI must pass `brandChecksum` themselves.
+
+**Image.** The init container needs `sh`, `cat` and `test` in the image. Use the `-dev` image tag.
+
+**Release order.** Release this chart before the wrapper chart that creates the ConfigMaps.
+
+**Removed keys.** The chart ignores these old keys: `brand.enabled`, `brand.product`, `brand.assets`, `brand.brandCssContent`, `brand.logoLightData`, `brand.logoDarkData`, `brand.faviconData`, `brand.faviconSvgData`, `brand.manifestData`, `brand.podAnnotations`.

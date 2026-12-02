@@ -17,13 +17,13 @@ import { Dialog } from 'primereact/dialog'
 import React, { ReactNode, useEffect, useId, useRef } from 'react'
 
 import CloseSvg from '@/assets/icons/cross.svg?react'
-import gradientModal from '@/assets/images/gradient-modal.png'
 import ModalAnnouncerHost from '@/components/appLevel/ToasterAnnouncer/ModalAnnouncerHost'
 import CustomButton from '@/components/Button'
 import { ButtonType } from '@/constants'
 import { useFocusTrap, FOCUSABLE_SELECTOR } from '@/hooks/useFocusTrap'
 import { cn } from '@/utils/utils'
 
+import { useMagicBackground } from './useMagicBackground'
 import { usePopupBusy } from './usePopupBusy'
 import { useTopmostDialog, isPrimeReactSentinel } from './useTopmostDialog'
 
@@ -100,6 +100,7 @@ const Popup: React.FC<PopupProps> = ({
   fullScreenOnMobile,
 }) => {
   const headerId = useId()
+  const magicBackground = useMagicBackground(isMagic)
   const isMobileSheet = fullScreenOnMobile ?? !!isFullWidth
   const { registerDialog, dialogContainerRef, isTopmost } = useTopmostDialog(visible ?? false)
 
@@ -234,6 +235,7 @@ const Popup: React.FC<PopupProps> = ({
         'rounded-lg  shadow-lg bg-surface-base-secondary h-auto max-h-[95%]',
         isFullWidth && 'w-full max-w-[90vw] xl:max-w-6xl',
         !isMagic && 'border border-border-specific-panel-outline',
+        magicBackground.className,
         className,
         limitWidth && 'max-w-lg w-full',
         // Callers size dialogs in desktop pixels; on smaller screens they never outgrow the
@@ -259,14 +261,7 @@ const Popup: React.FC<PopupProps> = ({
         root: {
           'aria-labelledby': header ? headerId : undefined,
           'aria-describedby': '',
-          ...(isMagic && {
-            style: {
-              backgroundImage: `url(${gradientModal})`,
-              backgroundSize: 'cover',
-              backgroundPosition: 'center',
-              backgroundRepeat: 'no-repeat',
-            },
-          }),
+          ...(magicBackground.style && { style: magicBackground.style }),
         },
         header: {
           className: `px-4 py-3 flex items-center justify-between bg-transparent ${

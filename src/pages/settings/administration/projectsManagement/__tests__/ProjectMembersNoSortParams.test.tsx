@@ -111,16 +111,19 @@ describe('ProjectMembersManager — relies on the server default order', () => {
   it.each([
     ['plain listing', {}, undefined],
     ['budget usage filter', { overrides: 'platform' }, [platformBudget]],
-  ])('sends no sort options and renders rows in server order (%s)', async (_label, query, budgets) => {
-    vi.mocked(useVueRouter).mockReturnValue({ ...mockRouterState, query } as never)
-    render(<ProjectMembersManager project={mockProject} budgets={budgets} />)
+  ])(
+    'sends no sort options and renders rows in server order (%s)',
+    async (_label, query, budgets) => {
+      vi.mocked(useVueRouter).mockReturnValue({ ...mockRouterState, query } as never)
+      render(<ProjectMembersManager project={mockProject} budgets={budgets} />)
 
-    await waitFor(() => expect(renderedEmails()).toEqual(serverEmailOrder))
-    expect(getUsers).toHaveBeenCalled()
+      await waitFor(() => expect(renderedEmails()).toEqual(serverEmailOrder))
+      expect(getUsers).toHaveBeenCalled()
 
-    for (const [args] of getUsers.mock.calls) {
-      expect(args).not.toHaveProperty('sortBy')
-      expect(args).not.toHaveProperty('sortOrder')
+      for (const [args] of getUsers.mock.calls) {
+        expect(args).not.toHaveProperty('sortBy')
+        expect(args).not.toHaveProperty('sortOrder')
+      }
     }
-  })
+  )
 })

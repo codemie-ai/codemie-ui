@@ -55,7 +55,10 @@ export default defineConfig(({ mode }) => {
         },
       }),
       keycloakify({
-        themeName: 'codemie',
+        // 'codemie' keeps the original login look (it must match VENDOR_DEFAULT_THEME_NAME in the Keycloak
+        // theme sources), so a realm that selects it does not change. 'codemie-base' is the neutral parent
+        // theme that child themes extend.
+        themeName: ['codemie', 'codemie-base'],
         themeVersion: '1.0.0',
         accountThemeImplementation: 'none',
         keycloakVersionTargets: {

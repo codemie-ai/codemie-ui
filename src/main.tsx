@@ -21,6 +21,7 @@ import { RouterProvider } from 'react-router/dom'
 
 import { AnnouncerHostProvider } from '@/components/appLevel/ToasterAnnouncer/AnnouncerHostContext'
 import ToasterAnnouncer from '@/components/appLevel/ToasterAnnouncer/ToasterAnnouncer'
+import { applyBrandToDocument } from '@/utils/brand'
 import { redirectHashRoutes } from '@/utils/redirectHashRoutes'
 import { themeService } from '@/utils/themeService'
 import { setupGlobalTooltip } from '@/utils/tooltip'
@@ -31,6 +32,7 @@ import './assets/stylesheets/vue_components.scss'
 
 import { router } from './router'
 
+applyBrandToDocument()
 redirectHashRoutes()
 monkeyPatchQuill()
 Quill.register('modules/imageDropAndPaste', QuillImageDropAndPaste)

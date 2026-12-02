@@ -16,9 +16,10 @@
 import { ReactNode } from 'react'
 
 import ArrowLeftIcon from '@/assets/icons/arrow-left.svg?react'
-import contentGradient from '@/assets/images/content-gradient.png'
 import Button from '@/components/Button'
+import { useContentGradient } from '@/components/ContentGradient/ContentGradient'
 import Spinner from '@/components/Spinner'
+import { useGradientsEnabled } from '@/hooks/useGradientsEnabled'
 import { useTheme } from '@/hooks/useTheme'
 import { cn } from '@/utils/utils'
 
@@ -51,7 +52,11 @@ const PageLayout = ({
 }: LayoutProps) => {
   const { isDark, appearance } = useTheme()
 
-  const isContentGradientEnabled = appearance?.gradients ?? true
+  const isContentGradientEnabled = useGradientsEnabled()
+  const backdrop = useContentGradient(!isDark && isContentGradientEnabled, {
+    size: 'contain',
+    position: 'bottom',
+  })
   const isPageHeaderElevated = appearance?.pageHeaderElevated ?? false
   // Without a title the header holds only its actions; on phones they take the whole row.
   const hasTitleBlock = !!(title || subtitle || showBack || onBack)
@@ -67,11 +72,13 @@ const PageLayout = ({
   return (
     <main
       id="main-content"
-      className="flex w-full h-full min-w-0 bg-surface-base-primary bg-contain bg-no-repeat bg-bottom"
-      style={{
-        backgroundImage: !isDark && isContentGradientEnabled ? `url(${contentGradient})` : 'none',
-      }}
+      className={cn(
+        'flex w-full h-full min-w-0 bg-surface-base-primary bg-contain bg-no-repeat bg-bottom',
+        backdrop.className
+      )}
+      style={backdrop.style}
     >
+      {backdrop.layer}
       <div className="flex flex-col flex-1 min-w-0">
         {(title || onBack || rightContent || renderHeader) && (
           <div

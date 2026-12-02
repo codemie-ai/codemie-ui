@@ -69,6 +69,7 @@ import { formatTimezoneLabel } from '@/utils/timezone'
 
 import DataSourceDeleteModal from './DataSourceDeleteModal'
 import DataSourceDetailsProvider from './DataSourceDetails/DetaSourceDetailsProvider'
+import { getSharePointAuthLabel } from './DataSourceForm/IndexTypeField/IndexTypeSharePoint'
 import DataSourceStatus from './DataSourceStatus'
 import SharePointReindexAuthPopup from './SharePointReindexAuthPopup'
 import { canCloneDataSource, hasCreatableProject } from '../utils/canCloneDataSource'
@@ -640,14 +641,8 @@ const DataSourceDetails: React.FC<DataSourceDetailsProps> = ({ dataSource }) => 
                     <div className={styles.row}>
                       <span className={styles.propertyLabel}>Auth Method:</span>
                       <span className={styles.propertyValue}>
-                        {(
-                          {
-                            [SHAREPOINT_AUTH_TYPES.OAUTH_CODEMIE]:
-                              'Sign in with Microsoft (CodeMie Project)',
-                            [SHAREPOINT_AUTH_TYPES.OAUTH_CUSTOM]:
-                              'Sign in with Microsoft (Custom Project)',
-                          } as Record<string, string>
-                        )[dataSource.sharepoint?.auth_type ?? ''] ?? 'Integration'}
+                        {getSharePointAuthLabel(dataSource.sharepoint?.auth_type ?? '') ??
+                          'Integration'}
                       </span>
                     </div>
                     <div className={styles.row}>

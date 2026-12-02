@@ -325,6 +325,24 @@ To get Azure Entra ID credentials: go to [Azure Portal](https://portal.azure.com
 source .env && npm run start:keycloak
 ```
 
+### Keycloak Theme Branding
+
+The login theme reads its brand from the `brand.*` keys in `theme.properties` of a child theme. The child theme sets `parent=codemie-base`. The keys are in the CONTRACT section of the white-label spec.
+
+The theme has three brand states:
+
+- `branded`: `brand.version` is `1` and all required keys are valid. The login page shows the product name, the logo and the brand CSS.
+- `incomplete`: some `brand.*` keys exist, but a required key is missing or invalid. The theme shows the neutral default and writes the missing keys to the browser console.
+- `unbranded`: no `brand.*` key exists. The theme shows the neutral default.
+
+The neutral default has the heading "Welcome", no logo, no gradients, and the realm display name (or "Sign in") as page title. It never shows a vendor name.
+
+Stand check before you merge a change to this contract:
+
+1. Install a child theme on the local Keycloak and set it as the realm login theme and email theme.
+2. Open the login page. Make sure the child `theme.properties` values reach `kcContext.properties` (the page shows the product name).
+3. Send one real email (for example, a password reset). Make sure the email layout shows the brand.
+
 ## Project Structure
 
 ```

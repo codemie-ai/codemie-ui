@@ -213,6 +213,24 @@ describe('DataSourceDetails — xWiki properties', () => {
   })
 })
 
+describe('DataSourceDetails — SharePoint auth method', () => {
+  it('shows Integration for integration-auth data sources', () => {
+    const { getByText } = render(
+      <DataSourceDetails
+        dataSource={
+          {
+            ...dataSource,
+            index_type: 'knowledge_base_sharepoint',
+            sharepoint: { site_url: 'https://x', auth_type: 'integration' },
+          } as unknown as DataSourceDetailsResponse
+        }
+      />
+    )
+    expect(getByText('Auth Method:')).toBeInTheDocument()
+    expect(getByText('Integration')).toBeInTheDocument()
+  })
+})
+
 describe('DataSourceDetails — money spent state markers', () => {
   it('renders the settled figure with no marker when neither flag is set', () => {
     const { getByText, queryByText } = render(<DataSourceDetails dataSource={dataSource} />)

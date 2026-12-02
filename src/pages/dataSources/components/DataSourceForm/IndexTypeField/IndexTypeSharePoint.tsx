@@ -22,6 +22,7 @@ import { FEATURE_FLAGS } from '@/constants/featureFlags'
 import { useFeatureFlag } from '@/hooks/useFeatureFlags'
 import { useTheme } from '@/hooks/useTheme'
 import { OAuthStatus } from '@/types/entity/dataSource'
+import { getProductName } from '@/utils/brand'
 
 import { FormValues } from '../hooks/useEditPopupForm'
 import { useSharePointOAuth } from '../hooks/useSharePointOAuth'
@@ -54,7 +55,15 @@ interface Props {
 
 const { INTEGRATION, OAUTH_CODEMIE, OAUTH_CUSTOM } = SHAREPOINT_AUTH_TYPES
 
-const AUTH_METHOD_OPTIONS = [
+export const getSharePointAuthLabel = (authType: string): string =>
+  ((
+    {
+      [OAUTH_CODEMIE]: `Sign in with Microsoft (${getProductName()} Project)`,
+      [OAUTH_CUSTOM]: 'Sign in with Microsoft (Custom Project)',
+    } as Record<string, string>
+  )[authType])
+
+export const getAuthMethodOptions = () => [
   {
     value: INTEGRATION,
     label: 'Use Integration',
@@ -63,13 +72,12 @@ const AUTH_METHOD_OPTIONS = [
   },
   {
     value: OAUTH_CODEMIE,
-    label: 'Sign in with Microsoft (CodeMie Project)',
-    tooltip:
-      'Sign in with your Microsoft work account via the CodeMie Azure app. Best for accessing EPAM SharePoint sites with your personal credentials.',
+    label: getSharePointAuthLabel(OAUTH_CODEMIE),
+    tooltip: `Sign in with your Microsoft work account via the ${getProductName()} Azure app. Best for accessing EPAM SharePoint sites with your personal credentials.`,
   },
   {
     value: OAUTH_CUSTOM,
-    label: 'Sign in with Microsoft (Custom Project)',
+    label: getSharePointAuthLabel(OAUTH_CUSTOM),
     tooltip:
       'Sign in with your Microsoft account via your own Azure app registration. Best for accessing private or external SharePoint tenants with a custom app.',
   },
@@ -148,7 +156,7 @@ const IndexTypeSharePoint: FC<Props> = ({
 
   const isMicrosoftAuth = authMethod === OAUTH_CODEMIE || authMethod === OAUTH_CUSTOM
 
-  const visibleAuthMethodOptions = AUTH_METHOD_OPTIONS.filter(
+  const visibleAuthMethodOptions = getAuthMethodOptions().filter(
     (opt) => opt.value !== OAUTH_CODEMIE || isCodeMieOAuthEnabled
   )
 

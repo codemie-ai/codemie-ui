@@ -13,11 +13,12 @@
 // limitations under the License.
 //
 
-import React from 'react'
+import React, { useState } from 'react'
 
 import LogoFullDarkSvg from '@/assets/images/logo-full-dark.svg?react'
 import LogoFullLightSvg from '@/assets/images/logo-full-light.svg?react'
 import { useTheme } from '@/hooks/useTheme'
+import { getBrand, getBrandLogoSrc } from '@/utils/brand'
 import { cn } from '@/utils/utils'
 
 interface NavigationLogoProps {
@@ -27,6 +28,7 @@ interface NavigationLogoProps {
 
 const NavigationLogo: React.FC<NavigationLogoProps> = ({ isExpanded, onClick }) => {
   const { appearance, isDark } = useTheme()
+  const [failedBrandSrc, setFailedBrandSrc] = useState<string | null>(null)
 
   const handleClick = (e: React.MouseEvent) => {
     e.preventDefault()
@@ -40,7 +42,28 @@ const NavigationLogo: React.FC<NavigationLogoProps> = ({ isExpanded, onClick }) 
     return appearance.squareLogo || appearance.rectangularLogo
   }
 
+  const brand = getBrand()
+  const productName = brand?.product.name
+
   const renderLogo = () => {
+    // Order: deployment brand, then admin custom logo, then default. The brand wins on purpose.
+    const src = getBrandLogoSrc(brand, isDark)
+
+    if (brand && src && src !== failedBrandSrc) {
+      return (
+        <img
+          src={src}
+          onError={() => {
+            // eslint-disable-next-line no-console
+            console.error(`Brand logo failed to load, using the default logo: ${src}`)
+            setFailedBrandSrc(src)
+          }}
+          className={cn('h-[40px] object-contain', isExpanded ? 'w-[156px]' : 'w-[39px]')}
+          alt={`${brand.product.name} logo`}
+        />
+      )
+    }
+
     const customLogo = getCustomLogo()
 
     if (customLogo) {
@@ -66,10 +89,10 @@ const NavigationLogo: React.FC<NavigationLogoProps> = ({ isExpanded, onClick }) 
   return (
     <a
       href="#"
-      aria-label="EPAM AI/Run Codemie logo"
+      aria-label={productName ? `${productName} logo` : 'EPAM AI/Run Codemie logo'}
       onClick={handleClick}
       data-tooltip-id={!isExpanded ? 'react-tooltip' : undefined}
-      data-tooltip-content={!isExpanded ? 'EPAM AI/Run' : undefined}
+      data-tooltip-content={!isExpanded ? productName ?? 'EPAM AI/Run' : undefined}
       data-tooltip-place="right"
       data-onboarding="navigation-logo"
       className={cn(

@@ -25,6 +25,7 @@ import LogoLightSvg from '@/assets/images/logo-light.svg?react'
 import { MOBILE_TOP_BAR_BOTTOM_CSS_VAR } from '@/constants/mobileLayout'
 import { ROUTE_ID_TO_TITLE } from '@/constants/pageTitles'
 import { ANALYTICS } from '@/constants/routes'
+import { useBrandLogo } from '@/hooks/useBrandLogo'
 import { useCoreAvailable } from '@/hooks/useFeatureFlags'
 import { useTheme } from '@/hooks/useTheme'
 import { useVueRouter } from '@/hooks/useVueRouter'
@@ -122,6 +123,7 @@ const MobileTopBar: FC = () => {
   const customLogo =
     appearance?.logoMode === 'custom' ? appearance.squareLogo || appearance.rectangularLogo : ''
   const showBorder = appearance?.navigationBorder ?? !isDark
+  const brandLogo = useBrandLogo(isDark)
 
   const handleCreateChat = async () => {
     if (!isCoreAvailable) {
@@ -133,6 +135,17 @@ const MobileTopBar: FC = () => {
   }
 
   const renderLogo = () => {
+    // Order: deployment brand, then admin custom logo, then the bundled logo. The brand wins on purpose.
+    if (brandLogo.src) {
+      return (
+        <img
+          src={brandLogo.src}
+          onError={brandLogo.onError}
+          className="h-8 w-8 object-contain"
+          alt=""
+        />
+      )
+    }
     if (customLogo) return <img src={customLogo} className="h-8 w-8 object-contain" alt="" />
     return isDark ? <LogoDarkSvg className="h-8 w-8" /> : <LogoLightSvg className="h-8 w-8" />
   }

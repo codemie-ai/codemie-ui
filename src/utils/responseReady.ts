@@ -13,8 +13,9 @@
 // limitations under the License.
 //
 
+import { getProductName } from '@/utils/brand'
+
 export const RESPONSE_READY_PREFIX = 'Response ready'
-export const RESPONSE_READY_NOTIFICATION_TITLE = 'CodeMie'
 export const RESPONSE_READY_NOTIFICATION_BODY = 'AI response is ready'
 export const PERMISSION_HINT_DELAY_MS = 10000
 export const PERMISSION_HINT_TEXT =
@@ -23,8 +24,9 @@ export const PERMISSION_HINT_TEXT =
 export const notificationSupported = (): boolean =>
   typeof window !== 'undefined' && 'Notification' in window
 
+// The title is the product name: the brand name when a brand is set, "CodeMie" otherwise.
 export const showResponseReadyNotification = (): Notification =>
-  new window.Notification(RESPONSE_READY_NOTIFICATION_TITLE, {
+  new window.Notification(getProductName(), {
     body: RESPONSE_READY_NOTIFICATION_BODY,
   })
 

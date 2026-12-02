@@ -29,6 +29,7 @@ import Tooltip from '@/components/Tooltip'
 import { AvatarType } from '@/constants/avatar'
 import { CHATS, VIEW_WORKFLOW } from '@/constants/routes'
 import { useFavoritesEnabled } from '@/hooks/useFeatureFlags'
+import { useGradientsEnabled } from '@/hooks/useGradientsEnabled'
 import { useIsTruncated } from '@/hooks/useIsTruncated'
 import { useIsWorkflowFavorited } from '@/hooks/useSkillWorkflowPreferenceFlags'
 import { useTheme } from '@/hooks/useTheme'
@@ -108,8 +109,8 @@ const WorkflowCard: React.FC<WorkflowCardProps> = ({
   const [isFavoritesEnabled] = useFavoritesEnabled()
   const isFavorited = useIsWorkflowFavorited(workflow?.id) || workflow?.is_favorited === true
   const showFavorite = isFavoritesEnabled && !isTemplate
-  const { isDark, appearance } = useTheme()
-  const isCardGradientEnabled = appearance?.gradients ?? true
+  const { isDark } = useTheme()
+  const isCardGradientEnabled = useGradientsEnabled()
   const [showRemoveFavorite, setShowRemoveFavorite] = useState(false)
   const [showExecutionPopup, setShowExecutionPopup] = useState(false)
   const nameRef = useRef<HTMLDivElement>(null)

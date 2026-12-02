@@ -151,7 +151,7 @@ const SidebarNavigation: React.FC<SidebarNavigationProps> = ({ tabs, activeId = 
                       )}
                       <span className="flex-1 text-left">{item.name}</span>
                       {item.badge && (
-                        <span className="ml-2 px-1.5 py-0.5 rounded text-[10px] font-semibold bg-purple-600 text-white leading-none">
+                        <span className="ml-2 px-1.5 py-0.5 rounded text-[10px] font-semibold bg-surface-specific-new-badge text-white leading-none">
                           {item.badge}
                         </span>
                       )}

@@ -19,6 +19,7 @@ import CloseSVG from '@/assets/icons/cross.svg?react'
 import OnboardingFlowCard from '@/components/Onboarding/OnboardingFlowCard'
 import { onboardingStore } from '@/store/onboarding'
 import type { OnboardingFlow } from '@/types/onboarding'
+import { getProductName } from '@/utils/brand'
 import { cn } from '@/utils/utils'
 
 export interface HelpLink {
@@ -38,7 +39,7 @@ export interface HelpPopupProps {
 
 const HelpPopup: React.FC<HelpPopupProps> = ({
   onClose,
-  title = 'Codemie Helper',
+  title = `${getProductName()} Helper`,
   description,
   links,
   onboardingFlows,

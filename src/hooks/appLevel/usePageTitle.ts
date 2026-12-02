@@ -18,6 +18,7 @@ import { useSnapshot } from 'valtio'
 
 import { APP_TITLE, ROUTE_ID_TO_TITLE } from '@/constants/pageTitles'
 import { responseReadyStore } from '@/store/responseReady'
+import { getBrand } from '@/utils/brand'
 import { formatDocumentTitle } from '@/utils/responseReady'
 
 export const usePageTitle = () => {
@@ -30,7 +31,9 @@ export const usePageTitle = () => {
     // in AutoPopupManager.tsx.
     const match = [...matches].reverse().find(({ id }) => id && ROUTE_ID_TO_TITLE[id])
     const pageTitle = match ? ROUTE_ID_TO_TITLE[match.id] : undefined
-    const routeTitle = pageTitle ? `${APP_TITLE} - ${pageTitle}` : APP_TITLE
+
+    const title = getBrand()?.product.name ?? APP_TITLE
+    const routeTitle = pageTitle ? `${title} - ${pageTitle}` : title
 
     document.title = formatDocumentTitle(routeTitle, pending)
   }, [matches, pending])

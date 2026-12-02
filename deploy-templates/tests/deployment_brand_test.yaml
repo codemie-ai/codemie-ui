@@ -1,0 +1,250 @@
+suite: deployment brand tests
+templates:
+  - templates/deployment.yaml
+tests:
+  - it: should render the three brand volumes as optional with the default names
+    asserts:
+      - contains:
+          path: spec.template.spec.volumes
+          content:
+            name: brand-css-volume
+            configMap: { name: codemie-brand-css, optional: true }
+      - contains:
+          path: spec.template.spec.volumes
+          content:
+            name: brand-config-volume
+            configMap: { name: codemie-brand-config, optional: true }
+      - contains:
+          path: spec.template.spec.volumes
+          content:
+            name: brand-assets-volume
+            configMap: { name: codemie-brand-assets, optional: true }
+      - contains:
+          path: spec.template.spec.volumes
+          content:
+            name: brand-runtime-volume
+            emptyDir: {}
+      - lengthEqual:
+          path: spec.template.spec.volumes
+          count: 5
+      - equal:
+          path: spec.template.spec.initContainers[0].name
+          value: brand-init
+
+  - it: should pass custom ConfigMap names into the volumes
+    set:
+      brandConfigMaps: { css: my-css, config: my-config, assets: my-assets }
+    asserts:
+      - contains:
+          path: spec.template.spec.volumes
+          content:
+            name: brand-css-volume
+            configMap: { name: my-css, optional: true }
+      - contains:
+          path: spec.template.spec.volumes
+          content:
+            name: brand-config-volume
+            configMap: { name: my-config, optional: true }
+      - contains:
+          path: spec.template.spec.volumes
+          content:
+            name: brand-assets-volume
+            configMap: { name: my-assets, optional: true }
+
+  - it: should mount config.js and brand.css from the emptyDir and the assets as a directory
+    asserts:
+      - contains:
+          path: spec.template.spec.containers[0].volumeMounts
+          content:
+            name: brand-runtime-volume
+            mountPath: /usr/share/nginx/html/config.js
+            subPath: config.js
+      - contains:
+          path: spec.template.spec.containers[0].volumeMounts
+          content:
+            name: brand-runtime-volume
+            mountPath: /usr/share/nginx/html/brand.css
+            subPath: brand.css
+      - contains:
+          path: spec.template.spec.containers[0].volumeMounts
+          content:
+            name: brand-assets-volume
+            mountPath: /usr/share/nginx/html/brand
+      - lengthEqual:
+          path: spec.template.spec.containers[0].volumeMounts
+          count: 3
+      - notContains:
+          path: spec.template.spec.containers[0].volumeMounts
+          content:
+            name: brand-css-volume
+            mountPath: /usr/share/nginx/html/brand.css
+            subPath: brand.css
+
+  - it: should mount the css, config and chart config.js read only in the init container
+    asserts:
+      - contains:
+          path: spec.template.spec.initContainers[0].volumeMounts
+          content: { name: brand-css-volume, mountPath: /brand/css, readOnly: true }
+      - contains:
+          path: spec.template.spec.initContainers[0].volumeMounts
+          content: { name: brand-config-volume, mountPath: /brand/config, readOnly: true }
+      - contains:
+          path: spec.template.spec.initContainers[0].volumeMounts
+          content: { name: configjs-volume, mountPath: /brand/chart, readOnly: true }
+      - contains:
+          path: spec.template.spec.initContainers[0].volumeMounts
+          content: { name: brand-runtime-volume, mountPath: /brand/runtime }
+
+  - it: should use the same image and securityContext in the init container
+    set:
+      image: { repository: example.io/ui, tag: 1.2.3 }
+      podSecurityContext: { fsGroup: 2000 }
+      securityContext: { runAsUser: 1000, readOnlyRootFilesystem: true }
+    asserts:
+      - equal:
+          path: spec.template.spec.initContainers[0].image
+          value: example.io/ui:1.2.3
+      - equal:
+          path: spec.template.spec.initContainers[0].securityContext
+          value: { runAsUser: 1000, readOnlyRootFilesystem: true }
+      - equal:
+          path: spec.template.spec.securityContext.fsGroup
+          value: 2000
+      - equal:
+          path: spec.template.spec.containers[0].securityContext.runAsUser
+          value: 1000
+
+  - it: should write config.js, then BRAND only for a non-blank brand-config.json
+    asserts:
+      - matchRegex:
+          path: spec.template.spec.initContainers[0].command[2]
+          pattern: 'cat /brand/chart/config.js > /brand/runtime/config.js'
+      - matchRegex:
+          path: spec.template.spec.initContainers[0].command[2]
+          pattern: 'test -f /brand/config/brand-config.json'
+      - matchRegex:
+          path: spec.template.spec.initContainers[0].command[2]
+          pattern: '\*\[!\[:space:\]\]\*'
+      - matchRegex:
+          path: spec.template.spec.initContainers[0].command[2]
+          pattern: 'window\._env_\.BRAND = \(function \(\)'
+      - equal:
+          path: spec.template.spec.initContainers[0].command[0]
+          value: sh
+
+  - it: should fall back to the image default brand.css
+    asserts:
+      - matchRegex:
+          path: spec.template.spec.initContainers[0].command[2]
+          pattern: 'test -f /brand/css/brand\.css'
+      - matchRegex:
+          path: spec.template.spec.initContainers[0].command[2]
+          pattern: 'cat /usr/share/nginx/html/brand\.css'
+      - matchRegex:
+          path: spec.template.spec.initContainers[0].command[2]
+          pattern: '> /brand/runtime/brand\.css'
+
+  - it: should keep the chart-owned config.js ConfigMap required
+    asserts:
+      - contains:
+          path: spec.template.spec.volumes
+          content:
+            name: configjs-volume
+            configMap: { name: RELEASE-NAME-codemie-ui-configjs }
+
+  - it: should render the same with the removed brand.* keys set
+    set:
+      brand:
+        enabled: true
+        product: { name: Acme }
+        assets: { logoLight: logo.svg }
+        podAnnotations: { checksum/brand: abc }
+    asserts:
+      - notExists:
+          path: spec.template.metadata.annotations
+      - lengthEqual:
+          path: spec.template.spec.volumes
+          count: 5
+
+  - it: should write checksum/brand-config from brandChecksum
+    set:
+      brandChecksum: abc123
+    asserts:
+      - equal:
+          path: spec.template.metadata.annotations["checksum/brand-config"]
+          value: abc123
+
+  - it: should change the annotation when brandChecksum changes
+    set:
+      brandChecksum: def456
+    asserts:
+      - equal:
+          path: spec.template.metadata.annotations["checksum/brand-config"]
+          value: def456
+
+  - it: should write no annotation for an empty brandChecksum
+    set:
+      brandChecksum: ""
+    asserts:
+      - notExists:
+          path: spec.template.metadata.annotations
+
+  - it: should keep podAnnotations next to the checksum
+    set:
+      brandChecksum: abc123
+      podAnnotations: { existing/annotation: keep }
+    asserts:
+      - equal:
+          path: spec.template.metadata.annotations["existing/annotation"]
+          value: keep
+      - equal:
+          path: spec.template.metadata.annotations["checksum/brand-config"]
+          value: abc123
+
+  - it: should keep a numeric-looking brandChecksum a string
+    set:
+      brandChecksum: "12345678"
+    asserts:
+      - equal:
+          path: spec.template.metadata.annotations["checksum/brand-config"]
+          value: "12345678"
+
+  - it: should give the brand-init container the resources of the chart, so a namespace quota accepts the pod
+    asserts:
+      - equal:
+          path: spec.template.spec.initContainers[0].resources
+          value:
+            limits: { cpu: 100m, memory: 128Mi }
+            requests: { cpu: 100m, memory: 128Mi }
+
+  - it: should follow custom resources in the brand-init container
+    set:
+      resources:
+        limits: { cpu: 500m, memory: 256Mi }
+        requests: { cpu: 50m, memory: 64Mi }
+    asserts:
+      - equal:
+          path: spec.template.spec.initContainers[0].resources.limits.memory
+          value: 256Mi
+      - equal:
+          path: spec.template.spec.initContainers[0].resources.requests.cpu
+          value: 50m
+
+  - it: should render no resources key in brand-init when the chart has none
+    set:
+      resources: null
+    asserts:
+      - notExists:
+          path: spec.template.spec.initContainers[0].resources
+
+  - it: should write BRAND as a parsed string, so a brand-config.json that is not valid JSON cannot break config.js
+    asserts:
+      - matchRegex:
+          path: spec.template.spec.initContainers[0].command[2]
+          pattern: 'JSON\.parse\("%s"\)'
+      - matchRegex:
+          path: spec.template.spec.initContainers[0].command[2]
+          pattern: "brand-config.json is not valid JSON, the default brand is used"
+      - notMatchRegex:
+          path: spec.template.spec.initContainers[0].command[2]
+          pattern: "BRAND = %s;"

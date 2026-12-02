@@ -21,6 +21,8 @@ import Button from '@/components/Button'
 import Input from '@/components/form/Input/Input'
 
 import PasswordToggleButton from '../../../components/PasswordToggleButton'
+import { resolveBrand } from '../brand'
+import { VENDOR_DEFAULT_PRODUCT_NAME } from '../vendorDefault'
 
 import type { I18n } from '../i18n'
 import type { KcContext } from '../KcContext'
@@ -29,9 +31,16 @@ import type { PageProps } from 'keycloakify/login/pages/PageProps'
 /** Matches any character outside printable ASCII (0x21–0x7E): spaces, control chars, non-ASCII */
 const PASSWORD_CHAR_FILTER = /[^\x21-\x7E]/g
 
+const getHeading = (brand: ReturnType<typeof resolveBrand>): string => {
+  if (brand.state === 'branded') return `Welcome to ${brand.productName}`
+  if (brand.state === 'vendor-default') return `Welcome to ${VENDOR_DEFAULT_PRODUCT_NAME}`
+  return 'Welcome'
+}
+
 export default function Login(props: PageProps<Extract<KcContext, { pageId: 'login.ftl' }>, I18n>) {
   const { kcContext, Template } = props
   const { url, login, messagesPerField } = kcContext
+  const brand = resolveBrand(kcContext.properties, kcContext.themeName)
 
   const [username, setUsername] = useState(login.username ?? '')
   const [password, setPassword] = useState('')
@@ -73,7 +82,7 @@ export default function Login(props: PageProps<Extract<KcContext, { pageId: 'log
       <div className="flex flex-col items-center">
         <div className="flex flex-col items-center gap-2">
           <h1 className="font-mono text-2xl font-semibold leading-6 text-text-primary">
-            Welcome to CodeMie
+            {getHeading(brand)}
           </h1>
           <p className="font-mono text-sm font-normal leading-5 text-text-quaternary">
             Please, sign in to continue.

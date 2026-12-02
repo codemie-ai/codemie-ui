@@ -105,7 +105,7 @@ const DataSourceTypeSelector = ({
       <div className="flex items-center gap-2">
         <span>{option.label}</span>
         {option.badge && (
-          <span className="px-1.5 py-0.5 rounded text-[10px] font-semibold bg-purple-600 text-white leading-none">
+          <span className="px-1.5 py-0.5 rounded text-[10px] font-semibold bg-surface-specific-new-badge text-white leading-none">
             {option.badge}
           </span>
         )}

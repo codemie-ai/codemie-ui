@@ -20,6 +20,7 @@ import LogoDarkSvg from '@/assets/images/logo-dark.svg?react'
 import LogoLightSvg from '@/assets/images/logo-light.svg?react'
 import Avatar from '@/components/Avatar/Avatar'
 import { AvatarType } from '@/constants/avatar'
+import { useBrandLogo } from '@/hooks/useBrandLogo'
 import { useTheme } from '@/hooks/useTheme'
 import { assistantsStore } from '@/store/assistants'
 import { chatsStore } from '@/store/chats'
@@ -34,7 +35,8 @@ const ChatPromptStarters: FC<ChatPromptStartersProps> = ({ onStarterClick }) => 
   const { assistants } = useSnapshot(assistantsStore) as typeof assistantsStore
   const { workflows } = useSnapshot(workflowsStore)
   const [description, setDescription] = useState<string | null>(null)
-  const { appearance } = useTheme()
+  const { appearance, isDark } = useTheme()
+  const brandLogo = useBrandLogo(isDark)
 
   const lastAssistant = currentChat?.assistantData.find(
     ({ id }) => id === currentChat.assistantIds[0]
@@ -91,6 +93,17 @@ const ChatPromptStarters: FC<ChatPromptStartersProps> = ({ onStarterClick }) => 
     appearance?.logoMode === 'custom' ? appearance.rectangularLogo || appearance.squareLogo : null
 
   const renderLogo = () => {
+    // Order: deployment brand, then admin custom logo, then the bundled logo. The brand wins on purpose.
+    if (brandLogo.src) {
+      return (
+        <img
+          src={brandLogo.src}
+          onError={brandLogo.onError}
+          className="h-10 max-w-[140px] object-contain"
+          alt="logo"
+        />
+      )
+    }
     if (customLogo) {
       return <img src={customLogo} className="h-10 max-w-[140px] object-contain" alt="logo" />
     }

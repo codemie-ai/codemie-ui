@@ -19,6 +19,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { APP_TITLE, ROUTE_ID_TO_TITLE } from '@/constants/pageTitles'
 import * as ROUTES from '@/constants/routes'
 import { responseReadyStore } from '@/store/responseReady'
+import { getBrand } from '@/utils/brand'
 
 import { usePageTitle } from '../usePageTitle'
 
@@ -37,10 +38,44 @@ vi.mock('react-router', async () => {
   }
 })
 
+vi.mock('@/utils/brand', () => ({
+  getBrand: vi.fn(() => null),
+}))
+
+const mockGetBrand = getBrand as unknown as ReturnType<typeof vi.fn>
+
 describe('usePageTitle', () => {
   beforeEach(() => {
     document.title = APP_TITLE
     mockUseMatches.mockClear()
+    mockGetBrand.mockReturnValue(null)
+  })
+
+  it('uses BRAND.product.name as prefix when brand is set', () => {
+    mockGetBrand.mockReturnValue({ product: { name: 'Acme Suite', shortName: 'Acme' }, assets: {} })
+    mockUseMatches.mockReturnValue([
+      { id: 'help', pathname: '/help', params: {}, data: null, handle: null },
+    ])
+    renderHook(() => usePageTitle())
+    expect(document.title).toBe('Acme Suite - Help')
+  })
+
+  it('uses BRAND.product.name alone for an unknown route when brand is set', () => {
+    mockGetBrand.mockReturnValue({ product: { name: 'Acme Suite', shortName: 'Acme' }, assets: {} })
+    mockUseMatches.mockReturnValue([
+      { id: 'unknown-route-id-xyz', pathname: '/unknown', params: {}, data: null, handle: null },
+    ])
+    renderHook(() => usePageTitle())
+    expect(document.title).toBe('Acme Suite')
+  })
+
+  it('falls back to APP_TITLE prefix when brand is absent', () => {
+    mockGetBrand.mockReturnValue(null)
+    mockUseMatches.mockReturnValue([
+      { id: 'help', pathname: '/help', params: {}, data: null, handle: null },
+    ])
+    renderHook(() => usePageTitle())
+    expect(document.title).toBe(`${APP_TITLE} - Help`)
   })
 
   it('sets document.title with page suffix for a known route', () => {

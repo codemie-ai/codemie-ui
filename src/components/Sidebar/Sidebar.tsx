@@ -17,6 +17,7 @@ import { ReactNode, useRef, useState } from 'react'
 import { subscribe } from 'valtio'
 
 import { MOBILE_OVERLAY_CLASS_NAME } from '@/constants/mobileLayout'
+import { useGradientsEnabled } from '@/hooks/useGradientsEnabled'
 import { useTheme } from '@/hooks/useTheme'
 import { appInfoStore } from '@/store/appInfo'
 import { cn } from '@/utils/utils'
@@ -63,7 +64,7 @@ const Sidebar = ({
     setIsVisible(appInfoStore.sidebarExpanded)
   })
 
-  const showGradient = appearance?.gradients ?? true
+  const showGradient = useGradientsEnabled()
 
   return (
     <aside

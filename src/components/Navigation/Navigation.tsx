@@ -29,6 +29,7 @@ import {
   usePinnedAssistantsEnabled,
   useSchedulersViewEnabled,
 } from '@/hooks/useFeatureFlags'
+import { useGradientsEnabled } from '@/hooks/useGradientsEnabled'
 import { useIsMobileLayout } from '@/hooks/useIsMobileLayout'
 import { useTheme } from '@/hooks/useTheme'
 import { useVueRouter } from '@/hooks/useVueRouter'
@@ -59,7 +60,7 @@ const Navigation: React.FC<NavigationProps> = () => {
   const { mobileNavigationOpen } = useSnapshot(appInfoStore)
   const isMobileLayout = useIsMobileLayout()
 
-  const showGradient = appearance?.gradients ?? true
+  const showGradient = useGradientsEnabled()
   const showBorder = appearance?.navigationBorder ?? !isDark
   const { applications } = useSnapshot(applicationsStore)
   const hosted = useSnapshot(hostedApplicationsStore)

@@ -16,6 +16,7 @@
 import { FC, useEffect } from 'react'
 
 import StandaloneLayout from '@/components/Layouts/StandaloneLayout'
+import { getProductName } from '@/utils/brand'
 
 const LoginSuccessPage: FC = () => {
   useEffect(() => {
@@ -28,7 +29,8 @@ const LoginSuccessPage: FC = () => {
       <div className="flex flex-col items-center gap-4 text-center max-w-md">
         <h1 className="text-2xl font-semibold text-text-primary">Login Successful</h1>
         <p className="text-text-secondary">
-          You have successfully logged in. You can now close this tab and return to CodeMie.
+          You have successfully logged in. You can now close this tab and return to{' '}
+          {getProductName()}.
         </p>
       </div>
     </StandaloneLayout>

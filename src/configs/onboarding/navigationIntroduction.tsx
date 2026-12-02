@@ -19,6 +19,7 @@ import FirstTimeWelcomeContent from '@/components/Onboarding/FirstTimeWelcomeCon
 import { appInfoStore } from '@/store/appInfo'
 import { userStore } from '@/store/user'
 import { OnboardingFlow } from '@/types/onboarding'
+import { getProductName } from '@/utils/brand'
 import { isCoreAvailable } from '@/utils/coreAvailability'
 import { isEnterpriseEdition } from '@/utils/enterpriseEdition'
 import { findNavLinkByText } from '@/utils/onboarding'
@@ -28,7 +29,9 @@ const isCoreOn = () => isCoreAvailable(appInfoStore.configs)
 export const navigationIntroductionFlow: OnboardingFlow = {
   id: 'navigation-introduction',
   name: 'Navigation & Core Features Tour',
-  description: 'Complete walkthrough of the CodeMie navigation bar and all available features',
+  get description() {
+    return `Complete walkthrough of the ${getProductName()} navigation bar and all available features`
+  },
   emoji: '🧭',
   duration: '5-6 min',
   triggers: { showOnWelcome: true, releaseVersions: ['2.16.0'] },
@@ -39,7 +42,9 @@ export const navigationIntroductionFlow: OnboardingFlow = {
     {
       id: 'welcome',
       actionType: 'Modal',
-      title: 'Welcome to CodeMie!',
+      get title() {
+        return `Welcome to ${getProductName()}!`
+      },
       description: '',
       customRender: () => React.createElement(FirstTimeWelcomeContent),
     },
@@ -68,14 +73,16 @@ export const navigationIntroductionFlow: OnboardingFlow = {
       actionType: 'Highlight',
       title: 'Your Navigation Hub',
       target: '[data-onboarding="navigation-menu"]',
-      description: `This is your main navigation menu. All of CodeMie's features are organized here.
+      get description() {
+        return `This is your main navigation menu. All of ${getProductName()}'s features are organized here.
 
 The navigation is divided into three sections:
 1. Core features (top) - Your most-used tools
 2. Advanced features (middle) - Configuration needed for assistants and workflows
 3. User tools (bottom) - Help and profile settings
 
-Click the expand button at the bottom to show/hide labels.`,
+Click the expand button at the bottom to show/hide labels.`
+      },
     },
 
     // Step 3: Create New Chat
@@ -85,10 +92,12 @@ Click the expand button at the bottom to show/hide labels.`,
       actionType: 'Highlight',
       title: 'Quick Chat Creation',
       target: '[data-onboarding="navigation-logo"]',
-      description: `The CodeMie logo at the top is more than just branding - it's a quick action button!
+      get description() {
+        return `The ${getProductName()} logo at the top is more than just branding - it's a quick action button!
 
 Click it anytime to instantly create a new chat and start fresh.
-This is the fastest way to begin a conversation without navigating through menus.`,
+This is the fastest way to begin a conversation without navigating through menus.`
+      },
     },
 
     // Step 4: Chats
@@ -179,11 +188,13 @@ Perfect for:
       actionType: 'Highlight',
       title: 'Applications - Custom App Integration',
       target: () => findNavLinkByText('Applications'),
-      description: `The Applications section manages custom micro-frontend applications.
+      get description() {
+        return `The Applications section manages custom micro-frontend applications.
 
 What you can do:
 - View integrated third-party applications
-- Use the configured applications and their features directly within CodeMie`,
+- Use the configured applications and their features directly within ${getProductName()}`
+      },
       condition: () => {
         return !!findNavLinkByText('Applications')
       },
@@ -195,7 +206,8 @@ What you can do:
       actionType: 'Highlight',
       title: 'Integrations - Connect External Tools',
       target: () => findNavLinkByText('Integrations'),
-      description: `Integrations allow CodeMie to connect with external tools and services.
+      get description() {
+        return `Integrations allow ${getProductName()} to connect with external tools and services.
 
 Available integrations:
 - Authentication providers (Google, Azure AD, etc.)
@@ -207,7 +219,8 @@ Benefits:
 - Access data from external systems by connecting them to your assistants or workflows
 - Trigger actions in other tools through workflows
 - Centralized configuration management
-- Secure credential storage`,
+- Secure credential storage`
+      },
     },
 
     // Step 10: Data Sources
@@ -263,7 +276,8 @@ This is a brand new feature - try it out!`,
       actionType: 'Highlight',
       title: 'Analytics - Insights & Metrics',
       target: () => findNavLinkByText('Analytics'),
-      description: `The Analytics section provides insights into how you're using CodeMie.
+      get description() {
+        return `The Analytics section provides insights into how you're using ${getProductName()}.
 
 Available metrics:
 - Chat usage statistics (messages sent, tokens used)
@@ -278,7 +292,8 @@ Features:
 - Set up alerts for important metrics
 - Historical trend analysis
 
-Use this to optimize your AI usage and demonstrate ROI.`,
+Use this to optimize your AI usage and demonstrate ROI.`
+      },
       condition: () => {
         return !!findNavLinkByText('Analytics')
       },
@@ -290,13 +305,15 @@ Use this to optimize your AI usage and demonstrate ROI.`,
       actionType: 'Highlight',
       title: 'Your Pre-built Assistants',
       target: '[data-onboarding="prebuilt-assistants"]',
-      description: `You have access to pre-built assistants!
+      get description() {
+        return `You have access to pre-built assistants!
 
 These assistants are ready to use:
-- FAQ: Get help with CodeMie features and platform guidance
+- FAQ: Get help with ${getProductName()} features and platform guidance
 - Chatbot: General conversations and image generation with DALL-E
 
-Click on any assistant to start using it right away!`,
+Click on any assistant to start using it right away!`
+      },
       condition: () => !!document.querySelector('[data-onboarding="prebuilt-assistants"]'),
     },
 
@@ -328,13 +345,15 @@ Let's explore what's available in the Help Center!`,
       actionType: 'Highlight',
       title: 'AI Help - Instant Smart Support',
       target: '[data-onboarding="help-ai-section"]',
-      description: `Get instant support from our AI assistants!
+      get description() {
+        return `Get instant support from our AI assistants!
 
 Available AI helpers:
-- FAQ: Learn how to use CodeMie features
+- FAQ: Learn how to use ${getProductName()} features
 - Chatbot: General questions and image generation with DALL-E
 
-These assistants are always ready to help you navigate the platform.`,
+These assistants are always ready to help you navigate the platform.`
+      },
     },
 
     // Step 16: Learning Resources Section
@@ -344,14 +363,16 @@ These assistants are always ready to help you navigate the platform.`,
       actionType: 'Highlight',
       title: 'Learning Resources',
       target: '[data-onboarding="help-learning-section"]',
-      description: `Explore comprehensive learning materials:
+      get description() {
+        return `Explore comprehensive learning materials:
 
 - Video Portal: Short tutorials, walkthroughs, and product tips
 - User Guide: Step-by-step documentation for all key features
 - YouTube Channel: Watch detailed product guides and tutorials
-- CodeMie Learning Courses: Structured courses to build your AI skills step by step
+- ${getProductName()} Learning Courses: Structured courses to build your AI skills step by step
 
-Perfect for deepening your understanding of CodeMie capabilities.`,
+Perfect for deepening your understanding of ${getProductName()} capabilities.`
+      },
     },
 
     // Step 17: Product Updates Section
@@ -361,11 +382,13 @@ Perfect for deepening your understanding of CodeMie capabilities.`,
       actionType: 'Highlight',
       title: 'Product Updates - Stay Current',
       target: '[data-onboarding="help-updates-section"]',
-      description: `Track what's new, and what's improved!
+      get description() {
+        return `Track what's new, and what's improved!
 
 - Release Notes: View the latest changes, fixes, and enhancements
 
-Stay up-to-date with new features and improvements to make the most of CodeMie.`,
+Stay up-to-date with new features and improvements to make the most of ${getProductName()}.`
+      },
     },
 
     // Step 18: Onboarding Tours Section
@@ -443,12 +466,14 @@ Let's explore what's available in your Profile!`,
       actionType: 'Highlight',
       title: 'Your Account Information',
       target: '[data-onboarding="profile-card"]',
-      description: `Your profile card displays your account information:
+      get description() {
+        return `Your profile card displays your account information:
 
 - Name and email address
 - Profile picture (if configured)
 
-Update your profile settings to personalize your CodeMie experience.`,
+Update your profile settings to personalize your ${getProductName()} experience.`
+      },
     },
 
     // Step 21: Personal Spending Widget (Enterprise only)
@@ -486,7 +511,8 @@ The indicator changes color as you approach your limit — green (safe), yellow 
       actionType: 'Highlight',
       title: 'Appearance & Theme Customization',
       target: '[data-onboarding="theme-toggle"]',
-      description: `Customize your CodeMie experience by switching themes!
+      get description() {
+        return `Customize your ${getProductName()} experience by switching themes!
 
 Available themes:
 🌙 Dark Mode - Reduces eye strain in low-light environments
@@ -494,7 +520,8 @@ Available themes:
 
 Your theme preference is saved automatically and applies across all sessions.
 
-Try clicking on a theme option to see the change!`,
+Try clicking on a theme option to see the change!`
+      },
     },
 
     // Step 24: Administration Tab (Admin only)
@@ -503,7 +530,8 @@ Try clicking on a theme option to see the change!`,
       actionType: 'Highlight',
       title: 'Administration - Platform Management',
       target: '[data-onboarding="sidebar-nav-administration"]',
-      description: `As an administrator, you have access to platform-wide management tools in the Administration section.
+      get description() {
+        return `As an administrator, you have access to platform-wide management tools in the Administration section.
 
 Available pages:
 - Categories management: Create and manage categories used to organize assistants and other content across the platform
@@ -511,7 +539,8 @@ Available pages:
 - Projects management: Create projects, assign budget limits to users, and control who has access to what
 - Providers management: Register and configure AI model providers (e.g. OpenAI, Azure OpenAI) and manage their API credentials
 
-Use these tools to customize and govern CodeMie for your entire organization.`,
+Use these tools to customize and govern ${getProductName()} for your entire organization.`
+      },
       condition: () => !!(userStore.user?.isAdmin || userStore.user?.isAuditor),
     },
 
@@ -587,7 +616,9 @@ You can skip or restart any tour at any time from Help > Onboarding Tours.`,
           flowId: 'first-integration',
           emoji: '🔌',
           title: 'Connect Your First Integration',
-          description: 'Learn how to connect external tools and services to CodeMie',
+          get description() {
+            return `Learn how to connect external tools and services to ${getProductName()}`
+          },
           duration: '3-4 minutes',
         },
         {

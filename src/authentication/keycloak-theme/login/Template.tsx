@@ -13,7 +13,12 @@
 // limitations under the License.
 //
 
+import { useState, type ReactNode } from 'react'
+
 import StandaloneLayout from '@/components/Layouts/StandaloneLayout'
+import { useTheme } from '@/hooks/useTheme'
+
+import { resolveBrand } from './brand'
 
 import type { I18n } from './i18n'
 import type { KcContext } from './KcContext'
@@ -21,9 +26,40 @@ import type { TemplateProps } from 'keycloakify/login/TemplateProps'
 
 export default function Template(props: TemplateProps<KcContext, I18n>) {
   const { kcContext, displayMessage = true, children } = props
+  const { isDark } = useTheme()
+  const [failedLogoSrc, setFailedLogoSrc] = useState<string | null>(null)
+  const brand = resolveBrand(kcContext.properties, kcContext.themeName)
+
+  let logoSrc: string | null = null
+  if (brand.state === 'branded') {
+    const logoFile = isDark ? brand.logoDark : brand.logoLight
+    logoSrc = `${kcContext.url.resourcesPath}/img/${logoFile}`
+  }
+
+  // A broken brand logo is dropped: the neutral page has no logo to fall back to.
+  const brandLogoNode =
+    brand.state === 'branded' && logoSrc !== failedLogoSrc ? (
+      <img
+        src={logoSrc!}
+        onError={() => {
+          // eslint-disable-next-line no-console
+          console.error(`Brand logo failed to load, rendering no logo: ${logoSrc}`)
+          setFailedLogoSrc(logoSrc)
+        }}
+        className="h-full w-full object-contain"
+        alt={`${brand.productName} logo`}
+      />
+    ) : null
+
+  // The vendor default theme passes no logo node, so the layout renders its built-in logo.
+  const logoNode: ReactNode | undefined =
+    brand.state === 'vendor-default' ? undefined : brandLogoNode
 
   return (
-    <StandaloneLayout>
+    <StandaloneLayout
+      logoNode={logoNode}
+      showGradients={brand.state === 'branded' || brand.state === 'vendor-default'}
+    >
       <div className="flex flex-col items-center">
         {/* Server-side messages */}
         {displayMessage &&

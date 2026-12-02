@@ -32,6 +32,7 @@ import { TERMS_AND_CONDITIONS_ROUTE } from '@/pages/terms/constants'
 import { useTermsAndConditions } from '@/pages/terms/hooks/useTermsAndConditions'
 import { userStore, assistantsStore } from '@/store'
 import { appInfoStore } from '@/store/appInfo'
+import { getProductName } from '@/utils/brand'
 import { resolveIconUrl } from '@/utils/iconUrl'
 import { getConfigItemSettings, isConfigItemEnabled } from '@/utils/settings'
 
@@ -84,6 +85,7 @@ const HelpPage: FC = () => {
   }
 
   useEffect(() => {
+    const productName = getProductName()
     const finalSections: HelpSectionType[] = []
     const assistantItems: HelpItemType[] = []
     const shareItems: HelpItemType[] = []
@@ -122,8 +124,7 @@ const HelpPage: FC = () => {
       learningCourses: {
         icon: LearnSvg,
         buttonText: 'Open Courses',
-        description:
-          'Explore comprehensive courses to deepen your knowledge and skills with CodeMie.',
+        description: `Explore comprehensive courses to deepen your knowledge and skills with ${productName}.`,
       },
     }
 
@@ -160,7 +161,7 @@ const HelpPage: FC = () => {
 
     finalSections.push({
       title: 'Platform Policies',
-      description: 'Understand the rules and responsibilities for using CodeMie.',
+      description: `Understand the rules and responsibilities for using ${productName}.`,
       items: policyItems,
     })
 

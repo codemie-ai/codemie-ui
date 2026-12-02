@@ -49,6 +49,20 @@ const c = {
     'bg-2': '#EC56FF',
     q1: '#20222E',
     q2: '#262941',
+    'tour-dark-end': '#55137D',
+    'tour-light-end': '#144479',
+    'tint-dark-from': '#835789',
+    'tint-dark-to': '#574577',
+    'tint-light-from': '#672C92',
+    'tint-light-to': '#547CCC',
+    'swatch-1': '#0078C2',
+    'swatch-2': '#0047FF',
+    'swatch-3': '#8453D2',
+    'banner-from': '#A950DC',
+    'banner-to': '#5B2B76',
+    'magic-dark-to': '#5373C2',
+    'magic-light-from': '#336FE8',
+    'magic-light-to': '#C020E3',
   },
   green: {
     '25': '#FAFBFC',
@@ -112,6 +126,7 @@ const c = {
     'accent-5': '#AC94D9',
     'accent-6': '#2C2131',
     'accent-7': '#AC60D5',
+    badge: '#9333EA',
     '0': '#F3E8FF',
     '300': '#C5A9FA',
     '350': '#C084FC',
@@ -208,6 +223,8 @@ type ThemeConfig = {
 const themeTokens: ThemeConfig = {
   onboarding: {
     highlight: [c['brand']['bg-1'], c['blue']['400']],
+    'tooltip-from': [c['brand']['bg-1'], c['blue']['400']],
+    'tooltip-to': [c['brand']['tour-dark-end'], c['brand']['tour-light-end']],
   },
   surface: {
     elevated: [c['neutral']['800'], c['neutral']['0']],
@@ -310,6 +327,33 @@ const themeTokens: ThemeConfig = {
       'button-magic--from': [c['brand']['a99'], c['blue']['400']],
       'bottom-navigation-label': [c['white']['a15'], c['white']['a15']],
       'navigation-badge': [c['purple']['accent-1'], c['purple']['accent-1']],
+      'new-badge': [c['purple']['badge'], c['purple']['badge']],
+      'tint-gradient': {
+        from: [c['brand']['tint-dark-from'], c['brand']['tint-light-from']],
+        to: [c['brand']['tint-dark-to'], c['brand']['tint-light-to']],
+      },
+      'swatch-gradient': {
+        from: [c['brand']['swatch-1'], c['brand']['swatch-1']],
+        via: [c['brand']['swatch-2'], c['brand']['swatch-2']],
+        to: [c['brand']['swatch-3'], c['brand']['swatch-3']],
+      },
+      'banner-gradient': {
+        from: [c['brand']['banner-from'], c['brand']['banner-from']],
+        to: [c['brand']['banner-to'], c['brand']['banner-to']],
+      },
+      'switch-on': {
+        from: [c['brand']['tint-light-from'], c['blue']['400']],
+        to: [c['brand']['tint-light-to'], c['blue']['400']],
+      },
+      'magic-gradient': {
+        from: [c['brand']['a99'], c['brand']['magic-light-from']],
+        to: [c['brand']['magic-dark-to'], c['brand']['magic-light-to']],
+      },
+      'action-accent-btn': [c['neutral']['875'], c['blue']['400']],
+      'action-accent-hover': {
+        from: [c['brand']['a99'], c['blue']['400']],
+        to: [c['brand']['b1'], c['blue']['400']],
+      },
       'navigation-link': [c['neutral']['875'], c['blue']['50']],
       'sidebar-toggle': [c['neutral']['725'], c['neutral']['90']],
       'page-header': [c['neutral']['900'], c['neutral']['0']],
@@ -620,22 +664,29 @@ export default {
           },
           backgroundImage: {
             gradient1:
-              'linear-gradient(92deg, rgba(131, 87, 137, 0.30) 1.81%, rgba(87, 69, 119, 0.30) 102.6%)',
-            gradient2: 'linear-gradient(152deg, #0078C2 8.13%, #0047FF 59.98%, #8453D2 91.87%)',
-            gradient3: 'linear-gradient(152deg, #0078C2 8.13%, #0047FF 59.98%, #8453D2 91.87%)',
-            gradient4: 'linear-gradient(90deg, #A950DC 0%, #5B2B76 100%)',
-            gradient5: 'linear-gradient(180deg, #9E00FF 0%, #55137D 100%)',
+              'linear-gradient(92deg, rgb(var(--colors-surface-specific-tint-gradient-from) / 0.3) 1.81%, rgb(var(--colors-surface-specific-tint-gradient-to) / 0.3) 102.6%)',
+            gradient2:
+              'linear-gradient(152deg, rgb(var(--colors-surface-specific-swatch-gradient-from)) 8.13%, rgb(var(--colors-surface-specific-swatch-gradient-via)) 59.98%, rgb(var(--colors-surface-specific-swatch-gradient-to)) 91.87%)',
+            gradient3:
+              'linear-gradient(152deg, rgb(var(--colors-surface-specific-swatch-gradient-from)) 8.13%, rgb(var(--colors-surface-specific-swatch-gradient-via)) 59.98%, rgb(var(--colors-surface-specific-swatch-gradient-to)) 91.87%)',
+            gradient4:
+              'linear-gradient(90deg, rgb(var(--colors-surface-specific-banner-gradient-from)) 0%, rgb(var(--colors-surface-specific-banner-gradient-to)) 100%)',
+            gradient5:
+              'linear-gradient(180deg, rgb(var(--colors-onboarding-tooltip-from)) 0%, rgb(var(--colors-onboarding-tooltip-to)) 100%)',
             'gradient-switch-off': 'linear-gradient(to right, #BBB, #666)',
-            'gradient-switch-on': 'linear-gradient(to right, #672C92, #547CCC)',
-            'magical-button': 'linear-gradient(90deg, #672D92 0%, #5373C2 100%);',
+            'gradient-switch-on':
+              'linear-gradient(to right, rgb(var(--colors-surface-specific-switch-on-from)), rgb(var(--colors-surface-specific-switch-on-to)))',
+            'magical-button':
+              'linear-gradient(90deg, rgb(var(--colors-surface-specific-magic-gradient-from)) 0%, rgb(var(--colors-surface-specific-magic-gradient-to)) 100%)',
             'purple-radial':
               'radial-gradient(271.77% 163.1% at 50% -10.71%, #200E32 0%, #9E00FF 75.14%, #EC56FF 100%)',
             'purple-radial-hover': 'linear-gradient(90deg, #672D92 0%, #5373C2 100%);',
             'sidebar-gradient': 'linear-gradient(#00000033)',
             'menu-gradient': 'linear-gradient(#000000, #00000066)',
-            'action-accent-btn': 'linear-gradient(#212224)',
+            'action-accent-btn':
+              'linear-gradient(rgb(var(--colors-surface-specific-action-accent-btn)))',
             'action-accent-hover':
-              'var(--backgroundImage-action-accent-hover, linear-gradient(90deg, #672D92 0%, #5677C8 100%))',
+              'var(--backgroundImage-action-accent-hover, linear-gradient(90deg, rgb(var(--colors-surface-specific-action-accent-hover-from)) 0%, rgb(var(--colors-surface-specific-action-accent-hover-to)) 100%))',
           },
           backdropBlur: {
             menu: '40px',
@@ -662,20 +713,16 @@ export default {
             },
             backgroundImage: {
               gradient1:
-                'linear-gradient(92deg, rgba(103, 44, 146, 0.20) 1.81%, rgba(84, 124, 204, 0.20) 102.6%)',
-              gradient2: 'linear-gradient(152deg, #0078C2 8.13%, #0047FF 59.98%, #8453D2 91.87%)',
-              gradient3: 'linear-gradient(152deg, #0078C2 8.13%, #0047FF 59.98%, #8453D2 91.87%)',
-              gradient4: 'linear-gradient(90deg, #A950DC 0%, #5B2B76 100%)',
-              gradient5: 'linear-gradient(180deg, #007AFF 0%, #144479 100%)',
+                'linear-gradient(92deg, rgb(var(--colors-surface-specific-tint-gradient-from) / 0.2) 1.81%, rgb(var(--colors-surface-specific-tint-gradient-to) / 0.2) 102.6%)',
               'gradient-switch-off': 'linear-gradient(to right, #fff, #fff)',
-              'gradient-switch-on': 'linear-gradient(to right, #007AFF, #007AFF)',
               'purple-radial': 'radial-gradient(#007AFF)',
-              'magical-button': 'linear-gradient(90deg, #336FE8 0%, #C020E3 100%);',
               'sidebar-gradient': 'linear-gradient(#F8F8F8AA)',
               'purple-radial-hover': 'linear-gradient(#d9ebff)',
               'menu-gradient': 'linear-gradient()',
-              'action-accent-btn': 'linear-gradient(rgba(0, 122, 255, 0.15))',
-              'action-accent-hover': 'linear-gradient(rgba(0, 122, 255, 0.3))',
+              'action-accent-btn':
+                'linear-gradient(rgb(var(--colors-surface-specific-action-accent-btn) / 0.15))',
+              'action-accent-hover':
+                'linear-gradient(rgb(var(--colors-surface-specific-action-accent-hover-from) / 0.3))',
             },
             backdropBlur: {
               menu: '0',

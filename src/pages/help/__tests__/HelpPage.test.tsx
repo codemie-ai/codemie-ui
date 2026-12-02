@@ -290,6 +290,34 @@ describe('HelpPage', () => {
       )
     })
 
+    it('shows the brand product name in section texts when BRAND is set', () => {
+      ;(window as any)._env_ = {
+        BRAND: { product: { name: 'Acme AI', shortName: 'Acme' }, assets: {} },
+      }
+      mockAppInfoStore.configs = [
+        ...initialConfigs,
+        {
+          id: 'termsAndConditions',
+          settings: {
+            enabled: true,
+            availableForExternal: false,
+            name: 'Terms and Conditions',
+            content: '## Terms',
+          },
+        },
+      ]
+
+      try {
+        renderWithRouter(<HelpPage />)
+
+        expect(
+          screen.getByText('Understand the rules and responsibilities for using Acme AI.')
+        ).toBeInTheDocument()
+      } finally {
+        delete (window as any)._env_
+      }
+    })
+
     it('hides Platform Policies when Terms and Conditions is disabled', () => {
       renderWithRouter(<HelpPage />)
 

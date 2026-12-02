@@ -17,6 +17,7 @@ import { INDEX_TYPES } from '@/constants/dataSources'
 import { HelpPageId } from '@/constants/helpLinks'
 import { dataSourceStore } from '@/store/dataSources'
 import { OnboardingFlow } from '@/types/onboarding'
+import { getProductName } from '@/utils/brand'
 import { findOnboardingElement, setIndexType as setType } from '@/utils/onboarding'
 
 export const firstDataSourceFlow: OnboardingFlow = {
@@ -75,11 +76,13 @@ A clear description helps assistants understand when to use this data source.`,
       actionType: 'Highlight',
       title: 'Data Source Type',
       target: () => findOnboardingElement('datasource-type-selector-section'),
-      description: `Choose the type of data source you want to connect.
+      get description() {
+        return `Choose the type of data source you want to connect.
 
-CodeMie supports a wide range of connectors — code repositories, wikis, issue trackers, file uploads, and more.
+${getProductName()} supports a wide range of connectors — code repositories, wikis, issue trackers, file uploads, and more.
 
-In the next steps we will walk through each available type so you can see what fields each one requires.`,
+In the next steps we will walk through each available type so you can see what fields each one requires.`
+      },
     },
 
     // Tech: Select Git type
@@ -312,11 +315,13 @@ SharePoint data sources are ideal for enterprise document management, intranet c
       actionType: 'Highlight',
       title: 'AWS Knowledge Bases (Bedrock)',
       target: () => findOnboardingElement('datasource-type-selector-section'),
-      description: `The AWS Knowledge Bases type connects to pre-built Amazon Bedrock Knowledge Bases.
+      get description() {
+        return `The AWS Knowledge Bases type connects to pre-built Amazon Bedrock Knowledge Bases.
 
 This type uses your existing AWS Bedrock infrastructure, so there are no additional field-level configurations needed here. The connection is managed entirely through your AWS credentials and the Bedrock Knowledge Base ID configured at the platform level.
 
-Use this type to leverage AWS Bedrock's managed RAG pipeline alongside CodeMie.`,
+Use this type to leverage AWS Bedrock's managed RAG pipeline alongside ${getProductName()}.`
+      },
     },
 
     // Tech: Select Provider type (conditional on provider schemas being available)
@@ -338,11 +343,13 @@ Use this type to leverage AWS Bedrock's managed RAG pipeline alongside CodeMie.`
       title: 'Custom Providers',
       target: () => findOnboardingElement('datasource-provider-fields'),
       condition: () => dataSourceStore.indexProviderSchemas.length > 0,
-      description: `Your platform has custom data source providers installed.
+      get description() {
+        return `Your platform has custom data source providers installed.
 
-Custom providers extend CodeMie with additional data source types specific to your organization — for example, internal databases, proprietary document systems, or industry-specific data pipelines.
+Custom providers extend ${getProductName()} with additional data source types specific to your organization — for example, internal databases, proprietary document systems, or industry-specific data pipelines.
 
-Each provider has its own set of configuration fields defined by your platform administrator.`,
+Each provider has its own set of configuration fields defined by your platform administrator.`
+      },
     },
 
     // Tech: Switch back to Git for schedule demonstration

@@ -60,6 +60,7 @@ describe('TermsAndConditionsPage', () => {
   })
 
   afterEach(() => {
+    ;(window as unknown as { _env_?: unknown })._env_ = undefined
     vi.restoreAllMocks()
   })
 
@@ -121,6 +122,20 @@ describe('TermsAndConditionsPage', () => {
     ).not.toBeInTheDocument()
   })
 
+  it('shows the brand product name in the hero and still strips the document title heading', () => {
+    ;(window as unknown as { _env_?: unknown })._env_ = {
+      BRAND: { product: { name: 'Acme', shortName: 'A' }, assets: {} },
+    }
+    mockTermsState.content = '# CodeMie SaaS Terms and Conditions — Draft\n\n## Scope'
+
+    render(<TermsAndConditionsPage />)
+
+    expect(screen.getByText('Acme Policy')).toBeInTheDocument()
+    expect(screen.getByText(/Review Acme usage expectations/)).toBeInTheDocument()
+    expect(screen.queryByText(/CodeMie SaaS Terms and Conditions/)).not.toBeInTheDocument()
+    expect(screen.getByRole('heading', { level: 2, name: 'Scope' })).toBeInTheDocument()
+  })
+
   it('renders configured Markdown below the page heading', () => {
     mockTermsState.content = [
       '## Budgets and Project Usage',
@@ -140,9 +155,7 @@ describe('TermsAndConditionsPage', () => {
   })
 
   it('renders configured Markdown inside FAQ-style Terms sections', () => {
-    mockTermsState.content = ['## First section', 'First body.', '', '## Second section'].join(
-      '\n'
-    )
+    mockTermsState.content = ['## First section', 'First body.', '', '## Second section'].join('\n')
 
     const { container } = render(<TermsAndConditionsPage />)
 

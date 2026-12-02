@@ -23,6 +23,7 @@ import StandaloneLayout from '@/components/Layouts/StandaloneLayout'
 import { getRouter } from '@/routerInstance'
 import { authStore } from '@/store/auth'
 import { SignInFormData } from '@/types/auth'
+import { getProductName } from '@/utils/brand'
 import { consumePostLoginRedirect, sanitizePostLoginRedirect } from '@/utils/postLoginRedirect'
 import toaster from '@/utils/toaster'
 import { ValidationError } from '@/utils/validationError'
@@ -71,7 +72,9 @@ const SignInPage: React.FC = () => {
     <StandaloneLayout
       headerContent={
         <div className="flex items-center gap-3">
-          <span className="text-base leading-6 text-text-quaternary">New to Codemie?</span>
+          <span className="text-base leading-6 text-text-quaternary">
+            New to {getProductName()}?
+          </span>
           <Button
             type="secondary"
             size="medium"
@@ -85,7 +88,9 @@ const SignInPage: React.FC = () => {
     >
       <div className="flex flex-col items-center">
         <div className="mb-8 text-center">
-          <h1 className="text-3xl font-semibold text-text-primary mb-2">Welcome to CodeMie</h1>
+          <h1 className="text-3xl font-semibold text-text-primary mb-2">
+            Welcome to {getProductName()}
+          </h1>
           <p className="text-sm text-text-quaternary">Please, sign in to continue.</p>
         </div>
 

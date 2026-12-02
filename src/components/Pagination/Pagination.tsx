@@ -18,9 +18,10 @@ import React, { useState, useEffect, useMemo, useCallback, useId } from 'react'
 
 import ChevronLeftSvg from '@/assets/icons/chevron-left.svg?react'
 import ChevronRightSvg from '@/assets/icons/chevron-right.svg?react'
-import contentGradient from '@/assets/images/content-gradient.png'
+import { useContentGradient } from '@/components/ContentGradient/ContentGradient'
 import Select from '@/components/form/Select/Select'
 import { DEFAULT_PAGINATION_OPTIONS } from '@/constants'
+import { useGradientsEnabled } from '@/hooks/useGradientsEnabled'
 import { useIsMobileLayout } from '@/hooks/useIsMobileLayout'
 import { useTheme } from '@/hooks/useTheme'
 import { cn } from '@/utils/utils'
@@ -51,10 +52,14 @@ const Pagination: React.FC<PaginationProps> = ({
   alwaysShowPerPage = false,
   'data-testid': dataTestId,
 }) => {
-  const { isDark, appearance } = useTheme()
+  const { isDark } = useTheme()
   const isMobileLayout = useIsMobileLayout()
-  const isContentGradientEnabled = appearance?.gradients ?? true
+  const isContentGradientEnabled = useGradientsEnabled()
   const isNeutral = variant === 'neutral'
+  const backdrop = useContentGradient(!isNeutral && !isDark && isContentGradientEnabled, {
+    size: 'auto',
+    position: 'right bottom',
+  })
   const labelId = useId()
   const perPageLabelId = useId()
   const [currentPerPage, setCurrentPerPage] = useState<number | undefined>(perPage)
@@ -128,20 +133,15 @@ const Pagination: React.FC<PaginationProps> = ({
       className={cn(
         'flex items-center text-sm gap-2 border-t-1 border-border-structural',
         !isNeutral && 'bg-surface-base-primary bg-no-repeat bg-right-bottom',
+        !isNeutral && backdrop.className,
         // On small screens the page size moves to its own line rather than past the screen edge.
         'max-lg:flex-wrap',
         responsive && 'flex-wrap',
         className
       )}
-      style={
-        isNeutral
-          ? undefined
-          : {
-              backgroundImage:
-                !isDark && isContentGradientEnabled ? `url(${contentGradient})` : 'none',
-            }
-      }
+      style={isNeutral ? undefined : backdrop.style}
     >
+      {backdrop.layer}
       {pageNumbers.length > 1 && (
         <nav
           aria-labelledby={labelId}

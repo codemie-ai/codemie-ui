@@ -20,7 +20,7 @@ import BlockedImageBadge from '@/components/BlockedImageBadge/BlockedImageBadge'
 import CodeBlock from '@/components/CodeBlock/CodeBlock'
 import Markdown from '@/components/markdown/Markdown'
 import TextBlock from '@/components/markdown/TextBlock'
-import { DOCUMENT_SOURCE_KEY, MARKDOWN_ENABLED_AUTHORS } from '@/constants'
+import { DOCUMENT_SOURCE_KEY, GENERIC_THOUGHT_SUFFIX, MARKDOWN_ENABLED_AUTHORS } from '@/constants'
 import { WORKFLOW_OUTPUT_FORMATS } from '@/constants/workflows'
 import { appInfoStore } from '@/store/appInfo'
 import { Thought, ThoughtAuthorType } from '@/types/entity/conversation'
@@ -97,7 +97,9 @@ const ThoughtMessage: FC<ThoughtMessageProps> = ({ thought }) => {
 
   // Determine if thought should be rendered as markdown
   const isMarkdownThought =
-    (thought.author_name !== undefined && MARKDOWN_ENABLED_AUTHORS.includes(thought.author_name)) ||
+    (thought.author_name !== undefined &&
+      (MARKDOWN_ENABLED_AUTHORS.includes(thought.author_name) ||
+        thought.author_name.trim().endsWith(GENERIC_THOUGHT_SUFFIX))) ||
     thought.output_format === WORKFLOW_OUTPUT_FORMATS.MARKDOWN ||
     // WorkflowState with non-JSON content should also be rendered as markdown when flag is enabled
     (isRenderAsMarkdownEnabled &&

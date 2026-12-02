@@ -16,6 +16,7 @@ import { FC } from 'react'
 
 import PageLayout from '@/components/Layouts/Layout'
 import Markdown from '@/components/markdown/Markdown'
+import { getProductName } from '@/utils/brand'
 
 import { useTermsAndConditions } from './hooks/useTermsAndConditions'
 
@@ -84,14 +85,14 @@ const TermsAndConditionsPage: FC = () => {
         <header className="terms-document__hero relative overflow-hidden rounded-2xl border border-border-specific-panel-outline bg-surface-base-secondary px-5 py-5 shadow-sm sm:px-6">
           <div className="terms-document__hero-glow" aria-hidden="true" />
           <p className="relative mb-3 text-xs font-semibold uppercase tracking-[0.18em] text-text-accent-status">
-            CodeMie Policy
+            {getProductName()} Policy
           </p>
           <h1 className="relative max-w-2xl text-xl font-semibold leading-tight text-text-primary sm:text-2xl">
             Terms and Conditions
           </h1>
           <p className="relative mt-3 max-w-2xl text-sm leading-6 text-text-secondary">
-            Review CodeMie usage expectations, budget guidance, external exploration limits, data
-            handling, and AI-generated content responsibilities.
+            Review {getProductName()} usage expectations, budget guidance, external exploration
+            limits, data handling, and AI-generated content responsibilities.
           </p>
         </header>
 

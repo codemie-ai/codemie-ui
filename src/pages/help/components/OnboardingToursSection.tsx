@@ -19,6 +19,7 @@ import { useSnapshot } from 'valtio'
 import OnboardingFlowCard from '@/components/Onboarding/OnboardingFlowCard'
 import { useIsMobileLayout } from '@/hooks/useIsMobileLayout'
 import { onboardingStore } from '@/store/onboarding'
+import { getProductName } from '@/utils/brand'
 
 const OnboardingToursSection: FC = () => {
   // Subscribe so the section re-renders when flows complete
@@ -38,7 +39,8 @@ const OnboardingToursSection: FC = () => {
       <div className="flex flex-col gap-y-1">
         <h2 className="text-lg font-semibold">Interactive Tours</h2>
         <p className="text-xs text-text-quaternary min-h-4">
-          Learn CodeMie features through guided, interactive tutorials. Click any card to start.
+          Learn {getProductName()} features through guided, interactive tutorials. Click any card to
+          start.
         </p>
       </div>
 

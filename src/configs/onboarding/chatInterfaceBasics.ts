@@ -17,9 +17,11 @@ import { ONBOARDING_ASSISTANT_SLUG } from '@/constants/assistants'
 import { HelpPageId } from '@/constants/helpLinks'
 import { router } from '@/hooks/useVueRouter'
 import { OnboardingFlow } from '@/types/onboarding'
+import { getProductName } from '@/utils/brand'
 import { isFeatureEnabled } from '@/utils/featureFlags'
 
-const CHAT_ONBOARDING_PROMPT = 'What are the simplest usecases I can try with CodeMie?'
+const getChatOnboardingPrompt = () =>
+  `What are the simplest usecases I can try with ${getProductName()}?`
 
 export const chatInterfaceBasicsFlow: OnboardingFlow = {
   id: 'chat-interface-basics',
@@ -60,7 +62,7 @@ Let's get started!`,
         router.push({
           name: 'start-assistant-chat',
           params: { slug: ONBOARDING_ASSISTANT_SLUG },
-          query: { prompt: CHAT_ONBOARDING_PROMPT },
+          query: { prompt: getChatOnboardingPrompt() },
         })
       },
       delay: 300,

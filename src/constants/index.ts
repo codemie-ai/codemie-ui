@@ -62,6 +62,8 @@ export const MARKDOWN_ENABLED_AUTHORS: readonly string[] = [
   'Codemie Thoughts',
   'Browser Take Screenshot',
 ]
+// Generic thoughts saved under any brand name end with this suffix.
+export const GENERIC_THOUGHT_SUFFIX = ' Thoughts'
 export const THEME_KEY = 'app-theme'
 export const DATE_FORMAT_KEY = 'app-date-format'
 export const APPEARANCE_KEY = 'app-appearance'

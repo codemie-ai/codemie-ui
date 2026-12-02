@@ -18,8 +18,11 @@ import logoLight from '@/assets/images/logo-light.svg'
 import Button from '@/components/Button/Button'
 import Popup from '@/components/Popup'
 import { ButtonSize, ButtonType } from '@/constants'
+import { useBrandLogo } from '@/hooks/useBrandLogo'
+import { useTheme } from '@/hooks/useTheme'
 import { onboardingStore } from '@/store/onboarding'
 import { ModalStep } from '@/types/onboarding'
+import { getProductName } from '@/utils/brand'
 
 import OnboardingFlowCard from './OnboardingFlowCard'
 
@@ -39,6 +42,9 @@ export const OnboardingModal = ({
   isLastStep,
 }: OnboardingModalProps) => {
   const hasSuggestedFlows = step.suggestedNextFlows && step.suggestedNextFlows.length > 0
+  const { isDark } = useTheme()
+  // The brand logo of the deployment replaces the bundled logo; without a brand the bundled one stays.
+  const brandLogo = useBrandLogo(isDark)
 
   const handleStartSuggestedFlow = (flowId: string) => {
     onboardingStore.completeFlow()
@@ -110,8 +116,27 @@ export const OnboardingModal = ({
       ) : (
         <div className="flex flex-col gap-6 py-6">
           <div className="flex flex-col items-center gap-4 text-center">
-            <img src={logoDark} className="h-12 w-12 codemieLight:hidden" alt="CodeMie" />
-            <img src={logoLight} className="h-12 w-12 codemieDark:hidden" alt="CodeMie" />
+            {brandLogo.src ? (
+              <img
+                src={brandLogo.src}
+                onError={brandLogo.onError}
+                className="h-12 w-12 object-contain"
+                alt={getProductName()}
+              />
+            ) : (
+              <>
+                <img
+                  src={logoDark}
+                  className="h-12 w-12 codemieLight:hidden"
+                  alt={getProductName()}
+                />
+                <img
+                  src={logoLight}
+                  className="h-12 w-12 codemieDark:hidden"
+                  alt={getProductName()}
+                />
+              </>
+            )}
 
             <div className="flex flex-col gap-1">
               {!isFirstStep && !isLastStep && (

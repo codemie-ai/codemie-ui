@@ -152,3 +152,43 @@ describe('ChatPromptStarters', () => {
     expect(screen.getByText('My Workflow')).toBeInTheDocument()
   })
 })
+
+describe('ChatPromptStarters brand logo', () => {
+  const noAssistantChat = {
+    id: 'chat-1',
+    isWorkflow: false,
+    assistantIds: [] as string[],
+    assistantData: [] as never[],
+  }
+
+  const setBrand = (brand?: Record<string, unknown>) => {
+    ;(window as unknown as { _env_?: Record<string, unknown> })._env_ = brand
+      ? { BRAND: brand }
+      : undefined
+  }
+
+  afterEach(() => setBrand())
+
+  it('shows the brand logo and no bundled logo when a brand has logo files', () => {
+    mockChatsStore.currentChat = noAssistantChat
+    setBrand({
+      product: { name: 'Acme AI', shortName: 'AC' },
+      assets: { logoLight: 'acme-light.svg', logoDark: 'acme-dark.svg' },
+    })
+
+    const { container } = render(<ChatPromptStarters onStarterClick={vi.fn()} />)
+
+    const img = container.querySelector('img[alt="logo"]') as HTMLImageElement
+    expect(img.src).toMatch(/\/brand\/acme-(light|dark)\.svg$/)
+    expect(container.querySelector('svg')).toBeNull()
+  })
+
+  it('keeps the bundled logos when no brand is set', () => {
+    mockChatsStore.currentChat = noAssistantChat
+
+    const { container } = render(<ChatPromptStarters onStarterClick={vi.fn()} />)
+
+    expect(container.querySelector('img[alt="logo"]')).toBeNull()
+    expect(container.querySelectorAll('svg').length).toBeGreaterThan(0)
+  })
+})

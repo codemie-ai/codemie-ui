@@ -13,7 +13,7 @@
 // limitations under the License.
 //
 
-import React, { ReactNode } from 'react'
+import React, { ReactNode, useState } from 'react'
 
 import MoonSvg from '@/assets/icons/moon.svg?react'
 import SunSvg from '@/assets/icons/sun.svg?react'
@@ -23,15 +23,27 @@ import rightGradientImg from '@/assets/images/auth-gradients/right-gradient.png'
 import LogoFullDarkSvg from '@/assets/images/logo-full-dark.svg?react'
 import LogoFullLightSvg from '@/assets/images/logo-full-light.svg?react'
 import { DARK_THEME_KEY, LIGHT_THEME_KEY } from '@/constants'
+import { useGradientsEnabled } from '@/hooks/useGradientsEnabled'
 import { useTheme } from '@/hooks/useTheme'
+import { getBrand, getBrandLogoSrc } from '@/utils/brand'
 
 interface StandaloneLayoutProps {
   children: ReactNode
   headerContent?: ReactNode
+  /** Replaces the default logo. `null` renders no logo and skips brand lookup. */
+  logoNode?: ReactNode | null
+  /** Overrides the gradient visibility derived from appearance settings. */
+  showGradients?: boolean
 }
 
-const StandaloneLayout: React.FC<StandaloneLayoutProps> = ({ children, headerContent }) => {
+const StandaloneLayout: React.FC<StandaloneLayoutProps> = ({
+  children,
+  headerContent,
+  logoNode,
+  showGradients: showGradientsOverride,
+}) => {
   const { appearance, isDark, setTheme } = useTheme()
+  const [failedBrandSrc, setFailedBrandSrc] = useState<string | null>(null)
 
   const toggleTheme = () => {
     setTheme(isDark ? LIGHT_THEME_KEY : DARK_THEME_KEY)
@@ -42,17 +54,33 @@ const StandaloneLayout: React.FC<StandaloneLayoutProps> = ({ children, headerCon
   const customLogo =
     appearance?.logoMode === 'custom' ? appearance.rectangularLogo || appearance.squareLogo : ''
 
-  const showGradients = appearance ? appearance.gradients : true
+  const gradientsEnabled = useGradientsEnabled()
+  const showGradients = gradientsEnabled && (showGradientsOverride ?? true)
 
   const renderLogo = () => {
-    if (customLogo) {
+    if (logoNode !== undefined) return logoNode
+
+    const brand = getBrand()
+    // Order: deployment brand, then admin custom logo, then default. The brand wins on purpose.
+    const brandLogo = getBrandLogoSrc(brand, isDark)
+
+    if (brand && brandLogo && brandLogo !== failedBrandSrc) {
       return (
         <img
-          src={customLogo}
+          src={brandLogo}
+          onError={() => {
+            // eslint-disable-next-line no-console
+            console.error(`Brand logo failed to load, using the default logo: ${brandLogo}`)
+            setFailedBrandSrc(brandLogo)
+          }}
           className="h-full w-full object-contain"
-          alt="EPAM AI/Run Codemie logo"
+          alt={`${brand.product.name} logo`}
         />
       )
+    }
+
+    if (customLogo) {
+      return <img src={customLogo} className="h-full w-full object-contain" alt="Logo" />
     }
 
     if (isDark) return <LogoFullDarkSvg />

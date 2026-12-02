@@ -255,3 +255,57 @@ describe('ThoughtMessage — image allow-list', () => {
     expect(document.querySelector(`.${BLOCKED_IMAGE_BADGE_CLASS}`)).not.toBeInTheDocument()
   })
 })
+
+describe('ThoughtMessage — brand thought author', () => {
+  const setBrand = (name?: string) => {
+    ;(window as unknown as { _env_?: Record<string, unknown> })._env_ = name
+      ? { BRAND: { product: { name, shortName: name }, assets: {} } }
+      : undefined
+  }
+
+  const makeTextThought = (author: string): Thought => ({
+    id: 'thought-2',
+    author_name: author,
+    author_type: ThoughtAuthorType.Tool,
+    message: '**bold text**',
+    in_progress: false,
+  })
+
+  afterEach(() => setBrand())
+
+  it('renders "<brand> Thoughts" as markdown when a brand is set', () => {
+    setBrand('Acme')
+    render(<ThoughtMessage thought={makeTextThought('Acme Thoughts')} />)
+    expect(document.querySelector('strong')).toBeInTheDocument()
+  })
+
+  it('renders a thought saved under an earlier brand as markdown without a brand', () => {
+    setBrand()
+    render(<ThoughtMessage thought={makeTextThought('Acme Thoughts')} />)
+    expect(document.querySelector('strong')).toBeInTheDocument()
+  })
+
+  it('renders a thought saved under an earlier brand as markdown after a rename', () => {
+    setBrand('Other')
+    render(<ThoughtMessage thought={makeTextThought('Acme Thoughts')} />)
+    expect(document.querySelector('strong')).toBeInTheDocument()
+  })
+
+  it('renders a label with a trailing space as markdown', () => {
+    setBrand('Acme')
+    render(<ThoughtMessage thought={makeTextThought('Acme Thoughts ')} />)
+    expect(document.querySelector('strong')).toBeInTheDocument()
+  })
+
+  it('does not render an author without the suffix as markdown', () => {
+    setBrand('Acme')
+    render(<ThoughtMessage thought={makeTextThought('Acme Tool')} />)
+    expect(document.querySelector('strong')).not.toBeInTheDocument()
+  })
+
+  it('still renders "Codemie Thoughts" as markdown without a brand', () => {
+    setBrand()
+    render(<ThoughtMessage thought={makeTextThought('Codemie Thoughts')} />)
+    expect(document.querySelector('strong')).toBeInTheDocument()
+  })
+})

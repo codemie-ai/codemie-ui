@@ -13,8 +13,11 @@
 // limitations under the License.
 //
 
-import { render } from '@testing-library/react'
-import { describe, it, expect, vi, beforeEach } from 'vitest'
+import { act, render } from '@testing-library/react'
+import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest'
+
+import { CUSTOM_THEME_KEY, DARK_THEME_KEY, LIGHT_THEME_KEY } from '@/constants'
+import { themeService } from '@/utils/themeService'
 
 import Gradient from '../Gradient'
 
@@ -119,5 +122,104 @@ describe('Gradient', () => {
 
     rerender(<Gradient />)
     expect(getSidebarMaxWidthClass).toHaveBeenCalledTimes(2)
+  })
+  describe('brand gradient token', () => {
+    const html = document.documentElement
+    const setTint = (value: string) =>
+      html.style.setProperty('--colors-surface-specific-gradient', value)
+
+    afterEach(() => {
+      html.style.removeProperty('--colors-surface-specific-gradient')
+    })
+
+    it('keeps the images visible and adds no mask without the token', () => {
+      const { container } = render(<Gradient />)
+
+      container.querySelectorAll('img').forEach((img) => expect(img).not.toHaveClass('invisible'))
+      expect(container.querySelectorAll('[data-testid="gradient-tint"]')).toHaveLength(0)
+    })
+
+    it('hides the images and masks them with the token colour', () => {
+      setTint('20 184 166')
+      const { container } = render(<Gradient />)
+
+      container.querySelectorAll('img').forEach((img) => expect(img).toHaveClass('invisible'))
+      const tints = container.querySelectorAll<HTMLElement>('[data-testid="gradient-tint"]')
+      expect(tints).toHaveLength(2)
+      tints.forEach((tint) => {
+        expect(tint).toHaveAttribute('aria-hidden', 'true')
+        expect(tint.style.backgroundColor).toBe('rgb(20, 184, 166)')
+      })
+    })
+
+    // jsdom has no layout, so this guards the structure only. The real check (each mask box equals its
+    // image box in every sidebar state) needs a browser: see the stand check.
+    it('puts each mask in the same box as its image, and that box carries the min width', () => {
+      setTint('20 184 166')
+      const { container } = render(<Gradient />)
+      const tints = Array.from(
+        container.querySelectorAll<HTMLElement>('[data-testid="gradient-tint"]')
+      )
+
+      expect(tints).toHaveLength(2)
+      tints.forEach((tint) => {
+        const box = tint.parentElement as HTMLElement
+        expect(box).not.toBe(container.firstChild)
+        expect(box.querySelectorAll('img')).toHaveLength(1)
+        expect(box).toHaveClass('relative')
+        expect(box.className).toMatch(/min-w-\[\d+px\]/)
+        expect(box.className).toMatch(/codemie(Light|Dark):hidden/)
+      })
+    })
+
+    it('keeps the images as direct children of the container without the token', () => {
+      const { container } = render(<Gradient />)
+
+      container
+        .querySelectorAll('img')
+        .forEach((img) => expect(img.parentElement).toBe(container.firstChild))
+    })
+
+    it('keeps the theme classes on the masks', () => {
+      setTint('20 184 166')
+      const { container } = render(<Gradient />)
+      const [light, dark] = Array.from(
+        container.querySelectorAll('[data-testid="gradient-tint"]')
+      ).map((tint) => tint.parentElement)
+
+      expect(light).toHaveClass('codemieLight:hidden')
+      expect(dark).toHaveClass('codemieDark:hidden')
+    })
+
+    it('reads the token again when the theme changes', () => {
+      act(() => themeService.setTheme(LIGHT_THEME_KEY))
+      const { container } = render(<Gradient />)
+      expect(container.querySelectorAll('[data-testid="gradient-tint"]')).toHaveLength(0)
+
+      setTint('124 58 237')
+      act(() => themeService.setTheme(DARK_THEME_KEY))
+
+      expect(container.querySelectorAll('[data-testid="gradient-tint"]')).toHaveLength(2)
+    })
+
+    // A Custom Appearance preset keeps the theme at "custom" and flips the dark and light class, so the
+    // tint must follow the preset and not only the theme name.
+    it('reads the token again when a preset switches between dark and light', () => {
+      act(() => {
+        themeService.setTheme(CUSTOM_THEME_KEY)
+        themeService.selectPreset('Clean Black')
+      })
+      setTint('10 20 30')
+      const { container } = render(<Gradient />)
+      const tintColour = () =>
+        container.querySelector<HTMLElement>('[data-testid="gradient-tint"]')?.style.backgroundColor
+      expect(tintColour()).toBe('rgb(10, 20, 30)')
+
+      setTint('200 100 50')
+      act(() => themeService.selectPreset('Clean White'))
+
+      expect(tintColour()).toBe('rgb(200, 100, 50)')
+      act(() => themeService.setTheme(LIGHT_THEME_KEY))
+    })
   })
 })

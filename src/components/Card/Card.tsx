@@ -19,6 +19,7 @@ import { useRef, useMemo } from 'react'
 import CardGradientSvg from '@/assets/images/card-gradient.svg?react'
 import WhiteCardGradientSvg from '@/assets/images/white-card-gradient.svg?react'
 import Tooltip from '@/components/Tooltip'
+import { useGradientsEnabled } from '@/hooks/useGradientsEnabled'
 import { useIsTruncated } from '@/hooks/useIsTruncated'
 import { useTheme } from '@/hooks/useTheme'
 import { truncateInput } from '@/utils/helpers'
@@ -62,7 +63,7 @@ const Card: React.FC<CardProps> = ({
 }) => {
   const titleEl = useRef<HTMLParagraphElement>(null)
   const descriptionEl = useRef<HTMLParagraphElement>(null)
-  const { isDark, appearance } = useTheme()
+  const { isDark } = useTheme()
 
   const isTitleTruncated = useIsTruncated(titleEl)
   const isDescriptionTruncated = useIsTruncated(descriptionEl)
@@ -71,7 +72,7 @@ const Card: React.FC<CardProps> = ({
     return 'tooltip-target-' + id
   }, [id])
 
-  const isCardGradientEnabled = appearance?.gradients ?? true
+  const isCardGradientEnabled = useGradientsEnabled()
 
   return (
     <>

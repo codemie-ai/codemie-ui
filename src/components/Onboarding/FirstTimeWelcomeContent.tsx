@@ -28,6 +28,7 @@ import { assistantsStore } from '@/store'
 import { appInfoStore } from '@/store/appInfo'
 import { onboardingStore } from '@/store/onboarding'
 import { ConfigItem } from '@/types/entity/configuration'
+import { getBrand, getProductName } from '@/utils/brand'
 import { getConfigItem } from '@/utils/settings'
 
 interface MaterialLink {
@@ -82,7 +83,7 @@ const FirstTimeWelcomeContent: FC = () => {
       label: 'AI/Run Feedback:',
       slug: FEEDBACK_ASSISTANT_SLUG,
       isEnabled: isFeedbackAssistantEnabled,
-      description: 'Helps report bugs and features efficiently to CodeMie team.',
+      description: `Helps report bugs and features efficiently to ${getProductName()} team.`,
     },
     {
       label: 'AI/Run Chatbot:',
@@ -95,8 +96,10 @@ const FirstTimeWelcomeContent: FC = () => {
 
   return (
     <div className="mt-3">
-      <h2 className="text-lg font-bold text-text-primary mb-3">Welcome to CodeMie!</h2>
-      To start using AI/Run, navigate to Explore Assistants and select one of the below:
+      <h2 className="text-lg font-bold text-text-primary mb-3">Welcome to {getProductName()}!</h2>
+      {/* Without a brand the sentence keeps its original name "AI/Run". */}
+      To start using {getBrand()?.product.name ?? 'AI/Run'}, navigate to Explore Assistants and
+      select one of the below:
       <br />
       <ul className="px-2 py-2">
         {assistants

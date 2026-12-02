@@ -30,6 +30,7 @@ import { onboardingStore } from '@/store/onboarding'
 import { userStore } from '@/store/user'
 import { profileSettingsStore } from '@/store/userProfileSettings'
 import { OnboardingFlow } from '@/types/onboarding'
+import { getProductName } from '@/utils/brand'
 
 const NAVIGATION_INTRODUCTION_FLOW_ID = 'navigation-introduction'
 
@@ -148,14 +149,14 @@ const AutoPopupManager: FC = () => {
         hideFooter
         onHide={closeReleasePopup}
         visible={activePopup === 'release'}
-        header="New CodeMie Release"
+        header={`New ${getProductName()} Release`}
       >
         <div className="p-5 pt-3">
           <div className="text-center">
             <span>
-              Great news! We&apos;ve rolled out new <b>CodeMie</b> version <b>{latestVersion}</b> to
-              enhance your experience. Take a moment to explore what&apos;s new and discover how
-              these changes can benefit you! Please review{' '}
+              Great news! We&apos;ve rolled out new <b>{getProductName()}</b> version{' '}
+              <b>{latestVersion}</b> to enhance your experience. Take a moment to explore
+              what&apos;s new and discover how these changes can benefit you! Please review{' '}
             </span>
             <Link
               target="_self"

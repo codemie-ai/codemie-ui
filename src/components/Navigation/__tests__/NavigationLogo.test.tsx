@@ -16,6 +16,8 @@
 import { render, screen, fireEvent } from '@testing-library/react'
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest'
 
+import { getBrand } from '@/utils/brand'
+
 import NavigationLogo from '../NavigationLogo'
 
 vi.hoisted(() => vi.resetModules())
@@ -34,6 +36,13 @@ vi.mock('@/hooks/useTheme', () => ({
   useTheme: vi.fn(() => mockUseTheme),
 }))
 
+vi.mock('@/utils/brand', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('@/utils/brand')>()),
+  getBrand: vi.fn(() => null),
+}))
+
+const mockGetBrand = getBrand as unknown as ReturnType<typeof vi.fn>
+
 vi.mock('@/assets/images/logo-full-dark.svg?react', () => ({
   default: (props: any) => <svg data-testid="logo-dark" {...props} />,
 }))
@@ -48,6 +57,80 @@ describe('NavigationLogo', () => {
   beforeEach(() => {
     vi.clearAllMocks()
     mockUseTheme.isDark = true
+    mockGetBrand.mockReturnValue(null)
+  })
+
+  describe('white-label brand logo', () => {
+    const brand = {
+      product: { name: 'Acme Suite', shortName: 'Acme' },
+      assets: { logoDark: 'logo-dark.svg', logoLight: 'logo-light.svg' },
+    }
+
+    it('renders compiled SVG when no brand is configured', () => {
+      const { container } = render(<NavigationLogo isExpanded onClick={mockOnClick} />)
+      expect(container.querySelector('img')).toBeNull()
+      expect(screen.getByTestId('logo-dark')).toBeInTheDocument()
+    })
+
+    it('renders brand logoDark img when theme is dark', () => {
+      mockGetBrand.mockReturnValue(brand)
+      mockUseTheme.isDark = true
+      const { container } = render(<NavigationLogo isExpanded onClick={mockOnClick} />)
+      expect(container.querySelector('img')).toHaveAttribute('src', '/brand/logo-dark.svg')
+      expect(screen.queryByTestId('logo-dark')).not.toBeInTheDocument()
+    })
+
+    it('renders brand logoLight img when theme is light', () => {
+      mockGetBrand.mockReturnValue(brand)
+      mockUseTheme.isDark = false
+      const { container } = render(<NavigationLogo isExpanded onClick={mockOnClick} />)
+      expect(container.querySelector('img')).toHaveAttribute('src', '/brand/logo-light.svg')
+    })
+
+    it('sets alt text to the brand product name', () => {
+      mockGetBrand.mockReturnValue(brand)
+      const { container } = render(<NavigationLogo isExpanded onClick={mockOnClick} />)
+      expect(container.querySelector('img')).toHaveAttribute('alt', 'Acme Suite logo')
+    })
+
+    it('uses the brand product name for the aria-label and collapsed tooltip', () => {
+      mockGetBrand.mockReturnValue(brand)
+      const { container } = render(<NavigationLogo isExpanded={false} onClick={mockOnClick} />)
+      const link = container.querySelector('a')
+      expect(link).toHaveAttribute('aria-label', 'Acme Suite logo')
+      expect(link).toHaveAttribute('data-tooltip-content', 'Acme Suite')
+    })
+
+    it('falls back to the default logo and logs the URL once when the brand image fails', () => {
+      const spy = vi.spyOn(console, 'error').mockImplementation(() => {})
+      mockGetBrand.mockReturnValue(brand)
+      const { container } = render(<NavigationLogo isExpanded onClick={mockOnClick} />)
+      fireEvent.error(container.querySelector('img')!)
+      expect(container.querySelector('img')).toBeNull()
+      expect(screen.getByTestId('logo-dark')).toBeInTheDocument()
+      expect(spy).toHaveBeenCalledTimes(1)
+      expect(spy.mock.calls[0][0]).toContain('/brand/logo-dark.svg')
+      spy.mockRestore()
+    })
+
+    it('prefers the brand logo over the admin custom logo when both are set', () => {
+      mockGetBrand.mockReturnValue(brand)
+      ;(mockUseTheme as any).appearance = {
+        logoMode: 'custom',
+        rectangularLogo: 'https://cdn.example/custom.png',
+        squareLogo: 'https://cdn.example/custom-square.png',
+      }
+      const { container } = render(<NavigationLogo isExpanded onClick={mockOnClick} />)
+      expect(container.querySelector('img')).toHaveAttribute('src', '/brand/logo-dark.svg')
+      delete (mockUseTheme as any).appearance
+    })
+
+    it('falls back to compiled SVG when brand has no logo assets', () => {
+      mockGetBrand.mockReturnValue({ ...brand, assets: {} })
+      const { container } = render(<NavigationLogo isExpanded onClick={mockOnClick} />)
+      expect(container.querySelector('img')).toBeNull()
+      expect(screen.getByTestId('logo-dark')).toBeInTheDocument()
+    })
   })
 
   describe('basic rendering', () => {

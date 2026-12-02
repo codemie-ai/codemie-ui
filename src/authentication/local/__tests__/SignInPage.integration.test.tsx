@@ -71,6 +71,21 @@ describe('SignInPage — Integration', () => {
     expect(screen.getByText('Welcome to CodeMie')).toBeInTheDocument()
   })
 
+  it('shows the brand product name when BRAND is set', () => {
+    ;(window as unknown as { _env_?: unknown })._env_ = {
+      BRAND: { product: { name: 'Acme', shortName: 'A' }, assets: {} },
+    }
+    try {
+      renderPage('/auth/sign-in')
+
+      expect(screen.getByText('Welcome to Acme')).toBeInTheDocument()
+      expect(screen.getByText('New to Acme?')).toBeInTheDocument()
+      expect(screen.queryByText(/CodeMie/i)).not.toBeInTheDocument()
+    } finally {
+      ;(window as unknown as { _env_?: unknown })._env_ = undefined
+    }
+  })
+
   it('navigates to / when no postLoginRedirect is stored', async () => {
     mockAPI('POST', 'v1/local-auth/login', {})
 
