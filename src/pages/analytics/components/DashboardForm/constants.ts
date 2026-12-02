@@ -38,6 +38,7 @@ export const TABULAR_METRIC_OPTIONS: SelectOption<TabularMetricType>[] = [
   { label: 'MCP Servers by Users', value: TabularMetricType.MCP_SERVERS_BY_USERS },
   { label: 'Projects Spending', value: TabularMetricType.PROJECTS_SPENDING },
   { label: 'LLMs Usage', value: TabularMetricType.LLMS_USAGE },
+  { label: 'LLMs Expenses', value: TabularMetricType.LLMS_EXPENSES },
   { label: 'Users Spending', value: TabularMetricType.USERS_SPENDING },
   { label: 'Budget Soft Limit', value: TabularMetricType.BUDGET_SOFT_LIMIT },
   { label: 'Budget Hard Limit', value: TabularMetricType.BUDGET_HARD_LIMIT },

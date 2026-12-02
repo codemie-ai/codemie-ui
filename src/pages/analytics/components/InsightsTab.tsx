@@ -46,6 +46,12 @@ const InsightsTab: FC<InsightsTabProps> = ({ filters }) => {
     [topCliLlmsTopN]
   )
 
+  const [topLlmsExpensesTopN, setTopLlmsExpensesTopN] = useState<TopN>(TopNFilter.TEN)
+  const topLlmsExpensesExtraParams = useMemo(
+    () => ({ per_page: toPerPage(topLlmsExpensesTopN) }),
+    [topLlmsExpensesTopN]
+  )
+
   return (
     <div className="flex flex-col gap-6">
       {/* ===== SUMMARY METRICS SECTION ===== */}
@@ -107,7 +113,7 @@ const InsightsTab: FC<InsightsTabProps> = ({ filters }) => {
       {/* ===== LLM & CLI USAGE SECTION ===== */}
       <section>
         <h2 className="text-xl font-semibold mb-4 text-text-primary">LLM Usage</h2>
-        <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+        <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
           <DonutChartWidget
             metricType={TabularMetricType.LLMS_USAGE}
             title="Requests by Model"
@@ -135,6 +141,27 @@ const InsightsTab: FC<InsightsTabProps> = ({ filters }) => {
               <Select
                 value={String(topCliLlmsTopN)}
                 onChange={(e) => setTopCliLlmsTopN(toTopN(e.value))}
+                options={TOP_N_OPTIONS}
+                className="!h-8"
+              />
+            }
+          />
+          <DonutChartWidget
+            metricType={TabularMetricType.LLMS_EXPENSES}
+            title="Top LLMs by Cost"
+            labelField="model_name"
+            valueField="total_cost_usd"
+            emptyStateLabel={
+              filters.client_source
+                ? 'Cost is not available for the selected client source'
+                : undefined
+            }
+            filters={filters}
+            extraParams={topLlmsExpensesExtraParams}
+            actions={
+              <Select
+                value={String(topLlmsExpensesTopN)}
+                onChange={(e) => setTopLlmsExpensesTopN(toTopN(e.value))}
                 options={TOP_N_OPTIONS}
                 className="!h-8"
               />

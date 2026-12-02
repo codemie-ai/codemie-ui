@@ -1,0 +1,13 @@
+{
+  "decision": "approve",
+  "rationale": "Edge-case lens ran (compact profile); acceptance skipped as no spec existed, so confidence is low. 2 candidates dismissed as noise: stale doc-comment in analytics store is below the emission floor, and DonutChartWidget already handles null/zero values with its empty state. 0 deferred. Brief written; no deferred backlog needed.",
+  "confidence": "low",
+  "risk_flags": [],
+  "business_review": [],
+  "standards_review": [
+    { "kind": "commit-format", "status": "na", "notes": "Standards not part of the selected profile." },
+    { "kind": "code-quality", "status": "na", "notes": "Standards not part of the selected profile." },
+    { "kind": "security", "status": "na", "notes": "Standards not part of the selected profile." }
+  ],
+  "findings": []
+}

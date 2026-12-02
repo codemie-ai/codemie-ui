@@ -199,6 +199,7 @@ export enum TabularMetricType {
   MCP_SERVERS_BY_USERS = 'mcp-servers-by-users',
   PROJECTS_SPENDING = 'projects-spending',
   LLMS_USAGE = 'llms-usage',
+  LLMS_EXPENSES = 'llms-expenses',
   USERS_SPENDING = 'users-spending',
   BUDGET_SOFT_LIMIT = 'budget-soft-limit',
   BUDGET_HARD_LIMIT = 'budget-hard-limit',

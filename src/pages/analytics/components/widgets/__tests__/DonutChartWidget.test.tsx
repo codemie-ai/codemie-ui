@@ -60,3 +60,30 @@ describe('DonutChartWidget — empty response', () => {
     expect(screen.queryByText('NaN')).not.toBeInTheDocument()
   })
 })
+
+describe('DonutChartWidget — null cost values', () => {
+  it('shows the empty state (not a chart or NaN) when every value is null or missing', () => {
+    const nullCosts: TabularResponse = {
+      ...emptyOverride,
+      data: {
+        columns: [{ id: 'total_cost_usd', label: 'Cost', type: 'number', format: 'currency' }],
+        rows: [{ model_name: 'gpt-5', total_cost_usd: null }, { model_name: 'claude-4-5-sonnet' }],
+      },
+    } as TabularResponse
+    render(
+      <DonutChartWidget
+        metricType={TabularMetricType.LLMS_EXPENSES}
+        title="Top LLMs by Cost"
+        labelField="model_name"
+        valueField="total_cost_usd"
+        emptyStateLabel="Cost is not available for the selected client source"
+        dataOverride={nullCosts}
+      />
+    )
+    expect(
+      screen.getByText('Cost is not available for the selected client source')
+    ).toBeInTheDocument()
+    expect(screen.queryByTestId('donut-chart')).not.toBeInTheDocument()
+    expect(screen.queryByText('NaN')).not.toBeInTheDocument()
+  })
+})

@@ -17,6 +17,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest'
 
 import { FEATURE_FLAGS } from '@/constants/featureFlags'
 import { useFeatureFlag } from '@/hooks/useFeatureFlags'
+import { TabularMetricType } from '@/types/analytics'
 
 import InsightsTab from '../InsightsTab'
 
@@ -29,7 +30,21 @@ vi.mock('@/components/form/Select', () => ({
 }))
 
 vi.mock('../widgets/DonutChartWidget', () => ({
-  default: () => <div />,
+  default: ({
+    metricType,
+    title,
+    labelField,
+    valueField,
+    emptyStateLabel,
+  }: Record<string, string>) => (
+    <div
+      data-testid={`donut-${metricType}`}
+      data-title={title}
+      data-label={labelField}
+      data-value={valueField}
+      data-empty={emptyStateLabel}
+    />
+  ),
 }))
 
 vi.mock('../widgets/MetricsWidget', () => ({
@@ -92,5 +107,37 @@ describe('InsightsTab', () => {
     expect(screen.getByTestId('routing-analytics-section')).toBeInTheDocument()
     expect(screen.queryByText('Context Compression')).not.toBeInTheDocument()
     expect(screen.queryByTestId('headroom-analytics-section')).not.toBeInTheDocument()
+  })
+
+  it('renders the Top LLMs by Cost donut chart with cost values', () => {
+    vi.mocked(useFeatureFlag).mockReturnValue([false, true])
+
+    render(<InsightsTab filters={{}} />)
+
+    const chart = screen.getByTestId(`donut-${TabularMetricType.LLMS_EXPENSES}`)
+    expect(chart).toHaveAttribute('data-title', 'Top LLMs by Cost')
+    expect(chart).toHaveAttribute('data-label', 'model_name')
+    expect(chart).toHaveAttribute('data-value', 'total_cost_usd')
+  })
+
+  it('explains missing cost when a client source is selected', () => {
+    vi.mocked(useFeatureFlag).mockReturnValue([false, true])
+
+    render(<InsightsTab filters={{ client_source: 'codemie-cli' }} />)
+
+    expect(screen.getByTestId(`donut-${TabularMetricType.LLMS_EXPENSES}`)).toHaveAttribute(
+      'data-empty',
+      'Cost is not available for the selected client source'
+    )
+  })
+
+  it('keeps the default empty state when no client source is selected', () => {
+    vi.mocked(useFeatureFlag).mockReturnValue([false, true])
+
+    render(<InsightsTab filters={{}} />)
+
+    expect(screen.getByTestId(`donut-${TabularMetricType.LLMS_EXPENSES}`)).not.toHaveAttribute(
+      'data-empty'
+    )
   })
 })
