@@ -47,6 +47,7 @@ interface MCPToolkitFormProps {
   refreshSettings: () => Promise<any>
   singleToolSelection?: boolean
   isCatalogRef?: boolean
+  smartToolsEnabled?: boolean
 }
 
 const MCPToolkitForm = ({
@@ -61,6 +62,7 @@ const MCPToolkitForm = ({
   refreshSettings,
   singleToolSelection = false,
   isCatalogRef,
+  smartToolsEnabled = false,
 }: MCPToolkitFormProps) => {
   const formRef = useRef<HTMLFormElement>(null)
   const [wizardStep, setWizardStep] = useState<WizardStep>(WIZARD_STEPS.CONFIGURE_SERVER)
@@ -218,6 +220,7 @@ const MCPToolkitForm = ({
             onCancel={handleHide}
             onSave={onSubmit}
             singleToolSelection={singleToolSelection}
+            smartToolsEnabled={smartToolsEnabled}
           />
         )}
       </form>

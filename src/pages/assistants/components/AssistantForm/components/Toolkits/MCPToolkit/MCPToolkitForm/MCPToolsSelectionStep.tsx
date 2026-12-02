@@ -49,6 +49,8 @@ interface MCPToolsSelectionStepProps {
   onCancel: () => void
   onSave: () => void
   singleToolSelection?: boolean
+  /** Smart Tools is on: tool picks stay editable and still limit which tools of this server can run. */
+  smartToolsEnabled?: boolean
 }
 
 const MCPToolsSelectionStep = ({
@@ -60,6 +62,7 @@ const MCPToolsSelectionStep = ({
   onCancel,
   onSave,
   singleToolSelection = false,
+  smartToolsEnabled = false,
 }: MCPToolsSelectionStepProps) => {
   const assistantId = useSavedAssistantId()
   const skillId = useSavedSkillId()
@@ -233,6 +236,13 @@ const MCPToolsSelectionStep = ({
         {showToolControls && (
           <div className="flex flex-col gap-4">
             <p className="text-sm text-text-secondary">{getStatusText()}</p>
+
+            {smartToolsEnabled && (
+              <InfoBox>
+                Smart Tools is on: only the tools picked here can run, and your credentials are not
+                used for the others.
+              </InfoBox>
+            )}
 
             {!singleToolSelection && (
               <Checkbox

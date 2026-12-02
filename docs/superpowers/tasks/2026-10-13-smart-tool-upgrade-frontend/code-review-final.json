@@ -1,0 +1,121 @@
+{
+  "decision": "approve",
+  "rationale": "Acceptance was not dispatched because no spec was attached, so confidence is low; standards passed with no coverage gap. Three blocking findings: with Smart Tools ON, MCP tool picks remain writable (CR-002) and integration pins rewrite stored toolkits with auto-lookup flipped off (CR-003), both critical, plus a stale auto-lookup guard whose live reach is unconfirmed (CR-001, major). Dismissed 1 as noise (plugin checkbox handlers are reachable only through disabled controls); deferred 0, so no backlog was written; brief written to code-review-brief.md.",
+  "confidence": "low",
+  "risk_flags": [
+    "breaking-change"
+  ],
+  "business_review": [],
+  "standards_review": [
+    {
+      "kind": "commit-format",
+      "status": "pass",
+      "notes": "5 subjects in 677c4650..HEAD all match the documented EPMCDME-XXXX: Capital sentence format (EPMCDME-9163 with uppercase first word, no zero ID, no trailing period)"
+    },
+    {
+      "kind": "code-quality",
+      "status": "na",
+      "notes": "guide .ai-run/guides/standards/code-quality.md is absent from the repo and no ref was passed; no code-quality standard to adjudicate against"
+    },
+    {
+      "kind": "security",
+      "status": "pass",
+      "notes": "security-patterns.md checklist applied to 17 changed files: no dangerouslySetInnerHTML, innerHTML, DOMPurify, open-redirect sinks, window.open, postMessage, env secret reads or credential logging"
+    }
+  ],
+  "findings": [
+    {
+      "id": "CR-001",
+      "kind": "code",
+      "severity": "major",
+      "triage": "patch",
+      "file": "src/hooks/useToolkitSelection.ts",
+      "line": 215,
+      "title": "Auto-lookup guard reads stale Smart Tools state",
+      "problem": "updateToolkitAutoLookup (dependency array at line 215) and updateToolAutoLookup (dependency array at line 241) are memoized without smartToolsEnabled. After Smart Tools is toggled ON without a toolkit change, both callbacks keep smartToolsEnabled=false from their creation render, so the 'if (smartToolsEnabled) return' guard never fires. The auto-credentials switches are disabled while ON, so the write is not reached from the UI today.",
+      "impact": "Reachability of the write is unconfirmed, so the finding is capped at major. If a disabled control or a future caller reaches these callbacks while Smart Tools is ON, auto_credentials_lookup changes and the guard the spec relies on is silently bypassed.",
+      "recommendation": "Add smartToolsEnabled to the dependency arrays of both useCallbacks (updateToolkitAutoLookup and updateToolAutoLookup).",
+      "resolution": {
+        "status": "fixed",
+        "commits": [
+          "b484ed895"
+        ],
+        "note": "smartToolsEnabled added to the dependency arrays of updateToolkitAutoLookup and updateToolAutoLookup; covered by the \"switched on after mount\" hook test."
+      }
+    },
+    {
+      "id": "CR-002",
+      "kind": "code",
+      "severity": "critical",
+      "triage": "patch",
+      "file": "src/pages/assistants/components/AssistantForm/components/Toolkits/MCPToolkit/MCPToolkitForm/MCPToolsSelectionStep.tsx",
+      "line": 100,
+      "title": "MCP tool picks stay editable in Smart Tools mode",
+      "problem": "McpServersSection is rendered in ToolsConfiguration.tsx (around lines 277-290) without smartToolsEnabled, and MCPToolsSelectionStep has no smartToolsEnabled gate. Its toggle handlers (lines 94-116) call onToolsChange unconditionally, so MCP server and tool selections remain writable while Smart Tools is ON.",
+      "impact": "Contradicts the Smart Tools InfoBox copy ('Tool selection stays visible but cannot be changed while it is on') and the requirement that manual tool picks are non-authoritative when Smart Tools is ON. Manual MCP picks are written while the UI says they cannot be changed.",
+      "recommendation": "Thread smartToolsEnabled into McpServersSection and MCPToolsSelectionStep and disable the MCP server and tool controls when it is ON, matching the internal and plugin toolkit sections.",
+      "resolution": {
+        "status": "fixed",
+        "commits": [
+          "b484ed895",
+          "347966c29",
+          "2dd5955ef"
+        ],
+        "note": "Flag threaded through McpServersSection, MCPToolkit and MCPToolkitForm to MCPToolsSelectionStep; picks disabled and handlers guarded (347966c29); the MCP detail-modal checkbox is also disabled (2dd5955ef)."
+      }
+    },
+    {
+      "id": "CR-003",
+      "kind": "code",
+      "severity": "critical",
+      "triage": "patch",
+      "file": "src/pages/assistants/components/AssistantForm/components/Toolkits/Toolkit.tsx",
+      "line": 296,
+      "title": "Integration pin in Smart Tools mode rewrites stored toolkits",
+      "problem": "The toolkit-level IntegrationSelector onChange (Toolkit.tsx lines 295-298) calls updateToolkitSetting with recordAutoLookup:true. The selector has no disabled prop, only autoCredentialsDisabled on its switch. updateToolkitSetting (src/hooks/useToolkitSelection.ts lines 155-170) has no smartToolsEnabled guard, so pinning writes settings and sets auto_credentials_lookup:false while Smart Tools is ON. The per-tool picker (Toolkit.tsx line 246, via updateToolSetting) and the plugin panel's renderToolIntegrationSelector (PluginToolkit.tsx lines 173-180) reach the same unguarded setters.",
+      "impact": "Stored toolkit configuration is rewritten while the switch displays disabled. The flag persists and becomes live when Smart Tools is turned OFF, which changes OFF-mode behavior that the task requires to remain intact.",
+      "recommendation": "Guard updateToolkitSetting and updateToolSetting with 'if (smartToolsEnabled) return' (or strip recordAutoLookup while ON), and set disabled={smartToolsEnabled} on the integration selectors at Toolkit.tsx lines 286-302 and the per-tool picker around line 238.",
+      "resolution": {
+        "status": "fixed",
+        "commits": [
+          "b484ed895",
+          "552a16bf4"
+        ],
+        "note": "b484ed895 stopped pins from rewriting stored toolkits in Smart Tools mode. 552a16bf4 then changed the behaviour by decision: integration dropdowns stay editable (like the Plugin panel) and a pick is saved on already-selected tools without recording an auto-lookup decision, so auto_credentials_lookup is never flipped in Smart Tools mode."
+      }
+    }
+  ],
+  "amendment": {
+    "amended_on": "2026-10-21",
+    "amended_by": "Andrada Anca (hand-edited with AI assistance, at the maintainer-requested compliance step)",
+    "original_decision": "request-changes",
+    "original_confidence": "low",
+    "reason": "All three blocking findings were fixed after this verdict. The approval is already recorded in decisions.jsonl (2026-10-13T17:39:23Z, code-review.final, approve, after the fix-up commit). This file is amended so the repository artifact matches that recorded decision. The original findings and rationale are kept unchanged above.",
+    "fix_commits": [
+      "b484ed895",
+      "347966c29",
+      "a4bccfd98",
+      "0badbade8",
+      "552a16bf4",
+      "2dd5955ef"
+    ],
+    "residuals_recorded_on_original_approval": [
+      {
+        "item": "MCP detail checkbox",
+        "status": "fixed",
+        "commit": "2dd5955ef"
+      },
+      {
+        "item": "plugin-panel pins while ON",
+        "status": "fixed",
+        "commit": "a4bccfd98 (pick handlers guarded); integration dropdowns stay editable by decision 2026-10-21"
+      },
+      {
+        "item": "MCP add/marketplace/delete while ON",
+        "status": "accepted",
+        "note": "Still permitted. A newly added MCP server defaults to \"use all tools\" in Smart Tools mode so it can be saved (spec decision D5)."
+      }
+    ],
+    "later_independent_review": "A full-profile re-review of the whole branch against docs/stories/2026-10-21-smart-tool-upgrade/spec.md (round 8, 2026-10-21) returned approve, confidence high, 0 findings, all 19 acceptance criteria passing. Its run folder is not committed (gitignored)."
+  }
+}

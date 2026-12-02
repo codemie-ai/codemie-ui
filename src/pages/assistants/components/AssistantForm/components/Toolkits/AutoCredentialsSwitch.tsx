@@ -18,10 +18,16 @@ import Switch from '@/components/form/Switch'
 interface AutoCredentialsSwitchProps {
   isAutoMode: boolean
   onChange: (isAuto: boolean) => void
+  disabled?: boolean
 }
 
-export const AutoCredentialsSwitch = ({ isAutoMode, onChange }: AutoCredentialsSwitchProps) => (
+export const AutoCredentialsSwitch = ({
+  isAutoMode,
+  onChange,
+  disabled = false,
+}: AutoCredentialsSwitchProps) => (
   <Switch
+    disabled={disabled}
     label="Automatic Credentials Lookup"
     labelClassName="font-geist-mono text-sm text-text-primary whitespace-nowrap max-sm:whitespace-normal"
     hint={

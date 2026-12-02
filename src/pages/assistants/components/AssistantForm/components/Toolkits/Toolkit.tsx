@@ -67,6 +67,8 @@ interface ToolkitProps {
   updateToolkitAutoLookup?: (toolkit: AssistantToolkit, enabled: boolean) => void
   updateToolAutoLookup?: (toolkit: AssistantToolkit, tool: Tool, enabled: boolean) => void
   singleToolSelection?: boolean
+  /** Smart Tools is on: tool picks and auto-lookup are shown but cannot be changed. */
+  smartToolsEnabled?: boolean
   onAddSettingClick: (credentialType: string) => void
   searchQuery?: string
   isChatConfig?: boolean
@@ -84,6 +86,7 @@ const Toolkit = ({
   updateToolkitAutoLookup,
   updateToolAutoLookup,
   singleToolSelection = false,
+  smartToolsEnabled = false,
   onAddSettingClick,
   searchQuery = '',
   isChatConfig: _isChatConfig,
@@ -201,6 +204,7 @@ const Toolkit = ({
                 checked={allToolsSelected}
                 mixed={someToolsSelected}
                 id={toolkit.toolkit}
+                disabled={smartToolsEnabled}
                 onChange={() => {
                   toggleAllTools(toolkit, allToolsSelected, bulkTools, deselectListNames)
                   markAllToolIssuesDirty()
@@ -249,6 +253,7 @@ const Toolkit = ({
                     <Checkbox
                       label={toolLabel}
                       checked={isToolSelected(tool)}
+                      disabled={smartToolsEnabled}
                       onChange={() => {
                         if (defaultTools && usesDeselectedList(tool.name)) {
                           defaultTools.toggleDefaultTool(toolkit, tool)
@@ -266,6 +271,7 @@ const Toolkit = ({
                 {showIntegration && (
                   <AutoCredentialsSwitch
                     isAutoMode={isAutoMode}
+                    disabled={smartToolsEnabled}
                     onChange={(auto) => handleToolAutoModeChange(tool.name, auto)}
                   />
                 )}
@@ -323,6 +329,7 @@ const Toolkit = ({
                       tooltipPosition="left"
                       settingsDefinitions={toolkitSettingsOptions}
                       showAutoCredentials
+                      autoCredentialsDisabled={smartToolsEnabled}
                       onAddSettingClick={() =>
                         onAddSettingClick(getCredentialType(toolkit.toolkit))
                       }

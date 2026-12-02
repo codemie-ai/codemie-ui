@@ -24,6 +24,13 @@ interface UseToolkitSelectionProps {
   onToolkitsChange: (toolkits: AssistantToolkit[]) => void
   disabledContextTools?: string[]
   onDisabledContextToolsChange?: (next: string[]) => void
+  /**
+   * When true, the assistant chooses tools itself (Smart Tools), so manual picks are not
+   * authoritative: every selection mutation below is a no-op. Stored toolkits are left untouched,
+   * so turning Smart Tools off restores the previous manual selection. Settings edits still apply,
+   * because they refresh credentials on existing selections and never change tool membership.
+   */
+  smartToolsEnabled?: boolean
 }
 
 export interface SettingUpdateOptions {
@@ -46,6 +53,7 @@ export const useToolkitSelection = ({
   onToolkitsChange,
   disabledContextTools,
   onDisabledContextToolsChange,
+  smartToolsEnabled = false,
 }: UseToolkitSelectionProps) => {
   const updateSelectedToolkits = useCallback(
     (toolkit: AssistantToolkit, updatedTools: Tool[]) => {
@@ -75,6 +83,8 @@ export const useToolkitSelection = ({
 
   const toggleSingleTool = useCallback(
     (toolkit: AssistantToolkit, tool: Tool) => {
+      if (smartToolsEnabled) return
+
       const existingToolkit = selectedToolkits.find((tk) => tk.toolkit === toolkit.toolkit)
       const toolExists = existingToolkit?.tools.find((t) => t.name === tool.name)
 
@@ -96,11 +106,13 @@ export const useToolkitSelection = ({
         ])
       }
     },
-    [selectedToolkits, onToolkitsChange]
+    [selectedToolkits, onToolkitsChange, smartToolsEnabled]
   )
 
   const toggleMultiTool = useCallback(
     (toolkit: AssistantToolkit, tool: Tool) => {
+      if (smartToolsEnabled) return
+
       const existingToolkit = selectedToolkits.find((tk) => tk.toolkit === toolkit.toolkit)
 
       let updatedTools: Tool[] = []
@@ -117,7 +129,7 @@ export const useToolkitSelection = ({
 
       updateSelectedToolkits(toolkit, updatedTools)
     },
-    [selectedToolkits, updateSelectedToolkits]
+    [selectedToolkits, updateSelectedToolkits, smartToolsEnabled]
   )
 
   /**
@@ -134,6 +146,8 @@ export const useToolkitSelection = ({
       bulkTools?: Tool[],
       deselectListNames: string[] = []
     ) => {
+      if (smartToolsEnabled) return
+
       const existingToolkit = selectedToolkits.find((tk) => tk.toolkit === toolkit.toolkit)
       const candidates = bulkTools
         ? bulkTools.filter((tl) => !deselectListNames.includes(tl.name))
@@ -170,24 +184,32 @@ export const useToolkitSelection = ({
         )
       }
     },
-    [selectedToolkits, updateSelectedToolkits, disabledContextTools, onDisabledContextToolsChange]
+    [
+      selectedToolkits,
+      updateSelectedToolkits,
+      disabledContextTools,
+      onDisabledContextToolsChange,
+      smartToolsEnabled,
+    ]
   )
 
   const updateToolkitSetting = useCallback(
     (toolkit: AssistantToolkit, setting?: Setting | null, options?: SettingUpdateOptions) => {
+      // Smart Tools: the pick still applies, but it must not record a manual auto-lookup decision.
+      const applied = smartToolsEnabled ? undefined : options
       const existingToolkit = selectedToolkits.find((tk) => tk.toolkit === toolkit.toolkit)
 
       if (existingToolkit) {
         onToolkitsChange(
           selectedToolkits.map((tk) =>
             tk.toolkit === toolkit.toolkit
-              ? { ...tk, settings: setting || undefined, ...recordedAutoLookup(options) }
+              ? { ...tk, settings: setting || undefined, ...recordedAutoLookup(applied) }
               : tk
           )
         )
       }
     },
-    [selectedToolkits, onToolkitsChange]
+    [selectedToolkits, onToolkitsChange, smartToolsEnabled]
   )
 
   const updateToolSetting = useCallback(
@@ -198,17 +220,20 @@ export const useToolkitSelection = ({
       options?: SettingUpdateOptions
     ) => {
       const existingToolkit = selectedToolkits.find((tk) => tk.toolkit === toolkit.toolkit)
+      // Smart Tools: never touch a tool the user has not selected, and never record a decision.
+      if (smartToolsEnabled && !existingToolkit?.tools.some((t) => t.name === tool.name)) return
+      const applied = smartToolsEnabled ? undefined : options
 
       if (existingToolkit) {
         const updatedTools = existingToolkit.tools.map((t) =>
           t.name === tool.name
-            ? { ...t, settings: settings || undefined, ...recordedAutoLookup(options) }
+            ? { ...t, settings: settings || undefined, ...recordedAutoLookup(applied) }
             : t
         )
         updateSelectedToolkits(toolkit, updatedTools)
       }
     },
-    [selectedToolkits, updateSelectedToolkits]
+    [selectedToolkits, updateSelectedToolkits, smartToolsEnabled]
   )
 
   /**
@@ -218,6 +243,7 @@ export const useToolkitSelection = ({
    */
   const updateToolkitAutoLookup = useCallback(
     (toolkit: AssistantToolkit, enabled: boolean) => {
+      if (smartToolsEnabled) return
       // One update, not two: enabling lookup also drops the pinned integration, and doing that
       // through a second call would rebuild the list from the same snapshot and revert this flag.
       onToolkitsChange(
@@ -232,12 +258,13 @@ export const useToolkitSelection = ({
         )
       )
     },
-    [selectedToolkits, onToolkitsChange]
+    [selectedToolkits, onToolkitsChange, smartToolsEnabled]
   )
 
   /** Same decision for a single tool inside a toolkit. */
   const updateToolAutoLookup = useCallback(
     (toolkit: AssistantToolkit, tool: Tool, enabled: boolean) => {
+      if (smartToolsEnabled) return
       onToolkitsChange(
         selectedToolkits.map((tk) =>
           tk.toolkit === toolkit.toolkit
@@ -257,7 +284,7 @@ export const useToolkitSelection = ({
         )
       )
     },
-    [selectedToolkits, onToolkitsChange]
+    [selectedToolkits, onToolkitsChange, smartToolsEnabled]
   )
 
   /**
@@ -268,6 +295,8 @@ export const useToolkitSelection = ({
    */
   const toggleDefaultTool = useCallback(
     (toolkit: AssistantToolkit, tool: Tool) => {
+      if (smartToolsEnabled) return
+
       const currentlyDeselected = disabledContextTools ?? []
       const isCurrentlyDeselected = currentlyDeselected.includes(tool.name)
 
@@ -293,7 +322,13 @@ export const useToolkitSelection = ({
         )
       }
     },
-    [selectedToolkits, disabledContextTools, onDisabledContextToolsChange, updateSelectedToolkits]
+    [
+      selectedToolkits,
+      disabledContextTools,
+      onDisabledContextToolsChange,
+      updateSelectedToolkits,
+      smartToolsEnabled,
+    ]
   )
 
   /**
@@ -303,6 +338,8 @@ export const useToolkitSelection = ({
    */
   const toggleToolAndSyncDefaults = useCallback(
     (toolkit: AssistantToolkit, tool: Tool, isSingleSelection: boolean) => {
+      if (smartToolsEnabled) return
+
       const existingToolkit = selectedToolkits.find((tk) => tk.toolkit === toolkit.toolkit)
       const wasSelected = !!existingToolkit?.tools.find((t) => t.name === tool.name)
 
@@ -342,6 +379,7 @@ export const useToolkitSelection = ({
       toggleSingleTool,
       toggleMultiTool,
       updateSelectedToolkits,
+      smartToolsEnabled,
     ]
   )
 

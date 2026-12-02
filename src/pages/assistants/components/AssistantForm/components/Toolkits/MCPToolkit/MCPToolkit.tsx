@@ -44,6 +44,7 @@ interface MCPToolkitProps {
   refreshSettings: () => Promise<void>
   singleToolSelection?: boolean
   isCompactView?: boolean
+  smartToolsEnabled?: boolean
 }
 
 const MCPToolkit = ({
@@ -55,6 +56,7 @@ const MCPToolkit = ({
   refreshSettings,
   singleToolSelection = false,
   isCompactView,
+  smartToolsEnabled = false,
 }: MCPToolkitProps) => {
   const [selectedMcpServer, setSelectedMcpServer] = useState<MCPServerDetails>()
   const [selectedIndex, setSelectedIndex] = useState(0)
@@ -226,6 +228,7 @@ const MCPToolkit = ({
           project={project}
           refreshSettings={refreshSettings}
           singleToolSelection={singleToolSelection}
+          smartToolsEnabled={smartToolsEnabled}
           isCatalogRef={isRestricted && !!selectedMcpServer?.mcp_config_id}
         />
       </>
@@ -354,6 +357,7 @@ const MCPToolkit = ({
         project={project}
         refreshSettings={refreshSettings}
         singleToolSelection={singleToolSelection}
+        smartToolsEnabled={smartToolsEnabled}
         isCatalogRef={isRestricted && !!selectedMcpServer?.mcp_config_id}
       />
 

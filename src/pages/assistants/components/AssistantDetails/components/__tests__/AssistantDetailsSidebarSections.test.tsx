@@ -13,9 +13,10 @@
 // limitations under the License.
 //
 
-import { fireEvent, render, waitFor } from '@testing-library/react'
+import { fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { describe, it, expect, vi, beforeEach } from 'vitest'
 
+import { FEATURE_FLAGS } from '@/constants/featureFlags'
 import { userStore } from '@/store/user'
 import { Assistant, EffortLevel } from '@/types/entity/assistant'
 import { User } from '@/types/entity/user'
@@ -36,8 +37,11 @@ vi.mock('@/hooks/useProjectDisplayNames', () => ({
   useProjectDisplayNames: () => new Map([['my-project', 'My Display Name']]),
 }))
 
+const enabledFlags = vi.hoisted(() => new Set<string>())
+
 vi.mock('@/hooks/useFeatureFlags', () => ({
   useRequestHedgingEnabled: () => [false],
+  useFeatureFlag: (name: string) => [enabledFlags.has(name), true],
 }))
 
 vi.mock('valtio', () => ({
@@ -245,5 +249,47 @@ describe('AssistantDetailsSidebarSections — effort display', () => {
   it('does not render the effort block when effort is not set', () => {
     const { queryByText } = render(<AssistantDetailsSidebarSections assistant={assistant} />)
     expect(queryByText('Effort')).toBeNull()
+  })
+})
+
+describe('AssistantDetailsSidebarSections — Smart Tools state', () => {
+  const smartToolsRow = () => screen.getByText('Smart Tools:').parentElement?.textContent
+
+  beforeEach(() => {
+    enabledFlags.clear()
+    enabledFlags.add(FEATURE_FLAGS.SMART_TOOL_SELECTION)
+  })
+
+  it('Scenario 1: shows Smart Tools ON in details sidebar', () => {
+    render(
+      <AssistantDetailsSidebarSections
+        assistant={{ ...assistant, smart_tool_selection_enabled: true }}
+      />
+    )
+    expect(smartToolsRow()).toBe('Smart Tools:ON')
+  })
+
+  it('shows Smart Tools OFF when the flag is false', () => {
+    render(
+      <AssistantDetailsSidebarSections
+        assistant={{ ...assistant, smart_tool_selection_enabled: false }}
+      />
+    )
+    expect(smartToolsRow()).toBe('Smart Tools:OFF')
+  })
+
+  it('shows Smart Tools OFF when the flag is unset', () => {
+    render(<AssistantDetailsSidebarSections assistant={assistant} />)
+    expect(smartToolsRow()).toBe('Smart Tools:OFF')
+  })
+
+  it('hides the Smart Tools row when the platform flag is off, even if the saved value is on', () => {
+    enabledFlags.clear()
+    render(
+      <AssistantDetailsSidebarSections
+        assistant={{ ...assistant, smart_tool_selection_enabled: true }}
+      />
+    )
+    expect(screen.queryByText('Smart Tools:')).toBeNull()
   })
 })

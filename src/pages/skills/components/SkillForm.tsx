@@ -32,7 +32,11 @@ import Textarea from '@/components/form/Textarea'
 import ProjectSelector from '@/components/ProjectSelector'
 import BuiltinSubagentToggle from '@/components/subagents/BuiltinSubagentToggle'
 import TooltipButton from '@/components/TooltipButton'
-import { MAX_CONTENT_LENGTH, MAX_DESCRIPTION_LENGTH } from '@/constants/skills'
+import {
+  MAX_CONTENT_LENGTH,
+  MAX_DESCRIPTION_LENGTH,
+  SKILL_AVAILABLE_TOOLS_DESCRIPTION,
+} from '@/constants/skills'
 import { AssistantFormContext } from '@/pages/assistants/components/AssistantForm/AssistantForm'
 import FormSection from '@/pages/assistants/components/AssistantForm/components/FormSection'
 import ToolsConfiguration from '@/pages/assistants/components/AssistantForm/components/Toolkits/ToolsConfiguration'
@@ -376,7 +380,7 @@ const SkillForm = forwardRef<SkillFormRef, SkillFormProps>(
               showMcpServers={true}
               showNewIntegrationPopup={showNewIntegrationPopup}
               description="Select tools this skill needs to function. These tools are automatically applied to any assistant that uses this skill."
-              availableToolsDescription="Select the tools your assistant may need. If Smart Tools selection is disabled, choose only relevant tools as selecting too many can negatively affect results, slow down responses, and increase costs. When Smart Tools selection is enabled, the assistant will automatically choose the most appropriate tools from your selection."
+              availableToolsDescription={SKILL_AVAILABLE_TOOLS_DESCRIPTION}
               renderHint={() => (
                 <TooltipButton content="Some skills depend on specific tools to work correctly. For example, a business analysis skill that interacts with Jira must have the Jira tool selected here. Tools selected here are automatically enabled for any assistant using this skill, so the skill will work even if the assistant does not have those tools configured directly." />
               )}

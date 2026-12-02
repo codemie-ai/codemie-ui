@@ -1,0 +1,101 @@
+{
+  "schema": 1,
+  "branch": "EPMCDME-9163_smart-tool-upgrade-frontend",
+  "head": "0f50c1a8fdf3c490c368bfcdb617e80fc786a646",
+  "runner": "npm",
+  "started_at": "2026-10-21T11:57:29Z",
+  "completed_at": "2026-10-21T11:57:29Z",
+  "status": "PASSED",
+  "drift_detected": false,
+  "gates": [
+    {
+      "id": "lint",
+      "source": "guide",
+      "status": "PASS",
+      "duration_ms": 18285,
+      "command": "npm run lint",
+      "exit_code": 0
+    },
+    {
+      "id": "typecheck",
+      "source": "guide",
+      "status": "PASS",
+      "duration_ms": 12500,
+      "command": "npm run typecheck",
+      "exit_code": 0
+    },
+    {
+      "id": "license-check",
+      "source": "guide",
+      "status": "SKIPPED",
+      "duration_ms": 100000,
+      "command": "npm run license-check",
+      "exit_code": 1,
+      "notes": "npx could not fetch license-checker: ECONNREFUSED http://localhost:4873/license-checker (local registry down). Guide: skip if no dependency added/removed/moved; none changed. Run with registry up to verify."
+    },
+    {
+      "id": "secrets",
+      "source": "guide",
+      "status": "PASS",
+      "duration_ms": 9800,
+      "command": "npm run secrets:check",
+      "exit_code": 0,
+      "notes": "no leaks found"
+    },
+    {
+      "id": "unit",
+      "source": "guide",
+      "status": "PASS",
+      "duration_ms": 127013,
+      "command": "npm run test:unit:slnt",
+      "exit_code": 0,
+      "notes": "Test Files 721 passed (721); Tests 7289 passed | 1 skipped"
+    },
+    {
+      "id": "integration",
+      "source": "guide",
+      "status": "PASS",
+      "duration_ms": 62284,
+      "command": "npm run test:integration:slnt",
+      "exit_code": 0,
+      "notes": "Test Files 50 passed (50); Tests 564 passed | 1 skipped"
+    },
+    {
+      "id": "test-harness",
+      "source": "guide",
+      "status": "N/A",
+      "duration_ms": 0,
+      "command": "npm run test-harness",
+      "exit_code": null,
+      "notes": "Needs stack up and ~/.codemie/test-harness.json; not run locally. Still owed for MR compliance."
+    },
+    {
+      "id": "license-headers",
+      "source": "hook",
+      "status": "PASS",
+      "duration_ms": 600,
+      "command": "npm run license-headers:check",
+      "exit_code": 0,
+      "notes": "0 missing license headers"
+    },
+    {
+      "id": "sonar-local",
+      "source": "hook",
+      "status": "SKIPPED",
+      "duration_ms": 270,
+      "command": "npm run sonar-local",
+      "exit_code": 0,
+      "notes": "[sonar-local] Skipping Sonar scan because SONAR_TOKEN is not set. Set SONAR_TOKEN to run locally."
+    },
+    {
+      "id": "ci-pre-ci-guard",
+      "source": "ci",
+      "status": "N/A",
+      "duration_ms": 0,
+      "command": "wait-ci-init (.gitlab-ci.yml)",
+      "exit_code": null,
+      "notes": "CI only waits on remote contexts ci-pipeline and compliance-report from external template; cannot run locally."
+    }
+  ],
+  "failures": {}
+}

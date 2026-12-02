@@ -1,0 +1,23 @@
+{
+  "schema": 1,
+  "generated": "2026-10-21T00:00:00Z",
+  "dimensions": {
+    "component_scope":      { "score": 3, "label": "M" },
+    "requirements_clarity": { "score": 2, "label": "S" },
+    "technical_risk":       { "score": 2, "label": "S" },
+    "file_change_estimate": { "score": 5, "label": "XL" },
+    "dependencies":         { "score": 1, "label": "XS" },
+    "affected_layers":      { "score": 1, "label": "XS" }
+  },
+  "total": 14,
+  "size": "S",
+  "band_range": "10-14",
+  "files_changed": 11,
+  "routing": "writing-plans",
+  "key_reasoning": [
+    { "dimension": "file_change_estimate", "reason": "11 files changed (194 insertions, 16 deletions): 6 source/doc files and 5 test files, mostly small guards in the same assistants UI area." },
+    { "dimension": "component_scope", "reason": "Smart Tools guards in AssistantForm, ToolsConfiguration, PluginToolkit and MCPToolsSelectionStep plus a copy constant; same pattern repeated, UI layer only." }
+  ],
+  "red_flags_applied": [],
+  "split_recommendation": null
+}

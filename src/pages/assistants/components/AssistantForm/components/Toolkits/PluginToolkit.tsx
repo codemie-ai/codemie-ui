@@ -45,6 +45,8 @@ interface PluginToolkitProps {
   updateToolSetting: (toolkit: AssistantToolkit, tool: Tool, setting?: Setting) => void
   updateToolkitSetting: (toolkit: AssistantToolkit, setting?: Setting) => void
   singleToolSelection?: boolean
+  /** Smart Tools is on: tool picks are shown but cannot be changed. */
+  smartToolsEnabled?: boolean
   onAddSettingClick: (credentialType: string) => void
   onToolkitsChange: (toolkits: AssistantToolkit[]) => void
 }
@@ -58,6 +60,7 @@ const PluginToolkit = ({
   updateToolSetting,
   updateToolkitSetting,
   singleToolSelection = false,
+  smartToolsEnabled = false,
   onAddSettingClick,
   onToolkitsChange,
 }: PluginToolkitProps) => {
@@ -118,6 +121,8 @@ const PluginToolkit = ({
   }
 
   const updatePluginToolkit = (tools: Tool[]) => {
+    if (smartToolsEnabled) return
+
     const updatedToolkit = {
       ...toolkit,
       tools,
@@ -131,12 +136,14 @@ const PluginToolkit = ({
   }
 
   const handleToggleUseAll = () => {
-    if (!useAllTool) return
+    if (smartToolsEnabled || !useAllTool) return
     const tools = isToolSelected({ name: USE_ALL_TOOL } as any) ? [] : [useAllTool]
     updatePluginToolkit(tools)
   }
 
   const handleToggleToolSingle = (tool: Tool) => {
+    if (smartToolsEnabled) return
+
     if (isToolSelected(tool)) {
       // Deselect current tool
       updatePluginToolkit([])
@@ -152,6 +159,8 @@ const PluginToolkit = ({
   }
 
   const handleToggleTool = (tool: Tool) => {
+    if (smartToolsEnabled) return
+
     const tools = selectedToolkit
       ? selectedToolkit?.tools
           .filter((t) => t.name !== USE_ALL_TOOL)
@@ -223,6 +232,7 @@ const PluginToolkit = ({
               label="Use available tools"
               hint={useAllTool.user_description ?? useAllTool.description ?? ''}
               checked={isToolSelected(useAllTool)}
+              disabled={smartToolsEnabled}
               onChange={handleToggleUseAll}
             />
             {renderToolIntegrationSelector(useAllTool)}
@@ -262,6 +272,7 @@ const PluginToolkit = ({
                   label={tool.label}
                   hint={tool.user_description ?? tool.description ?? ''}
                   checked={isToolSelected(tool)}
+                  disabled={smartToolsEnabled}
                   onChange={() =>
                     singleToolSelection ? handleToggleToolSingle(tool) : handleToggleTool(tool)
                   }
@@ -288,6 +299,7 @@ const PluginToolkit = ({
               label={tool.label || tool.name}
               hint={tool.user_description ?? tool.description ?? ''}
               checked={isToolSelected(tool)}
+              disabled={smartToolsEnabled}
               onChange={() =>
                 singleToolSelection ? handleToggleToolSingle(tool) : handleToggleTool(tool)
               }

@@ -22,6 +22,7 @@ import * as Yup from 'yup'
 
 import Accordion from '@/components/Accordion'
 import Button from '@/components/Button'
+import InfoBox from '@/components/form/InfoBox'
 import Switch from '@/components/form/Switch'
 import GuardrailAssignmentPanel from '@/components/guardrails/GuardrailAssignmentPanel/GuardrailAssignmentPanel'
 import { guardrailAssignmentsSchema } from '@/components/guardrails/GuardrailAssignmentPanel/schemas/guardrailAssignmentSchema'
@@ -258,6 +259,7 @@ const AssistantForm = forwardRef<AssistantFormRef, AssistantFormProps>(
     const [isDatasourcesEnabled] = useFeatureFlag(FEATURE_FLAGS.DATASOURCES)
     const [isCodeIndexingEnabled] = useFeatureFlag(FEATURE_FLAGS.CODE_INDEXING)
     const [formSubmitError, setFormSubmitError] = useState<string | null>(null)
+    const [isSmartToolSelectionAvailable] = useFeatureFlag(FEATURE_FLAGS.SMART_TOOL_SELECTION)
     const isDataSourcesSurfaceEnabled =
       isKnowledgeBasesEnabled || isDatasourcesEnabled || isCodeIndexingEnabled
     const [aiGeneratedFieldMarkers, setAiGeneratedFieldMarkers] = useState<AssistantAIFieldMarkers>(
@@ -493,6 +495,9 @@ const AssistantForm = forwardRef<AssistantFormRef, AssistantFormProps>(
     }, [toolkits, mcpServers, assistant])
 
     const project = watch('project')
+    // The backend ignores the stored value unless the platform flag is on, so the form must too.
+    const smartToolsEnabled =
+      isSmartToolSelectionAvailable && (watch('smart_tool_selection_enabled') ?? false)
     const promptVariables = watch('prompt_variables')
     const enabledBuiltinSubagents = watch('enabled_builtin_subagents') as string[]
 
@@ -945,27 +950,34 @@ const AssistantForm = forwardRef<AssistantFormRef, AssistantFormProps>(
             </div>
           )}
 
-          {/* Smart Tools toggle temporarily hidden */}
-          {/* <Controller
-            name="smart_tool_selection_enabled"
-            control={control}
-            render={({ field }) => (
-              <div className="flex flex-col gap-2">
-                <Switch
-                  label="Enable Smart Tools selection"
-                  value={field.value ?? false}
-                  onChange={field.onChange}
-                  onBlur={field.onBlur}
-                />
-                <InfoBox>
-                  When enabled, the assistant will intelligently analyze the user&apos;s request and automatically select only the most relevant tools from those available below. This helps optimize response quality, reduce processing time, and lower costs by avoiding unnecessary tool usage.
-                </InfoBox>
-              </div>
-            )}
-          /> */}
+          {isSmartToolSelectionAvailable && (
+            <Controller
+              name="smart_tool_selection_enabled"
+              control={control}
+              render={({ field }) => (
+                <div className="flex flex-col gap-2">
+                  <Switch
+                    label="Enable Smart Tools selection"
+                    value={field.value ?? false}
+                    onChange={field.onChange}
+                    onBlur={field.onBlur}
+                  />
+                  <InfoBox>
+                    When enabled, the assistant narrows to the tools it finds relevant for each
+                    request, from the available tools and skills. Core and Git tool picks made here
+                    are not used to choose tools. MCP tool picks still apply: only the tools you
+                    pick from an MCP server can run, and your credentials are never used for the
+                    others. If no relevant tools are found, the configured tools are used. If too
+                    many tools are available, some may be left out of a request, and you are told.
+                  </InfoBox>
+                </div>
+              )}
+            />
+          )}
 
           <ToolsConfiguration
             toolkits={toolkits}
+            smartToolsEnabled={smartToolsEnabled}
             mcpServers={mcpServers}
             onToolkitsChange={handleToolkitsChange}
             onMcpServersChange={handleMcpServersChange}

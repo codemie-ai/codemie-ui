@@ -29,6 +29,8 @@ interface MCPServerListItemProps {
   catalogEntry?: MCPConfig
   onClick: () => void
   onToggle: () => void
+  /** Smart Tools is on: the server selection is shown but cannot be changed. */
+  toggleDisabled?: boolean
 }
 
 const MCPServerListItem = ({
@@ -41,6 +43,7 @@ const MCPServerListItem = ({
   catalogEntry,
   onClick,
   onToggle,
+  toggleDisabled = false,
 }: MCPServerListItemProps) => (
   <div
     onClick={onClick}
@@ -57,7 +60,12 @@ const MCPServerListItem = ({
     )}
   >
     <div onClick={(e) => e.stopPropagation()}>
-      <Checkbox checked={isSelected} onChange={onToggle} label="" disabled={isUnavailable} />
+      <Checkbox
+        checked={isSelected}
+        onChange={onToggle}
+        label=""
+        disabled={isUnavailable || toggleDisabled}
+      />
     </div>
     {isUnavailable ? (
       <>

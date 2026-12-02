@@ -860,3 +860,218 @@ describe('toggleAllTools with default datasource tools', () => {
     expect(onDisabledContextToolsChange).toHaveBeenCalledWith(attachedDefaults)
   })
 })
+
+describe('useToolkitSelection — Smart Tools mode', () => {
+  let onToolkitsChange: Mock
+
+  beforeEach(() => {
+    onToolkitsChange = vi.fn()
+  })
+
+  // Scenario 4: OFF-mode characterization. Locks the manual-selection baseline.
+  it('Scenario 4: preserves manual selection behavior when smart mode is OFF', () => {
+    const tool = makeTool('search_tool')
+    const other = makeTool('other_tool')
+    const toolkit = makeToolkit('search', [tool, other])
+    const { result } = renderHook(() =>
+      useToolkitSelection({ selectedToolkits: [], onToolkitsChange, smartToolsEnabled: false })
+    )
+
+    act(() => result.current.toggleMultiTool(toolkit, tool))
+    expect(onToolkitsChange).toHaveBeenLastCalledWith([
+      expect.objectContaining({ toolkit: 'search', tools: [tool] }),
+    ])
+
+    act(() => result.current.toggleAllTools(toolkit, false))
+    expect(onToolkitsChange).toHaveBeenLastCalledWith([
+      expect.objectContaining({ toolkit: 'search', tools: [tool, other] }),
+    ])
+  })
+
+  it('toggles normally when smartToolsEnabled is false', () => {
+    const tool = makeTool('search_tool')
+    const toolkit = makeToolkit('search', [tool])
+    const { result } = renderHook(() =>
+      useToolkitSelection({ selectedToolkits: [], onToolkitsChange, smartToolsEnabled: false })
+    )
+
+    act(() => result.current.toggleSingleTool(toolkit, tool))
+    expect(onToolkitsChange).toHaveBeenCalledTimes(1)
+  })
+
+  it('does not mutate selected toolkits through UI actions in smart mode', () => {
+    const tool = makeTool('search_tool')
+    const other = makeTool('other_tool')
+    const toolkit = makeToolkit('search', [tool, other])
+    const selected = [makeToolkit('search', [tool])]
+    const { result } = renderHook(() =>
+      useToolkitSelection({ selectedToolkits: selected, onToolkitsChange, smartToolsEnabled: true })
+    )
+
+    act(() => result.current.toggleSingleTool(toolkit, tool))
+    act(() => result.current.toggleMultiTool(toolkit, other))
+    act(() => result.current.toggleAllTools(toolkit, false))
+    act(() => result.current.toggleAllTools(toolkit, true))
+    act(() => result.current.updateToolkitAutoLookup(toolkit, true))
+    act(() => result.current.updateToolAutoLookup(toolkit, tool, true))
+
+    expect(onToolkitsChange).not.toHaveBeenCalled()
+  })
+
+  it('settings re-sync leaves tool membership unchanged in smart mode', () => {
+    const tool = makeTool('search_tool')
+    const other = makeTool('other_tool')
+    const toolkit = makeToolkit('search', [tool, other])
+    const selected = [makeToolkit('search', [tool])]
+    const { result } = renderHook(() =>
+      useToolkitSelection({ selectedToolkits: selected, onToolkitsChange, smartToolsEnabled: true })
+    )
+
+    act(() => result.current.updateToolkitSetting(toolkit, undefined))
+
+    expect(onToolkitsChange).toHaveBeenCalledTimes(1)
+    const [next] = onToolkitsChange.mock.calls[0]
+    expect(next.map((tk: AssistantToolkit) => tk.tools.map((t: Tool) => t.name))).toEqual([
+      ['search_tool'],
+    ])
+  })
+})
+
+describe('useToolkitSelection — default-tool toggles in Smart Tools mode', () => {
+  it('toggleDefaultTool and toggleToolAndSyncDefaults write nothing when Smart Tools is on', () => {
+    const standard = makeTool('get_repository_file_tree')
+    const filtering = makeTool('get_repository_file_tree_v2')
+    const toolkit = makeToolkit('codebase', [standard, filtering])
+    const onToolkitsChange = vi.fn()
+    const onDisabledContextToolsChange = vi.fn()
+    const { result } = renderHook(() =>
+      useToolkitSelection({
+        selectedToolkits: [makeToolkit('codebase', [standard])],
+        onToolkitsChange,
+        disabledContextTools: [],
+        onDisabledContextToolsChange,
+        smartToolsEnabled: true,
+      })
+    )
+
+    act(() => result.current.toggleDefaultTool(toolkit, standard))
+    act(() => result.current.toggleToolAndSyncDefaults(toolkit, filtering, false))
+    act(() => result.current.toggleToolAndSyncDefaults(toolkit, filtering, true))
+
+    expect(onToolkitsChange).not.toHaveBeenCalled()
+    expect(onDisabledContextToolsChange).not.toHaveBeenCalled()
+  })
+})
+
+describe('useToolkitSelection — Smart Tools switched on after mount (CR-001)', () => {
+  it('auto-lookup writes are no-ops once Smart Tools turns on without a toolkit change', () => {
+    const onToolkitsChange = vi.fn()
+    const tool = makeTool('generic_jira_tool')
+    const toolkit = makeToolkit('jira', [tool])
+    // Same array reference across renders, so only smartToolsEnabled changes.
+    const selected = [makeToolkit('jira', [tool])]
+    const { result, rerender } = renderHook(
+      ({ smart }: { smart: boolean }) =>
+        useToolkitSelection({
+          selectedToolkits: selected,
+          onToolkitsChange,
+          smartToolsEnabled: smart,
+        }),
+      { initialProps: { smart: false } }
+    )
+
+    rerender({ smart: true })
+    act(() => result.current.updateToolkitAutoLookup(toolkit, true))
+    act(() => result.current.updateToolAutoLookup(toolkit, tool, true))
+
+    expect(onToolkitsChange).not.toHaveBeenCalled()
+  })
+})
+
+describe('useToolkitSelection — integration pins while Smart Tools is on (CR-003)', () => {
+  it('applies a pinned integration without recording an auto-lookup decision', () => {
+    const onToolkitsChange = vi.fn()
+    const tool = makeTool('generic_jira_tool')
+    const toolkit = makeToolkit('jira', [tool])
+    const selected = [makeToolkit('jira', [tool])]
+    const { result } = renderHook(() =>
+      useToolkitSelection({ selectedToolkits: selected, onToolkitsChange, smartToolsEnabled: true })
+    )
+    const pin = { id: 'int-1' } as never
+
+    act(() => result.current.updateToolkitSetting(toolkit, pin, { recordAutoLookup: true }))
+    act(() => result.current.updateToolSetting(toolkit, tool, pin, { recordAutoLookup: true }))
+
+    expect(onToolkitsChange).toHaveBeenCalledTimes(2)
+    const [toolkitNext] = onToolkitsChange.mock.calls[0]
+    expect(toolkitNext[0].settings).toEqual(pin)
+    expect(toolkitNext[0].auto_credentials_lookup).toBeUndefined()
+    const [toolNext] = onToolkitsChange.mock.calls[1]
+    expect(toolNext[0].tools[0].settings).toEqual(pin)
+    expect(toolNext[0].tools[0].auto_credentials_lookup).toBeUndefined()
+  })
+
+  it('does not touch a tool that is not selected (CR-001)', () => {
+    const onToolkitsChange = vi.fn()
+    const selectedTool = makeTool('generic_jira_tool')
+    const otherTool = makeTool('other_tool')
+    const toolkit = makeToolkit('jira', [selectedTool, otherTool])
+    const selected = [makeToolkit('jira', [selectedTool])]
+    const { result } = renderHook(() =>
+      useToolkitSelection({ selectedToolkits: selected, onToolkitsChange, smartToolsEnabled: true })
+    )
+
+    act(() => result.current.updateToolSetting(toolkit, otherTool, { id: 'int-1' } as never))
+
+    expect(onToolkitsChange).not.toHaveBeenCalled()
+  })
+
+  it('still lets a settings re-sync refresh credentials without recording a decision', () => {
+    const onToolkitsChange = vi.fn()
+    const tool = makeTool('generic_jira_tool')
+    const toolkit = makeToolkit('jira', [tool])
+    const selected = [makeToolkit('jira', [tool])]
+    const { result } = renderHook(() =>
+      useToolkitSelection({ selectedToolkits: selected, onToolkitsChange, smartToolsEnabled: true })
+    )
+
+    act(() => result.current.updateToolkitSetting(toolkit, { id: 'int-1' } as never))
+
+    expect(onToolkitsChange).toHaveBeenCalledTimes(1)
+    const [next] = onToolkitsChange.mock.calls[0]
+    expect(next[0].auto_credentials_lookup).toBeUndefined()
+  })
+})
+
+describe('useToolkitSelection — Smart Tools turned on then off without saving', () => {
+  it('restores editable controls and leaves the prior selection intact', () => {
+    const onToolkitsChange = vi.fn()
+    const tool = makeTool('search_tool')
+    const other = makeTool('other_tool')
+    const toolkit = makeToolkit('search', [tool, other])
+    const selected = [makeToolkit('search', [tool])]
+    const { result, rerender } = renderHook(
+      ({ smart }) =>
+        useToolkitSelection({
+          selectedToolkits: selected,
+          onToolkitsChange,
+          smartToolsEnabled: smart,
+        }),
+      { initialProps: { smart: false } }
+    )
+
+    rerender({ smart: true })
+    act(() => result.current.toggleMultiTool(toolkit, other))
+    act(() => result.current.toggleAllTools(toolkit, false))
+    expect(onToolkitsChange).not.toHaveBeenCalled()
+    expect(selected[0].tools).toEqual([tool])
+
+    rerender({ smart: false })
+    act(() => result.current.toggleMultiTool(toolkit, other))
+
+    expect(onToolkitsChange).toHaveBeenCalledTimes(1)
+    expect(onToolkitsChange).toHaveBeenLastCalledWith([
+      expect.objectContaining({ toolkit: 'search', tools: [tool, other] }),
+    ])
+  })
+})

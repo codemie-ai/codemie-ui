@@ -388,3 +388,19 @@ describe('transformAssistantToCreateDTO', () => {
     })
   })
 })
+
+describe('transformAssistantToCreateDTO — Smart Tools flag', () => {
+  it('forwards true and false to the payload unchanged', () => {
+    const on = transformAssistantToCreateDTO({
+      ...baseAssistant,
+      smart_tool_selection_enabled: true,
+    } as Assistant)
+    const off = transformAssistantToCreateDTO({
+      ...baseAssistant,
+      smart_tool_selection_enabled: false,
+    } as Assistant)
+
+    expect(on.smart_tool_selection_enabled).toBe(true)
+    expect(off.smart_tool_selection_enabled).toBe(false)
+  })
+})

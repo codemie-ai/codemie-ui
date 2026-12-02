@@ -107,3 +107,7 @@ Provide detailed step-by-step instructions for the assistant:
 ## Additional Notes
 Any other important information or edge cases to consider.
 `
+
+/** Tool-step copy on the skill form. Smart Tools ON means the assistant narrows to relevant tools; never says manual picks govern it. */
+export const SKILL_AVAILABLE_TOOLS_DESCRIPTION =
+  'Select the tools your assistant may need. If Smart Tools selection is disabled, choose only relevant tools as selecting too many can negatively affect results, slow down responses, and increase costs. When Smart Tools selection is enabled, the assistant narrows to the tools it finds relevant for each request.'

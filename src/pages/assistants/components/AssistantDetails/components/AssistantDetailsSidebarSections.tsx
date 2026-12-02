@@ -24,7 +24,8 @@ import DetailsSidebarSection from '@/components/details/DetailsSidebar/component
 import GuardrailAssignmentsDetails from '@/components/guardrails/GuardrailAssignmentsDetails/GuardrailAssignmentsDetails'
 import { SharedWithLoadError, useSharedWith } from '@/components/sharing'
 import { TOOLKIT_ORDER_KEYS } from '@/constants/assistants'
-import { useRequestHedgingEnabled } from '@/hooks/useFeatureFlags'
+import { FEATURE_FLAGS } from '@/constants/featureFlags'
+import { useFeatureFlag, useRequestHedgingEnabled } from '@/hooks/useFeatureFlags'
 import { useProjectDisplayNames } from '@/hooks/useProjectDisplayNames'
 import ToolkitsViewList from '@/pages/assistants/components/ToolkitsViewList'
 import { appInfoStore } from '@/store/appInfo'
@@ -83,6 +84,7 @@ const AssistantDetailsSidebarSections = ({
   const snapshot = useSnapshot(mcpStore)
   const { availableToolkits } = useSnapshot(assistantsStore)
   const [isRequestHedgingEnabled] = useRequestHedgingEnabled()
+  const [isSmartToolSelectionAvailable] = useFeatureFlag(FEATURE_FLAGS.SMART_TOOL_SELECTION)
 
   useEffect(() => {
     if (!assistantsStore.availableToolkits.length) assistantsStore.getAssistantToolkits()
@@ -325,6 +327,12 @@ const AssistantDetailsSidebarSections = ({
       )}
 
       <DetailsSidebarSection headline="TOOLS & CAPABILITIES">
+        {isSmartToolSelectionAvailable && (
+          <DetailsProperty
+            label="Smart Tools"
+            value={assistant.smart_tool_selection_enabled ? 'ON' : 'OFF'}
+          />
+        )}
         <ToolkitsViewList toolkits={sortToolkitsByOrder(toolkits, TOOLKIT_ORDER_KEYS)} />
         <SidebarSubassistants
           assistants={assistant.nested_assistants}

@@ -36,6 +36,7 @@ interface ExternalToolsSectionProps {
   onToolkitsChange: (toolkits: AssistantToolkit[]) => void
   project: string
   singleToolSelection?: boolean
+  smartToolsEnabled?: boolean
   showNewIntegrationPopup: (project: string, credentialType: string) => void
   isCompactView?: boolean
 }
@@ -45,6 +46,7 @@ const ExternalToolsSection = ({
   onToolkitsChange,
   project,
   singleToolSelection = false,
+  smartToolsEnabled = false,
   showNewIntegrationPopup,
   isCompactView,
 }: ExternalToolsSectionProps) => {
@@ -89,6 +91,7 @@ const ExternalToolsSection = ({
   } = useToolkitSelection({
     selectedToolkits,
     onToolkitsChange,
+    smartToolsEnabled,
   })
 
   useEffect(() => {
@@ -113,6 +116,7 @@ const ExternalToolsSection = ({
       updateToolSetting,
       updateToolkitSetting,
       singleToolSelection,
+      smartToolsEnabled,
       onAddSettingClick: (credentialType: string) => {
         showNewIntegrationPopup(project, credentialType)
       },
@@ -123,6 +127,7 @@ const ExternalToolsSection = ({
       filteredSettings,
       selectedToolkits,
       singleToolSelection,
+      smartToolsEnabled,
       toggleSingleTool,
       toggleMultiTool,
       toggleAllTools,

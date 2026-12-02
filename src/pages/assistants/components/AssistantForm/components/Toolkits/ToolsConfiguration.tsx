@@ -18,6 +18,7 @@ import { ComponentProps, useContext, useEffect, useMemo, useRef, useState } from
 import { useSnapshot } from 'valtio'
 
 import Accordion from '@/components/Accordion'
+import InfoBox from '@/components/form/InfoBox'
 import Spinner from '@/components/Spinner'
 import { MCP_SETTINGS_TYPE } from '@/constants/settings'
 import { useMcpEnabled } from '@/hooks/useFeatureFlags'
@@ -56,6 +57,8 @@ interface ToolsConfigurationProps {
   onToolkitsChange: (toolkits: AssistantToolkit[]) => void
   onMcpServersChange: (mcpServers: MCPServerDetails[]) => void
   singleToolSelection?: boolean
+  /** Smart Tools: the assistant picks tools itself, so manual selection is informational only. */
+  smartToolsEnabled?: boolean
   defaultOpenSection?: ToolkitSection
   showNewIntegrationPopup: (project: string, credentialType: string) => void
   customToolkitRenderer?: {
@@ -84,6 +87,7 @@ const ToolsConfiguration = ({
   onToolkitsChange,
   onMcpServersChange,
   singleToolSelection = false,
+  smartToolsEnabled = false,
   defaultOpenSection = undefined,
   showNewIntegrationPopup,
   customToolkitRenderer,
@@ -156,6 +160,7 @@ const ToolsConfiguration = ({
     onToolkitsChange,
     disabledContextTools,
     onDisabledContextToolsChange,
+    smartToolsEnabled,
   })
 
   useEffect(() => {
@@ -228,6 +233,7 @@ const ToolsConfiguration = ({
       updateToolkitAutoLookup,
       updateToolAutoLookup,
       singleToolSelection,
+      smartToolsEnabled,
       onAddSettingClick: (credentialType: string) =>
         showNewIntegrationPopup(project, credentialType),
       isChatConfig,
@@ -239,6 +245,7 @@ const ToolsConfiguration = ({
       selectedToolkits,
       singleToolSelection,
       toggleToolAndSyncDefaults,
+      smartToolsEnabled,
       toggleAllTools,
       updateToolSetting,
       updateToolkitSetting,
@@ -256,6 +263,14 @@ const ToolsConfiguration = ({
 
   const content = (
     <div className={cn('flex flex-col gap-2', showWrapper && 'px-4 pb-4')}>
+      {smartToolsEnabled && (
+        <InfoBox>
+          Smart Tools is on: the assistant narrows to the tools it finds relevant for each request;
+          if none are found, the configured tools are used. Core and Git tool picks are not used to
+          choose tools and cannot be changed while it is on. MCP tool picks stay editable: only the
+          tools you pick from an MCP server can run with your credentials.
+        </InfoBox>
+      )}
       {showInternalTools && (
         <div ref={toolsAccordionRef}>
           <AvailableToolsSection
@@ -278,6 +293,7 @@ const ToolsConfiguration = ({
           onToolkitsChange={onToolkitsChange}
           project={project}
           singleToolSelection={singleToolSelection}
+          smartToolsEnabled={smartToolsEnabled}
           showNewIntegrationPopup={showNewIntegrationPopup}
           isCompactView={isCompactView}
         />
@@ -295,6 +311,7 @@ const ToolsConfiguration = ({
           defaultOpen={defaultOpenSection ? defaultOpenSection === SECTION.MCP : !showInternalTools}
           scrollRef={mcpAccordionRef}
           isCompactView={isCompactView}
+          smartToolsEnabled={smartToolsEnabled}
         />
       )}
     </div>

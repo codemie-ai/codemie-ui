@@ -33,6 +33,7 @@ interface McpServersSectionProps {
   defaultOpen: boolean
   scrollRef: RefObject<HTMLDivElement | null>
   isCompactView?: boolean
+  smartToolsEnabled?: boolean
 }
 
 const McpServersSection = ({
@@ -46,6 +47,7 @@ const McpServersSection = ({
   defaultOpen,
   scrollRef,
   isCompactView,
+  smartToolsEnabled = false,
 }: McpServersSectionProps) => {
   return (
     <div ref={scrollRef} data-onboarding="assistant-mcp-servers-section">
@@ -76,6 +78,7 @@ const McpServersSection = ({
           refreshSettings={refreshSettings}
           singleToolSelection={singleToolSelection}
           isCompactView={isCompactView}
+          smartToolsEnabled={smartToolsEnabled}
         />
       </Accordion>
     </div>

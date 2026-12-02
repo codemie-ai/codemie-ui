@@ -39,6 +39,8 @@ interface IntegrationSelectorProps {
   // without it the component falls back to deriving the mode from `value`.
   autoMode?: boolean
   showAutoCredentials?: boolean
+  /** Freezes the automatic-lookup switch (Smart Tools on); the integration pick stays editable. */
+  autoCredentialsDisabled?: boolean
   short?: boolean
   error?: string
   disabled?: boolean
@@ -60,6 +62,7 @@ const IntegrationSelector = ({
   onAutoModeChange,
   autoMode,
   showAutoCredentials = false,
+  autoCredentialsDisabled = false,
   short: _short,
   error,
   disabled,
@@ -91,7 +94,11 @@ const IntegrationSelector = ({
           own list of integrations must not gate it: with no integration of that type the author
           still needs to say "each user brings their own". */}
       {showAutoCredentials && (
-        <AutoCredentialsSwitch isAutoMode={isAutoMode} onChange={handleToggle} />
+        <AutoCredentialsSwitch
+          isAutoMode={isAutoMode}
+          onChange={handleToggle}
+          disabled={autoCredentialsDisabled}
+        />
       )}
       <IntegrationSelectDropdown
         isAutoMode={showAutoCredentials && isAutoMode}

@@ -1,0 +1,127 @@
+{
+  "schema": 1,
+  "branch": "EPMCDME-9163_smart-tool-upgrade-frontend",
+  "head": "19a1ab66ff21c5a9719045227acb474a5bc9bed3",
+  "runner": "npm",
+  "started_at": "2026-10-13T18:14:33+00:00",
+  "completed_at": "2026-10-13T18:14:33+00:00",
+  "status": "BLOCKED",
+  "drift_detected": false,
+  "gates": [
+    {
+      "id": "lint",
+      "source": "guide",
+      "status": "PASS",
+      "duration_ms": 18957,
+      "command": "npm run lint",
+      "exit_code": 0
+    },
+    {
+      "id": "typecheck",
+      "source": "guide",
+      "status": "PASS",
+      "duration_ms": 12517,
+      "command": "npm run typecheck",
+      "exit_code": 0
+    },
+    {
+      "id": "license-check",
+      "source": "guide",
+      "status": "SKIPPED",
+      "duration_ms": 0,
+      "command": "npm run license-check",
+      "exit_code": null,
+      "notes": "No dependency added, removed or moved: package.json and package-lock.json are unchanged versus merge base 677c4650. Run locally with npm run license-check if a dependency changes."
+    },
+    {
+      "id": "secrets",
+      "source": "guide",
+      "status": "PASS",
+      "duration_ms": 10148,
+      "command": "npm run secrets:check",
+      "exit_code": 0
+    },
+    {
+      "id": "unit",
+      "source": "guide",
+      "status": "PASS",
+      "duration_ms": 230816,
+      "command": "npm run test:unit:slnt",
+      "exit_code": 0
+    },
+    {
+      "id": "integration",
+      "source": "guide",
+      "status": "PASS",
+      "duration_ms": 73752,
+      "command": "npm run test:integration:slnt",
+      "exit_code": 0
+    },
+    {
+      "id": "test-harness",
+      "source": "guide",
+      "status": "FAIL",
+      "duration_ms": null,
+      "command": "npm run test-harness",
+      "exit_code": 143,
+      "notes": "Run did not complete: pytest-xdist (uvx codemie-test-harness run sanity-ui -n 8) emitted 7 FAILED test ids, then stopped producing output for more than 8 minutes with no summary. Runner killed the process. Failed ids: test_assistant_lifecycle::test_delete_assistant_with_confirmation, test_assistant_marketplace_sorting::test_marketplace_sort_with_search_preserves_results, test_assistant_marketplace::test_publish_assistant_to_marketplace, test_create_assistant::test_create_assistant_minimal_required_fields, test_edit_assistant::test_edit_assistant_tools_interactions, test_zip_file_datasource::test_zip_file_datasource_shows_extracted_files_after_creation, test_alias_generation::test_alias_auto_generation_happy_path. Guide requires reproducing on main before calling failures unrelated."
+    },
+    {
+      "id": "license-headers",
+      "source": "hook",
+      "status": "PASS",
+      "duration_ms": null,
+      "command": "npm run license-headers:check",
+      "exit_code": 0,
+      "notes": "Checked 2341 files, 0 missing license headers."
+    },
+    {
+      "id": "sonar-local",
+      "source": "hook",
+      "status": "SKIPPED",
+      "duration_ms": null,
+      "command": "npm run sonar-local",
+      "exit_code": 0,
+      "notes": "Self-skip: output line '[sonar-local] Skipping Sonar scan because SONAR_TOKEN is not set.' Set SONAR_TOKEN (and run the local SonarQube server) to enable locally; CI is the authoritative Sonar check."
+    },
+    {
+      "id": "lint-staged",
+      "source": "hook",
+      "status": "N/A",
+      "duration_ms": 0,
+      "command": "npx lint-staged",
+      "exit_code": null,
+      "notes": "Not run: operates only on staged files and nothing is staged on this branch; running it could stash the pre-existing unstaged vite.config.ts change. Lint of the full tree is covered by the lint gate."
+    },
+    {
+      "id": "ui",
+      "source": "guide",
+      "status": "SKIPPED",
+      "duration_ms": 0,
+      "command": "(no UI gate script in package.json)",
+      "exit_code": null,
+      "notes": "UI surface changed but no configured UI test script; browser verification is a separate caller decision."
+    },
+    {
+      "id": "gitlab-pre-ci-guard",
+      "source": "ci",
+      "status": "N/A",
+      "duration_ms": 0,
+      "command": "(remote include: epm-cdme/codemie-gitlab-templates templates/pre-ci-guard.yml @0.1.2)",
+      "exit_code": null,
+      "notes": "Runs only inside GitLab CI on merge_request_event; not reproducible locally."
+    },
+    {
+      "id": "wait-ci-init",
+      "source": "ci",
+      "status": "N/A",
+      "duration_ms": 0,
+      "command": "(.gitlab-ci.yml job wait-ci-init)",
+      "exit_code": null,
+      "notes": "CI-only job waiting for ci-pipeline and compliance-report contexts; not reproducible locally."
+    }
+  ],
+  "failures": {
+    "test-harness": "[gw5] [ 49%] PASSED tests/ui/chats/test_chat_skills_navigation_persistence.py::test_chat_skills_survive_navigation_to_assistants_and_back[chromium] \ntests/ui/integrations/test_create_integration.py::test_create_integration_type_form_fields[chromium-Git] \n[gw1] [ 50%] PASSED tests/ui/datasource/test_datasource_page.py::test_datasource_page_elements_visibility[chromium] \ntests/ui/integrations/test_create_integration.py::test_credential_type_dropdown_shows_all_available_options[chromium] \n[gw0] [ 50%] RERUN tests/ui/integrations/test_alias_generation.py::test_alias_auto_generation_happy_path[chromium] \ntests/ui/integrations/test_alias_generation.py::test_alias_auto_generation_happy_path[chromium] \n[gw4] [ 51%] PASSED tests/ui/integrations/test_create_integration.py::test_alias_field_validation_message[chromium] \ntests/ui/integrations/test_edit_integration.py::test_edit_integration_update_credentials[chromium] \n[gw3] [ 51%] RERUN tests/ui/datasource/test_zip_file_datasource.py::test_zip_file_datasource_shows_extracted_files_after_creation[chromium] \ntests/ui/datasource/test_zip_file_datasource.py::test_zip_file_datasource_shows_extracted_files_after_creation[chromium] \n[gw2] [ 51%] RERUN tests/ui/chats/test_chat_input_field.py::test_chat_input_dynamic_tools_adding_web_search[chromium] \ntests/ui/chats/test_chat_input_field.py::test_chat_input_dynamic_tools_adding_web_search[chromium] \n[gw6] [ 52%] PASSED tests/ui/chats/test_chat_prompt_draft.py::test_draft_persists_until_sent_across_chat_navigation[chromium] \ntests/ui/integrations/test_delete_integration.py::test_delete_integration_with_confirmation[chromium] \n[gw5] [ 53%] RERUN tests/ui/integrations/test_create_integration.py::test_create_integration_type_form_fields[chromium-Git] \ntests/ui/integrations/test_create_integration.py::test_create_integration_type_form_fields[chromium-Git] \n[gw7] [ 53%] PASSED tests/ui/datasource/test_create_datasource.py::test_open_create_datasource_page_and_elements[chromium] \ntests/ui/integrations/test_create_integration.py::test_form_reset_and_cancel_functionality[chromium] \n[gw7] [ 54%] PASSED tests/ui/integrations/test_create_integration.py::test_form_reset_and_cancel_functionality[chromium] \ntests/ui/integrations/test_webhook_form_structure.py::test_webhook_url_readonly_and_tracks_alias_slug[chromium-slug-with-spaces] \n[gw3] [ 54%] FAILED tests/ui/datasource/test_zip_file_datasource.py::test_zip_file_datasource_shows_extracted_files_after_creation[chromium] \ntests/ui/integrations/test_alias_generation.py::test_datasource_alias_no_auto_population_and_successful_creation[chromium] \n[gw1] [ 55%] RERUN tests/ui/integrations/test_create_integration.py::test_credential_type_dropdown_shows_all_available_options[chromium] \ntests/ui/integrations/test_create_integration.py::test_credential_type_dropdown_shows_all_available_options[chromium] \n[gw0] [ 55%] FAILED tests/ui/integrations/test_alias_generation.py::test_alias_auto_generation_happy_path[chromium] \ntests/ui/integrations/test_alias_generation.py::test_manual_alias_override_retained[chromium] \n[gw4] [ 56%] RERUN tests/ui/integrations/test_edit_integration.py::test_edit_integration_update_credentials[chromium] \ntests/ui/integrations/test_edit_integration.py::test_edit_integration_update_credentials[chromium] \n[gw5] [ 56%] PASSED tests/ui/integrations/test_create_integration.py::test_create_integration_type_form_fields[chromium-Git] \ntests/ui/integrations/test_gitlab_webhook_filter.py::test_gitlab_mr_filter_defaults_to_all_actions_checked[chromium] \n[gw6] [ 58%] RERUN tests/ui/integrations/test_delete_integration.py::test_delete_integration_with_confirmation[chromium] \ntests/ui/integrations/test_delete_integration.py::test_delete_integration_with_confirmation[chromium] \n[gw2] [ 58%] PASSED tests/ui/chats/test_chat_input_field.py::test_chat_input_dynamic_tools_adding_web_search[chromium] \ntests/ui/chats/test_chat_input_field.py::test_chat_input_dynamic_web_search_unavailable_when_disabled_via_customer_config[chromium] \n[gw5] [ 59%] PASSED tests/ui/integrations/test_gitlab_webhook_filter.py::test_gitlab_mr_filter_defaults_to_all_actions_checked[chromium] \ntests/ui/integrations/test_webhook_resource_isolation.py::test_resource_dropdown_shows_only_project_scoped_resources[chromium] \n[gw2] [ 60%] PASSED tests/ui/chats/test_chat_input_field.py::test_chat_input_dynamic_web_search_unavailable_when_disabled_via_customer_config[chromium] \ntests/ui/skills/test_attach_skills_to_assistant.py::test_attach_skill_to_assistant[chromium] \n[gw6] [ 60%] PASSED tests/ui/integrations/test_delete_integration.py::test_delete_integration_with_confirmation[chromium] \ntests/ui/integrations/test_test_connection.py::test_test_connection_failure_with_error_message[chromium] \n[gw3] [ 61%] RERUN tests/ui/integrations/test_alias_generation.py::test_datasource_alias_no_auto_population_and_successful_creation[chromium] \ntests/ui/integrations/test_alias_generation.py::test_datasource_alias_no_auto_population_and_successful_creation[chromium] \n[gw4] [ 61%] RERUN tests/ui/integrations/test_edit_integration.py::test_edit_integration_update_credentials[chromium] \ntests/ui/integrations/test_edit_integration.py::test_edit_integration_update_credentials[chromium] \n[gw1] [ 61%] RERUN tests/ui/integrations/test_create_integration.py::test_credential_type_dropdown_shows_all_available_options[chromium] \ntests/ui/integrations/test_create_integration.py::test_credential_type_dropdown_shows_all_available_options[chromium] \n[gw0] [ 62%] RERUN tests/ui/integrations/test_alias_generation.py::test_manual_alias_override_retained[chromium] \ntests/ui/integrations/test_alias_generation.py::test_manual_alias_override_retained[chromium] \n[gw7] [ 63%] RERUN tests/ui/integrations/test_webhook_form_structure.py::test_webhook_url_readonly_and_tracks_alias_slug[chromium-slug-with-spaces] \ntests/ui/integrations/test_webhook_form_structure.py::test_webhook_url_readonly_and_tracks_alias_slug[chromium-slug-with-spaces] "
+  }
+}
