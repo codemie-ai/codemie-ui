@@ -41,7 +41,12 @@ import { LLMRouterOption, ModelOption } from '@/types/entity/configuration'
 import { MessageStatus } from '@/types/entity/conversation'
 import api, { sanitizeFileName } from '@/utils/api'
 import { transformChatBEtoFE } from '@/utils/chatHelpers'
-import { chatSkillsKey, removeChatStorage, sweepOrphanedChatKeys } from '@/utils/chatStorageUtils'
+import {
+  chatContextOverrideKey,
+  chatSkillsKey,
+  removeChatStorage,
+  sweepOrphanedChatKeys,
+} from '@/utils/chatStorageUtils'
 import { clearSharedFileGrants, setSharedFileGrants } from '@/utils/sharedFileGrants'
 import storage from '@/utils/storage'
 import toaster from '@/utils/toaster'
@@ -614,7 +619,10 @@ export const chatsStore = proxy<ChatsStoreType>({
     // selected skills. Without clearing it here, skills picked on an
     // abandoned placeholder chat would migrate onto the next one (CR-001).
     const userId = userStore.user?.userId
-    if (userId) storage.remove(userId, chatSkillsKey(''))
+    if (userId) {
+      storage.remove(userId, chatSkillsKey(''))
+      storage.remove(userId, chatContextOverrideKey(''))
+    }
     chatsStore.newChatParams = { assistantId, folder: folderValue, isWorkflow }
     chatsStore.currentChat = newConversation
 

@@ -812,6 +812,7 @@ export const dataSourceStore = proxy({
       error?: boolean
       is_fetching?: boolean
       completed?: boolean
+      status?: string
       query?: string
     } = {},
     page: number = 0,

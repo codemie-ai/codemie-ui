@@ -65,6 +65,7 @@ vi.mock('../../../hooks/useChatContext', () => ({
     selectedSkills: [],
     isSharedPage: false,
     dynamicToolsConfig: null,
+    setMentionSignal: vi.fn(),
   }),
 }))
 
@@ -86,6 +87,7 @@ vi.mock('../ChatPromptVoiceRecorder', () => ({ default: () => null }))
 vi.mock('../ChatPromptFileUpload', () => ({ default: () => null }))
 vi.mock('../ChatPromptLlmSelector', () => ({ default: () => null }))
 vi.mock('../ChatPromptSkillsButton', () => ({ default: () => null }))
+vi.mock('../ChatPromptDatasourcesButton', () => ({ default: () => null }))
 vi.mock('../DynamicToolsSettings', () => ({ default: () => null }))
 vi.mock('../../../components/ChatControls', () => ({ default: () => null }))
 

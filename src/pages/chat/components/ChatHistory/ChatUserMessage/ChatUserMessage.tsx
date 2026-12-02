@@ -28,6 +28,10 @@ import File from '@/components/File'
 import { createFileMetadata, FileMetadata, useFileUpload } from '@/hooks/useFileUpload'
 import { ChatIndexes } from '@/pages/chat/components/ChatHistory/ChatHistory'
 import { useChatContext } from '@/pages/chat/hooks/useChatContext'
+import {
+  resolveActiveAssistantId,
+  canSendContextOverride,
+} from '@/pages/chat/utils/resolveActiveAssistant'
 import { chatGenerationStore } from '@/store/chatGeneration'
 import { chatsStore } from '@/store/chats'
 import { ChatMessage } from '@/types/entity/conversation'
@@ -52,7 +56,7 @@ const ChatUserMessage: FC<ChatUserMessageProps> = ({ message, indexes, onSubmit 
   const { request = '', requestRaw = '', fileNames = [] } = message
   const { currentChat } = useSnapshot(chatsStore)
   const { createChatGeneration } = chatGenerationStore
-  const { isSharedPage, selectedSkills, canAttachFiles } = useChatContext()
+  const { isSharedPage, selectedSkills, canAttachFiles, contextOverride } = useChatContext()
 
   const [isEditing, setIsEditing] = useState(false)
   const [showEditModal, setShowEditModal] = useState(false)
@@ -123,7 +127,11 @@ const ChatUserMessage: FC<ChatUserMessageProps> = ({ message, indexes, onSubmit 
       return
     }
 
-    const assistantId = assistantMentions[0] ?? currentChat?.assistantIds?.[0]
+    const chatAssistantId = currentChat?.assistantIds?.[0]
+    const assistantId = resolveActiveAssistantId({
+      mentions: assistantMentions,
+      assistantIds: chatAssistantId ? [chatAssistantId] : [],
+    })
 
     if (!assistantId) return
     if (getAnyMentions(message).length > 0) {
@@ -140,6 +148,9 @@ const ChatUserMessage: FC<ChatUserMessageProps> = ({ message, indexes, onSubmit 
       assistantId,
       isWorkFlow: currentChat?.isWorkflow,
       skillIds: selectedSkills.map((s) => s.value),
+      ...(canSendContextOverride(assistantMentions, chatAssistantId, currentChat?.assistantIds)
+        ? { contextOverride }
+        : {}),
     })
 
     onSubmit()

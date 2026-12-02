@@ -33,11 +33,16 @@ import { FileMetadata, useFileUpload } from '@/hooks/useFileUpload'
 import { useTheme } from '@/hooks/useTheme'
 import ChatControls from '@/pages/chat/components/ChatControls'
 import { useAssistantFeatures } from '@/pages/chat/hooks/useAssistantFeatures'
+import type { MentionSignal } from '@/pages/chat/hooks/useChatConfiguration'
 import { useChatContext } from '@/pages/chat/hooks/useChatContext'
 import { useChatPromptDraft } from '@/pages/chat/hooks/useChatPromptDraft'
 import { useFilePaste } from '@/pages/chat/hooks/useFilePaste'
 import { usePremiumModelTip } from '@/pages/chat/hooks/usePremiumModelTip'
 import { useToolPermissions } from '@/pages/chat/hooks/useToolPermissions'
+import {
+  resolveActiveAssistantId,
+  canSendContextOverride,
+} from '@/pages/chat/utils/resolveActiveAssistant'
 import { assistantsStore, userStore } from '@/store'
 import { appInfoStore } from '@/store/appInfo'
 import { chatGenerationStore } from '@/store/chatGeneration'
@@ -47,6 +52,7 @@ import { collectWaitingSteps } from '@/utils/thoughtTree'
 import toaster from '@/utils/toaster'
 import { cn } from '@/utils/utils'
 
+import ChatPromptDatasourcesButton from './ChatPromptDatasourcesButton'
 import ChatPromptFileUpload from './ChatPromptFileUpload'
 import ChatPromptLlmSelector from './ChatPromptLlmSelector'
 import ChatPromptSkillsButton from './ChatPromptSkillsButton'
@@ -126,7 +132,14 @@ const ChatPrompt: FC<ChatPromptProps> = ({
   const { userData, user } = useSnapshot(userStore)
   const { defaultAssistant } = useSnapshot(assistantsStore)
   const { sttModels, selectedSttModel } = useSnapshot(appInfoStore)
-  const { selectedSkills, isSharedPage, dynamicToolsConfig, canAttachFiles } = useChatContext()
+  const {
+    selectedSkills,
+    isSharedPage,
+    dynamicToolsConfig,
+    canAttachFiles,
+    contextOverride,
+    setMentionSignal,
+  } = useChatContext()
   const { initial, saveDraft, clearDraft } = useChatPromptDraft(currentChat?.id, user?.userId)
 
   const [isEditorFocused, setIsEditorFocused] = useState(false)
@@ -183,6 +196,22 @@ const ChatPrompt: FC<ChatPromptProps> = ({
     return (hasPrompt || hasFiles) && !fileUpload.hasActiveUploads && !isInProgress
   })()
 
+  const chatAssistantId = resolveActiveAssistantId({
+    mentions: [],
+    assistantIds: currentChat?.assistantIds as string[] | undefined,
+    defaultAssistantId: defaultAssistant?.id,
+  })
+
+  // Tell the configuration panel which assistant the typed tags address, so it can reset the
+  // datasource selection. Only the three-value result is published, never the prompt text.
+  useEffect(() => {
+    const tagged = [...new Set(getAssistantMentions(prompt.messageRaw))]
+    let signal: MentionSignal = 'none'
+    if (tagged.length > 1) signal = 'multiple'
+    else if (tagged.length === 1 && tagged[0] !== chatAssistantId) signal = 'other'
+    setMentionSignal(signal)
+  }, [prompt.messageRaw, chatAssistantId, currentChat?.id, setMentionSignal])
+
   const handleSubmit = () => {
     if (!canSubmit) return
 
@@ -208,8 +237,11 @@ const ChatPrompt: FC<ChatPromptProps> = ({
       return
     }
 
-    const assistantId =
-      assistantMentions[0] ?? currentChat?.assistantIds?.[0] ?? defaultAssistant?.id
+    const assistantId = resolveActiveAssistantId({
+      mentions: assistantMentions,
+      assistantIds: currentChat?.assistantIds as string[] | undefined,
+      defaultAssistantId: defaultAssistant?.id,
+    })
 
     if (!assistantId) {
       toaster.error(
@@ -234,6 +266,13 @@ const ChatPrompt: FC<ChatPromptProps> = ({
       assistantId,
       isWorkFlow: currentChat?.isWorkflow,
       skillIds: selectedSkills.map((s) => s.value),
+      ...(canSendContextOverride(
+        assistantMentions,
+        chatAssistantId,
+        currentChat?.assistantIds as string[] | undefined
+      )
+        ? { contextOverride }
+        : {}),
       dynamicToolsConfig,
     })
   }
@@ -357,6 +396,7 @@ const ChatPrompt: FC<ChatPromptProps> = ({
                     {assistantFeatures.skills && (
                       <ChatPromptSkillsButton disabled={isPromptDisabled} />
                     )}
+                    <ChatPromptDatasourcesButton disabled={isPromptDisabled} />
                     {assistantFeatures.tools &&
                       toolPermissions.loaded &&
                       toolPermissions.allowOverride && (

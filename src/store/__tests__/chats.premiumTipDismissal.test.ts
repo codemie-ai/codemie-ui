@@ -39,6 +39,7 @@ vi.mock('@/utils/storage', () => ({
 }))
 vi.mock('@/utils/chatStorageUtils', () => ({
   chatSkillsKey: vi.fn((chatId: string) => `chat-skills-${chatId}`),
+  chatContextOverrideKey: vi.fn((chatId: string) => `chat-context-override-${chatId}`),
   removeChatStorage: vi.fn(),
   sweepOrphanedChatKeys: vi.fn(),
 }))

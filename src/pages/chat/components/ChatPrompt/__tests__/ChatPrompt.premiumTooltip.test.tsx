@@ -82,7 +82,12 @@ vi.mock('@/hooks/useFileUpload', () => ({
   useFileUpload: () => ({ addFiles: vi.fn(), hasActiveUploads: false }),
 }))
 vi.mock('../../../hooks/useChatContext', () => ({
-  useChatContext: () => ({ selectedSkills: [], isSharedPage: false, dynamicToolsConfig: null }),
+  useChatContext: () => ({
+    selectedSkills: [],
+    isSharedPage: false,
+    dynamicToolsConfig: null,
+    setMentionSignal: vi.fn(),
+  }),
 }))
 vi.mock('../../../hooks/useFilePaste', () => ({
   useFilePaste: () => ({ setupPasteHandler: vi.fn() }),
@@ -117,6 +122,7 @@ vi.mock('primereact/overlaypanel', () => ({
 }))
 vi.mock('../ChatPromptFileUpload', () => ({ default: () => null }))
 vi.mock('../ChatPromptSkillsButton', () => ({ default: () => null }))
+vi.mock('../ChatPromptDatasourcesButton', () => ({ default: () => null }))
 vi.mock('../ChatPromptStarters', () => ({ default: () => null }))
 vi.mock('../ChatPromptVoiceRecorder', () => ({ default: () => null }))
 vi.mock('../DynamicToolsSettings', () => ({ default: () => null }))

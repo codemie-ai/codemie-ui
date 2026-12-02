@@ -19,6 +19,7 @@ import InfoBox from '@/components/form/InfoBox'
 import MultiSelect from '@/components/form/MultiSelect'
 import { MAX_SKILLS_PER_ASSISTANT } from '@/constants/skills'
 import { useFeatureFlag } from '@/hooks/useFeatureFlags'
+import { mergeRetainedOptions } from '@/utils/retainedSelection'
 
 import { useChatConfigSkills } from '../../hooks/useChatConfigSkills'
 import { useChatContext } from '../../hooks/useChatContext'
@@ -50,10 +51,7 @@ const ChatConfigSkillsSelector: FC = () => {
   }, [skills])
 
   const multiselectOptions = useMemo(() => {
-    const hiddenOptions = selectedSkills.filter(
-      (selectedSkill) => !options.find((option) => option.value === selectedSkill.value)
-    )
-    return [...options, ...hiddenOptions]
+    return mergeRetainedOptions<SkillOption>(options, selectedSkills, (skill) => skill.value)
   }, [options, selectedSkills])
 
   const selectedSkillIds = useMemo(() => selectedSkills.map((s) => s.value), [selectedSkills])

@@ -19,8 +19,12 @@ import storage from '@/utils/storage'
 
 import {
   chatHideToolOutputsKey,
+  chatContextOverrideKey,
   chatSkillsKey,
+  loadChatContextOverride,
   loadChatHideToolOutputs,
+  removeChatStorage,
+  saveChatContextOverride,
   saveChatHideToolOutputs,
   saveChatSkills,
   sweepOrphanedChatKeys,
@@ -205,5 +209,88 @@ describe('sweepOrphanedChatKeys — hide-tool-outputs existence sweep', () => {
     localStorage.setItem(`${USER}_chat-hide-tool-outputs-chat-1`, 'true')
     sweepOrphanedChatKeys(USER, ['chat-1'])
     expect(localStorage.getItem(`${USER}_chat-hide-tool-outputs-chat-1`)).not.toBeNull()
+  })
+})
+
+describe('chat context override storage', () => {
+  const item = { id: 'ds-1', name: 'DS 1', context_type: 'knowledge_base' }
+
+  it('builds the expected key', () => {
+    expect(chatContextOverrideKey('c1')).toBe('chat-context-override-c1')
+  })
+
+  beforeEach(() => {
+    vi.clearAllMocks()
+    vi.mocked(storage.getObject).mockImplementation(((
+      userId: string,
+      key: string,
+      fallback: unknown
+    ) => {
+      const raw = localStorage.getItem(`${userId}_${key}`)
+      return raw ? JSON.parse(raw) : fallback
+    }) as typeof storage.getObject)
+  })
+
+  it('stores a selection under the user-scoped key and loads it back', () => {
+    saveChatContextOverride('c1', USER, [item])
+    expect(storage.put).toHaveBeenCalledWith(USER, chatContextOverrideKey('c1'), [item])
+    localStorage.setItem(`${USER}_chat-context-override-c1`, JSON.stringify([item]))
+    expect(loadChatContextOverride('c1', USER)).toEqual([item])
+  })
+
+  it('removes the key when saving null or []', () => {
+    saveChatContextOverride('c1', USER, [])
+    saveChatContextOverride('c1', USER, null)
+    expect(storage.remove).toHaveBeenCalledTimes(2)
+    expect(storage.remove).toHaveBeenCalledWith(USER, chatContextOverrideKey('c1'))
+    expect(storage.put).not.toHaveBeenCalled()
+  })
+
+  it('returns null for missing, malformed JSON or wrong shape', () => {
+    expect(loadChatContextOverride('c1', USER)).toBeNull()
+    localStorage.setItem(`${USER}_chat-context-override-c1`, '{not json')
+    expect(loadChatContextOverride('c1', USER)).toBeNull()
+    localStorage.setItem(`${USER}_chat-context-override-c1`, '{"id":"x"}')
+    expect(loadChatContextOverride('c1', USER)).toBeNull()
+  })
+
+  it('drops malformed entries and returns null when none are valid', () => {
+    localStorage.setItem(
+      `${USER}_chat-context-override-c1`,
+      JSON.stringify([item, { id: 1 }, null, 'x'])
+    )
+    expect(loadChatContextOverride('c1', USER)).toEqual([item])
+    localStorage.setItem(`${USER}_chat-context-override-c1`, JSON.stringify([{ id: 1 }]))
+    expect(loadChatContextOverride('c1', USER)).toBeNull()
+  })
+
+  it('is removed by removeChatStorage', () => {
+    removeChatStorage(USER, 'c1')
+    expect(storage.remove).toHaveBeenCalledWith(USER, chatContextOverrideKey('c1'))
+  })
+
+  it('is removed by the orphan sweep for unknown chats and kept for valid ones', () => {
+    localStorage.setItem(`${USER}_chat-context-override-gone`, JSON.stringify([item]))
+    localStorage.setItem(`${USER}_chat-context-override-kept`, JSON.stringify([item]))
+    sweepOrphanedChatKeys(USER, ['kept'])
+    expect(localStorage.getItem(`${USER}_chat-context-override-gone`)).toBeNull()
+    expect(localStorage.getItem(`${USER}_chat-context-override-kept`)).not.toBeNull()
+  })
+
+  it('keeps the "" sentinel key through the existence sweep', () => {
+    localStorage.setItem(`${USER}_chat-context-override-`, JSON.stringify([item]))
+    sweepOrphanedChatKeys(USER, ['kept'])
+    expect(localStorage.getItem(`${USER}_chat-context-override-`)).not.toBeNull()
+  })
+
+  it('removes an empty-array value in the empty-value sweep', () => {
+    localStorage.setItem(`${USER}_chat-context-override-c1`, '[]')
+    sweepOrphanedChatKeys(USER)
+    expect(localStorage.getItem(`${USER}_chat-context-override-c1`)).toBeNull()
+  })
+
+  it('removeChatStorage also removes the hide-tool-outputs key', () => {
+    removeChatStorage(USER, 'c1')
+    expect(storage.remove).toHaveBeenCalledWith(USER, chatHideToolOutputsKey('c1'))
   })
 })

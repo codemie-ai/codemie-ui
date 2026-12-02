@@ -136,6 +136,7 @@ vi.mock('../ChatPromptFileUpload', () => ({
 }))
 vi.mock('../ChatPromptLlmSelector', () => ({ default: () => null }))
 vi.mock('../ChatPromptSkillsButton', () => ({ default: () => null }))
+vi.mock('../ChatPromptDatasourcesButton', () => ({ default: () => null }))
 vi.mock('../ChatPromptVoiceRecorder', () => ({ default: () => null }))
 vi.mock('../DynamicToolsSettings', () => ({ default: () => null }))
 vi.mock('../../ChatControls', () => ({ default: () => null }))
@@ -161,6 +162,7 @@ describe('ChatPrompt file attachment gating', () => {
       selectedSkills: [],
       isSharedPage: false,
       dynamicToolsConfig: null,
+      setMentionSignal: vi.fn(),
       canAttachFiles: true,
     })
     mockChatsStore.currentChat.history = [[{ inProgress: false }]]
@@ -185,6 +187,7 @@ describe('ChatPrompt file attachment gating', () => {
       selectedSkills: [],
       isSharedPage: false,
       dynamicToolsConfig: null,
+      setMentionSignal: vi.fn(),
       canAttachFiles: false,
     })
 
@@ -217,6 +220,7 @@ describe('ChatPrompt file attachment gating', () => {
       selectedSkills: [],
       isSharedPage: false,
       dynamicToolsConfig: null,
+      setMentionSignal: vi.fn(),
       canAttachFiles: false,
     })
     rerender(<ChatPrompt />)
@@ -225,6 +229,7 @@ describe('ChatPrompt file attachment gating', () => {
       selectedSkills: [],
       isSharedPage: false,
       dynamicToolsConfig: null,
+      setMentionSignal: vi.fn(),
       canAttachFiles: true,
     })
     rerender(<ChatPrompt />)

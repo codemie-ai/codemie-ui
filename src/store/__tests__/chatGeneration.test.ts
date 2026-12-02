@@ -1195,3 +1195,85 @@ describe('chatGenerationStore', () => {
     })
   })
 })
+
+describe('createChatGeneration contextOverride', () => {
+  const items = [
+    { id: 'ds-1', name: 'One', context_type: 'code' },
+    { id: 'ds-2', name: 'Two', context_type: 'knowledge_base' },
+  ]
+
+  const setup = async (datasourceFlagEnabled = true) => {
+    vi.clearAllMocks()
+    vi.restoreAllMocks()
+    const chat = createChat(createHistoryItem())
+    mockChatsStore.currentChat = chat
+    ;(mockChatsStore as any).isNewChat = false
+    ;(mockChatsStore as any).chats = []
+    mockGetAssistant.mockResolvedValue({ id: 'assistant-1', name: 'Assistant' })
+    const { appInfoStore } = await import('@/store/appInfo')
+    ;(appInfoStore as any).isConfigFetched = true
+    ;(appInfoStore as any).configs = [
+      { id: 'features:datasources', settings: { enabled: datasourceFlagEnabled } },
+    ]
+    const { chatGenerationStore } = await import('@/store/chatGeneration')
+    const send = vi.spyOn(chatGenerationStore, '_sendRequest').mockResolvedValue(undefined as never)
+    return { chatGenerationStore, send }
+  }
+
+  it('sends context_override ids when the selection is non-empty', async () => {
+    const { chatGenerationStore, send } = await setup()
+    await chatGenerationStore.createChatGeneration({
+      message: 'hi',
+      assistantId: 'assistant-1',
+      contextOverride: items,
+    })
+    expect((send.mock.calls[0][3] as any).context_override).toEqual(['ds-1', 'ds-2'])
+  })
+
+  it('omits context_override when the datasource features are disabled', async () => {
+    const { chatGenerationStore, send } = await setup(false)
+    await chatGenerationStore.createChatGeneration({
+      message: 'hi',
+      assistantId: 'assistant-1',
+      contextOverride: items,
+    })
+    expect((send.mock.calls[0][3] as any).context_override).toBeUndefined()
+  })
+
+  it.each([[null], [[]], [undefined]])('omits context_override for %j', async (value) => {
+    const { chatGenerationStore, send } = await setup()
+    await chatGenerationStore.createChatGeneration({
+      message: 'hi',
+      assistantId: 'assistant-1',
+      contextOverride: value as any,
+    })
+    expect((send.mock.calls[0][3] as any).context_override).toBeUndefined()
+  })
+
+  it('stores the selection under the new chat id even when the send rejects, and drops the "" key', async () => {
+    const { chatGenerationStore, send } = await setup()
+    const { userStore } = await import('@/store/user')
+    const { chatContextOverrideKey } = await import('@/utils/chatStorageUtils')
+    const { default: storage } = await import('@/utils/storage')
+    ;(userStore as any).user = { userId: 'u1' }
+    const newChat = { ...createChat(createHistoryItem()), id: 'new-chat' } as Conversation
+    mockChatsStore.currentChat = { id: '', history: [] } as unknown as Conversation
+    ;(mockChatsStore as any).isNewChat = true
+    ;(mockChatsStore as any).createChat = vi.fn(async () => {
+      mockChatsStore.currentChat = newChat
+      ;(mockChatsStore as any).isNewChat = false
+    })
+    send.mockRejectedValue(new Error('send failed'))
+
+    await expect(
+      chatGenerationStore.createChatGeneration({
+        message: 'hi',
+        assistantId: 'assistant-1',
+        contextOverride: items,
+      })
+    ).rejects.toThrow('send failed')
+
+    expect(storage.put).toHaveBeenCalledWith('u1', chatContextOverrideKey('new-chat'), items)
+    expect(storage.remove).toHaveBeenCalledWith('u1', chatContextOverrideKey(''))
+  })
+})

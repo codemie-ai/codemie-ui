@@ -81,6 +81,10 @@ vi.mock('@/pages/chat/hooks/useChatContext', () => ({
   useChatContext: vi.fn(() => mockChatContext),
 }))
 
+vi.mock('../ChatConfigContextSelector', () => ({
+  default: () => <div data-testid="chat-config-context-selector-stub" />,
+}))
+
 vi.mock('valtio', () => ({
   proxy: (obj: any) => obj,
   useSnapshot: vi.fn((store) => {
@@ -234,6 +238,12 @@ describe('ChatConfiguration', () => {
     render(<ChatConfiguration showNewIntegrationPopup={mockShowNewIntegrationPopup} />)
 
     expect(screen.getByText('General')).toBeInTheDocument()
+  })
+
+  it('mounts the datasource context selector in the General section', () => {
+    mockChatContext.isConfigVisible = true
+    render(<ChatConfiguration showNewIntegrationPopup={mockShowNewIntegrationPopup} />)
+    expect(screen.getByTestId('chat-config-context-selector-stub')).toBeInTheDocument()
   })
 
   it('shows hide tool outputs toggle in General section when config is visible', () => {

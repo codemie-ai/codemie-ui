@@ -30,6 +30,7 @@ import Announcement from '@/components/Announcement/Announcement'
 import Button from '@/components/Button'
 import InfoBox from '@/components/form/InfoBox'
 import MultiSelect from '@/components/form/MultiSelect'
+import { INDEX_STATUSES } from '@/constants/dataSources'
 import { FEATURE_FLAGS } from '@/constants/featureFlags'
 import { useAnnouncementQueue } from '@/hooks/useAnnouncementQueue'
 import { useFeatureFlag } from '@/hooks/useFeatureFlags'
@@ -39,12 +40,14 @@ import { assistantsStore } from '@/store'
 import { dataSourceStore } from '@/store/dataSources'
 import { humanize, pluralize } from '@/utils/helpers'
 import { getContextTypeLabel } from '@/utils/indexing'
+import { mergeRetainedOptions } from '@/utils/retainedSelection'
 import { cn } from '@/utils/utils'
 
 import { AssistantFormContext } from '../AssistantForm'
 import { createContextChipRenderer } from './ContextChip'
 
 const LOCAL_FILTER_ANNOUNCE_DELAY_MS = 500
+const PAGINATED_SEARCH_DEBOUNCE_MS = 250
 
 export type AssistantContextOption = {
   id?: string
@@ -71,6 +74,10 @@ interface ContextSelectorProps {
   paginated?: boolean
   enlargedLabel?: boolean
   display?: 'comma' | 'chip'
+  /** Keep `value` entries ticked and removable even when the loaded options no longer list them. */
+  keepSelectedOutsideOptions?: boolean
+  /** Paginated only: list just the datasources whose indexing has completed. */
+  completedOnly?: boolean
 }
 
 const OptionTemplate = ({ data: value }: { data: AssistantContextOption }) => {
@@ -118,6 +125,8 @@ const ContextSelector = forwardRef<
       paginated,
       enlargedLabel = false,
       display,
+      keepSelectedOutsideOptions = false,
+      completedOnly = false,
     }: ContextSelectorProps,
     ref
   ) => {
@@ -132,6 +141,8 @@ const ContextSelector = forwardRef<
     const { project: contextProject } = useContext(AssistantFormContext)
 
     const filterTerm = useRef('')
+    const searchDebounce = useRef<ReturnType<typeof setTimeout> | undefined>(undefined)
+    const latestRequest = useRef(0)
     const localFilterTimeout = useRef<ReturnType<typeof setTimeout> | undefined>(undefined)
     const { announce, announcement } = useAnnouncementQueue()
 
@@ -144,7 +155,13 @@ const ContextSelector = forwardRef<
       announceCount(contextOptions.length)
     }, [contextOptions])
 
-    useEffect(() => () => clearTimeout(localFilterTimeout.current), [])
+    useEffect(
+      () => () => {
+        clearTimeout(localFilterTimeout.current)
+        clearTimeout(searchDebounce.current)
+      },
+      []
+    )
 
     // Without `paginated` the MultiSelect filters the loaded options itself and contextOptions
     // never changes, so the count is worked out here. It matches by label, case-insensitive
@@ -175,6 +192,8 @@ const ContextSelector = forwardRef<
     )
 
     const fetchAssistantContextOptions = async (searchQuery = '') => {
+      latestRequest.current += 1
+      const requestId = latestRequest.current
       setIsLoading(true)
       try {
         let contextOptions: AssistantContextOption[]
@@ -183,6 +202,7 @@ const ContextSelector = forwardRef<
           const filters = {
             ...(project && { project }),
             ...(searchQuery && { query: searchQuery }),
+            ...(completedOnly && { status: INDEX_STATUSES.COMPLETED }),
           }
           const indexes = await dataSourceStore.getDataSourceOptions(filters)
           contextOptions = indexes.map((index: any) => ({
@@ -194,9 +214,10 @@ const ContextSelector = forwardRef<
           contextOptions = await assistantsStore.getAssistantContext(project, withID)
         }
 
+        if (keepSelectedOutsideOptions && requestId !== latestRequest.current) return
         setContextOptions(contextOptions)
       } finally {
-        setIsLoading(false)
+        if (requestId === latestRequest.current) setIsLoading(false)
       }
     }
 
@@ -208,14 +229,27 @@ const ContextSelector = forwardRef<
       fetchAssistantContextOptions()
     }
 
+    const effectiveOptions = useMemo(
+      () =>
+        keepSelectedOutsideOptions
+          ? mergeRetainedOptions(
+              contextOptions,
+              value.filter((item) => item[optionKey] !== undefined),
+              (item) => item[optionKey] as string
+            )
+          : contextOptions,
+      [keepSelectedOutsideOptions, contextOptions, value, optionKey]
+    )
+
     const updateFilteredValues = (value: any) => {
       const newFilteredValues = value.filter((item) =>
-        contextOptions.find((option) => option[optionKey] === item[optionKey])
+        effectiveOptions.find((option) => option[optionKey] === item[optionKey])
       )
       setFilteredValues(newFilteredValues)
     }
 
     useEffect(() => {
+      clearTimeout(searchDebounce.current)
       if (initialOptions) {
         setContextOptions(initialOptions)
         setIsLoading(false)
@@ -226,7 +260,7 @@ const ContextSelector = forwardRef<
 
     useEffect(() => {
       updateFilteredValues(value)
-    }, [value, contextOptions])
+    }, [value, effectiveOptions])
 
     const mapContextToMultiselectOption = (options: AssistantContextOption[]) =>
       options.map((option) => ({
@@ -236,8 +270,8 @@ const ContextSelector = forwardRef<
       }))
 
     const multiselectOptions = useMemo(
-      () => mapContextToMultiselectOption(contextOptions),
-      [contextOptions]
+      () => mapContextToMultiselectOption(effectiveOptions),
+      [effectiveOptions]
     )
 
     const selectedValues = useMemo(() => {
@@ -258,7 +292,7 @@ const ContextSelector = forwardRef<
       }
 
       const fullObjects = newValue
-        .map((val) => contextOptions.find((option) => option[optionKey] === val))
+        .map((val) => effectiveOptions.find((option) => option[optionKey] === val))
         .filter((option): option is AssistantContextOption => option !== undefined)
 
       onChange(fullObjects)
@@ -329,7 +363,15 @@ const ContextSelector = forwardRef<
             onFilter={(e) => {
               if (paginated) {
                 filterTerm.current = e
-                fetchAssistantContextOptions(e)
+                if (keepSelectedOutsideOptions) {
+                  clearTimeout(searchDebounce.current)
+                  searchDebounce.current = setTimeout(
+                    () => fetchAssistantContextOptions(e).catch(() => undefined),
+                    PAGINATED_SEARCH_DEBOUNCE_MS
+                  )
+                } else {
+                  fetchAssistantContextOptions(e)
+                }
               } else {
                 announceLocalFilter(e)
               }

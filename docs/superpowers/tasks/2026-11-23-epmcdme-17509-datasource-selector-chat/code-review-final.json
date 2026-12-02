@@ -1,0 +1,381 @@
+{
+  "schema": "sdlc-factory/code-review-final@1",
+  "passed": true,
+  "decision": "approve",
+  "gate_decision": {
+    "gate": "code-review.check",
+    "decision": "approve",
+    "source": "hitl",
+    "rationale": "Check round approved; CR-007 fix-later, CR-010 accepted by design"
+  },
+  "gates": [
+    {
+      "gate": "code-review.final",
+      "decision": "request-changes",
+      "source": "hitl",
+      "rationale": "10 findings fix-now per user"
+    },
+    {
+      "gate": "code-review.check",
+      "decision": "approve",
+      "source": "hitl",
+      "rationale": "Check round approved; CR-007 fix-later, CR-010 accepted by design"
+    }
+  ],
+  "reviewed_head": "6e4fa5cc0e68081ccba6c3c869b1c28c9c8428cf",
+  "rounds": [
+    "final",
+    "check"
+  ],
+  "rationale": "All 4 blocking findings (CR-001..CR-004) are resolved at HEAD by source inspection; CR-001's proof is an untracked new test file whose execution is left to Stage 7. Of 6 advisory ids, 4 resolved, CR-007 and CR-010 unresolved but non-blocking.",
+  "confidence": "medium",
+  "check_confidence": "medium",
+  "risk_flags": [],
+  "open": 0,
+  "closed": {
+    "fixed": 4,
+    "moot": 0,
+    "decided": 0,
+    "wont_fix": 0
+  },
+  "findings": [
+    {
+      "id": "CR-001",
+      "kind": "code",
+      "severity": "critical",
+      "triage": "patch",
+      "file": "src/pages/assistants/components/AssistantForm/components/__tests__/ContextSelector.keepSelected.test.tsx",
+      "title": "AC4 reopen-ordering test missing",
+      "problem": "Spec AC4 requires a test that reopening the dropdown shows selected items first through the MultiSelect snapshot sort, including a selected item absent from the search result. The added tests mock MultiSelect and assert only ticked state.",
+      "impact": "A required criterion is only partially met; ordering regressions on reopen go undetected.",
+      "recommendation": "Add a test using the real MultiSelect (or its sort) that reopens after a search and asserts selected-first order, including a selected item missing from the search result.",
+      "status": "resolved",
+      "check_notes": "New ContextSelector.reopenOrder.test.tsx uses the real MultiSelect, asserts selected-first order, a selected item missing from search, and reopen. Untracked file; not executed.",
+      "fix": {
+        "change": "Added reopen-ordering test using real MultiSelect sort",
+        "test": "ContextSelector.reopenOrder.test.tsx"
+      },
+      "disposition": {
+        "rationale": "recommended action accepted",
+        "source": "hitl",
+        "action": "fix-now"
+      }
+    },
+    {
+      "id": "CR-002",
+      "kind": "code",
+      "severity": "critical",
+      "triage": "patch",
+      "file": "src/pages/chat/components/ChatConfiguration/ChatConfigContextSelector.tsx",
+      "line": 57,
+      "title": "Section visible when datasource flags are off",
+      "problem": "Design requires the chat section to be absent when KNOWLEDGE_BASES, DATASOURCES and CODE_INDEXING are all off. The wrapper still renders the 'Datasource Context' label, Default badge and InfoBox; only the inner ContextSelector returns null.",
+      "impact": "Users with the feature disabled see an orphan heading, badge and help text with no control.",
+      "recommendation": "Return null from the wrapper when all three flags are off (reuse the flag check ContextSelector uses).",
+      "status": "resolved",
+      "check_notes": "Wrapper returns null when KNOWLEDGE_BASES, DATASOURCES and CODE_INDEXING are all off; test added.",
+      "fix": {
+        "change": "Wrapper returns null when all three datasource flags are off",
+        "test": "ChatConfigContextSelector.test.tsx"
+      },
+      "disposition": {
+        "rationale": "recommended action accepted",
+        "source": "hitl",
+        "action": "fix-now"
+      }
+    },
+    {
+      "id": "CR-003",
+      "kind": "code",
+      "severity": "major",
+      "triage": "patch",
+      "file": "src/pages/chat/components/ChatConfiguration/ChatConfigContextSelector.tsx",
+      "line": 65,
+      "title": "Selection shown but dropped when another assistant tagged",
+      "problem": "With mentionSignal 'other' the override is cleared once on transition, but the selector stays visible. Datasources ticked afterwards are stored and shown as active, yet canSendContextOverride is false so they are omitted on send.",
+      "impact": "The UI says an override applies when the request silently ignores it.",
+      "recommendation": "When mentionSignal !== 'none', hide or disable the selector (and ignore changes), or show that the selection is inactive.",
+      "status": "resolved",
+      "check_notes": "Section returns null whenever mentionSignal !== 'none'; test added.",
+      "fix": {
+        "change": "Wrapper hidden whenever mentionSignal !== 'none'",
+        "test": "ChatConfigContextSelector.test.tsx"
+      },
+      "disposition": {
+        "rationale": "recommended action accepted",
+        "source": "hitl",
+        "action": "fix-now"
+      }
+    },
+    {
+      "id": "CR-004",
+      "kind": "code",
+      "severity": "major",
+      "triage": "patch",
+      "file": "src/pages/chat/hooks/useChatConfiguration.tsx",
+      "line": 248,
+      "title": "Override carries over to chats with empty history",
+      "problem": "On chat change, setContextOverrideState(loadChatContextOverride(...)) runs only inside the currentChat.history.length branch; the reset to null runs only without chatId/userId. Switching to a new or empty-history chat keeps the previous chat's selection in state.",
+      "impact": "The previous chat's datasources are shown and sent with the first message of a different chat.",
+      "recommendation": "Set contextOverride from loadChatContextOverride (or null) on every chat id change, outside the history.length condition.",
+      "status": "resolved",
+      "check_notes": "loadChatContextOverride now runs on every chat id change outside the history branch; test added.",
+      "fix": {
+        "change": "Override loaded/reset on every chat id change, outside history check",
+        "test": "useChatConfiguration.contextOverride.test.ts"
+      },
+      "disposition": {
+        "rationale": "recommended action accepted",
+        "source": "hitl",
+        "action": "fix-now"
+      }
+    },
+    {
+      "id": "CR-005",
+      "kind": "code",
+      "severity": "minor",
+      "triage": "advisory",
+      "file": "src/pages/assistants/components/AssistantForm/components/ContextSelector.tsx",
+      "line": 191,
+      "title": "Rejected search fetch unhandled in debounce",
+      "problem": "With keepSelectedOutsideOptions the search fetch runs from a setTimeout callback; a rejected fetch has no catch there, leaving stale options. The pending debounce is also not cancelled when other fetch triggers fire.",
+      "impact": "Narrow trigger: backend search error. Reachability unconfirmed; the result is a stale list and an unhandled rejection.",
+      "recommendation": "Catch errors in the debounced callback and clear or keep options deliberately; clear the timer when project changes.",
+      "status": "resolved",
+      "check_notes": "Debounced fetch has a catch; timer cleared in the options effect.",
+      "fix": {
+        "change": "Debounced fetch catches rejection; timer cleared on project change",
+        "test": "n/a"
+      },
+      "disposition": {
+        "rationale": "user chose to fix all findings now",
+        "source": "hitl",
+        "action": "fix-now"
+      }
+    },
+    {
+      "id": "CR-006",
+      "kind": "code",
+      "severity": "minor",
+      "triage": "advisory",
+      "file": "src/pages/chat/components/ChatConfiguration/ChatConfiguration.tsx",
+      "line": 94,
+      "title": "Selector mount not asserted by any test",
+      "problem": "ChatConfiguration.test.tsx mocks ChatConfigContextSelector to () => null and never asserts it renders.",
+      "impact": "Removing or mis-gating the mount would pass all tests; no runtime defect today.",
+      "recommendation": "Mock with a stub carrying a data-testid and assert it is present in the General section.",
+      "status": "resolved",
+      "check_notes": "Stub with testid and mount assertion added.",
+      "fix": {
+        "change": "ChatConfiguration test stubs selector with testid and asserts mount",
+        "test": "ChatConfiguration.test.tsx"
+      },
+      "disposition": {
+        "rationale": "user chose to fix all findings now",
+        "source": "hitl",
+        "action": "fix-now"
+      }
+    },
+    {
+      "id": "CR-007",
+      "kind": "code",
+      "severity": "minor",
+      "triage": "advisory",
+      "file": "src/pages/chat/components/ChatConfiguration/ChatConfigContextSelector.tsx",
+      "line": 43,
+      "title": "Stale override while active assistant reloads",
+      "problem": "The effect sets assistant to null on each id change, so project is undefined until reload, and the override is not cleared when the active assistant changes. Load errors are swallowed.",
+      "impact": "Narrow trigger: changing the chat's active assistant; options may be fetched for no project until load completes. Reachability unconfirmed.",
+      "recommendation": "Clear the override when activeAssistantId changes and defer rendering the selector until the assistant is loaded.",
+      "status": "wont-fix",
+      "check_notes": "Selector now waits for the assistant to load, but the override is still not cleared when the active assistant changes.",
+      "disposition": {
+        "rationale": "recommended action accepted",
+        "source": "hitl",
+        "action": "fix-later"
+      }
+    },
+    {
+      "id": "CR-008",
+      "kind": "code",
+      "severity": "minor",
+      "triage": "advisory",
+      "file": "src/pages/chat/hooks/useChatConfiguration.tsx",
+      "line": 239,
+      "title": "Mention signal reset on chat change not republished",
+      "problem": "The chat-change effect resets mentionSignalRef to 'none', but ChatPrompt republishes only when messageRaw, chatAssistantId or setMentionSignal change. A draft with a tag surviving a chat switch leaves the signal at 'none'.",
+      "impact": "Narrow trigger: draft tag carried across a chat switch; reset-on-tag protection is lost until the prompt is edited.",
+      "recommendation": "Re-publish the signal keyed on chat id, or reset the ref in the same render as the chat id change.",
+      "status": "resolved",
+      "check_notes": "currentChat?.id added to the publishing effect deps in ChatPrompt.",
+      "fix": {
+        "change": "Mention signal effect also keyed on chat id so it republishes",
+        "test": "n/a"
+      },
+      "disposition": {
+        "rationale": "user chose to fix all findings now",
+        "source": "hitl",
+        "action": "fix-now"
+      }
+    },
+    {
+      "id": "CR-009",
+      "kind": "code",
+      "severity": "minor",
+      "triage": "advisory",
+      "file": "src/utils/chatStorageUtils.ts",
+      "line": 72,
+      "title": "Loader bypasses storage helper",
+      "problem": "loadChatContextOverride reads localStorage with a hard-coded `${userId}_${key}` format instead of the storage helper that the save path and sibling loaders use.",
+      "impact": "No behaviour change today; the formats diverge if the helper changes.",
+      "recommendation": "Read through storage.get/getObject like the sibling loaders.",
+      "status": "resolved",
+      "check_notes": "Loader reads via storage.getObject, matching sibling loaders.",
+      "fix": {
+        "change": "loadChatContextOverride reads via storage.getObject",
+        "test": "chatStorageUtils.test.ts"
+      },
+      "disposition": {
+        "rationale": "user chose to fix all findings now",
+        "source": "hitl",
+        "action": "fix-now"
+      }
+    },
+    {
+      "id": "CR-010",
+      "kind": "code",
+      "severity": "minor",
+      "triage": "advisory",
+      "file": "src/utils/chatStorageUtils.ts",
+      "line": 76,
+      "title": "Deleted datasources stay selected and sent",
+      "problem": "A persisted override keeps only id, name and context_type and is never validated against available options. mergeRetainedOptions keeps the chip indefinitely.",
+      "impact": "Deleted or unshared datasources are sent as ids; the spec intends stale entries to stay untickable, and the Clear action is the workaround. Mostly by design.",
+      "recommendation": "Confirm the intent; optionally mark entries missing from the project's options as unavailable.",
+      "status": "wont-fix",
+      "check_notes": "Untouched; mostly by design.",
+      "disposition": {
+        "rationale": "by design under spec AC12: a stale selection is kept and can be unticked or cleared",
+        "source": "hitl",
+        "action": "accept"
+      }
+    }
+  ],
+  "deferred": [],
+  "coverage_graded_at": "final",
+  "business_review": [
+    {
+      "kind": "spec",
+      "item": "AC1: datasource section sibling of Skills, reusing ContextSelector",
+      "status": "pass",
+      "notes": "ChatConfigContextSelector mounted after Skills with required props"
+    },
+    {
+      "kind": "spec",
+      "item": "AC2: list is the chat assistant's project datasources",
+      "status": "pass",
+      "notes": "project from getAssistant(activeId).project; no client filtering"
+    },
+    {
+      "kind": "spec",
+      "item": "AC3: search narrows list, ticked items stay selected",
+      "status": "pass",
+      "notes": "keepSelectedOutsideOptions merges value into options"
+    },
+    {
+      "kind": "spec",
+      "item": "AC4: reopening shows selected first; test incl. item missing from search",
+      "status": "partial",
+      "notes": "keepSelected tests mock MultiSelect; ordering not covered"
+    },
+    {
+      "kind": "spec",
+      "item": "AC5: empty selection shows Default badge with assistant datasource names",
+      "status": "pass",
+      "notes": "context-default-badge tested"
+    },
+    {
+      "kind": "spec",
+      "item": "AC6: tagging a different assistant clears selection, toasts once",
+      "status": "pass",
+      "notes": "handleSetMentionSignal transition logic tested"
+    },
+    {
+      "kind": "spec",
+      "item": "AC7: second assistant hides dropdown and clears",
+      "status": "pass",
+      "notes": "multiple clears and component returns null"
+    },
+    {
+      "kind": "spec",
+      "item": "AC8: context_override ids only when non-empty; persisted per chat/user",
+      "status": "pass",
+      "notes": "chatGeneration.ts and chatStorageUtils covered by tests"
+    },
+    {
+      "kind": "spec",
+      "item": "AC9: UI never sends an empty list",
+      "status": "pass",
+      "notes": "omitted on empty/null/undefined"
+    },
+    {
+      "kind": "spec",
+      "item": "AC10: backend 422 shown via existing error path",
+      "status": "pass",
+      "notes": "error handling unchanged"
+    },
+    {
+      "kind": "spec",
+      "item": "AC11: ContextSelector unchanged for existing consumers",
+      "status": "pass",
+      "notes": "gated by keepSelectedOutsideOptions; existing suites need Stage 7"
+    },
+    {
+      "kind": "spec",
+      "item": "AC12: stale or rejected selection kept; Clear resets to Default",
+      "status": "pass",
+      "notes": "Clear button and mergeRetainedOptions tested"
+    },
+    {
+      "kind": "spec",
+      "item": "AC13: selection applies only to chat's active assistant; resend uses current selection",
+      "status": "pass",
+      "notes": "canSendContextOverride used on both send paths"
+    },
+    {
+      "kind": "spec",
+      "item": "Design: chat section absent when datasource feature flags are off",
+      "status": "partial",
+      "notes": "label, Default badge and InfoBox still render; only inner selector hides"
+    },
+    {
+      "kind": "spec",
+      "item": "Tests: existing suites pass unchanged; new tests added",
+      "status": "pending-stage-7",
+      "notes": "execution evidence"
+    }
+  ],
+  "standards_review": [
+    {
+      "kind": "commit-format",
+      "status": "pass",
+      "notes": "6 subjects in range all match EPMCDME-<n>: <Capitalised summary> with non-zero ticket number"
+    },
+    {
+      "kind": "code-quality",
+      "status": "na",
+      "notes": "no .ai-run/guides/standards/code-quality.md in repo and no ref passed; absent standard"
+    },
+    {
+      "kind": "security",
+      "status": "pass",
+      "notes": "no .ai-run/guides/security/security-practices.md; adjudicated against development/security-patterns.md instead: no HTML sinks, redirects, postMessage, env secrets or suppressions added; localStorage context override is shape-validated on load"
+    }
+  ],
+  "final_round": {
+    "decision": "request-changes",
+    "rationale": "4 blocking findings (2 critical: AC4 reopen-ordering test missing, section not absent when datasource flags are off; 2 major: selection shown but dropped when another assistant is tagged, override leaks into empty-history chats), 6 advisory; 0 deferred, 6 dismissed as noise. Reachability was verified for the blocking findings only; the remaining candidates keep lens-derived grading, so confidence is medium.",
+    "confidence": "medium",
+    "risk_flags": []
+  }
+}

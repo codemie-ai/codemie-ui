@@ -20,11 +20,63 @@ import toaster from '@/utils/toaster'
 const CHAT_SKILLS_KEY = 'chat-skills'
 const CHAT_TOOLS_CONFIG_KEY = 'chat-tools-config'
 const CHAT_HIDE_TOOL_OUTPUTS_KEY = 'chat-hide-tool-outputs'
+const CHAT_CONTEXT_OVERRIDE_KEY = 'chat-context-override'
 
 export const chatSkillsKey = (chatId: string): string => `${CHAT_SKILLS_KEY}-${chatId}`
 export const chatToolsConfigKey = (chatId: string): string => `${CHAT_TOOLS_CONFIG_KEY}-${chatId}`
 export const chatHideToolOutputsKey = (chatId: string): string =>
   `${CHAT_HIDE_TOOL_OUTPUTS_KEY}-${chatId}`
+
+export const chatContextOverrideKey = (chatId: string): string =>
+  `${CHAT_CONTEXT_OVERRIDE_KEY}-${chatId}`
+
+// Every per-chat localStorage key; removal and orphan sweeps iterate this list.
+const CHAT_KEY_BUILDERS: Array<(chatId: string) => string> = [
+  chatSkillsKey,
+  chatToolsConfigKey,
+  chatHideToolOutputsKey,
+  chatContextOverrideKey,
+]
+
+export type ContextOverrideItem = { id: string; name: string; context_type: string }
+
+const isContextOverrideItem = (value: unknown): value is ContextOverrideItem => {
+  if (!value || typeof value !== 'object') return false
+  const v = value as Record<string, unknown>
+  return (
+    typeof v.id === 'string' && typeof v.name === 'string' && typeof v.context_type === 'string'
+  )
+}
+
+export const saveChatContextOverride = (
+  chatId: string,
+  userId: string,
+  items: ContextOverrideItem[] | null
+): void => {
+  if (!items || items.length === 0) {
+    storage.remove(userId, chatContextOverrideKey(chatId))
+    return
+  }
+  try {
+    storage.put(userId, chatContextOverrideKey(chatId), items)
+  } catch {
+    toaster.error('Failed to save chat datasource selection')
+  }
+}
+
+export const loadChatContextOverride = (
+  chatId: string,
+  userId: string
+): ContextOverrideItem[] | null => {
+  try {
+    const parsed: unknown = storage.getObject<unknown>(userId, chatContextOverrideKey(chatId), null)
+    if (!Array.isArray(parsed)) return null
+    const valid = parsed.filter(isContextOverrideItem)
+    return valid.length > 0 ? valid : null
+  } catch {
+    return null
+  }
+}
 
 export const DEFAULT_TOOLS_CONFIG: DynamicToolsConfig = {
   enableWebSearch: null,
@@ -82,8 +134,7 @@ export const loadChatHideToolOutputs = (userId: string, chatId: string): boolean
 
 export const removeChatStorage = (userId: string | undefined, chatId: string): void => {
   if (!userId) return
-  storage.remove(userId, chatSkillsKey(chatId))
-  storage.remove(userId, chatToolsConfigKey(chatId))
+  CHAT_KEY_BUILDERS.forEach((build) => storage.remove(userId, build(chatId)))
 }
 
 const isEmptyChatValue = (key: string): boolean => {
@@ -99,9 +150,8 @@ const isEmptyChatValue = (key: string): boolean => {
 }
 
 export const sweepOrphanedChatKeys = (userId: string, validChatIds?: string[]): void => {
-  const skillsPrefix = `${userId}_${chatSkillsKey('')}`
-  const toolsPrefix = `${userId}_${chatToolsConfigKey('')}`
-  const hideToolOutputsPrefix = `${userId}_${chatHideToolOutputsKey('')}`
+  const userPrefixes = CHAT_KEY_BUILDERS.map((build) => `${userId}_${build('')}`)
+  const anyUserPrefixes = CHAT_KEY_BUILDERS.map((build) => `_${build('')}`)
 
   const allKeys: string[] = []
   for (let i = 0; i < localStorage.length; i += 1) {
@@ -112,14 +162,9 @@ export const sweepOrphanedChatKeys = (userId: string, validChatIds?: string[]): 
   allKeys.forEach((key) => {
     // Existence sweep: current user's keys only, when validChatIds is provided
     if (validChatIds !== undefined) {
-      const isUserSkills = key.startsWith(skillsPrefix)
-      const isUserTools = key.startsWith(toolsPrefix)
-      const isUserHideToolOutputs = key.startsWith(hideToolOutputsPrefix)
-      if (isUserSkills || isUserTools || isUserHideToolOutputs) {
-        let chatId: string
-        if (isUserSkills) chatId = key.slice(skillsPrefix.length)
-        else if (isUserTools) chatId = key.slice(toolsPrefix.length)
-        else chatId = key.slice(hideToolOutputsPrefix.length)
+      const prefix = userPrefixes.find((p) => key.startsWith(p))
+      if (prefix !== undefined) {
+        const chatId = key.slice(prefix.length)
         if (chatId !== '' && !validChatIds.includes(chatId)) {
           localStorage.removeItem(key)
           return
@@ -128,10 +173,7 @@ export const sweepOrphanedChatKeys = (userId: string, validChatIds?: string[]): 
     }
 
     // Empty-value sweep: all users' chat keys (including other users)
-    const isChatKey =
-      key.includes(`_${chatSkillsKey('')}`) ||
-      key.includes(`_${chatToolsConfigKey('')}`) ||
-      key.includes(`_${chatHideToolOutputsKey('')}`)
+    const isChatKey = anyUserPrefixes.some((p) => key.includes(p))
     if (isChatKey && isEmptyChatValue(key)) localStorage.removeItem(key)
   })
 }

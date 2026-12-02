@@ -1,0 +1,35 @@
+{
+  "schema": 1,
+  "task": "Add a per-chat datasource dropdown to chat configuration reusing ContextSelector, with Default badge, reset on tagging another assistant, hidden with 2+ assistants, optional context_override request field and 422 error shown in chat.",
+  "generated": "2026-11-23T00:00:00Z",
+  "dimensions": {
+    "component_scope":      { "score": 5, "label": "XL" },
+    "requirements_clarity": { "score": 4, "label": "L" },
+    "technical_risk":       { "score": 4, "label": "L" },
+    "file_change_estimate": { "score": 4, "label": "L" },
+    "dependencies":         { "score": 1, "label": "XS" },
+    "affected_layers":      { "score": 3, "label": "M" }
+  },
+  "total": 21,
+  "size": "L",
+  "size_legend": {
+    "XS": "6-9 — < half day — plan directly",
+    "S": "10-14 — 1 day — plan directly",
+    "M": "15-20 — 2-3 days — brainstorm first",
+    "L": "21-26 — 4-5 days — brainstorm first",
+    "XL": "27-31 — > 1 sprint — recommend splitting",
+    "XXL": "32-36 — > 1 sprint — must split"
+  },
+  "routing": "brainstorming",
+  "key_reasoning": [
+    { "dimension": "component_scope", "reason": "Touches ChatConfiguration panel, useChatConfiguration/ChatContext (24 consumers), chatStorageUtils and cleanup helpers, chatGeneration store and types, ChatPrompt/ChatUserMessage send paths, and the shared ContextSelector (3 consumers). Skills is a close sibling, but live mention detection is new." },
+    { "dimension": "requirements_clarity", "reason": "Open items: project source on the chat page (ContextSelector has no project there), the 422 body shape is unverified, and when to reset or hide on an @-mention before send. Behavior is otherwise well specified by AC1-AC11." },
+    { "dimension": "technical_risk", "reason": "Closest pattern is Skills, which does not cover pre-send mention detection (AC6/AC7). The selected-outside-search-results edge in ContextSelector affects three consumers, and no paginated or mention tests exist. AC enumerates edge cases (reset, restore, empty), so the test-template bump applies." },
+    { "dimension": "file_change_estimate", "reason": "About 8-11 modified source files plus 1-2 new ones (selector component, possibly a mention hook) across chat components, hooks, store, utils and assistants components." }
+  ],
+  "red_flags_applied": [
+    "Component Scope: touches the shared ContextSelector used by 3 consumers (core shared component)",
+    "Technical Risk: no exact precedent for pre-send mention detection, and the existing pattern lacks coverage of the edge-case AC"
+  ],
+  "split_recommendation": null
+}

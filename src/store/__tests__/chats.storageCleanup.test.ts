@@ -16,7 +16,9 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest'
 
 import api from '@/utils/api'
+import { chatContextOverrideKey } from '@/utils/chatStorageUtils'
 import storage from '@/utils/storage'
+
 
 import { chatsStore } from '../chats'
 
@@ -284,6 +286,7 @@ describe('startNewChat — pending skills cleanup', () => {
     apiGet.mockResolvedValue(jsonResponse({ id: '', history: [] }))
     await chatsStore.startNewChat()
     expect(storageRemove).toHaveBeenCalledWith('user-1', 'chat-skills-')
+    expect(storageRemove).toHaveBeenCalledWith('user-1', chatContextOverrideKey(''))
   })
 })
 

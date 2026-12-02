@@ -15,6 +15,7 @@
 
 import type { A2uiActionEnvelope, A2uiDataModel } from '@/a2ui/types'
 import { Thought } from '@/types/entity/conversation'
+import type { ContextOverrideItem } from '@/utils/chatStorageUtils'
 
 export type { Thought }
 
@@ -110,6 +111,8 @@ export interface ChatRequest {
   toolsConfig: ToolConfig[]
   outputSchema: Record<string, any> | null
   skill_ids?: string[]
+  /** Datasource ids overriding the assistant's own context; omitted when nothing is selected. */
+  context_override?: string[]
   enable_web_search?: boolean | null
   enable_code_interpreter?: boolean | null
   resumeExecution?: boolean
@@ -156,6 +159,7 @@ export interface ChatGenerationOptions {
   isRefresh?: boolean
   moveToLast?: boolean
   skillIds?: string[]
+  contextOverride?: ContextOverrideItem[] | null
   dynamicToolsConfig?: DynamicToolsConfig
   resumeExecution?: boolean
   executionId?: string

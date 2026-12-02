@@ -1,0 +1,11 @@
+{"schema":1,"branch":"EPMCDME-17509_datasource-selector-chat","head":"6e4fa5cc0e68081ccba6c3c869b1c28c9c8428cf","runner":"npm","started_at":"2026-11-23T13:12:00Z","completed_at":"2026-11-23T13:31:00Z","status":"PASSED","drift_detected":false,
+"gates":[
+{"id":"lint","source":"guide","status":"PASS","duration_ms":42582,"command":"npm run lint","exit_code":0},
+{"id":"typecheck","source":"guide","status":"PASS","duration_ms":32715,"command":"npm run typecheck","exit_code":0},
+{"id":"unit-tests","source":"guide","status":"PASS","duration_ms":408820,"command":"npm run test:unit:slnt","exit_code":0,"notes":"Test Files 952 passed (952); Tests 10043 passed | 1 skipped"},
+{"id":"integration-tests","source":"guide","status":"PASS","duration_ms":215383,"command":"npm run test:integration:slnt","exit_code":0,"notes":"Test Files 89 passed (89); Tests 1026 passed | 1 skipped"},
+{"id":"secrets","source":"guide","status":"PASS","duration_ms":5864,"command":"npm run secrets:check","exit_code":0,"notes":"no leaks found"},
+{"id":"license-headers","source":"hook","status":"PASS","duration_ms":529,"command":"npm run license-headers:check","exit_code":0,"notes":"0 missing license headers"},
+{"id":"sonar","source":"hook","status":"SKIPPED","duration_ms":0,"command":"npm run sonar-local","exit_code":null,"notes":"SONAR_TOKEN unset; guide Skip-if applies. Set SONAR_TOKEN to run locally; CI/pre-commit still owes it."},
+{"id":"lint-staged","source":"hook","status":"N/A","duration_ms":0,"command":"npx lint-staged","exit_code":null,"notes":"Operates on staged files only; lint and typecheck gates cover it."}
+],"failures":{}}

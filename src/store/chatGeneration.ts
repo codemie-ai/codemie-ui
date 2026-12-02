@@ -20,11 +20,13 @@ import { envelopesContainSurface } from '@/a2ui/envelopes'
 import type { A2uiActionEnvelope, A2uiDataModel } from '@/a2ui/types'
 import { ROLE_USER } from '@/constants'
 import { GENERATION_CANCELLED_MESSAGE } from '@/constants/chats'
+import { FEATURE_FLAGS } from '@/constants/featureFlags'
 import { WORKFLOW_STATE_EVENT_INTERRUPTED, WORKFLOW_STATUSES } from '@/constants/workflows'
 import {
   ChatRequest,
   HistoryMessage,
   ChatGenerationOptions,
+  DynamicToolsConfig,
   TOOL_CALL_DECISION_STATES,
   ToolCallAction,
   ToolCallDecision,
@@ -45,9 +47,14 @@ import {
 } from '@/types/entity/mcpAuth'
 import api, { ABORT_ERROR, DEFAULT_ERROR_MESSAGE, StreamOptions } from '@/utils/api'
 import { transformChatHistoryFEtoBE } from '@/utils/chatHelpers'
-import { DEFAULT_TOOLS_CONFIG, saveChatTools } from '@/utils/chatStorageUtils'
+import {
+  ContextOverrideItem,
+  DEFAULT_TOOLS_CONFIG,
+  saveChatContextOverride,
+  saveChatTools,
+} from '@/utils/chatStorageUtils'
 import { ConfluenceConnectRequired, parseConfluenceConnectRequired } from '@/utils/confluenceAuth'
-import { isChatContextualNamingEnabled } from '@/utils/featureFlags'
+import { isChatContextualNamingEnabled, isFeatureEnabled } from '@/utils/featureFlags'
 import { GitLabConnectRequired, parseGitLabConnectRequired } from '@/utils/gitlabAuth'
 import { fileToBase64 } from '@/utils/helpers'
 import { JiraConnectRequired, parseJiraConnectRequired } from '@/utils/jiraAuth'
@@ -825,6 +832,20 @@ const restoreResumeSteps = (historyItem: ChatMessage, undo: ToolCallStepSnapshot
   chatGenerationStore.toolCallChoices = {}
 }
 
+// A new chat's tools and datasource selection are stored under its fresh id whatever the send
+// outcome, and the pending "" slot is released so it cannot leak onto the next placeholder chat.
+const persistNewChatSettings = (
+  chatId: string,
+  dynamicToolsConfig: DynamicToolsConfig | undefined,
+  contextOverride: ContextOverrideItem[] | null | undefined
+): void => {
+  const userId = userStore.user?.userId
+  if (!userId) return
+  saveChatTools(userId, chatId, dynamicToolsConfig ?? DEFAULT_TOOLS_CONFIG)
+  saveChatContextOverride(chatId, userId, contextOverride ?? null)
+  saveChatContextOverride('', userId, null)
+}
+
 export const chatGenerationStore = proxy<ChatGenerationStoreType>({
   chatAbortControllers: {},
   abortRequests: {},
@@ -837,6 +858,7 @@ export const chatGenerationStore = proxy<ChatGenerationStoreType>({
       assistantId,
       files = [],
       skillIds,
+      contextOverride,
       dynamicToolsConfig,
       a2uiAction,
       a2uiDataModel,
@@ -855,10 +877,7 @@ export const chatGenerationStore = proxy<ChatGenerationStoreType>({
       const pendingToolCallPolicy = chat.toolCallPolicy
       await chatsStore.createChat()
       const newId = chatsStore.currentChat!.id
-      const userId = userStore.user?.userId
-      if (userId) {
-        saveChatTools(userId, newId, dynamicToolsConfig ?? DEFAULT_TOOLS_CONFIG)
-      }
+      persistNewChatSettings(newId, dynamicToolsConfig, contextOverride)
       const pendingUpdates = buildPendingChatUpdates(pendingLlmModel, pendingToolCallPolicy)
       if (Object.keys(pendingUpdates).length) {
         await chatsStore.updateChat(newId, pendingUpdates)
@@ -874,6 +893,17 @@ export const chatGenerationStore = proxy<ChatGenerationStoreType>({
 
     const history = transformChatHistoryFEtoBE(chat, historyIndex)
     const nextHistoryIndex = history.length ? history.length / 2 : 0
+
+    // The datasource control is shown only when one of these flags is on; a stored selection must not
+    // keep applying once they are all disabled.
+    const isDatasourceSelectionEnabled = [
+      FEATURE_FLAGS.KNOWLEDGE_BASES,
+      FEATURE_FLAGS.DATASOURCES,
+      FEATURE_FLAGS.CODE_INDEXING,
+    ].some((flag) => isFeatureEnabled(flag))
+    const contextOverrideIds = isDatasourceSelectionEnabled
+      ? contextOverride?.map((item) => item.id)
+      : undefined
 
     const data: ChatRequest = {
       conversationId: chat.id,
@@ -893,6 +923,7 @@ export const chatGenerationStore = proxy<ChatGenerationStoreType>({
       toolsConfig: [],
       outputSchema: null,
       skill_ids: skillIds?.length ? skillIds : undefined,
+      context_override: contextOverrideIds?.length ? contextOverrideIds : undefined,
       enable_web_search: dynamicToolsConfig?.enableWebSearch ?? undefined,
       enable_code_interpreter: dynamicToolsConfig?.enableCodeInterpreter ?? undefined,
       ...(a2uiAction ? { a2uiAction, a2uiDataModel: a2uiDataModel ?? null } : {}),

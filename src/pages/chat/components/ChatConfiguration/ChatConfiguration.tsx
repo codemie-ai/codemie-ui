@@ -25,6 +25,7 @@ import { chatsStore } from '@/store/chats'
 
 import ChatConfigAssistantForm from './ChatConfigAssistants/ChatConfigAssistantForm'
 import ChatConfigAssistants from './ChatConfigAssistants/ChatConfigAssistants'
+import ChatConfigContextSelector from './ChatConfigContextSelector'
 import ChatConfigHideToolOutputs from './ChatConfigHideToolOutputs'
 import ChatConfigImageGeneration from './ChatConfigImageGeneration'
 import ChatConfigLlmSelector from './ChatConfigLlmSelector'
@@ -90,6 +91,7 @@ const ChatConfiguration: FC<ChatConfigurationProps> = ({ showNewIntegrationPopup
                   <h3 className="font-semibold mb-3">General</h3>
                   {assistantFeatures.modelSelector && <ChatConfigLlmSelector />}
                   {assistantFeatures.skills && <ChatConfigSkillsSelector />}
+                  <ChatConfigContextSelector />
                   {assistantFeatures.modelSelector && <ChatConfigImageGeneration />}
                   {assistantFeatures.tools && !isToolOutputHidden && <ChatConfigHideToolOutputs />}
                 </>

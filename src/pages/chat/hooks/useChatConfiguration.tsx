@@ -13,7 +13,7 @@
 // limitations under the License.
 //
 
-import { useCallback, useEffect, useMemo, useState } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { useSnapshot } from 'valtio'
 
 import { assistantsStore } from '@/store'
@@ -23,19 +23,27 @@ import { DynamicToolsConfig } from '@/types/chatGeneration'
 import { Assistant } from '@/types/entity/assistant'
 import { resolveHideToolOutputs } from '@/utils/chatHelpers'
 import {
+  ContextOverrideItem,
   chatSkillsKey,
   chatToolsConfigKey,
   DEFAULT_TOOLS_CONFIG,
+  loadChatContextOverride,
   loadChatHideToolOutputs,
+  saveChatContextOverride,
   saveChatHideToolOutputs,
   saveChatSkills,
   saveChatTools,
 } from '@/utils/chatStorageUtils'
 import storage from '@/utils/storage'
+import toaster from '@/utils/toaster'
 
 import { SkillOption } from '../components/ChatConfiguration/ChatConfigSkillsSelector'
+import { isMultiAssistantChat } from '../utils/resolveActiveAssistant'
 
 export { saveChatSkills, saveChatTools }
+
+/** Which assistant the prompt is addressed to: none tagged, a different one, or several. */
+export type MentionSignal = 'none' | 'other' | 'multiple'
 
 const loadChatTools = (userId: string, chatId: string): DynamicToolsConfig => {
   return storage.getObject<DynamicToolsConfig>(
@@ -65,6 +73,12 @@ export type UseChatConfigReturn = {
   selectedSkills: SkillOption[]
   setSelectedSkills: (skills: SkillOption[]) => void
 
+  // Datasource selection (null = the assistant's own datasources)
+  contextOverride: ContextOverrideItem[] | null
+  setContextOverride: (items: ContextOverrideItem[] | null) => void
+  mentionSignal: MentionSignal
+  setMentionSignal: (signal: MentionSignal) => void
+
   // Dynamic tools state (Web Search, Code Interpreter)
   dynamicToolsConfig: DynamicToolsConfig
   setDynamicToolsConfig: (config: DynamicToolsConfig) => void
@@ -90,6 +104,14 @@ export const useChatConfiguration = (): UseChatConfigReturn => {
   const [selectedAssistant, setSelectedAssistant] = useState<Assistant | null>(null)
 
   const [selectedSkills, setSelectedSkills] = useState<SkillOption[]>([])
+
+  const [contextOverride, setContextOverride] = useState<ContextOverrideItem[] | null>(null)
+  const [mentionSignal, setMentionSignal] = useState<MentionSignal>('none')
+  const mentionSignalRef = useRef<MentionSignal>('none')
+  const contextOverrideRef = useRef<ContextOverrideItem[] | null>(null)
+  useEffect(() => {
+    contextOverrideRef.current = contextOverride
+  }, [contextOverride])
 
   // Dynamic tools state - Web Search and Code Interpreter
   const [dynamicToolsConfig, setDynamicToolsConfig] =
@@ -132,6 +154,41 @@ export const useChatConfiguration = (): UseChatConfigReturn => {
     },
     [currentChat?.id]
   )
+
+  const handleSetContextOverride = useCallback(
+    (items: ContextOverrideItem[] | null) => {
+      const next = items?.length ? items : null
+      setContextOverride(next)
+      const chatId = currentChat?.id
+      const userId = userStore.user?.userId
+      if (chatId !== undefined && userId) {
+        saveChatContextOverride(chatId, userId, next)
+      }
+    },
+    [currentChat?.id]
+  )
+
+  // Tagging another assistant (one or several) resets the datasource selection, so the next message
+  // uses that assistant's own datasources. The user is told when a selection was cleared.
+  const handleSetMentionSignal = useCallback(
+    (signal: MentionSignal) => {
+      if (signal === mentionSignalRef.current) return
+      mentionSignalRef.current = signal
+      setMentionSignal(signal)
+      if (signal !== 'none' && contextOverrideRef.current) {
+        handleSetContextOverride(null)
+        toaster.info('Datasource selection was reset because another assistant is tagged')
+      }
+    },
+    [handleSetContextOverride]
+  )
+
+  // A chat with a second assistant answers from each assistant's own datasources, so any selection
+  // (including one restored from storage) is dropped.
+  const isMultiAssistant = isMultiAssistantChat(currentChat?.assistantIds)
+  useEffect(() => {
+    if (isMultiAssistant && contextOverride) handleSetContextOverride(null)
+  }, [isMultiAssistant, contextOverride, handleSetContextOverride])
 
   const fetchAssistant = async (assistantId: string) => {
     setIsLoading(true)
@@ -191,6 +248,9 @@ export const useChatConfiguration = (): UseChatConfigReturn => {
     const chatId = currentChat?.id
     const userId = userStore.user?.userId
 
+    mentionSignalRef.current = 'none'
+    setMentionSignal('none')
+
     if (chatId && userId) {
       const pendingSkills = loadChatSkills(userId, '')
       if (pendingSkills.length) {
@@ -201,10 +261,12 @@ export const useChatConfiguration = (): UseChatConfigReturn => {
         setDynamicToolsConfig(loadChatTools(userId, chatId))
         setSelectedSkills(loadChatSkills(userId, chatId))
       }
+      setContextOverride(loadChatContextOverride(chatId, userId))
       setHideToolOutputs(loadChatHideToolOutputs(userId, chatId))
     } else {
       setDynamicToolsConfig(DEFAULT_TOOLS_CONFIG)
       setSelectedSkills([])
+      setContextOverride(null)
       setHideToolOutputs(false)
     }
   }, [currentChat?.id, currentChat?.isWorkflow, closeConfigForm])
@@ -221,6 +283,10 @@ export const useChatConfiguration = (): UseChatConfigReturn => {
       // Skills state
       selectedSkills,
       setSelectedSkills: handleSetSelectedSkills,
+      contextOverride,
+      setContextOverride: handleSetContextOverride,
+      mentionSignal,
+      setMentionSignal: handleSetMentionSignal,
       // Dynamic tools state
       dynamicToolsConfig,
       setDynamicToolsConfig: handleSetDynamicToolsConfig,
@@ -239,6 +305,10 @@ export const useChatConfiguration = (): UseChatConfigReturn => {
       isConfigFormVisible,
       selectedAssistant?.id,
       selectedSkills,
+      contextOverride,
+      mentionSignal,
+      handleSetContextOverride,
+      handleSetMentionSignal,
       dynamicToolsConfig,
       handleSetSelectedSkills,
       handleSetDynamicToolsConfig,
