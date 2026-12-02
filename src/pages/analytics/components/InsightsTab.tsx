@@ -27,6 +27,7 @@ import type { AnalyticsQueryParams } from '@/types/analytics'
 
 import HeadroomAnalyticsSection from './HeadroomAnalyticsSection'
 import RoutingAnalyticsSection from './RoutingAnalyticsSection'
+import HostedAppsUsageWidget from '../hosted-apps/HostedAppsUsageWidget'
 import { TopNFilter, TOP_N_OPTIONS, toTopN, toPerPage, type TopN } from './utils/topNFilter'
 
 interface InsightsTabProps {
@@ -38,6 +39,7 @@ const InsightsTab: FC<InsightsTabProps> = ({ filters }) => {
   const [topCliLlmsTopN, setTopCliLlmsTopN] = useState<TopN>(TopNFilter.TEN)
   const [isRoutingAnalyticsEnabled] = useFeatureFlag(FEATURE_FLAGS.ROUTING_ANALYTICS)
   const [isHeadroomEnabled] = useFeatureFlag(FEATURE_FLAGS.HEADROOM)
+  const [isHostedAppsEnabled] = useFeatureFlag(FEATURE_FLAGS.HOSTED_APPLICATIONS)
 
   const topLlmsExtraParams = useMemo(() => ({ per_page: toPerPage(topLlmsTopN) }), [topLlmsTopN])
 
@@ -237,6 +239,15 @@ const InsightsTab: FC<InsightsTabProps> = ({ filters }) => {
           />
         </div>
       </section>
+
+      {isHostedAppsEnabled && (
+        <section>
+          <div className="grid grid-cols-1 gap-6">
+            <HostedAppsUsageWidget filters={filters} />
+          </div>
+        </section>
+      )}
+
       {/* Row 3: Published to Marketplace + Webhooks Invocations */}
       <section>
         <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">

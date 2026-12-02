@@ -1,0 +1,142 @@
+{
+  "schema": "sdlc-factory/code-review-final@1",
+  "passed": true,
+  "decision": "approve",
+  "gate_decision": {
+    "gate": "code-review.check",
+    "decision": "approve",
+    "source": "hitl",
+    "rationale": "User approved the check round: CR-001..CR-003 fixed, 0 findings."
+  },
+  "gates": [
+    {
+      "gate": "code-review.final",
+      "decision": "request-changes",
+      "source": "hitl",
+      "rationale": "User chose a fix-up round for CR-001..CR-003 (verification-gap lens failed, confidence low)."
+    },
+    {
+      "gate": "code-review.check",
+      "decision": "approve",
+      "source": "hitl",
+      "rationale": "User approved the check round: CR-001..CR-003 fixed, 0 findings."
+    }
+  ],
+  "reviewed_head": "a5e5dcb736e0a86b30061c55728bccc0c0de41fa",
+  "rounds": [
+    "final",
+    "check"
+  ],
+  "rationale": "All 3 prior blocking findings verified resolved at HEAD in HostedAppsTab.tsx: truncation note now renders below the table, empty-state copy reworded to an empty-scope message, and page resets to 0 on per-page change. No new findings discovered on this round.",
+  "confidence": "low",
+  "check_confidence": "high",
+  "risk_flags": [],
+  "open": 0,
+  "closed": {
+    "fixed": 3,
+    "moot": 0,
+    "decided": 0,
+    "wont_fix": 0
+  },
+  "findings": [
+    {
+      "id": "CR-001",
+      "kind": "code",
+      "severity": "critical",
+      "triage": "patch",
+      "file": "src/pages/analytics/hosted-apps/HostedAppsTab.tsx",
+      "line": 80,
+      "title": "Truncation note placed above table",
+      "problem": "Spec requires the truncation note under the table; it is rendered before HostedAppsTable.",
+      "impact": "Required spec criterion only partially met.",
+      "recommendation": "Render the truncation note under HostedAppsTable, as the spec requires.",
+      "status": "resolved",
+      "check_notes": "Truncation note now rendered after HostedAppsTable (line 108).",
+      "fix": {
+        "change": "Truncation note moved below HostedAppsTable",
+        "test": "renders the truncation note after the table"
+      }
+    },
+    {
+      "id": "CR-002",
+      "kind": "code",
+      "severity": "critical",
+      "triage": "patch",
+      "file": "src/pages/analytics/hosted-apps/HostedAppsTab.tsx",
+      "line": 82,
+      "title": "Empty-state copy misstates empty scope",
+      "problem": "Text says no apps in scope have been opened, but the backend lists unopened apps with zero opens, so an empty list means no apps in scope.",
+      "impact": "Required empty-scope state wording not met; message is misleading.",
+      "recommendation": "Reword to an empty-scope message, e.g. 'No hosted applications in your scope.'",
+      "status": "resolved",
+      "check_notes": "Empty-state text now 'No hosted applications in your scope.'",
+      "fix": {
+        "change": "Empty-state copy reworded to 'No hosted applications in your scope.'",
+        "test": "shows an empty-scope message when there are no apps"
+      }
+    },
+    {
+      "id": "CR-003",
+      "kind": "code",
+      "severity": "major",
+      "triage": "patch",
+      "file": "src/pages/analytics/hosted-apps/HostedAppsTab.tsx",
+      "line": 99,
+      "title": "Page not reset when per-page changes",
+      "problem": "Pagination onChange sets page and perPage without resetting page to 0 when perPage changes.",
+      "impact": "Page index may exceed new page count and show an empty table. Reachability depends on how the table reports page on size change; unconfirmed.",
+      "recommendation": "onChange: (p, pp) => { if (pp) { setPerPage(pp); setPage(0) } else setPage(p) }",
+      "status": "resolved",
+      "check_notes": "onChange resets page to 0 when perPage changes (lines 98-105).",
+      "fix": {
+        "change": "Per-page change now resets page to 0",
+        "test": "n/a"
+      }
+    }
+  ],
+  "deferred": [],
+  "coverage_graded_at": "final",
+  "business_review": [
+    {
+      "kind": "spec",
+      "item": "Truncation note under the table when truncated; no totals row, no search",
+      "status": "partial",
+      "notes": "Note rendered above the table."
+    },
+    {
+      "kind": "spec",
+      "item": "Loading, error, empty states as SharedProjectsTable; empty-scope text",
+      "status": "partial",
+      "notes": "Empty text misdescribes empty scope."
+    },
+    {
+      "kind": "spec",
+      "item": "Lint, type-check, full test suite results",
+      "status": "pending-stage-7",
+      "notes": "Owned by Stage 7."
+    }
+  ],
+  "standards_review": [
+    {
+      "kind": "commit-format",
+      "status": "pass",
+      "notes": "6 subjects in range all match EPMCDME-<n>: <Capitalised summary> with non-zero ticket number"
+    },
+    {
+      "kind": "code-quality",
+      "status": "na",
+      "notes": "guide .ai-run/guides/standards/code-quality.md is absent from the repo and no ref was passed; absent standard"
+    },
+    {
+      "kind": "security",
+      "status": "pass",
+      "notes": "security-patterns.md checked; no unsafe HTML sinks, redirects, postMessage, env reads or credential logging in added lines"
+    }
+  ],
+  "final_round": {
+    "decision": "request-changes",
+    "rationale": "The verification-gap lens failed (wrote no file), so coverage is incomplete. 3 blocking findings, 0 deferred, 17 candidates dismissed (stale-error concern disproved: fetchWithState resets the error key before each request). Fix pack written to code-review-fix-pack.local.md.",
+    "confidence": "low",
+    "risk_flags": []
+  }
+}

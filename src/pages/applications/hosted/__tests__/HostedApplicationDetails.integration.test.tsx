@@ -35,19 +35,23 @@ const SUSPENDED_REFUSES: SuspensionRefused[] = ['activate', 'move', 'publish', '
 const route = vi.hoisted(() => ({
   id: 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa',
   navigate: vi.fn(),
+  setSearchParams: vi.fn(),
+  searchParams: new URLSearchParams(),
   load: vi.fn(),
   userId: 'u-1' as string | undefined,
+  isAuditor: false,
 }))
 vi.mock('react-router', () => ({
   useParams: () => route,
   useNavigate: () => route.navigate,
   useHref: (to: string) => to,
+  useSearchParams: () => [route.searchParams, route.setSearchParams],
   Link: ({ children, to }: any) => <a href={to}>{children}</a>,
 }))
 vi.mock('@/store/user', () => ({
   userStore: {
     get user() {
-      return route.userId ? { userId: route.userId } : undefined
+      return route.userId ? { userId: route.userId, isAuditor: route.isAuditor } : undefined
     },
   },
 }))
@@ -98,7 +102,13 @@ vi.mock('../hostedDetailsLoading', () => ({
 }))
 
 const stub = (id: string) => ({
-  app: { id, name: id, revision: 1, user_abilities: ['write'] },
+  app: {
+    id,
+    name: id,
+    revision: 1,
+    user_abilities: ['write'],
+    publisher: { display_name: 'Test publisher' },
+  },
   page: { next_cursor: null },
   versions: [],
 })
@@ -106,7 +116,10 @@ const stub = (id: string) => ({
 beforeEach(() => {
   vi.restoreAllMocks()
   route.navigate = vi.fn()
+  route.setSearchParams = vi.fn()
+  route.searchParams = new URLSearchParams()
   route.userId = 'u-1'
+  route.isAuditor = false
   route.load.mockImplementation(async (id: string) => stub(id))
   store.reset()
   route.id = 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa'
@@ -172,6 +185,75 @@ describe('custom applications turned off', () => {
     })
     expect(route.load).not.toHaveBeenCalled()
   })
+})
+
+it('keeps Details as the default and writes Usage tab selection to the URL', async () => {
+  route.load.mockImplementationOnce(async (id: string) => ({
+    ...stub(id),
+    app: { ...stub(id).app, created_by: { id: 'u-1' } },
+  }))
+  render(<HostedApplicationDetails />)
+
+  const usageTab = await screen.findByRole('tab', { name: 'Usage' })
+  expect(screen.getByRole('tab', { name: 'Details' }).getAttribute('aria-selected')).toBe('true')
+  fireEvent.click(usageTab)
+
+  expect(route.setSearchParams).toHaveBeenCalledOnce()
+  const updateSearch = route.setSearchParams.mock.calls[0][0]
+  expect(updateSearch(new URLSearchParams()).get('tab')).toBe('usage')
+
+  fireEvent.keyDown(usageTab, { key: 'ArrowLeft' })
+  const returnToDetails = route.setSearchParams.mock.calls[1][0]
+  expect(returnToDetails(new URLSearchParams('tab=usage')).has('tab')).toBe(false)
+})
+
+it('shows read-only Usage to auditors without granting management actions', async () => {
+  route.userId = 'u-auditor'
+  route.isAuditor = true
+  route.load.mockImplementationOnce(async (id: string) => ({
+    ...stub(id),
+    app: {
+      ...stub(id).app,
+      user_abilities: ['read'],
+      created_by: { id: 'u-owner' },
+    },
+  }))
+  render(<HostedApplicationDetails />)
+
+  expect(await screen.findByRole('tab', { name: 'Usage' })).toBeTruthy()
+  expect(screen.queryByRole('button', { name: 'Edit' })).toBeNull()
+})
+
+it('shows Usage to a manager who is not the application creator', async () => {
+  route.userId = 'u-manager'
+  route.load.mockImplementationOnce(async (id: string) => ({
+    ...stub(id),
+    app: {
+      ...stub(id).app,
+      user_abilities: ['read', 'write'],
+      created_by: { id: 'u-owner' },
+    },
+  }))
+  render(<HostedApplicationDetails />)
+
+  expect(await screen.findByRole('tab', { name: 'Usage' })).toBeTruthy()
+  expect(await screen.findByRole('button', { name: 'Edit' })).toBeInTheDocument()
+})
+
+it('does not show Usage to a user with only application read access', async () => {
+  route.userId = 'u-grantee'
+  route.load.mockImplementationOnce(async (id: string) => ({
+    ...stub(id),
+    app: {
+      ...stub(id).app,
+      user_abilities: ['read'],
+      created_by: { id: 'u-owner' },
+    },
+  }))
+  render(<HostedApplicationDetails />)
+
+  await screen.findByText('About')
+  expect(screen.queryByRole('tab', { name: 'Usage' })).toBeNull()
 })
 
 describe('application revisions', () => {

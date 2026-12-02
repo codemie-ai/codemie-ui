@@ -92,9 +92,27 @@ beforeEach(() => {
 })
 
 describe('card labels', () => {
-  it('shows the sharing status like assistant cards: Marketplace first, project sharing to the creator', () => {
-    const { unmount } = renderCard(make({ shared: true, is_global: true }))
-    expect(screen.getByText('Marketplace')).toBeInTheDocument()
+  it('shows the uses count, with no Marketplace text, only for a published app', () => {
+    const { unmount } = renderCard(make({ is_global: true, unique_users_count: 0 }))
+    expect(screen.queryByText('Marketplace')).not.toBeInTheDocument()
+    expect(screen.getByText('0 uses')).toBeInTheDocument()
+    unmount()
+    const draft = renderCard(make({ is_global: false, unique_users_count: 5 }))
+    expect(screen.queryByText('5 uses')).not.toBeInTheDocument()
+    draft.unmount()
+    renderCard(make({ is_global: true, unique_users_count: null }))
+    expect(screen.queryByText(/uses?$/)).not.toBeInTheDocument()
+    expect(screen.queryByText('Marketplace')).not.toBeInTheDocument()
+  })
+
+  it('puts the icon beside the uses count', () => {
+    renderCard(make({ is_global: true, unique_users_count: 7 }))
+    expect(screen.getByLabelText('7 total uses').querySelector('svg')).not.toBeNull()
+  })
+
+  it('shows project sharing to the creator, as assistant cards do, and only the uses count when published', () => {
+    const { unmount } = renderCard(make({ shared: true, is_global: true, unique_users_count: 3 }))
+    expect(screen.getByText('3 uses')).toBeInTheDocument()
     expect(screen.queryByText('Shared with project')).not.toBeInTheDocument()
     unmount()
     const mine = renderCard(make({ shared: true, created_by: { id: 'u-1' } }))

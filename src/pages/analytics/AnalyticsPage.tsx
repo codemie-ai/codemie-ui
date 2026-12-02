@@ -174,6 +174,10 @@ const AnalyticsPage: FC = () => {
     isCliInsightsFlagLoaded,
   ])
 
+  const filtersNote = isUsageAttributionTab
+    ? 'No project or user filter on this tab: it attributes all usage across projects and people. Use the search in each table to find a project, repository or person.'
+    : undefined
+
   const handleFiltersChange = (newFilters: AnalyticsQueryParams, options?: FilterChangeOptions) => {
     handleFilterChange(newFilters, options)
   }
@@ -222,11 +226,7 @@ const AnalyticsPage: FC = () => {
             initialUserOptions={seedUserOptions}
             showProjectFilter={!isUsageAttributionTab}
             showUserFilter={!isUsageAttributionTab}
-            note={
-              isUsageAttributionTab
-                ? 'No project or user filter on this tab: it attributes all usage across projects and people. Use the search in each table to find a project, repository or person.'
-                : undefined
-            }
+            note={filtersNote}
           />
         </Sidebar>
       )}

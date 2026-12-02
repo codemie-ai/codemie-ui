@@ -56,7 +56,11 @@ vi.mock('../widgets/StackedBarChartWidget', () => ({
 }))
 
 vi.mock('../widgets/TableWidget', () => ({
-  default: () => <div />,
+  default: ({ title }: { title: string }) => <div>{title}</div>,
+}))
+
+vi.mock('../../hosted-apps/HostedAppsUsageWidget', () => ({
+  default: () => <div data-testid="hosted-usage-widget" />,
 }))
 
 vi.mock('../RoutingAnalyticsSection', () => ({
@@ -139,5 +143,35 @@ describe('InsightsTab', () => {
     expect(screen.getByTestId(`donut-${TabularMetricType.LLMS_EXPENSES}`)).not.toHaveAttribute(
       'data-empty'
     )
+  })
+
+  describe('hosted usage widget', () => {
+    const mockFlags = (hosted: boolean, loaded = true) =>
+      vi
+        .mocked(useFeatureFlag)
+        .mockImplementation((flag: string) =>
+          flag === 'features:hostedApplications' ? [hosted, loaded] : [false, true]
+        )
+
+    it('is hidden when hosted applications are off', () => {
+      mockFlags(false)
+      render(<InsightsTab filters={{}} />)
+      expect(screen.queryByTestId('hosted-usage-widget')).not.toBeInTheDocument()
+    })
+
+    it('is hidden while the flag is still unresolved', () => {
+      mockFlags(false, false)
+      render(<InsightsTab filters={{}} />)
+      expect(screen.queryByTestId('hosted-usage-widget')).not.toBeInTheDocument()
+    })
+
+    it('sits in its own section right after Workflows when hosted applications are on', () => {
+      mockFlags(true)
+      render(<InsightsTab filters={{}} />)
+      const workflowsSection = screen.getByText('Workflows').closest('section')
+      expect(workflowsSection?.nextElementSibling).toContainElement(
+        screen.getByTestId('hosted-usage-widget')
+      )
+    })
   })
 })

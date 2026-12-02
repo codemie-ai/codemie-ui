@@ -505,3 +505,51 @@ export interface LeaderboardFrameworkResponse {
   data: LeaderboardFrameworkData
   metadata: ResponseMetadata
 }
+
+// ============================================================================
+// Hosted applications usage
+// ============================================================================
+
+export type HostedUsageSort = 'opens' | 'unique_users'
+
+/** The two windows of an app's Usage tab: the last 30 days by day, the last 6 months by week. */
+export type HostedUsageView = 'daily_30d' | 'weekly_6m'
+
+/** One row of the Insights hosted usage table (people-centric, within the caller's analytics scope). */
+export interface HostedUsageListItem {
+  app_id: string
+  name: string | null
+  project: string | null
+  owner: string | null
+  opens: number | null
+  unique_users: number | null
+  /** Whether the viewer manages the app, so the name can link to its details page. */
+  manageable: boolean
+}
+
+/** Opens and unique users inside one UTC day or week. */
+export interface HostedUsageBucket {
+  start: string
+  opens: number
+  unique_users: number
+}
+
+export interface HostedAppUsageResponse {
+  app_id: string
+  view: HostedUsageView
+  interval: 'day' | 'week'
+  period_start: string
+  period_end: string
+  period_available: boolean
+  opens: number | null
+  unique_users: number | null
+  buckets: HostedUsageBucket[]
+  all_time_unique_users: number
+  last_opened_at: string | null
+}
+
+export interface HostedAppsUsageParams extends AnalyticsQueryParams {
+  sort: HostedUsageSort
+  page: number
+  per_page: number
+}

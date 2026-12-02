@@ -22,10 +22,20 @@ import {
   Tooltip,
   Legend,
   ChartOptions,
+  type Chart as ChartInstance,
 } from 'chart.js'
 import ChartDataLabels from 'chartjs-plugin-datalabels'
 import { DateTime } from 'luxon'
-import { FC, useEffect, useState, useMemo, ReactNode } from 'react'
+import {
+  FC,
+  useEffect,
+  useState,
+  useMemo,
+  useRef,
+  useId,
+  ReactNode,
+  type KeyboardEvent,
+} from 'react'
 import { Bar } from 'react-chartjs-2'
 import { useSnapshot } from 'valtio'
 
@@ -45,6 +55,17 @@ import ChartLegend, { type ChartLegendItem } from './ChartLegend'
 // Register Chart.js components
 ChartJS.register(CategoryScale, LinearScale, BarElement, Title, Tooltip, Legend, ChartDataLabels)
 
+/** The chart elements a keyboard-focused bucket highlights: its bar in every dataset. */
+export const activeElementsFor = (index: number, datasetCount: number) =>
+  Array.from({ length: datasetCount }, (_, datasetIndex) => ({ datasetIndex, index }))
+
+/** A second bar per category, drawn beside the first (grouped, not stacked). */
+interface SecondarySeries {
+  valueField: string
+  label: string
+  color: string
+}
+
 interface BarChartWidgetProps {
   metricType?: TabularMetricType
   title: string
@@ -63,9 +84,25 @@ interface BarChartWidgetProps {
   /** Row field used as the color key passed to colorByLabel (defaults to labelField) */
   colorIdField?: string
   dataOverride?: TabularResponse | null
+  /** What one bar covers; a week is named in tooltip titles and keyboard instructions. */
+  bucketUnit?: 'day' | 'week'
+  /** Optional second series; when set the chart shows a legend and one tooltip line per series. */
+  secondarySeries?: SecondarySeries
   /** Reshapes fetched rows before drawing (e.g. reorder or fill missing buckets). Pass a stable reference. */
   transformData?: (data: TabularResponse) => TabularResponse
+  /** Time zone for date-only daily buckets; omitted to keep the current local-time behavior. */
+  dateTimeZone?: string
+  /** Shorter chart height for compact, single-card layouts. */
+  chartHeight?: 'compact' | 'default'
+  /** Custom empty state for charts whose empty case needs metric-specific copy. */
+  emptyState?: ReactNode
+  /** Optional arrow-key data navigator with a matching Chart.js tooltip. */
+  keyboardDataPoints?: { label: string; value: string }[]
+  /** Use the axis and bar styling shared with the Analytics Insights stacked chart. */
+  styleVariant?: 'default' | 'insights'
 }
+
+const CHART_HEIGHT_CLASS = { compact: 'h-56', default: 'h-[400px]' } as const
 
 /**
  * Bar chart widget component for time-series data
@@ -88,10 +125,20 @@ const BarChartWidget: FC<BarChartWidgetProps> = ({
   colorByLabel,
   colorIdField,
   dataOverride,
+  secondarySeries,
+  bucketUnit = 'day',
   transformData,
+  dateTimeZone,
+  chartHeight = 'default',
+  emptyState,
+  keyboardDataPoints,
+  styleVariant = 'default',
 }) => {
   const { loading, error } = useSnapshot(analyticsStore)
   const [data, setData] = useState<TabularResponse | null>(dataOverride ?? null)
+  const chartRef = useRef<ChartInstance<'bar'> | null>(null)
+  const keyboardInstructionsId = useId()
+  const [activeKeyboardPoint, setActiveKeyboardPoint] = useState(0)
   const shouldFormatLabelsAsDates = labelField === 'date' || labelField.endsWith('_date')
 
   useEffect(() => {
@@ -125,9 +172,9 @@ const BarChartWidget: FC<BarChartWidgetProps> = ({
           return label
         }
 
-        const date = new Date(label)
-        if (DateTime.fromISO(label).invalid) return label
-        return date.toLocaleDateString('en-US', { month: 'short', day: 'numeric' })
+        const date = DateTime.fromISO(label, { zone: dateTimeZone })
+        if (date.invalid) return label
+        return date.toLocaleString({ month: 'short', day: 'numeric' })
       }
       if (typeof label === 'number') {
         return String(label)
@@ -138,6 +185,14 @@ const BarChartWidget: FC<BarChartWidgetProps> = ({
   // A null cell is a figure nobody could produce: it stays null so Chart.js draws no bar, where 0
   // would draw it as a measured zero.
   const values = data?.data.rows.map((row) => toSeriesPoint(row[valueField])) ?? []
+  const secondaryValues = secondarySeries
+    ? data?.data.rows.map((row) => toSeriesPoint(row[secondarySeries.valueField])) ?? []
+    : null
+  const yAxisLabelValue = data?.data.columns.find((c) => c.id === yAxisLabel)?.label
+  const valueFormat = data?.data.columns.find((c) => c.id === valueField)?.format
+  const secondaryFormat = secondarySeries
+    ? data?.data.columns.find((c) => c.id === secondarySeries.valueField)?.format
+    : undefined
 
   const barColor = getTailwindColor('--colors-surface-specific-charts-bar-background', '#06B6D4')
   const gridColor = getTailwindColor(
@@ -160,32 +215,51 @@ const BarChartWidget: FC<BarChartWidgetProps> = ({
       labels,
       datasets: [
         {
-          label: yAxisLabel,
+          // With two series the legend names this one, so it gets the readable column label.
+          label: secondarySeries ? yAxisLabelValue ?? yAxisLabel : yAxisLabel,
           data: values,
           backgroundColor: barColors,
           borderColor: barColors,
           borderWidth: 0,
-          borderRadius: 6,
+          borderRadius: styleVariant === 'insights' ? 2 : 6,
           barPercentage: 0.9,
           categoryPercentage: 0.95,
         },
+        ...(secondarySeries && secondaryValues
+          ? [
+              {
+                label: secondarySeries.label,
+                data: secondaryValues,
+                backgroundColor: secondarySeries.color,
+                borderColor: secondarySeries.color,
+                borderWidth: 0,
+                borderRadius: styleVariant === 'insights' ? 2 : 6,
+                barPercentage: 0.9,
+                categoryPercentage: 0.95,
+              },
+            ]
+          : []),
       ],
     }),
-    [labels, values, yAxisLabel, barColors]
+    [labels, values, secondaryValues, secondarySeries, yAxisLabel, yAxisLabelValue, barColors]
   )
 
-  const yAxisLabelValue = data?.data.columns.find((c) => c.id === yAxisLabel)?.label
-  const valueFormat = data?.data.columns.find((c) => c.id === valueField)?.format
+  let maxTicksLimit: number | undefined = horizontal ? undefined : 20
+  if (!horizontal && styleVariant === 'insights') {
+    maxTicksLimit = Math.min(labels.length, labels.length <= 14 ? 14 : 10)
+  }
 
   const chartOptions: ChartOptions<'bar'> = useMemo(
     () => ({
       responsive: true,
       maintainAspectRatio: false,
       indexAxis: horizontal ? 'y' : 'x',
+      // With two series the tooltip lists both figures of the hovered bucket.
+      ...(secondarySeries ? { interaction: { mode: 'index' as const, intersect: false } } : {}),
       plugins: {
-        legend: {
-          display: false,
-        },
+        legend: secondarySeries
+          ? { display: true, position: 'top', align: 'end', labels: { color: textColor } }
+          : { display: false },
         datalabels: {
           display: false,
         },
@@ -208,20 +282,25 @@ const BarChartWidget: FC<BarChartWidgetProps> = ({
                 if (typeof dateValue === 'string') {
                   if (!shouldFormatLabelsAsDates) return dateValue
 
-                  const parsedDate = DateTime.fromISO(dateValue)
+                  const parsedDate = DateTime.fromISO(dateValue, { zone: dateTimeZone })
 
                   if (parsedDate.invalid) return dateValue
-                  return parsedDate.toJSDate().toLocaleDateString('en-US', {
+                  const formatted = parsedDate.toLocaleString({
                     year: 'numeric',
                     month: 'long',
                     day: 'numeric',
                   })
+                  return bucketUnit === 'week' ? `Week of ${formatted}` : formatted
                 }
               }
               return context[0].label
             },
             label: (context) => {
               const value = horizontal ? context.parsed.x : context.parsed.y
+              if (secondarySeries) {
+                const format = context.datasetIndex === 0 ? valueFormat : secondaryFormat
+                return ` ${context.dataset.label}: ${formatMetricValue(value, format)}`
+              }
               return ` ${yAxisLabelValue}: ${formatMetricValue(value, valueFormat)}`
             },
           },
@@ -231,16 +310,17 @@ const BarChartWidget: FC<BarChartWidgetProps> = ({
         x: {
           beginAtZero: horizontal,
           grid: {
-            display: horizontal,
+            display: styleVariant === 'insights' ? false : horizontal,
             color: horizontal ? gridColor : undefined,
             drawBorder: false,
           },
           ticks: {
             color: textColor,
-            maxRotation: horizontal ? 0 : 45,
-            minRotation: horizontal ? 0 : 45,
+            maxRotation:
+              horizontal || (styleVariant === 'insights' && labels.length <= 14) ? 0 : 45,
+            minRotation: horizontal || styleVariant === 'insights' ? 0 : 45,
             autoSkip: !horizontal,
-            maxTicksLimit: horizontal ? undefined : 20,
+            maxTicksLimit,
             callback: (value) => {
               if (typeof value === 'number') {
                 if (horizontal) {
@@ -259,7 +339,7 @@ const BarChartWidget: FC<BarChartWidgetProps> = ({
           beginAtZero: !horizontal,
           grid: {
             color: horizontal ? undefined : gridColor,
-            display: !horizontal,
+            display: !horizontal && styleVariant !== 'insights',
             drawBorder: false,
           },
           ticks: {
@@ -295,25 +375,110 @@ const BarChartWidget: FC<BarChartWidgetProps> = ({
       yAxisInteger,
       labels,
       shouldFormatLabelsAsDates,
+      dateTimeZone,
+      styleVariant,
+      maxTicksLimit,
+      secondarySeries,
+      secondaryFormat,
+      bucketUnit,
     ]
   )
 
   const hasData =
     values.length > 0 &&
-    (values.some((v) => v !== null && v !== 0) || legendItems?.some((item) => Boolean(item.marker)))
+    ([...values, ...(secondaryValues ?? [])].some((v) => v !== null && v !== 0) ||
+      legendItems?.some((item) => Boolean(item.marker)))
+  const keyboardPoint = keyboardDataPoints?.[activeKeyboardPoint]
+  let chartAriaLabel: string | undefined
+  if (keyboardPoint) chartAriaLabel = `${keyboardPoint.label}: ${keyboardPoint.value}`
+  else if (keyboardDataPoints?.length) chartAriaLabel = title
+  const showKeyboardTooltip = (index: number) => {
+    const chart = chartRef.current
+    if (!chart) return
+    // An empty/null bucket has no bar to anchor the tooltip to; the readout still speaks.
+    const anchor = chart.data.datasets
+      .map(
+        (_, datasetIndex) =>
+          chart.getDatasetMeta(datasetIndex).data[index] as unknown as
+            | { getCenterPoint: () => { x: number; y: number } }
+            | undefined
+      )
+      .map((point) => point?.getCenterPoint())
+      .find((center) => center && Number.isFinite(center.x) && Number.isFinite(center.y))
+    if (!anchor) return
+    const active = activeElementsFor(index, chart.data.datasets.length)
+    const { x, y } = anchor
+    chart.setActiveElements(active)
+    chart.tooltip?.setActiveElements(active, { x, y })
+    chart.update()
+  }
+  const hideKeyboardTooltip = () => {
+    const chart = chartRef.current
+    if (!chart) return
+    chart.setActiveElements([])
+    chart.tooltip?.setActiveElements([], { x: 0, y: 0 })
+    chart.update()
+  }
+  const handleChartKeyDown = (event: KeyboardEvent<HTMLButtonElement>) => {
+    if (!keyboardDataPoints?.length) return
+    let nextIndex: number | null = null
+    if (event.key === 'ArrowLeft') nextIndex = Math.max(activeKeyboardPoint - 1, 0)
+    else if (event.key === 'ArrowRight')
+      nextIndex = Math.min(activeKeyboardPoint + 1, keyboardDataPoints.length - 1)
+    else if (event.key === 'Home') nextIndex = 0
+    else if (event.key === 'End') nextIndex = keyboardDataPoints.length - 1
+    if (nextIndex === null) return
+    event.preventDefault()
+    setActiveKeyboardPoint(nextIndex)
+    showKeyboardTooltip(nextIndex)
+  }
 
   const renderChartContent = () => {
     if (!hasData) {
       return (
-        <div className="flex justify-center items-center w-full h-[400px] text-text-quaternary">
-          No data available
+        <div
+          className={`flex w-full ${CHART_HEIGHT_CLASS[chartHeight]} items-center justify-center text-text-quaternary`}
+        >
+          {emptyState ?? 'No data available'}
         </div>
       )
     }
 
+    const bar = (
+      <Bar
+        ref={keyboardDataPoints?.length ? chartRef : undefined}
+        data={chartData}
+        options={chartOptions}
+      />
+    )
+
     return (
-      <div className="w-full h-[400px] p-4">
-        <Bar data={chartData} options={chartOptions} />
+      <div className={`w-full ${CHART_HEIGHT_CLASS[chartHeight]} p-4`}>
+        {keyboardDataPoints?.length ? (
+          <button
+            type="button"
+            aria-label={chartAriaLabel}
+            aria-describedby={keyboardInstructionsId}
+            aria-keyshortcuts="ArrowLeft ArrowRight Home End"
+            className="block h-full w-full cursor-default rounded-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-border-secondary focus-visible:ring-inset"
+            onFocus={() => showKeyboardTooltip(activeKeyboardPoint)}
+            onBlur={hideKeyboardTooltip}
+            onKeyDown={handleChartKeyDown}
+          >
+            {bar}
+          </button>
+        ) : (
+          <div aria-label={chartAriaLabel} className="h-full w-full">
+            {bar}
+          </div>
+        )}
+        {keyboardPoint && (
+          <span id={keyboardInstructionsId} className="sr-only" aria-live="polite">
+            {keyboardPoint.label}: {keyboardPoint.value}. Use the left and right arrow keys to
+            inspect {bucketUnit === 'week' ? 'weekly' : 'daily'} values, Home for the first{' '}
+            {bucketUnit}, and End for the last {bucketUnit}.
+          </span>
+        )}
       </div>
     )
   }

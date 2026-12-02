@@ -82,6 +82,8 @@ export interface HostedApplication extends Entity {
   shared?: boolean
   /** Published to the marketplace. */
   is_global?: boolean
+  /** Unique users who opened it: a number once published, null while unpublished. */
+  unique_users_count?: number | null
   created_by?: { id?: string; name?: string; username?: string } | null
   publisher: { display_name: string }
   updated_at: string

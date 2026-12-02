@@ -19,21 +19,60 @@ import { analyticsStore } from '@/store/analytics'
 import { ColumnType, TabularMetricType } from '@/types/analytics'
 import type { TabularResponse } from '@/types/analytics'
 
-import BarChartWidget from '../BarChartWidget'
+import BarChartWidget, { activeElementsFor } from '../BarChartWidget'
 
 vi.mock('react-chartjs-2', () => ({
   Bar: ({
     data,
     options,
   }: {
-    data: { labels?: string[]; datasets: Array<{ data: number[] }> }
-    options?: { scales?: { y?: { ticks?: { autoSkip?: boolean } } } }
+    data: {
+      labels?: string[]
+      datasets: Array<{
+        label?: string
+        data: Array<number | null>
+        backgroundColor?: string | string[]
+      }>
+    }
+    options?: {
+      scales?: { y?: { ticks?: { autoSkip?: boolean } } }
+      interaction?: { mode?: string; intersect?: boolean }
+      plugins?: {
+        legend?: { display?: boolean }
+        tooltip?: {
+          callbacks?: {
+            title?: (c: Array<{ dataIndex: number; label: string }>) => string
+            label?: (c: {
+              datasetIndex: number
+              dataset: { label?: string }
+              parsed: { y: number | null }
+            }) => string
+          }
+        }
+      }
+    }
   }) => (
     <canvas
       data-testid="bar-chart"
       data-labels={JSON.stringify(data.labels ?? [])}
       data-values={JSON.stringify(data.datasets[0]?.data ?? [])}
       data-y-autoskip={String(options?.scales?.y?.ticks?.autoSkip)}
+      data-dataset-count={String(data.datasets.length)}
+      data-datasets={JSON.stringify(data.datasets)}
+      data-legend={String(options?.plugins?.legend?.display)}
+      data-interaction={JSON.stringify(options?.interaction ?? null)}
+      data-tooltip-title={options?.plugins?.tooltip?.callbacks?.title?.([
+        { dataIndex: 0, label: 'x' },
+      ])}
+      data-tooltip-lines={JSON.stringify(
+        data.datasets.map((dataset, datasetIndex) =>
+          options?.plugins?.tooltip?.callbacks?.label?.({
+            datasetIndex,
+            dataset,
+            parsed: { y: dataset.data[0] },
+          })
+        )
+      )}
     />
   ),
 }))
@@ -169,5 +208,130 @@ describe('BarChartWidget — transformData', () => {
       expect(JSON.parse(canvas.getAttribute('data-labels') ?? '[]')).toEqual(['Mon', 'Sun'])
       expect(JSON.parse(canvas.getAttribute('data-values') ?? '[]')).toEqual([0, 5])
     })
+  })
+})
+
+describe('BarChartWidget — second series', () => {
+  const pairOverride = (rows: Array<Record<string, unknown>>): TabularResponse => ({
+    data: {
+      columns: [
+        { id: 'date', label: 'Date', type: ColumnType.STRING },
+        { id: 'opens', label: 'Opens', type: ColumnType.INTEGER },
+        { id: 'unique_users', label: 'Unique users', type: ColumnType.INTEGER },
+      ],
+      rows,
+    },
+    metadata: { timestamp: '', data_as_of: '' },
+    pagination: { page: 0, per_page: 100, total_count: rows.length, has_more: false },
+  })
+  const rows = [
+    { date: '2026-11-01', opens: 5, unique_users: 3 },
+    { date: '2026-11-02', opens: null, unique_users: null },
+  ]
+  const renderPair = (withSecond: boolean) =>
+    render(
+      <BarChartWidget
+        title="Opens and unique users per day"
+        labelField="date"
+        valueField="opens"
+        yAxisLabel="opens"
+        dataOverride={pairOverride(rows)}
+        secondarySeries={
+          withSecond
+            ? { valueField: 'unique_users', label: 'Unique users', color: '#f97316' }
+            : undefined
+        }
+      />
+    )
+
+  it('draws one dataset and no legend when no secondarySeries is given', () => {
+    renderPair(false)
+    const canvas = screen.getByTestId('bar-chart')
+    expect(canvas).toHaveAttribute('data-dataset-count', '1')
+    expect(canvas).toHaveAttribute('data-legend', 'false')
+  })
+
+  it('draws a second dataset in the given colour with the given label and a legend', () => {
+    renderPair(true)
+    const canvas = screen.getByTestId('bar-chart')
+    expect(canvas).toHaveAttribute('data-dataset-count', '2')
+    expect(canvas).toHaveAttribute('data-legend', 'true')
+    const datasets = JSON.parse(canvas.getAttribute('data-datasets') ?? '[]')
+    expect(datasets[0].label).toBe('Opens')
+    expect(datasets[1].label).toBe('Unique users')
+    expect(datasets[1].backgroundColor).toBe('#f97316')
+  })
+
+  it('keeps a null in either series as null, never 0', () => {
+    renderPair(true)
+    const datasets = JSON.parse(
+      screen.getByTestId('bar-chart').getAttribute('data-datasets') ?? '[]'
+    )
+    expect(datasets[0].data).toEqual([5, null])
+    expect(datasets[1].data).toEqual([3, null])
+  })
+
+  it('names each series in its own tooltip line', () => {
+    renderPair(true)
+    const lines = JSON.parse(
+      screen.getByTestId('bar-chart').getAttribute('data-tooltip-lines') ?? '[]'
+    )
+    expect(lines[0]).toContain('Opens: 5')
+    expect(lines[1]).toContain('Unique users: 3')
+  })
+
+  it('shows every series in the tooltip for the hovered bucket, not only the nearest bar', () => {
+    renderPair(true)
+    const canvas = screen.getByTestId('bar-chart')
+    expect(JSON.parse(canvas.getAttribute('data-interaction') ?? 'null')).toEqual({
+      mode: 'index',
+      intersect: false,
+    })
+  })
+
+  it('keeps the default interaction with one series', () => {
+    renderPair(false)
+    expect(screen.getByTestId('bar-chart')).toHaveAttribute('data-interaction', 'null')
+  })
+
+  it('activates both datasets of a bucket for the keyboard tooltip', () => {
+    expect(activeElementsFor(3, 1)).toEqual([{ datasetIndex: 0, index: 3 }])
+    expect(activeElementsFor(3, 2)).toEqual([
+      { datasetIndex: 0, index: 3 },
+      { datasetIndex: 1, index: 3 },
+    ])
+  })
+
+  it('names the week in the tooltip title and the keyboard instructions in the weekly view', () => {
+    render(
+      <BarChartWidget
+        title="Opens and unique users per week"
+        labelField="date"
+        valueField="opens"
+        yAxisLabel="opens"
+        dataOverride={pairOverride(rows)}
+        bucketUnit="week"
+        keyboardDataPoints={[{ label: 'Week of November 1, 2026', value: '5 opens' }]}
+      />
+    )
+    expect(screen.getByTestId('bar-chart').getAttribute('data-tooltip-title')).toMatch(/^Week of /)
+    expect(screen.getByText(/inspect weekly values.*first week.*last week/)).toBeInTheDocument()
+  })
+
+  it('keeps the daily wording and plain date title by default', () => {
+    render(
+      <BarChartWidget
+        title="Opens per day"
+        labelField="date"
+        valueField="opens"
+        yAxisLabel="opens"
+        dataOverride={pairOverride(rows)}
+        keyboardDataPoints={[{ label: 'Sunday, November 1, 2026', value: '5 opens' }]}
+      />
+    )
+    expect(screen.getByTestId('bar-chart').getAttribute('data-tooltip-title')).not.toMatch(
+      /^Week of /
+    )
+    expect(screen.getByText(/inspect daily values.*first day.*last day/)).toBeInTheDocument()
   })
 })

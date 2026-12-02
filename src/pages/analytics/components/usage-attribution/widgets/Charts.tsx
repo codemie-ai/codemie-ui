@@ -46,7 +46,7 @@ ChartJS.register(
   ChartDataLabels
 )
 
-const useChartTheme = () => {
+export const useChartTheme = () => {
   const { theme, appearance } = useTheme()
   return useMemo(
     () => ({

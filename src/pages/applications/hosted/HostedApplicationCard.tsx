@@ -14,11 +14,11 @@
 
 import { useNavigate } from 'react-router'
 
-import DiagramSvg from '@/assets/icons/diagram.svg?react'
 import NotSharedSvg from '@/assets/icons/shared-no.svg?react'
 import SharedSvg from '@/assets/icons/shared-yes.svg?react'
 import Button from '@/components/Button'
 import Card from '@/components/Card'
+import MarketplaceUsesLabel from '@/components/MarketplaceUsesLabel'
 import NavigationMore from '@/components/NavigationMore/NavigationMore'
 import type { NavigationMenuItem } from '@/components/NavigationMore/NavigationMore'
 import { userStore } from '@/store/user'
@@ -90,15 +90,14 @@ const HostedApplicationCard = ({ application: app, menuItems }: Props) => {
   // As on assistant cards, project sharing is shown to the creator and project members only.
   const seesSharing =
     isCreator(app, userStore.user?.userId) || isProjectMember(app, userStore.user?.projects)
-  const status = app.is_global ? (
-    <StatusItem icon={<DiagramSvg />}>Marketplace</StatusItem>
-  ) : (
-    seesSharing && (
-      <StatusItem icon={app.shared ? <SharedSvg /> : <NotSharedSvg />}>
-        {app.shared ? 'Shared with project' : 'Not shared with project'}
-      </StatusItem>
-    )
-  )
+  // A published app is recognised by its uses count alone, as on assistant cards.
+  const status = app.is_global
+    ? app.unique_users_count != null && <MarketplaceUsesLabel count={app.unique_users_count} />
+    : seesSharing && (
+        <StatusItem icon={app.shared ? <SharedSvg /> : <NotSharedSvg />}>
+          {app.shared ? 'Shared with project' : 'Not shared with project'}
+        </StatusItem>
+      )
   // What keeps the app from running sits on its cover; suspension outranks a missing version.
   let coverBadge: ReactNode = null
   if (suspended) coverBadge = <CoverBadge tone="error">Suspended</CoverBadge>

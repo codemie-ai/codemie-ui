@@ -1,0 +1,38 @@
+{
+  "schema": 1,
+  "task": "Record hosted-app Opens as usage events in ES metrics and a new per-app per-user interaction table (seeded from 180 days of launch audit rows), show all-time unique users on marketplace cards and the app page, add an app Usage tab and an all-apps Analytics view scoped by project, and exclude hosted-app opens from existing summary unique users and DAU/MAU, across codemie and codemie-ui.",
+  "generated": "2026-11-13T00:00:00Z",
+  "dimensions": {
+    "component_scope":      { "score": 5, "label": "XL" },
+    "requirements_clarity": { "score": 3, "label": "M" },
+    "technical_risk":       { "score": 5, "label": "XL" },
+    "file_change_estimate": { "score": 6, "label": "XXL" },
+    "dependencies":         { "score": 1, "label": "XS" },
+    "affected_layers":      { "score": 5, "label": "XL" }
+  },
+  "total": 25,
+  "size": "L",
+  "size_legend": {
+    "XS": "6-9 — < half day — plan directly",
+    "S": "10-14 — 1 day — plan directly",
+    "M": "15-20 — 2-3 days — brainstorm first",
+    "L": "21-26 — 4-5 days — brainstorm first",
+    "XL": "27-31 — > 1 sprint — recommend splitting",
+    "XXL": "32-36 — > 1 sprint — must split"
+  },
+  "routing": "brainstorming",
+  "key_reasoning": [
+    { "dimension": "component_scope", "reason": "Hosted launch service (metric emission), new hosted user-interaction model/repository, hosted projections (unique users on cards and details), hosted router usage endpoint, analytics handlers (new all-apps view plus exclusion in summary unique users and DAU/MAU), and in codemie-ui the marketplace cards, app page Usage tab, hosted store and Analytics page. Multiple subsystems across two repos; assistant/skill *_user_interaction and AnalyticsService handlers give clear patterns, so not XXL." },
+    { "dimension": "technical_risk", "reason": "Closest patterns: assistant_user_interaction_repository record_usage/get_unique_users_count and ES AnalyticsService handlers with ProjectAccessContext. Divergences: a one-time data seed from audit rows (Preview vs Open lives only in audit_details JSONB), modifying existing summary/DAU/MAU queries (regression risk to shipped analytics), and access scoping by the app's project, which differs from the hosted readable/manageable rule; writes on the launch hot path against the recorded decision to avoid per-user counters and the 10-connection hosted pool." },
+    { "dimension": "file_change_estimate", "reason": "Backend: launch.py, metric_names, hosted models, Alembic migration plus seed, interaction repository, projections, hosted router, analytics router/handlers, summary/DAU-MAU handlers, retention/purge handling, tests. UI: marketplace card, app details, new Usage tab component, hosted store, Analytics page new view and tests. Well beyond 16 files across two repos." },
+    { "dimension": "affected_layers", "reason": "UI, API, Service, DB-Persistence (new table + migration + seed) and External (Elasticsearch metrics store) all touched; schema change bumps from L." },
+    { "dimension": "calibration", "reason": "Nearest bundled examples: L 'add-provider-with-configuration-ui' (22) and XL 'integrate-new-cloud-service' (27). This task exceeds the XL example on files and matches it on scope/risk, but has no new dependencies (XS vs XL there), which keeps it at 25 (L). Borderline lean-higher rule applies only at 26->27, not at 25. Being two repos, a per-repo cut (codemie API first, then codemie-ui) is the caller's decision under G1, not a required split." }
+  ],
+  "red_flags_applied": [
+    "Technical Risk bumped from M to L: requires data migration (seed interaction table from 180 days of launch audit rows)",
+    "File Change Estimate bumped from XL to XXL: requires data migration",
+    "Affected Layers bumped from L to XL: database schema change (new per-app per-user interaction table)",
+    "Technical Risk bumped from L to XL: authorization scoping (Analytics all-apps view scoped by app project, diverging from hosted access rule and ProjectAccessContext)"
+  ],
+  "split_recommendation": null
+}

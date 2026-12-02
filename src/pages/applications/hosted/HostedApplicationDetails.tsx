@@ -13,7 +13,7 @@
 // limitations under the License.
 
 import { useId } from 'react'
-import { Link } from 'react-router'
+import { Link, useSearchParams } from 'react-router'
 
 import Button from '@/components/Button'
 import PageLayout from '@/components/Layouts/Layout'
@@ -27,10 +27,13 @@ import { formatDateTime } from '@/utils/helpers'
 import ApplicationsSidebar from '../ApplicationsSidebar'
 import { canShare, hostedActions, isCreator, isManager, isSuspended } from './hostedAccess'
 import HostedApplicationOverview from './HostedApplicationOverview'
+import HostedApplicationTabs from './HostedApplicationTabs'
 import HostedDetailsActions from './HostedDetailsActions'
 import HostedDetailsDialogs from './HostedDetailsDialogs'
 import HostedNotAvailable from './HostedNotAvailable'
 import { hostedRoutes } from './hostedRoutes'
+import HostedUsageTab from './HostedUsageTab'
+import HostedUsesLabel from './HostedUsesLabel'
 import HostedVersionList from './HostedVersionList'
 import { useHostedApplicationDetails } from './useHostedApplicationDetails'
 import { useHostedCardActions } from './useHostedCardActions'
@@ -48,13 +51,105 @@ const HostedDetailsNotices = ({ application }: { application: HostedApplication 
     </output>
   ) : null
 
+interface HostedApplicationDetailsContentProps {
+  application: HostedApplication
+  details: ReturnType<typeof useHostedApplicationDetails>
+  actions: ReturnType<typeof useHostedCardActions>
+  manager: boolean
+  sharer: boolean
+  sharedWith: ReturnType<typeof useSharedWith>
+}
+
+const HostedApplicationDetailsContent = ({
+  application,
+  details,
+  actions,
+  manager,
+  sharer,
+  sharedWith,
+}: HostedApplicationDetailsContentProps) => (
+  <div className="mx-auto flex max-w-5xl flex-col">
+    <div className="mt-8 flex flex-row gap-9 max-view-details-bp:flex-col">
+      <div className="flex min-w-0 grow flex-col gap-8 max-view-details-bp:order-2">
+        <section aria-labelledby="hosted-about-heading">
+          <h2 id="hosted-about-heading" className="text-sm font-bold">
+            About
+          </h2>
+          <p className="mt-2.5 whitespace-pre-wrap break-words text-sm text-text-tertiary">
+            {application.description}
+          </p>
+        </section>
+        <HostedDetailsNotices application={application} />
+        {manager && (
+          <HostedVersionList
+            application={application}
+            versions={details.versions}
+            busy={details.busy}
+            onAction={(version, action) => details.act(version, action)}
+            onResume={details.setResume}
+            onReport={details.setReport}
+            onPreview={(version) => details.open(version)}
+            onUpload={
+              hostedActions(application).some(({ key, disabled }) => key === 'upload' && !disabled)
+                ? () => actions.select('upload', application)
+                : undefined
+            }
+          />
+        )}
+        {details.nextCursor && (
+          <Button
+            variant="secondary"
+            className="self-center"
+            disabled={details.busy}
+            onClick={details.loadMore}
+          >
+            Load older versions
+          </Button>
+        )}
+      </div>
+      <HostedApplicationOverview
+        application={application}
+        versions={details.versions}
+        sharedWith={sharer ? sharedWith.users : undefined}
+        sharedWithFailed={sharedWith.failed}
+        onRetrySharedWith={sharedWith.reload}
+        hasGrants={sharedWith.loaded ? sharedWith.users.length > 0 : undefined}
+        className="max-view-details-bp:order-1 max-view-details-bp:min-w-full"
+      />
+    </div>
+  </div>
+)
+
+const canViewHostedUsage = (
+  application: HostedApplication,
+  user: typeof userStore.user,
+  userId?: string
+) => {
+  const isProjectAdmin =
+    !!application.project &&
+    !!user?.projects?.some(
+      (project) => project.name === application.project && project.is_project_admin
+    )
+  return (
+    isCreator(application, userId) ||
+    isManager(application) ||
+    isProjectAdmin ||
+    !!user?.isAdmin ||
+    !!user?.isAuditor
+  )
+}
+
 const HostedApplicationDetails = () => {
   const nameId = useId()
+  const [searchParams] = useSearchParams()
+  const { user } = userStore
+  const activeTab = searchParams.get('tab') === 'usage' ? 'usage' : 'details'
   const details = useHostedApplicationDetails()
-  const { application, versions, error, loading, busy, navigate, isCurrent, setError } = details
+  const { application, error, loading, busy, navigate, isCurrent, setError } = details
   const { notAvailable } = details
-  const currentUserId = userStore.user?.userId
+  const { userId: currentUserId } = user ?? {}
   const creator = !!application && isCreator(application, currentUserId)
+  const manager = !!application && isManager(application)
   const sharer = !!application && canShare(application)
   // Anyone who can share reads who the application is shared with. Only the creator is left out
   // of the list; a manager's own grant is real access and must count.
@@ -74,7 +169,8 @@ const HostedApplicationDetails = () => {
     onError: setError,
   })
 
-  const manager = !!application && isManager(application)
+  const canViewUsage = !!application && canViewHostedUsage(application, user, currentUserId)
+  // This only controls tab visibility; the scoped usage endpoint must enforce the same roles.
   const back = () => {
     // Return to where the user came from (scope or search); deep links fall back to the catalog.
     if ((window.history.state as { idx?: number } | null)?.idx) navigate(-1)
@@ -111,7 +207,11 @@ const HostedApplicationDetails = () => {
           </div>
         )}
         {!loading && application && (
-          <div className="mx-auto flex max-w-5xl flex-col py-8">
+          <div
+            className={`mx-auto flex flex-col py-8 ${
+              activeTab === 'usage' && canViewUsage ? 'w-full max-w-none' : 'max-w-5xl'
+            }`}
+          >
             <div className="flex flex-row justify-between gap-4 max-view-details-bp:flex-col">
               <div className="flex min-w-0 items-start gap-4">
                 <div className="flex min-w-0 flex-col gap-1">
@@ -120,6 +220,12 @@ const HostedApplicationDetails = () => {
                   </h1>
                   <p className="text-sm text-text-secondary">
                     {creator ? 'Created by you' : 'by ' + application.publisher.display_name}
+                    {application.is_global && application.unique_users_count != null && (
+                      <>
+                        {' · '}
+                        <HostedUsesLabel count={application.unique_users_count} />
+                      </>
+                    )}
                     {' · updated ' + formatDateTime(application.updated_at, 'relative')}
                   </p>
                 </div>
@@ -148,56 +254,23 @@ const HostedApplicationDetails = () => {
                 </Button>
               </div>
             )}
-            <div className="mt-8 flex flex-row gap-9 max-view-details-bp:flex-col">
-              <div className="flex min-w-0 grow flex-col gap-8 max-view-details-bp:order-2">
-                <section aria-labelledby="hosted-about-heading">
-                  <h2 id="hosted-about-heading" className="text-sm font-bold">
-                    About
-                  </h2>
-                  <p className="mt-2.5 whitespace-pre-wrap break-words text-sm text-text-tertiary">
-                    {application.description}
-                  </p>
-                </section>
-                <HostedDetailsNotices application={application} />
-                {manager && (
-                  <HostedVersionList
+            <HostedApplicationTabs
+              enabled={canViewUsage}
+              activeTab={activeTab}
+              details={
+                application && (
+                  <HostedApplicationDetailsContent
                     application={application}
-                    versions={versions}
-                    busy={busy}
-                    onAction={(version, action) => details.act(version, action)}
-                    onResume={details.setResume}
-                    onReport={details.setReport}
-                    onPreview={(version) => details.open(version)}
-                    onUpload={
-                      hostedActions(application).some(
-                        ({ key, disabled }) => key === 'upload' && !disabled
-                      )
-                        ? () => actions.select('upload', application)
-                        : undefined
-                    }
+                    details={details}
+                    actions={actions}
+                    manager={manager}
+                    sharer={sharer}
+                    sharedWith={sharedWith}
                   />
-                )}
-                {details.nextCursor && (
-                  <Button
-                    variant="secondary"
-                    className="self-center"
-                    disabled={busy}
-                    onClick={details.loadMore}
-                  >
-                    Load older versions
-                  </Button>
-                )}
-              </div>
-              <HostedApplicationOverview
-                application={application}
-                versions={versions}
-                sharedWith={sharer ? sharedWith.users : undefined}
-                sharedWithFailed={sharedWith.failed}
-                onRetrySharedWith={sharedWith.reload}
-                hasGrants={sharedWith.loaded ? sharedWith.users.length > 0 : undefined}
-                className="max-view-details-bp:order-1 max-view-details-bp:min-w-full"
-              />
-            </div>
+                )
+              }
+              usage={application && <HostedUsageTab appId={application.id} />}
+            />
           </div>
         )}
       </PageLayout>

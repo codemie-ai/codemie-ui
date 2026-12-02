@@ -31,6 +31,9 @@ import {
   LeaderboardView,
   LeaderboardProjectsResponse,
   LeaderboardFrameworkResponse,
+  HostedAppsUsageParams,
+  HostedAppUsageResponse,
+  HostedUsageView,
 } from '@/types/analytics'
 import type { ErrorDetails, ErrorResponse } from '@/types/common'
 import api from '@/utils/api'
@@ -82,6 +85,9 @@ const parseErrorResponse = (error: unknown, fallbackMessage: string): ErrorDetai
   }
 }
 
+/** Stored request error; `status` is the HTTP status of the failed response, when there was one. */
+export type AnalyticsError = ErrorDetails & { status?: number }
+
 interface Analytics {
   // Request lifecycle management
   abortControllers: Map<string, AbortController>
@@ -91,7 +97,7 @@ interface Analytics {
   cliSummary: CliSummaryResponse | null
   dashboards: AnalyticsDashboardItem[]
   loading: Record<string, boolean>
-  error: Record<string, ErrorDetails | null>
+  error: Record<string, AnalyticsError | null>
 
   // Methods
   fetchSummaries: (
@@ -114,6 +120,11 @@ interface Analytics {
   ) => Promise<LeaderboardUserDetailResponse | null>
   fetchLeaderboardProjects: () => Promise<string[]>
   fetchLeaderboardFramework: () => Promise<LeaderboardFrameworkResponse | null>
+  fetchHostedAppsUsage: (params: HostedAppsUsageParams) => Promise<TabularResponse | null>
+  fetchHostedAppUsage: (
+    appId: string,
+    view: HostedUsageView
+  ) => Promise<HostedAppUsageResponse | null>
   loadDashboards: () => Promise<AnalyticsDashboardItem[]>
   saveDashboards: (dashboards: AnalyticsDashboardItem[]) => Promise<void>
   createDashboard: (dashboard: Omit<AnalyticsDashboardItem, 'id'>) => Promise<string>
@@ -122,6 +133,19 @@ interface Analytics {
   clearState: () => void
   startRequest: (type: string) => AbortSignal
 }
+
+/** Empty project and user lists mean "no filter"; the backend wants them absent. */
+const withoutEmptyFilterLists = <T extends { projects?: unknown; users?: unknown }>(
+  params: T
+): T => ({
+  ...params,
+  projects: Array.isArray(params.projects) && params.projects.length === 0 ? null : params.projects,
+  users: Array.isArray(params.users) && params.users.length === 0 ? null : params.users,
+})
+
+/** The one place that maps a failed details request to "not available" (backend answers 404). */
+export const isHostedUsageNotAvailable = (error: { status?: number } | null): boolean =>
+  error?.status === 404
 
 /** Largest page the backend accepts (`per_page` le=1000), so most projects fit in one request. */
 const PROJECT_MEMBER_SPENDING_PAGE_SIZE = 1000
@@ -205,9 +229,13 @@ const fetchWithState = async <T>(
     if (error?.name === 'AbortError') return null
 
     console.error('Error fetching:', key, error)
-    store.error[key] = parseErrorResponse(error, errorMessage || `Failed to fetch ${key}`)
 
     if (!options?.withCancellation || requestGeneration === store.generations.get(key)) {
+      const status = typeof error?.status === 'number' ? error.status : undefined
+      store.error[key] = {
+        ...parseErrorResponse(error, errorMessage || `Failed to fetch ${key}`),
+        ...(status !== undefined && { status }),
+      }
       store.loading[key] = false
     }
 
@@ -276,12 +304,7 @@ export const analyticsStore = proxy<Analytics>({
    */
   async fetchTabularData(type: TabularMetricType, params?: AnalyticsPaginatedRequestParams) {
     // Clean query params: convert empty arrays to null for proper backend handling
-    const cleanedParams = {
-      ...params,
-      projects:
-        Array.isArray(params?.projects) && params.projects.length === 0 ? null : params?.projects,
-      users: Array.isArray(params?.users) && params.users.length === 0 ? null : params?.users,
-    }
+    const cleanedParams = withoutEmptyFilterLists({ ...params })
 
     return fetchWithState<TabularResponse>(
       this,
@@ -289,6 +312,28 @@ export const analyticsStore = proxy<Analytics>({
       `v1/analytics/${type}`,
       cleanedParams,
       `Failed to fetch ${type} data`,
+      { withCancellation: true }
+    )
+  },
+
+  async fetchHostedAppsUsage(params: HostedAppsUsageParams) {
+    return fetchWithState<TabularResponse>(
+      this,
+      'hostedAppsUsage',
+      'v1/analytics/hosted-applications/usage',
+      withoutEmptyFilterLists(params),
+      'Failed to fetch hosted applications usage',
+      { withCancellation: true }
+    )
+  },
+
+  async fetchHostedAppUsage(appId: string, view: HostedUsageView) {
+    return fetchWithState<HostedAppUsageResponse>(
+      this,
+      'hostedAppUsage',
+      `v1/analytics/hosted-applications/${encodeURIComponent(appId)}/usage`,
+      { view },
+      'Failed to fetch hosted application usage',
       { withCancellation: true }
     )
   },
