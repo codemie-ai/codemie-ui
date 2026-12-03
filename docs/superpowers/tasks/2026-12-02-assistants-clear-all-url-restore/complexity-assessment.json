@@ -1,0 +1,30 @@
+{
+  "schema": 1,
+  "task": "Fix Assistants list page-number URL sync so Clear all / filter removal is not overwritten by a stale URL snapshot, for the main list and the Templates tab, with tests.",
+  "generated": "2026-12-02T00:00:00Z",
+  "dimensions": {
+    "component_scope":      { "score": 3, "label": "M" },
+    "requirements_clarity": { "score": 3, "label": "M" },
+    "technical_risk":       { "score": 3, "label": "M" },
+    "file_change_estimate": { "score": 3, "label": "M" },
+    "dependencies":         { "score": 1, "label": "XS" },
+    "affected_layers":      { "score": 2, "label": "S" }
+  },
+  "total": 15,
+  "size": "M",
+  "size_legend": {
+    "XS": "6-9 — < half day — plan directly",
+    "S": "10-14 — 1 day — plan directly",
+    "M": "15-20 — 2-3 days — brainstorm first",
+    "L": "21-26 — 4-5 days — brainstorm first",
+    "XL": "27-31 — > 1 sprint — recommend splitting",
+    "XXL": "32-36 — > 1 sprint — must split"
+  },
+  "routing": "brainstorming",
+  "key_reasoning": [
+    { "dimension": "component_scope", "reason": "Two post-fetch URL writers (updateURL in useAssistantsList, updateTemplatesURL in AssistantsListPage), possibly the page-read helpers; same pattern in a page and a hook." },
+    { "dimension": "technical_risk", "reason": "Closest pattern is the live read via getRouter().state.location already used in the hook; it covers the fix. Render-versus-navigation ordering is unverified in a browser, and overlapping loads and the second storage-to-URL writer are unguarded, so risk is M and not lower." }
+  ],
+  "red_flags_applied": [],
+  "split_recommendation": null
+}

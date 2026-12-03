@@ -1,0 +1,177 @@
+{
+  "schema": "sdlc-factory/code-review-final@1",
+  "passed": true,
+  "decision": "approve",
+  "gate_decision": {
+    "gate": "code-review.check",
+    "decision": "approve",
+    "source": "hitl",
+    "rationale": "User approved the check round: CR-001 resolved; CR-002/CR-003 fix-later"
+  },
+  "gates": [
+    {
+      "gate": "code-review.final",
+      "decision": "request-changes",
+      "source": "hitl",
+      "rationale": "User chose: CR-001 fix-now; CR-002 and CR-003 fix-later"
+    },
+    {
+      "gate": "code-review.check",
+      "decision": "approve",
+      "source": "hitl",
+      "rationale": "User approved the check round: CR-001 resolved; CR-002/CR-003 fix-later"
+    }
+  ],
+  "reviewed_head": "82008fe94cb9d1c0c2a2b68f6e73f68ef144f312",
+  "rounds": [
+    "final",
+    "check"
+  ],
+  "rationale": "CR-001 (array cast to Record<string,string>) is resolved: newQuery is now typed QueryType (exported from useVueRouter.tsx, allows arrays) and a test asserts repeated keys pass through as arrays.",
+  "confidence": "medium",
+  "check_confidence": "high",
+  "risk_flags": [],
+  "open": 0,
+  "closed": {
+    "fixed": 0,
+    "moot": 0,
+    "decided": 0,
+    "wont_fix": 0
+  },
+  "findings": [
+    {
+      "id": "CR-001",
+      "kind": "code",
+      "severity": "minor",
+      "triage": "advisory",
+      "file": "src/pages/assistants/hooks/useAssistantsList.tsx",
+      "line": 73,
+      "title": "Array query values cast to string record",
+      "problem": "The live query is parsed with parseSearchParams, which yields arrays for repeated keys (e.g. mcp_config_ids=a&mcp_config_ids=b). restQuery is then cast to Record<string,string> and passed to router.replace.",
+      "impact": "Trigger: a live address with repeated keys. Multi-value params may be serialized incorrectly or dropped. Reachability unconfirmed; the old render-time query may have had the same shape.",
+      "recommendation": "Do not cast to Record<string,string>; type newQuery as the router's query type so arrays pass through.",
+      "status": "resolved",
+      "check_notes": "useAssistantsList.tsx:75 uses QueryType; new test covers repeated mcp_config_ids",
+      "fix": {
+        "change": "newQuery typed as QueryType instead of cast to Record<string,string>, so repeated keys stay arrays",
+        "test": "passes repeated live keys through as arrays"
+      },
+      "disposition": {
+        "rationale": "fix all chosen",
+        "source": "hitl",
+        "action": "fix-now"
+      }
+    },
+    {
+      "id": "CR-002",
+      "kind": "code",
+      "severity": "minor",
+      "triage": "advisory",
+      "file": "src/pages/assistants/hooks/useAssistantsList.tsx",
+      "line": 96,
+      "title": "Shared counter lets favorites load suppress write",
+      "problem": "loadRequestRef is shared across scopes and is incremented on every load, including favorites-scope loads that never write the URL.",
+      "impact": "Trigger: a scope switch while a non-favorites load is in flight. The older load's page/per_page URL write is skipped. Workaround: the next load rewrites the address.",
+      "recommendation": "Do not increment for favorites-scope loads, or reset the counter on scope change.",
+      "status": "wont-fix",
+      "disposition": {
+        "rationale": "recommended action accepted",
+        "source": "hitl",
+        "action": "fix-later"
+      }
+    },
+    {
+      "id": "CR-003",
+      "kind": "code",
+      "severity": "minor",
+      "triage": "advisory",
+      "file": "src/pages/assistants/hooks/useAssistantsList.tsx",
+      "line": 125,
+      "title": "Failed newest load leaves URL stale",
+      "problem": "Only the newest request may write the URL. If it rejects (caught) while an older load succeeds, neither writes.",
+      "impact": "Trigger: overlapping loads where the newest fails. page/per_page in the address lag the displayed list. Narrow trigger.",
+      "recommendation": "Track the latest successful request id, or allow the older writer when the newer one failed.",
+      "status": "wont-fix",
+      "disposition": {
+        "rationale": "recommended action accepted",
+        "source": "hitl",
+        "action": "fix-later"
+      }
+    }
+  ],
+  "deferred": [],
+  "coverage_graded_at": "final",
+  "business_review": [
+    {
+      "kind": "spec",
+      "item": "AC1: Clear all with MCP filter leaves no mcp_config_ids in address after 2 s, list unfiltered",
+      "status": "pending-stage-7",
+      "notes": "Live-read plus request counter implemented; browser check remains"
+    },
+    {
+      "kind": "spec",
+      "item": "AC2: Clear all with ?project=<name> leaves no project parameter",
+      "status": "pending-stage-7",
+      "notes": "Same generic fix; browser confirmation remains"
+    },
+    {
+      "kind": "spec",
+      "item": "AC3: Removing MCP server in MCP servers filter leaves no mcp_config_ids after reload",
+      "status": "pending-stage-7",
+      "notes": "Same fix path; browser confirmation remains"
+    },
+    {
+      "kind": "spec",
+      "item": "AC4: Reload after AC1/AC2 shows unfiltered list",
+      "status": "pending-stage-7",
+      "notes": "Reload check is browser-only"
+    },
+    {
+      "kind": "spec",
+      "item": "AC5: Filter, page and page size kept in address after a load",
+      "status": "pass",
+      "notes": "Covered by updateURL and unit tests"
+    },
+    {
+      "kind": "spec",
+      "item": "AC6: Earlier main-list response does not write address after newer request started",
+      "status": "pass",
+      "notes": "loadRequestRef counter gates updateURL"
+    },
+    {
+      "kind": "spec",
+      "item": "AC7: Templates tab unchanged",
+      "status": "pass",
+      "notes": "No updateTemplatesURL changes"
+    },
+    {
+      "kind": "spec",
+      "item": "AC8: Skills and Workflows code untouched",
+      "status": "pass",
+      "notes": "Only the assistants hook and its test changed"
+    }
+  ],
+  "standards_review": [
+    {
+      "kind": "commit-format",
+      "status": "pass",
+      "notes": "2 subjects in range match the documented EPMCDME-<n>: <Capitalised summary> format with non-zero ticket number"
+    },
+    {
+      "kind": "code-quality",
+      "status": "na",
+      "notes": "guide .ai-run/guides/standards/code-quality.md absent from the repo and no ref passed"
+    },
+    {
+      "kind": "security",
+      "status": "na",
+      "notes": "guide .ai-run/guides/security/security-practices.md absent and no ref passed; no concrete security issue seen in useAssistantsList.tsx"
+    }
+  ],
+  "final_round": {
+    "decision": "approve",
+    "rationale": "Edge-case and acceptance lenses ran; no blocking findings. 3 advisory findings (inside the findings total), 0 deferred, 0 dismissed; AC1-AC4 await Stage 7 browser checks. Reachability was only partly confirmed for the array-cast advisory, so confidence is medium.",
+    "confidence": "medium",
+    "risk_flags": []
+  }
+}

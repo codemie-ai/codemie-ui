@@ -19,24 +19,32 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
 const mockReplace = vi.fn()
 const mockPush = vi.fn()
 
-vi.mock('@/hooks/useVueRouter', () => ({
-  useVueRoute: () => ({ query: {} }),
-  useVueRouter: () => ({
-    replace: mockReplace,
-    push: mockPush,
-    currentRoute: { value: { query: {} } },
-  }),
-  replace: vi.fn(),
-  router: {},
-}))
-
-// Mutable so tests can change the pathname mid-flight
-const { mockHashRouter } = vi.hoisted(() => ({
+const { mockHashRouter, mockSnapshot } = vi.hoisted(() => ({
+  // Mutable so tests can change the pathname and live search mid-flight
   mockHashRouter: {
-    state: { location: { pathname: '/assistants/templates' } },
+    state: { location: { pathname: '/assistants/templates', search: '' } },
     navigate: vi.fn(),
   },
+  // Render-time snapshot of the query; may be stale relative to the live address
+  mockSnapshot: { query: {} as Record<string, string> },
 }))
+
+vi.mock('@/hooks/useVueRouter', async () => {
+  const actual = await vi.importActual<typeof import('@/hooks/useVueRouter')>(
+    '@/hooks/useVueRouter'
+  )
+  return {
+    parseSearchParams: actual.parseSearchParams,
+    useVueRoute: () => ({ query: {} }),
+    useVueRouter: () => ({
+      replace: mockReplace,
+      push: mockPush,
+      currentRoute: { value: { query: mockSnapshot.query } },
+    }),
+    replace: vi.fn(),
+    router: {},
+  }
+})
 
 vi.mock('@/routerInstance', () => ({ getRouter: () => mockHashRouter }))
 
@@ -71,6 +79,8 @@ describe('useAssistantsList', () => {
   beforeEach(() => {
     vi.clearAllMocks()
     mockHashRouter.state.location.pathname = '/assistants/templates'
+    mockHashRouter.state.location.search = ''
+    mockSnapshot.query = {}
   })
 
   const getHook = async (scope = TEMPLATES_SCOPE) => {
@@ -132,6 +142,114 @@ describe('useAssistantsList', () => {
       await loadPromise
 
       expect(mockReplace).not.toHaveBeenCalled()
+    })
+  })
+
+  describe('updateURL reads the live address', () => {
+    it('drops params that are only present in the stale render snapshot', async () => {
+      mockLoadAssistants.mockResolvedValue(undefined)
+      mockSnapshot.query = { mcp_config_ids: 'x' }
+      mockHashRouter.state.location.search = ''
+
+      const { result } = await getHook()
+      await act(async () => {
+        await result.current.loadAssistantsList({ page: 0 })
+      })
+
+      expect(mockReplace).toHaveBeenCalledWith({ query: {} })
+    })
+
+    it('keeps live params and adds page and per_page', async () => {
+      mockLoadAssistants.mockResolvedValue(undefined)
+      mockHashRouter.state.location.search = '?project=a&mcp_config_ids=b'
+
+      const { result } = await getHook()
+      await act(async () => {
+        await result.current.loadAssistantsList({ page: 1, perPage: 24 })
+      })
+
+      expect(mockReplace).toHaveBeenCalledWith({
+        query: { project: 'a', mcp_config_ids: 'b', page: '2', per_page: '24' },
+      })
+    })
+
+    it('passes repeated live keys through as arrays', async () => {
+      mockLoadAssistants.mockResolvedValue(undefined)
+      mockHashRouter.state.location.search = '?mcp_config_ids=a&mcp_config_ids=b'
+
+      const { result } = await getHook()
+      await act(async () => {
+        await result.current.loadAssistantsList({ page: 0 })
+      })
+
+      expect(mockReplace).toHaveBeenCalledWith({ query: { mcp_config_ids: ['a', 'b'] } })
+    })
+
+    it('removes live page and per_page when loading page 0 with default per page', async () => {
+      mockLoadAssistants.mockResolvedValue(undefined)
+      mockHashRouter.state.location.search = '?page=3&per_page=24'
+
+      const { result } = await getHook()
+      await act(async () => {
+        await result.current.loadAssistantsList({ page: 0, perPage: 12 })
+      })
+
+      expect(mockReplace).toHaveBeenCalledWith({ query: {} })
+    })
+  })
+
+  describe('overlapping loads', () => {
+    const deferred = () => {
+      let resolve!: () => void
+      const promise = new Promise<void>((r) => {
+        resolve = r
+      })
+      return { promise, resolve }
+    }
+
+    it('writes once, from the newer load, when the older one resolves last', async () => {
+      const a = deferred()
+      const b = deferred()
+      mockLoadAssistants.mockReturnValueOnce(a.promise).mockReturnValueOnce(b.promise)
+
+      const { result } = await getHook()
+      let loadA!: Promise<void>
+      let loadB!: Promise<void>
+      await act(async () => {
+        loadA = result.current.loadAssistantsList({ page: 0 })
+        loadB = result.current.loadAssistantsList({ page: 1 })
+        b.resolve()
+        await loadB
+        a.resolve()
+        await loadA
+      })
+
+      expect(mockReplace).toHaveBeenCalledTimes(1)
+      expect(mockReplace).toHaveBeenCalledWith({ query: { page: '2' } })
+    })
+
+    it('does not write for the older load when it resolves first', async () => {
+      const a = deferred()
+      const b = deferred()
+      mockLoadAssistants.mockReturnValueOnce(a.promise).mockReturnValueOnce(b.promise)
+
+      const { result } = await getHook()
+      let loadA!: Promise<void>
+      let loadB!: Promise<void>
+      await act(async () => {
+        loadA = result.current.loadAssistantsList({ page: 0 })
+        loadB = result.current.loadAssistantsList({ page: 1 })
+        a.resolve()
+        await loadA
+      })
+      expect(mockReplace).not.toHaveBeenCalled()
+
+      await act(async () => {
+        b.resolve()
+        await loadB
+      })
+      expect(mockReplace).toHaveBeenCalledTimes(1)
+      expect(mockReplace).toHaveBeenCalledWith({ query: { page: '2' } })
     })
   })
 })

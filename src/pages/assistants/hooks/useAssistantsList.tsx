@@ -13,10 +13,10 @@
 // limitations under the License.
 //
 
-import { useCallback, useState } from 'react'
+import { useCallback, useRef, useState } from 'react'
 
 import { ASSISTANT_INDEX_SCOPES } from '@/constants/assistants'
-import { useVueRouter, useVueRoute } from '@/hooks/useVueRouter'
+import { useVueRouter, useVueRoute, parseSearchParams, QueryType } from '@/hooks/useVueRouter'
 import { useAssistants } from '@/pages/assistants/hooks/useAssistants'
 import { getRouter } from '@/routerInstance'
 
@@ -35,6 +35,9 @@ export const useAssistantsList = ({ scope, filterValues }: UseAssistantsListProp
   // Increments after every successful load so AssistantGrid can detect same-term
   // re-searches where totalCount does not change (AC8 / CR-005).
   const [loadVersion, setLoadVersion] = useState(0)
+
+  // Only the newest load may write the address; older responses arriving late must not.
+  const loadRequestRef = useRef(0)
 
   const { perPage, totalPages } = pagination
 
@@ -65,9 +68,11 @@ export const useAssistantsList = ({ scope, filterValues }: UseAssistantsListProp
   // Update URL with current page and perPage
   const updateURL = useCallback(
     (backendPage: number, currentPerPage: number) => {
-      const currentRoute = router.currentRoute.value
-      const { page: _, per_page: __, ...restQuery } = currentRoute.query
-      const newQuery = { ...restQuery } as Record<string, string>
+      // Read the live address, not the render-time snapshot, so filters cleared
+      // while the request was in flight are not restored.
+      const liveQuery = parseSearchParams(new URLSearchParams(getRouter().state.location.search))
+      const { page: _, per_page: __, ...restQuery } = liveQuery
+      const newQuery: QueryType = { ...restQuery }
 
       // Add page param only for pages 2+ (convert to 1-based URL)
       if (backendPage > 0) {
@@ -88,6 +93,8 @@ export const useAssistantsList = ({ scope, filterValues }: UseAssistantsListProp
   const loadAssistantsList = useCallback(
     async (options: { page?: number; perPage?: number } = {}, shouldLoadFromURL = false) => {
       const { page, perPage: newPerPage } = options
+      loadRequestRef.current += 1
+      const requestId = loadRequestRef.current
       const pathAtCallTime = getRouter().state.location.pathname
 
       // Determine which page and perPage to load
@@ -115,7 +122,11 @@ export const useAssistantsList = ({ scope, filterValues }: UseAssistantsListProp
         setLoadVersion((v) => v + 1)
 
         // Skip URL update if the user navigated away during the API call
-        if (!isFavoritesScope && getRouter().state.location.pathname === pathAtCallTime) {
+        if (
+          !isFavoritesScope &&
+          requestId === loadRequestRef.current &&
+          getRouter().state.location.pathname === pathAtCallTime
+        ) {
           updateURL(pageToLoad, perPageToLoad)
         }
       } catch (error) {

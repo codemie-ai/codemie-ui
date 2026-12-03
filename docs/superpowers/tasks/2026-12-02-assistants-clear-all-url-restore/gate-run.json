@@ -1,0 +1,13 @@
+{"schema":1,"branch":"EPMCDME-18258_clear-all-mcp-fix","head":"82008fe94cb9d1c0c2a2b68f6e73f68ef144f312","runner":"npm","started_at":"2026-12-02T17:57:22Z","completed_at":"2026-12-02T18:17:00Z","status":"BLOCKED","drift_detected":false,
+"gates":[
+{"id":"lint","source":"guide","status":"PASS","duration_ms":59000,"command":"npm run lint","exit_code":0},
+{"id":"typecheck","source":"guide","status":"PASS","duration_ms":30000,"command":"npm run typecheck","exit_code":0},
+{"id":"unit-tests","source":"guide","status":"FAIL","duration_ms":503000,"command":"npm run test:unit:slnt","exit_code":1,"notes":"Test Files  1 failed | 1094 passed (1095); Tests 2 failed | 11895 passed | 1 skipped. Failing file is src/authentication/keycloak-theme/login/__tests__/literals.test.ts (i18n.ts, vendorDefault.ts contain vendor literals); not in the changed files. Reproduced in isolation."},
+{"id":"integration-tests","source":"guide","status":"PASS","duration_ms":318000,"command":"npm run test:integration:slnt","exit_code":0,"notes":"Test Files  93 passed (93)"},
+{"id":"secrets","source":"guide","status":"PASS","duration_ms":23000,"command":"npm run secrets:check","exit_code":0,"notes":"no leaks found (working tree only)"},
+{"id":"license","source":"guide","status":"FAIL","duration_ms":3000,"command":"npm run license-check","exit_code":1,"notes":"Package @adobe/css-tools@4.5.0 licensed MIT reported as not permitted (checker quirk/environment); no summary printed"},
+{"id":"sonar","source":"guide","status":"SKIPPED","duration_ms":1000,"command":"npm run sonar-local","exit_code":0,"notes":"[sonar-local] Skipping Sonar scan because SONAR_TOKEN is not set. Export SONAR_TOKEN to run locally."},
+{"id":"license-headers","source":"hook","status":"PASS","duration_ms":1500,"command":"npm run license-headers:check","exit_code":0,"notes":"Checked 3097 files, 0 missing license headers"}],
+"failures":{
+"unit-tests":"AssertionError: expected text not to match /codemie|epam|ai\/run/ in src/authentication/keycloak-theme/login/i18n.ts and vendorDefault.ts (literals.test.ts:61). Test Files  1 failed | 1094 passed (1095)",
+"license":"Package \"@adobe/css-tools@4.5.0\" is licensed under \"MIT\" which is not permitted by the --onlyAllow flag. Exiting."}}
