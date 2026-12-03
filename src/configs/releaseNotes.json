@@ -1,5 +1,201 @@
 [
   {
+    "version": "2.73.0",
+    "date": "2026-12-03",
+    "sections": [
+      {
+        "code": "highlights",
+        "items": [
+          {
+            "title": "Hosted application usage analytics",
+            "description": "Added usage analytics for hosted applications.",
+            "issues": [
+              {
+                "key": "EPMCDME-17242",
+                "type": "STORY",
+                "link": "https://jiraeu.epam.com/browse/EPMCDME-17242"
+              }
+            ]
+          },
+          {
+            "title": "Expense analytics by model",
+            "description": "Added visualization of expenses broken down by model.",
+            "issues": [
+              {
+                "key": "EPMCDME-10668",
+                "type": "STORY",
+                "link": "https://jiraeu.epam.com/browse/EPMCDME-10668"
+              }
+            ]
+          },
+          {
+            "title": "Chat datasource selection",
+            "description": "Users can select and apply datasources dynamically in the chat interface.",
+            "issues": [
+              {
+                "key": "EPMCDME-5060",
+                "type": "STORY",
+                "link": "https://jiraeu.epam.com/browse/EPMCDME-5060"
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "code": "features",
+        "items": [
+          {
+            "title": "MCP server management",
+            "description": "Consolidated MCP server usage across assistants, skills, and workflows, with usage visibility, filtering, validation guidance, and safeguards for removal.",
+            "issues": [
+              {
+                "key": "EPMCDME-15629",
+                "type": "STORY",
+                "link": "https://jiraeu.epam.com/browse/EPMCDME-15629"
+              }
+            ]
+          },
+          {
+            "title": "Workflow save-time contract validation",
+            "description": "Added save-time workflow contract validation, including contract linking, simulation, coverage, and issue reporting.",
+            "issues": [
+              {
+                "key": "EPMCDME-16500",
+                "type": "STORY",
+                "link": "https://jiraeu.epam.com/browse/EPMCDME-16500"
+              }
+            ]
+          },
+          {
+            "title": "Workflow runtime contract validation",
+            "description": "Added runtime contract checks, retries, findings, and execution-view visibility.",
+            "issues": [
+              {
+                "key": "EPMCDME-16501",
+                "type": "STORY",
+                "link": "https://jiraeu.epam.com/browse/EPMCDME-16501"
+              }
+            ]
+          },
+          {
+            "title": "Personal-budget attribution",
+            "description": "Improved project attribution for personal-budget requests.",
+            "issues": [
+              {
+                "key": "EPMCDME-18169",
+                "type": "STORY",
+                "link": "https://jiraeu.epam.com/browse/EPMCDME-18169"
+              }
+            ]
+          },
+          {
+            "title": "Consistent date formatting",
+            "description": "Standardized date formatting across CodeMie.",
+            "issues": [
+              {
+                "key": "EPMCDME-12603",
+                "type": "STORY",
+                "link": "https://jiraeu.epam.com/browse/EPMCDME-12603"
+              }
+            ]
+          },
+          {
+            "title": "Security hardening",
+            "description": "Improved protection of sensitive integration configuration and credentials.",
+            "issues": []
+          },
+          {
+            "title": "Security maintenance",
+            "description": "Applied dependency security maintenance updates.",
+            "issues": []
+          }
+        ]
+      },
+      {
+        "code": "fixes",
+        "items": [
+          {
+            "title": "LiteLLM integration attribution",
+            "description": "Fixed credential resolution and end-user attribution for LiteLLM integrations.",
+            "issues": [
+              {
+                "key": "EPMCDME-18165",
+                "type": "BUG",
+                "link": "https://jiraeu.epam.com/browse/EPMCDME-18165"
+              }
+            ]
+          },
+          {
+            "title": "SharePoint workspace downloads",
+            "description": "Fixed SharePoint downloads failing in a new chat when no workspace exists yet.",
+            "issues": [
+              {
+                "key": "EPMCDME-18133",
+                "type": "BUG",
+                "link": "https://jiraeu.epam.com/browse/EPMCDME-18133"
+              }
+            ]
+          },
+          {
+            "title": "Project budget synchronization",
+            "description": "Prevented project-member budget synchronization from exhausting API worker capacity.",
+            "issues": [
+              {
+                "key": "EPMCDME-17988",
+                "type": "BUG",
+                "link": "https://jiraeu.epam.com/browse/EPMCDME-17988"
+              }
+            ]
+          },
+          {
+            "title": "Platform model availability",
+            "description": "Prevented disabled platform models from being available for project selection.",
+            "issues": [
+              {
+                "key": "EPMCDME-17321",
+                "type": "BUG",
+                "link": "https://jiraeu.epam.com/browse/EPMCDME-17321"
+              }
+            ]
+          },
+          {
+            "title": "Chat response recovery",
+            "description": "Addressed cases where active chat sessions stopped returning content.",
+            "issues": [
+              {
+                "key": "EPMCDME-12260",
+                "type": "BUG",
+                "link": "https://jiraeu.epam.com/browse/EPMCDME-12260"
+              }
+            ]
+          },
+          {
+            "title": "External-user icons",
+            "description": "Fixed FAQ and chatbot icons not rendering correctly for external users on client networks.",
+            "issues": [
+              {
+                "key": "EPMCDME-14420",
+                "type": "BUG",
+                "link": "https://jiraeu.epam.com/browse/EPMCDME-14420"
+              }
+            ]
+          },
+          {
+            "title": "Analytics model-usage accuracy",
+            "description": "Corrected inaccurate model-usage values in the LLM Distribution chart.",
+            "issues": [
+              {
+                "key": "EPMCDME-10576",
+                "type": "BUG",
+                "link": "https://jiraeu.epam.com/browse/EPMCDME-10576"
+              }
+            ]
+          }
+        ]
+      }
+    ]
+  },
+  {
     "version": "2.72.0",
     "date": "2026-11-30",
     "sections": [
