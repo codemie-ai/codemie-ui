@@ -1,0 +1,23 @@
+{
+  "schema": 1,
+  "generated": "2026-11-26T00:00:00Z",
+  "dimensions": {
+    "component_scope":      { "score": 4, "label": "L" },
+    "requirements_clarity": { "score": 3, "label": "M" },
+    "technical_risk":       { "score": 3, "label": "M" },
+    "file_change_estimate": { "score": 4, "label": "L" },
+    "dependencies":         { "score": 1, "label": "XS" },
+    "affected_layers":      { "score": 2, "label": "S" }
+  },
+  "total": 17,
+  "size": "M",
+  "band_range": "15-20",
+  "files_changed": 7,
+  "routing": "brainstorming",
+  "key_reasoning": [
+    { "dimension": "component_scope", "reason": "New shared util (chatEmptyAnswer) consumed by chatGeneration store, ChatHistory, ChatHistoryGroup and ChatAiMessage, plus a constants addition: 5+ components across store and UI within one repo." },
+    { "dimension": "file_change_estimate", "reason": "7 files changed per diffstat (1 new util, 6 modified incl. a test file), across constants, store, utils and chat components; mapped to L (7-10)." }
+  ],
+  "red_flags_applied": [],
+  "split_recommendation": null
+}

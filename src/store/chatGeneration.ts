@@ -38,6 +38,7 @@ import {
   ChatMessage,
   ChatListItem,
   StreamChunk,
+  MessageStatus,
   Thought,
 } from '@/types/entity/conversation'
 import {
@@ -46,6 +47,7 @@ import {
   MCPAuthRecoverableStatus,
 } from '@/types/entity/mcpAuth'
 import api, { ABORT_ERROR, DEFAULT_ERROR_MESSAGE, StreamOptions } from '@/utils/api'
+import { emptyAnswerOptions, isAgentEmptyAnswer, isEmptyAnswerTurn } from '@/utils/chatEmptyAnswer'
 import { transformChatHistoryFEtoBE } from '@/utils/chatHelpers'
 import {
   ContextOverrideItem,
@@ -117,6 +119,7 @@ interface StreamDrainState {
 
 interface ChatGenerationStoreType {
   chatAbortControllers: Record<string, AbortController>
+  retryingChats: Record<string, boolean>
   /** Stop's in-flight `/abort` request per chat; a resume's abort row waits for it. */
   abortRequests: Record<string, Promise<unknown>>
   /** Local Allow/Deny choices per waiting step id, cleared on send and on Restore (spec rule 3). */
@@ -133,6 +136,11 @@ interface ChatGenerationStoreType {
     message: string
   ) => Promise<void>
   deleteChatMessage: (chatId: string, historyIndex: number) => Promise<void>
+  retryChatTurn: (
+    chatId: string,
+    historyIndex: number,
+    options?: Pick<ChatGenerationOptions, 'skillIds' | 'dynamicToolsConfig'>
+  ) => Promise<void>
 
   stopChatGeneration: (chatId: string) => void
   reconnectChatStream: (chat: Conversation) => Promise<void>
@@ -285,7 +293,8 @@ interface ChatGenerationStoreType {
     chat: Conversation,
     startTime: Date
   ) => Promise<void>
-  _refreshTurnFiles: (chat: Conversation, historyItem: ChatMessage) => void
+  _refreshTurnFiles: (chat: Conversation, historyItem: ChatMessage) => Promise<boolean>
+  _completeCleanTurn: (chat: Conversation, historyItem: ChatMessage) => Promise<void>
   _handleStreamResponse: (
     reader: ReadableStreamDefaultReader,
     historyItem: ChatMessage,
@@ -347,6 +356,12 @@ const flagThoughtError = (historyItem: ChatMessage, errorText: string): void => 
 // Surface a terminal chunk that reports a failed generation. Kept out of _handleChunk so the
 // chunk loop stays within its cognitive-complexity budget.
 const surfaceTerminalChunkError = (historyItem: ChatMessage, chunk: StreamChunk): void => {
+  // The backend's empty-answer failure renders as a failed turn (error plus Retry), like a reload.
+  if (isAgentEmptyAnswer(chunk)) {
+    historyItem.status = MessageStatus.Error
+    return
+  }
+
   const { isError, errorText } = chatGenerationStore._classifyTerminalChunk(chunk)
   if (!isError) return
 
@@ -425,6 +440,15 @@ const finalizeFailedRequest = (historyItem: ChatMessage, startTime: Date): void 
 
   const endTime = new Date()
   historyItem.processingTime = (endTime.getTime() - startTime.getTime()) / MS_PER_SECOND
+}
+
+// A finished turn with nothing to show is an empty-answer failure (EPMCDME-17345): give it the
+// generic error text and the error status so it renders the same live and after reload.
+const markEmptyAnswerTurn = (historyItem: ChatMessage, chat: Conversation): boolean => {
+  if (!isEmptyAnswerTurn(historyItem, emptyAnswerOptions(chat, historyItem))) return false
+  historyItem.response = DEFAULT_ERROR_MESSAGE
+  historyItem.status = MessageStatus.Error
+  return true
 }
 
 // Sign-in window watchers, keyed by auth_config_id. Module-level because a watcher must
@@ -848,6 +872,7 @@ const persistNewChatSettings = (
 
 export const chatGenerationStore = proxy<ChatGenerationStoreType>({
   chatAbortControllers: {},
+  retryingChats: {},
   abortRequests: {},
   toolCallChoices: {},
 
@@ -1253,6 +1278,69 @@ export const chatGenerationStore = proxy<ChatGenerationStoreType>({
     await api.delete(`v1/conversations/${chatId}/history/${historyIndex}`)
     const chat = await chatsStore.getChat(chatId)
     chatsStore.updateChatListItem(chat)
+  },
+
+  // Replaces the failed last turn with a fresh one built from the same request (EPMCDME-17345).
+  async retryChatTurn(
+    chatId: string,
+    historyIndex: number,
+    options: Pick<ChatGenerationOptions, 'skillIds' | 'dynamicToolsConfig'> = {}
+  ): Promise<void> {
+    const chat = chatsStore.currentChat
+    if (!chat || chat.id !== chatId || historyIndex !== chat.history.length - 1) return
+    if (chatGenerationStore.retryingChats[chatId]) return
+
+    const group = chat.history[historyIndex]
+    // A group with sibling variants keeps them; only a lone failed turn is replaced.
+    if (group?.length !== 1) return
+    const failed = group[0]
+
+    const message = failed.request ?? ''
+    const messageRaw = failed.requestRaw || message
+    const files = failed.fileNames ?? []
+    const assistantId = failed.assistantId ?? chat.assistantIds?.[0]
+
+    chatGenerationStore.retryingChats[chatId] = true
+    try {
+      let deleted = true
+      try {
+        await api.delete(`v1/conversations/${chatId}/history/${historyIndex}`)
+      } catch (error) {
+        // A turn the backend never persisted is already gone; any other failure aborts the retry.
+        if ((error as { status?: number })?.status !== 404) throw error
+        deleted = false
+      }
+      if (deleted) {
+        try {
+          chatsStore.updateChatListItem(await chatsStore.getChat(chatId))
+        } catch (error) {
+          // The turn is already deleted on the backend; a failed refresh must not abort the retry.
+          // The stale local group is removed below.
+          console.error('Failed to refresh chat after deleting the failed turn:', error)
+        }
+      }
+
+      const current = chatsStore.currentChat
+      if (current?.id !== chatId) return
+      if (current.history.length === historyIndex + 1) {
+        // 404 path: the stale group is still local.
+        current.history.splice(historyIndex, 1)
+      } else if (current.history.length !== historyIndex) {
+        return
+      }
+
+      await chatGenerationStore.createChatGeneration({
+        message,
+        messageRaw,
+        files,
+        assistantId,
+        isWorkFlow: current.isWorkflow,
+        skillIds: options.skillIds ?? [],
+        dynamicToolsConfig: options.dynamicToolsConfig,
+      })
+    } finally {
+      delete chatGenerationStore.retryingChats[chatId]
+    }
   },
 
   stopChatGeneration(chatId: string): void {
@@ -1971,8 +2059,9 @@ export const chatGenerationStore = proxy<ChatGenerationStoreType>({
 
     try {
       const data = await reader.json()
-      if (data.generated) {
+      if (data.generated?.trim()) {
         historyItem.response = data.generated
+        if (isAgentEmptyAnswer(data)) historyItem.status = MessageStatus.Error
         const serverDuration = extractServerDuration(data)
         historyItem.processingTime =
           serverDuration ?? (endTime.getTime() - startTime.getTime()) / MS_PER_SECOND
@@ -1980,6 +2069,10 @@ export const chatGenerationStore = proxy<ChatGenerationStoreType>({
         historyItem.stream = null
         chatGenerationStore._finishThoughts(historyItem)
       } else {
+        historyItem.inProgress = false
+        if (isEmptyAnswerTurn(historyItem, emptyAnswerOptions(chat, historyItem))) {
+          historyItem.status = MessageStatus.Error
+        }
         chatGenerationStore._finalizeUnusableResponse(historyItem, startTime)
       }
     } catch (error) {
@@ -2058,22 +2151,47 @@ export const chatGenerationStore = proxy<ChatGenerationStoreType>({
     // Only a finished, non-aborted, non-stopped, non-failed turn counts as a completed response.
     // The backend ends failed generations with `last: true` plus `execution_error` or an error thought.
     const isFailedTurn = Boolean(response?.execution_error || response?.thought?.error)
-    if (hasCompletedTurn && !isFailedTurn && !response?.aborted && !historyItem.generationStopped) {
-      responseReadyStore.markResponseReady()
-      chatGenerationStore._refreshTurnFiles(chat, historyItem)
-    }
+    const isCleanCompletion =
+      hasCompletedTurn && !isFailedTurn && !response?.aborted && !historyItem.generationStopped
+    if (isCleanCompletion) chatGenerationStore._completeCleanTurn(chat, historyItem)
 
     return response
   },
 
+  // A clean finish with nothing to show is an empty-answer failure (EPMCDME-17345), not a response.
+  // A file-only answer has no text yet: its file names arrive with the post-stream refresh, so an
+  // otherwise-empty turn is neither shown as failed nor retryable until that check has finished.
+  async _completeCleanTurn(chat, historyItem) {
+    const mayBeFileOnly = isEmptyAnswerTurn(historyItem, emptyAnswerOptions(chat, historyItem))
+    if (mayBeFileOnly) historyItem.filesCheck = 'pending'
+    const filesChecked = chatGenerationStore._refreshTurnFiles(chat, historyItem)
+    if (mayBeFileOnly) {
+      if (await filesChecked) {
+        historyItem.filesCheck = undefined
+        if (markEmptyAnswerTurn(historyItem, chat)) return
+      } else {
+        // Unverified: do not call it empty, a published file may exist.
+        historyItem.filesCheck = 'failed'
+      }
+    }
+    responseReadyStore.markResponseReady()
+  },
+
   // The turn's published files are stored on the saved message only; fetch them once the stream is
-  // closed. Best effort: without them the inline chips and the text still work.
-  _refreshTurnFiles(chat, historyItem) {
-    if (chat.isWorkflow) return
+  // closed. Best effort: without them the inline chips and the text still work. Resolves to whether
+  // the check ran to completion.
+  async _refreshTurnFiles(chat, historyItem) {
+    if (chat.isWorkflow) return true
     const historyIndex = chat.history.findIndex((group) => group.includes(historyItem))
-    if (historyIndex === -1) return
+    if (historyIndex === -1) return false
     const messageIndex = chat.history[historyIndex].indexOf(historyItem)
-    chatsStore.refreshTurnFiles(chat.id, historyIndex, messageIndex).catch(console.error)
+    try {
+      await chatsStore.refreshTurnFiles(chat.id, historyIndex, messageIndex)
+      return true
+    } catch (error) {
+      console.error(error)
+      return false
+    }
   },
 
   async _handleGenerationStream(

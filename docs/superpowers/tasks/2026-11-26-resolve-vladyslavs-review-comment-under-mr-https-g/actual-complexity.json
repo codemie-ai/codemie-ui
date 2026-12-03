@@ -1,0 +1,23 @@
+{
+  "schema": 1,
+  "generated": "2026-11-26T00:00:00Z",
+  "dimensions": {
+    "component_scope":      { "score": 2, "label": "S" },
+    "requirements_clarity": { "score": 2, "label": "S" },
+    "technical_risk":       { "score": 3, "label": "M" },
+    "file_change_estimate": { "score": 2, "label": "S" },
+    "dependencies":         { "score": 1, "label": "XS" },
+    "affected_layers":      { "score": 2, "label": "S" }
+  },
+  "total": 12,
+  "size": "S",
+  "band_range": "10-14",
+  "files_changed": 3,
+  "routing": "writing-plans",
+  "key_reasoning": [
+    { "dimension": "technical_risk", "reason": "Fix-up touches retryChatTurn resend-after-delete and status handling in the chatGeneration store; existing retry pattern is adapted but state-edge cases (delete then retry, Error status limited to empty body) need care. Scored from changed-file list and diffstat; file contents only spot-checked via grep." },
+    { "dimension": "component_scope", "reason": "Store (chatGeneration) plus one ChatAiMessage component consumer; two components in two layers." }
+  ],
+  "red_flags_applied": [],
+  "split_recommendation": null
+}

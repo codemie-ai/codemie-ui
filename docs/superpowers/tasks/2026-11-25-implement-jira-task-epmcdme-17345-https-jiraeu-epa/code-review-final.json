@@ -1,0 +1,200 @@
+{
+  "schema": "sdlc-factory/code-review-final@1",
+  "passed": true,
+  "decision": "request-changes",
+  "gate_decision": {
+    "gate": "code-review.final",
+    "decision": "approve",
+    "source": "hitl",
+    "rationale": "Fix-up for CR-001..006 reviewed and approved by user"
+  },
+  "gates": [
+    {
+      "gate": "code-review.final",
+      "decision": "request-changes",
+      "source": "hitl",
+      "rationale": "Fix all six findings (CR-001..CR-006)"
+    },
+    {
+      "gate": "code-review.final",
+      "decision": "approve",
+      "source": "hitl",
+      "rationale": "Fix-up for CR-001..006 reviewed and approved by user"
+    }
+  ],
+  "reviewed_head": "953100ebf3486d8a9fa9db3a9dda21a203bc7bc3",
+  "rounds": [
+    "final"
+  ],
+  "rationale": "Only the edge-case lens ran (compact profile, no spec), so confidence is low; 4 blocking and 2 advisory findings in retryChatTurn/ChatAiMessage, 1 dismissed (legacy empty rows are intended per task), 0 deferred. Reachability was confirmed by reading the code; the Retry button's double-click behavior was not exercised.",
+  "confidence": "low",
+  "check_confidence": null,
+  "risk_flags": [],
+  "open": 0,
+  "closed": {
+    "fixed": 4,
+    "moot": 0,
+    "decided": 0,
+    "wont_fix": 0
+  },
+  "findings": [
+    {
+      "id": "CR-001",
+      "kind": "code",
+      "severity": "major",
+      "triage": "patch",
+      "file": "src/store/chatGeneration.ts",
+      "line": 1241,
+      "title": "Retry has no in-flight guard",
+      "problem": "retryChatTurn only checks that the index is the last group; two quick Retry clicks both pass the check and both run delete then createChatGeneration.",
+      "impact": "Two generations can start for one turn, producing duplicate turns or a second delete hitting the wrong row. Button disabling was not confirmed.",
+      "recommendation": "Guard against concurrent retry (isGenerating or a retrying flag) and disable the button while pending.",
+      "status": "fixed",
+      "fix": {
+        "change": "retryingChatIds guard in retryChatTurn; Retry button disabled while pending",
+        "test": "n/a"
+      },
+      "disposition": {
+        "rationale": "recommended action accepted",
+        "source": "hitl",
+        "action": "fix-now"
+      }
+    },
+    {
+      "id": "CR-002",
+      "kind": "code",
+      "severity": "major",
+      "triage": "patch",
+      "file": "src/store/chatGeneration.ts",
+      "line": 1245,
+      "title": "Retry deletes sibling variants of the turn",
+      "problem": "The whole history group is deleted on the backend and spliced locally, though the group may hold several variants and only the last is failed.",
+      "impact": "Valid sibling variants are lost when retrying a failed variant.",
+      "recommendation": "Offer retry only when group.length === 1, or remove only the failed variant.",
+      "status": "fixed",
+      "fix": {
+        "change": "retry only when the history group holds a single variant (store and button)",
+        "test": "n/a"
+      },
+      "disposition": {
+        "rationale": "recommended action accepted",
+        "source": "hitl",
+        "action": "fix-now"
+      }
+    },
+    {
+      "id": "CR-003",
+      "kind": "code",
+      "severity": "major",
+      "triage": "patch",
+      "file": "src/store/chatGeneration.ts",
+      "line": 1256,
+      "title": "Backend delete failure is swallowed",
+      "problem": "Any delete error (network, 5xx) is logged and the local splice and regeneration still run.",
+      "impact": "The backend keeps the failed turn while the UI shows a new one; history diverges after reload.",
+      "recommendation": "Rethrow unless the error means the turn is missing (404/out of range); skip splice and create on other failures.",
+      "status": "fixed",
+      "fix": {
+        "change": "delete errors other than 404 now abort the retry before splice/create",
+        "test": "n/a"
+      },
+      "disposition": {
+        "rationale": "recommended action accepted",
+        "source": "hitl",
+        "action": "fix-now"
+      }
+    },
+    {
+      "id": "CR-004",
+      "kind": "code",
+      "severity": "major",
+      "triage": "patch",
+      "file": "src/store/chatGeneration.ts",
+      "line": 1271,
+      "title": "Retry drops original skills and tools config",
+      "problem": "createChatGeneration is called with skillIds: [] and no dynamicToolsConfig, whereas the original request may have used them. Reachability of that case was not confirmed.",
+      "impact": "The retried turn can run with different skills or tools than the failed request.",
+      "recommendation": "Pass the original skillIds and dynamicToolsConfig from the failed request or saved chat tools.",
+      "status": "fixed",
+      "fix": {
+        "change": "retryChatTurn takes skillIds and dynamicToolsConfig from chat context",
+        "test": "n/a"
+      },
+      "disposition": {
+        "rationale": "recommended action accepted",
+        "source": "hitl",
+        "action": "fix-now"
+      }
+    },
+    {
+      "id": "CR-005",
+      "kind": "code",
+      "severity": "minor",
+      "triage": "advisory",
+      "file": "src/pages/chat/components/ChatHistory/ChatAiMessage/ChatAiMessage.tsx",
+      "line": 179,
+      "title": "Partial streamed text replaced by generic error",
+      "problem": "For empty-answer turns markdownContent uses message.response || DEFAULT_ERROR_MESSAGE and ignores message.stream.",
+      "impact": "Only when a failed turn has streamed text but an empty response; reachability unconfirmed and showing the error is the intended behavior.",
+      "recommendation": "Consider message.response || message.stream?.getStream() || DEFAULT_ERROR_MESSAGE.",
+      "status": "fixed",
+      "fix": {
+        "change": "empty-answer text falls back to streamed text before the generic error",
+        "test": "n/a"
+      },
+      "disposition": {
+        "rationale": "fix all chosen",
+        "source": "hitl",
+        "action": "fix-now"
+      }
+    },
+    {
+      "id": "CR-006",
+      "kind": "code",
+      "severity": "minor",
+      "triage": "advisory",
+      "file": "src/store/chatGeneration.ts",
+      "line": 1263,
+      "title": "Stale index splice after chat switch",
+      "problem": "After awaiting the delete, only the chat id is rechecked before splicing at historyIndex.",
+      "impact": "Needs a chat switch away and back during the delete with a history reload of different length; narrow trigger.",
+      "recommendation": "Recheck current.history.length - 1 === historyIndex after the await.",
+      "status": "fixed",
+      "fix": {
+        "change": "recheck history.length-1 === historyIndex after the delete await",
+        "test": "n/a"
+      },
+      "disposition": {
+        "rationale": "fix all chosen",
+        "source": "hitl",
+        "action": "fix-now"
+      }
+    }
+  ],
+  "deferred": [],
+  "coverage_graded_at": "final",
+  "business_review": [],
+  "standards_review": [
+    {
+      "kind": "commit-format",
+      "status": "na",
+      "notes": "Standards audit not part of this profile."
+    },
+    {
+      "kind": "code-quality",
+      "status": "na",
+      "notes": "Standards audit not part of this profile."
+    },
+    {
+      "kind": "security",
+      "status": "na",
+      "notes": "Standards audit not part of this profile."
+    }
+  ],
+  "final_round": {
+    "decision": "request-changes",
+    "rationale": "Only the edge-case lens ran (compact profile, no spec), so confidence is low; 4 blocking and 2 advisory findings in retryChatTurn/ChatAiMessage, 1 dismissed (legacy empty rows are intended per task), 0 deferred. Reachability was confirmed by reading the code; the Retry button's double-click behavior was not exercised.",
+    "confidence": "low",
+    "risk_flags": []
+  }
+}

@@ -57,7 +57,14 @@ const ChatHistory = () => {
 
           {visibleHistory.map((group, visibleIndex) => {
             const actualIndex = Math.max(0, lastMessageIndex) + visibleIndex
-            return <ChatHistoryGroup key={actualIndex} group={group} historyIndex={actualIndex} />
+            return (
+              <ChatHistoryGroup
+                key={actualIndex}
+                group={group}
+                historyIndex={actualIndex}
+                isLastGroup={visibleIndex === visibleHistory.length - 1}
+              />
+            )
           })}
         </div>
       </div>

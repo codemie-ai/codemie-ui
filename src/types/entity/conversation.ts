@@ -186,6 +186,8 @@ export interface ChatMessage {
   fileNames?: string[]
   /** Encoded tokens of the files the assistant published during this turn (assistant side). */
   generatedFileNames?: string[]
+  /** Set while a just-finished, otherwise-empty turn is still checking for published files. */
+  filesCheck?: 'pending' | 'failed'
   userMark?: UserMark | null
   debug?: any
   loginUrl?: string
@@ -376,7 +378,7 @@ export interface StreamChunk {
   // terminal chunk alone decides whether the turn ended in an error.
   success?: boolean | null
   execution_error?: string | null
-  agent_error?: { message?: string } | null
+  agent_error?: { message?: string; error_code?: string } | null
   tool_errors?: unknown[] | null
   // Diagnostics only (tracebacks) — typed so the shape is known, never rendered.
   error_details?: unknown

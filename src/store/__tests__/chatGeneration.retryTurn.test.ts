@@ -1,0 +1,342 @@
+// Copyright 2026 EPAM Systems, Inc. ("EPAM")
+//
+// Licensed under the Apache License, Version 2.0 (the "License");
+// you may not use this file except in compliance with the License.
+// You may obtain a copy of the License at
+//
+//     http://www.apache.org/licenses/LICENSE-2.0
+//
+// Unless required by applicable law or agreed to in writing, software
+// distributed under the License is distributed on an "AS IS" BASIS,
+// WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+// See the License for the specific language governing permissions and
+// limitations under the License.
+//
+
+import { beforeEach, describe, expect, it, vi } from 'vitest'
+
+import { MessageStatus, type ChatMessage, type Conversation } from '@/types/entity/conversation'
+import { isEmptyAnswerTurn } from '@/utils/chatEmptyAnswer'
+
+const mockDelete = vi.fn()
+
+const mockChatsStore = {
+  currentChat: null as Conversation | null,
+  openedChatsHistory: [] as Conversation[],
+  updateChatListItem: vi.fn(),
+  updateChat: vi.fn(),
+  getChat: vi.fn(),
+  findChat: vi.fn(),
+  getConversationName: vi.fn(),
+  refreshWorkflowExecutionIds: vi.fn(),
+  refreshTurnFiles: vi.fn(),
+}
+
+vi.mock('@/utils/api', () => ({
+  ABORT_ERROR: 'AbortError',
+  DEFAULT_ERROR_MESSAGE: 'Oops! Something went wrong',
+  default: {
+    stream: vi.fn(),
+    post: vi.fn(),
+    put: vi.fn(),
+    delete: (...args: unknown[]) => mockDelete(...args),
+  },
+}))
+
+vi.mock('@/store/assistants', () => ({
+  assistantsStore: { getAssistant: vi.fn(), updateRecentAssistants: vi.fn() },
+}))
+
+vi.mock('@/store/chats', () => ({
+  chatsStore: mockChatsStore,
+}))
+
+vi.mock('@/store/workflowExecutions', () => ({
+  workflowExecutionsStore: {
+    getExecutionStates: vi.fn(),
+    updateWorkflowExecutionStateOutput: vi.fn(),
+  },
+}))
+
+vi.mock('@/utils/helpers', () => ({
+  fileToBase64: vi.fn(),
+}))
+
+vi.mock('@/utils/toaster', () => ({
+  default: { error: vi.fn(), info: vi.fn() },
+}))
+
+const createHistoryItem = (overrides: Partial<ChatMessage> = {}): ChatMessage =>
+  ({
+    role: 'Assistant',
+    request: 'Hello',
+    requestRaw: 'Hello',
+    response: undefined,
+    createdAt: '2026-04-30T10:00:00.000Z',
+    assistantId: 'assistant-1',
+    inProgress: true,
+    executionId: null,
+    ...overrides,
+  } as ChatMessage)
+
+const createChat = (historyItem: ChatMessage): Conversation =>
+  ({ id: 'chat-1', history: [[historyItem]], isWorkflow: false } as unknown as Conversation)
+
+describe('chatGenerationStore.retryChatTurn', () => {
+  beforeEach(() => {
+    vi.clearAllMocks()
+    mockChatsStore.currentChat = null
+  })
+
+  it('resends the request after a successful delete refreshed the history', async () => {
+    const chat = createChat(createHistoryItem({ inProgress: false, status: MessageStatus.Error }))
+    mockChatsStore.currentChat = chat
+    mockDelete.mockResolvedValue(undefined)
+    mockChatsStore.getChat.mockImplementation(async () => {
+      chat.history.length = 0
+      return chat
+    })
+
+    const { chatGenerationStore } = await import('@/store/chatGeneration')
+    const spy = vi
+      .spyOn(chatGenerationStore, 'createChatGeneration')
+      .mockResolvedValue(undefined as never)
+
+    await chatGenerationStore.retryChatTurn('chat-1', 0)
+
+    expect(spy).toHaveBeenCalledTimes(1)
+    expect(spy.mock.calls[0][0]).toMatchObject({ message: 'Hello', assistantId: 'assistant-1' })
+    spy.mockRestore()
+  })
+
+  it('removes the stale group and resends when the delete returns 404', async () => {
+    const chat = createChat(createHistoryItem({ inProgress: false, status: MessageStatus.Error }))
+    mockChatsStore.currentChat = chat
+    mockDelete.mockRejectedValue({ status: 404 })
+
+    const { chatGenerationStore } = await import('@/store/chatGeneration')
+    const spy = vi
+      .spyOn(chatGenerationStore, 'createChatGeneration')
+      .mockResolvedValue(undefined as never)
+
+    await chatGenerationStore.retryChatTurn('chat-1', 0)
+
+    expect(chat.history).toHaveLength(0)
+    expect(spy).toHaveBeenCalledTimes(1)
+    spy.mockRestore()
+  })
+
+  it('still resends when the refresh after a successful delete fails', async () => {
+    const chat = createChat(createHistoryItem({ inProgress: false, status: MessageStatus.Error }))
+    mockChatsStore.currentChat = chat
+    mockDelete.mockResolvedValue(undefined)
+    mockChatsStore.getChat.mockRejectedValue(new Error('network'))
+    const errorSpy = vi.spyOn(console, 'error').mockImplementation(() => undefined)
+
+    const { chatGenerationStore } = await import('@/store/chatGeneration')
+    const spy = vi
+      .spyOn(chatGenerationStore, 'createChatGeneration')
+      .mockResolvedValue(undefined as never)
+
+    await chatGenerationStore.retryChatTurn('chat-1', 0)
+
+    expect(chat.history).toHaveLength(0)
+    expect(spy).toHaveBeenCalledTimes(1)
+    spy.mockRestore()
+    errorSpy.mockRestore()
+  })
+
+  it('does not swallow a 404 from the refresh as a missing turn', async () => {
+    const chat = createChat(createHistoryItem({ inProgress: false, status: MessageStatus.Error }))
+    mockChatsStore.currentChat = chat
+    mockDelete.mockResolvedValue(undefined)
+    mockChatsStore.getChat.mockRejectedValue({ status: 404 })
+    const errorSpy = vi.spyOn(console, 'error').mockImplementation(() => undefined)
+
+    const { chatGenerationStore } = await import('@/store/chatGeneration')
+    const spy = vi
+      .spyOn(chatGenerationStore, 'createChatGeneration')
+      .mockResolvedValue(undefined as never)
+
+    await chatGenerationStore.retryChatTurn('chat-1', 0)
+
+    expect(mockChatsStore.getChat).toHaveBeenCalledTimes(1)
+    expect(errorSpy).toHaveBeenCalled()
+    spy.mockRestore()
+    errorSpy.mockRestore()
+  })
+})
+
+describe('chatGenerationStore._handleNonStreamResponse status', () => {
+  const startTime = new Date()
+
+  it('does not mark an HTTP error as an empty-answer Error turn', async () => {
+    const item = createHistoryItem()
+    const { chatGenerationStore } = await import('@/store/chatGeneration')
+
+    await chatGenerationStore._handleNonStreamResponse(
+      { ok: false } as unknown as Response,
+      item,
+      createChat(item),
+      startTime
+    )
+
+    expect(item.status).toBeUndefined()
+    expect(item.response).toBe('Oops! Something went wrong')
+    expect(item.inProgress).toBe(false)
+    expect(isEmptyAnswerTurn(item)).toBe(false)
+  })
+
+  it('marks an empty successful body as Error', async () => {
+    const item = createHistoryItem()
+    const { chatGenerationStore } = await import('@/store/chatGeneration')
+
+    await chatGenerationStore._handleNonStreamResponse(
+      { ok: true, json: async () => ({}) } as unknown as Response,
+      item,
+      createChat(item),
+      startTime
+    )
+
+    expect(item.status).toBe(MessageStatus.Error)
+    expect(item.response).toBe('Oops! Something went wrong')
+    expect(item.inProgress).toBe(false)
+  })
+
+  it('does not mark a body without text but with thoughts as Error', async () => {
+    const item = createHistoryItem({
+      thoughts: [{ id: 't1' }] as unknown as ChatMessage['thoughts'],
+    })
+    const { chatGenerationStore } = await import('@/store/chatGeneration')
+
+    await chatGenerationStore._handleNonStreamResponse(
+      { ok: true, json: async () => ({}) } as unknown as Response,
+      item,
+      createChat(item),
+      startTime
+    )
+
+    expect(item.status).toBeUndefined()
+  })
+})
+
+describe('chatGenerationStore._completeCleanTurn', () => {
+  beforeEach(() => {
+    vi.clearAllMocks()
+  })
+
+  const finishedTurn = () => createHistoryItem({ inProgress: false })
+
+  it('does not mark a file-only answer as Error once its files are fetched', async () => {
+    const item = finishedTurn()
+    mockChatsStore.refreshTurnFiles.mockImplementation(async () => {
+      item.generatedFileNames = ['report.pdf']
+    })
+    const { chatGenerationStore } = await import('@/store/chatGeneration')
+
+    await chatGenerationStore._completeCleanTurn(createChat(item), item)
+
+    expect(item.status).toBeUndefined()
+    expect(item.generatedFileNames).toEqual(['report.pdf'])
+  })
+
+  it('marks a turn with no text and no files as Error', async () => {
+    const item = finishedTurn()
+    mockChatsStore.refreshTurnFiles.mockResolvedValue(undefined)
+    const { chatGenerationStore } = await import('@/store/chatGeneration')
+
+    await chatGenerationStore._completeCleanTurn(createChat(item), item)
+
+    expect(item.status).toBe(MessageStatus.Error)
+  })
+
+  it('does not call the turn empty or retryable while the file check is pending', async () => {
+    const item = finishedTurn()
+    let release: () => void = () => undefined
+    mockChatsStore.refreshTurnFiles.mockImplementation(
+      () =>
+        new Promise<void>((resolve) => {
+          release = resolve
+        })
+    )
+    const { chatGenerationStore } = await import('@/store/chatGeneration')
+
+    const done = chatGenerationStore._completeCleanTurn(createChat(item), item)
+
+    expect(item.filesCheck).toBe('pending')
+    expect(isEmptyAnswerTurn(item)).toBe(false)
+    release()
+    await done
+    expect(item.filesCheck).toBeUndefined()
+    expect(isEmptyAnswerTurn(item)).toBe(true)
+  })
+
+  it('leaves the turn unverified, not empty, when the file refresh fails', async () => {
+    const item = finishedTurn()
+    mockChatsStore.refreshTurnFiles.mockRejectedValue(new Error('network'))
+    const errorSpy = vi.spyOn(console, 'error').mockImplementation(() => undefined)
+    const { chatGenerationStore } = await import('@/store/chatGeneration')
+
+    await chatGenerationStore._completeCleanTurn(createChat(item), item)
+
+    expect(item.status).toBeUndefined()
+    expect(item.filesCheck).toBe('failed')
+    expect(isEmptyAnswerTurn(item)).toBe(false)
+    errorSpy.mockRestore()
+  })
+})
+
+describe('chatGenerationStore._handleNonStreamResponse agent_empty_answer', () => {
+  it('marks a non-stream body that reports agent_empty_answer as a failed turn', async () => {
+    const item = createHistoryItem()
+    const { chatGenerationStore } = await import('@/store/chatGeneration')
+
+    await chatGenerationStore._handleNonStreamResponse(
+      {
+        ok: true,
+        json: async () => ({
+          generated: 'The assistant finished without producing an answer.',
+          success: false,
+          execution_error: 'agent_empty_answer',
+        }),
+      } as unknown as Response,
+      item,
+      createChat(item),
+      new Date()
+    )
+
+    expect(item.status).toBe(MessageStatus.Error)
+    expect(item.response).toBe('The assistant finished without producing an answer.')
+    expect(isEmptyAnswerTurn(item)).toBe(true)
+  })
+
+  it('treats a whitespace-only non-stream answer as an empty answer, like the stream path', async () => {
+    const item = createHistoryItem()
+    const { chatGenerationStore } = await import('@/store/chatGeneration')
+
+    await chatGenerationStore._handleNonStreamResponse(
+      { ok: true, json: async () => ({ generated: '  \n ' }) } as unknown as Response,
+      item,
+      createChat(item),
+      new Date()
+    )
+
+    expect(item.status).toBe(MessageStatus.Error)
+    expect(item.response).toBe('Oops! Something went wrong')
+    expect(item.inProgress).toBe(false)
+  })
+
+  it('does not mark an ordinary non-stream answer', async () => {
+    const item = createHistoryItem()
+    const { chatGenerationStore } = await import('@/store/chatGeneration')
+
+    await chatGenerationStore._handleNonStreamResponse(
+      { ok: true, json: async () => ({ generated: 'hi' }) } as unknown as Response,
+      item,
+      createChat(item),
+      new Date()
+    )
+
+    expect(item.status).toBeUndefined()
+  })
+})

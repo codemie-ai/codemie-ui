@@ -13,7 +13,16 @@
 // limitations under the License.
 //
 
-import { FC, useMemo, useState, useRef, KeyboardEvent, useLayoutEffect, ReactNode } from 'react'
+import {
+  FC,
+  useMemo,
+  useState,
+  useRef,
+  KeyboardEvent,
+  useEffect,
+  useLayoutEffect,
+  ReactNode,
+} from 'react'
 import { useSnapshot } from 'valtio'
 
 import ProcessingCompleteSvg from '@/assets/icons/processing-status.svg?react'
@@ -24,13 +33,15 @@ import Thought from '@/components/Thought/Thought'
 import TruncationBadge from '@/components/TruncationBadge'
 import { ButtonSize, ButtonType } from '@/constants'
 import { AvatarType } from '@/constants/avatar'
-import { WORKFLOW_PROGRESS_RESTORE_FAILED_MESSAGE } from '@/constants/chats'
+import { RETRY_BUTTON_LABEL, WORKFLOW_PROGRESS_RESTORE_FAILED_MESSAGE } from '@/constants/chats'
 import { WORKFLOW_FINAL_STATUSES, WORKFLOW_STATUSES } from '@/constants/workflows'
 import { useIsMobileLayout } from '@/hooks/useIsMobileLayout'
 import { useVueRouter } from '@/hooks/useVueRouter'
 import { chatGenerationStore } from '@/store/chatGeneration'
 import { chatsStore } from '@/store/chats'
 import { ChatMessage } from '@/types/entity/conversation'
+import { DEFAULT_ERROR_MESSAGE } from '@/utils/api'
+import { emptyAnswerOptions, isEmptyAnswerTurn } from '@/utils/chatEmptyAnswer'
 import { formatDateTime } from '@/utils/helpers'
 import toaster from '@/utils/toaster'
 import { cn } from '@/utils/utils'
@@ -51,6 +62,7 @@ interface ChatAiMessageProps {
   indexes: ChatIndexes
   message: ChatMessage
   totalMessages: number
+  isLastGroup?: boolean
   onChangeMessageIndex: (newIndex: number) => void
 }
 
@@ -60,13 +72,29 @@ const ChatAiMessage: FC<ChatAiMessageProps> = ({
   indexes,
   message,
   totalMessages,
+  isLastGroup,
   onChangeMessageIndex,
 }) => {
   const router = useVueRouter()
   const isMobileLayout = useIsMobileLayout()
   const { currentChat } = useSnapshot(chatsStore) as typeof chatsStore
-  const { selectedAssistant, openConfigForm, closeConfig, isSharedPage, hideToolOutputs } =
-    useChatContext()
+  const {
+    selectedAssistant,
+    openConfigForm,
+    closeConfig,
+    isSharedPage,
+    hideToolOutputs,
+    selectedSkills,
+    dynamicToolsConfig,
+  } = useChatContext()
+  const [isRetrying, setIsRetrying] = useState(false)
+  const isMountedRef = useRef(true)
+  useEffect(() => {
+    isMountedRef.current = true
+    return () => {
+      isMountedRef.current = false
+    }
+  }, [])
 
   const [isEditing, setIsEditing] = useState(false)
   const [showEditModal, setShowEditModal] = useState(false)
@@ -170,7 +198,31 @@ const ChatAiMessage: FC<ChatAiMessageProps> = ({
 
   const isInProgress = Boolean(message.inProgress)
   const hasMcpAuthPrompt = Boolean(message.mcpAuthPromptRows?.length)
-  const markdownContent = message.stream?.getStream() ?? message.response
+  const isEmptyAnswer = isEmptyAnswerTurn(message, emptyAnswerOptions(currentChat, message))
+  const markdownContent = isEmptyAnswer
+    ? message.response || message.stream?.getStream() || DEFAULT_ERROR_MESSAGE
+    : message.stream?.getStream() ?? message.response
+  const canRetry =
+    isEmptyAnswer &&
+    !isSharedPage &&
+    !!isLastGroup &&
+    !!currentChat &&
+    !currentChat.isWorkflow &&
+    !!message.request &&
+    currentChat.history[indexes.historyIndex]?.length === 1
+  const handleRetry = () => {
+    if (!currentChat || isRetrying) return
+    setIsRetrying(true)
+    chatGenerationStore
+      .retryChatTurn(currentChat.id, indexes.historyIndex, {
+        skillIds: selectedSkills?.map((s) => s.value),
+        dynamicToolsConfig,
+      })
+      .catch(console.error)
+      .finally(() => {
+        if (isMountedRef.current) setIsRetrying(false)
+      })
+  }
   const isTerminalExecution =
     !!message.executionStatus && WORKFLOW_FINAL_STATUSES.includes(message.executionStatus)
   const showRestoreFailed =
@@ -344,6 +396,17 @@ const ChatAiMessage: FC<ChatAiMessageProps> = ({
                     Login to MCP Server
                   </Button>
                 )}
+                {canRetry && (
+                  <Button
+                    type={ButtonType.SECONDARY}
+                    size={ButtonSize.SMALL}
+                    className="mt-3"
+                    disabled={isRetrying}
+                    onClick={handleRetry}
+                  >
+                    {RETRY_BUTTON_LABEL}
+                  </Button>
+                )}
                 <ChatA2uiBlock
                   message={message}
                   indexes={indexes}
@@ -358,7 +421,7 @@ const ChatAiMessage: FC<ChatAiMessageProps> = ({
         {/* An auth-prompt turn (MCP / per-user OAuth "Sign in with …") is not a normal AI answer: it
             carries no editable/copyable/rateable content, and editing it would call
             update_conversation_ai_message on a turn that has no user+AI pair (500). Hide the toolbar. */}
-        {!isInProgress && !isSharedPage && !hasAuthPrompt && (
+        {!isInProgress && !isSharedPage && !hasAuthPrompt && !isEmptyAnswer && (
           <ChatAiMessageActions
             isEditing={isEditing}
             indexes={indexes}

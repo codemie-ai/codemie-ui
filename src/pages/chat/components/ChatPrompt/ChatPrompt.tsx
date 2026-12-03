@@ -160,7 +160,9 @@ const ChatPrompt: FC<ChatPromptProps> = ({
     onFilePaste: resolveFileHandler(canAttachFiles, fileUpload.addFiles),
   })
 
-  const isInProgress = currentChat?.history.flat().some((m) => m.inProgress)
+  const { retryingChats } = useSnapshot(chatGenerationStore)
+  const isRetrying = !!currentChat && !!retryingChats?.[currentChat.id]
+  const isInProgress = currentChat?.history.flat().some((m) => m.inProgress) || isRetrying
   // Interrupted mode (Continue, ChatControls, workflow resume) exists for workflow chats only;
   // an assistant chat with interrupted thoughts keeps the normal prompt
   const isInterrupted = !!currentChat?.isWorkflow && !!currentChat?.isInterrupted

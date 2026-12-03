@@ -72,6 +72,7 @@ export const CHAT_MESSAGE_MARK = {
 } as const
 
 export const GENERATION_CANCELLED_MESSAGE = 'Completion generation has been cancelled'
+export const RETRY_BUTTON_LABEL = 'Retry'
 
 export const WORKFLOW_PROGRESS_RESTORE_FAILED_MESSAGE = 'Workflow progress could not be restored.'
 

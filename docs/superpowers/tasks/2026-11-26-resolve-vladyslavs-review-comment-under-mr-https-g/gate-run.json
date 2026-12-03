@@ -1,0 +1,95 @@
+{
+  "schema": 1,
+  "branch": "EPMCDME-17345_empty-answer-error-retry",
+  "head": "1363c37d939b781bd355960a7a1a188cec10456c",
+  "runner": "npm",
+  "started_at": "2026-11-26T07:10:52.255Z",
+  "completed_at": "2026-11-26T11:10:52.255Z",
+  "status": "BLOCKED",
+  "drift_detected": false,
+  "gates": [
+    {
+      "id": "lint",
+      "source": "guide",
+      "status": "PASS",
+      "duration_ms": 238107,
+      "command": "npm run lint",
+      "exit_code": 0
+    },
+    {
+      "id": "typecheck",
+      "source": "guide",
+      "status": "PASS",
+      "duration_ms": 116644,
+      "command": "npm run typecheck",
+      "exit_code": 0
+    },
+    {
+      "id": "unit-tests",
+      "source": "guide",
+      "status": "FAIL",
+      "duration_ms": 2051000,
+      "command": "npm run test:unit:slnt",
+      "exit_code": 1,
+      "notes": "Test Files 1 failed | 1001 passed (1002); Popup.test.tsx stacked-dialog focus test failed (file not in diff); same file passed 40/40 when rerun alone, likely load-related flake"
+    },
+    {
+      "id": "integration-tests",
+      "source": "guide",
+      "status": "PASS",
+      "duration_ms": 796033,
+      "command": "npm run test:integration:slnt",
+      "exit_code": 0,
+      "notes": "Test Files 92 passed (92)"
+    },
+    {
+      "id": "secrets",
+      "source": "guide",
+      "status": "PASS",
+      "duration_ms": 61441,
+      "command": "npm run secrets:check",
+      "exit_code": 0,
+      "notes": "no leaks found"
+    },
+    {
+      "id": "license",
+      "source": "guide",
+      "status": "FAIL",
+      "duration_ms": 8286,
+      "command": "npm run license-check",
+      "exit_code": 1,
+      "notes": "Reports MIT as not permitted for @adobe/css-tools; likely Windows shell passes single quotes literally in the --onlyAllow list, so environment artifact is probable but unverified"
+    },
+    {
+      "id": "license-headers",
+      "source": "hook",
+      "status": "PASS",
+      "duration_ms": 0,
+      "command": "npm run license-headers:check",
+      "exit_code": 0,
+      "notes": "0 missing license headers"
+    },
+    {
+      "id": "sonar",
+      "source": "guide",
+      "status": "SKIPPED",
+      "duration_ms": 0,
+      "command": "npm run sonar-local",
+      "exit_code": null,
+      "notes": "SONAR_TOKEN unset locally; CI/hook scan still owed"
+    },
+    {
+      "id": "lint-staged",
+      "source": "hook",
+      "status": "N/A",
+      "duration_ms": 0,
+      "command": "npx lint-staged",
+      "exit_code": null,
+      "notes": "Operates on staged files only; lint and typecheck gates cover it"
+    }
+  ],
+  "failures": {
+    "unit-tests": "\n\u001b[1m\u001b[33mwarn\u001b[39m\u001b[22m - As of Tailwind CSS v3.3, the `@tailwindcss/line-clamp` plugin is now included by default.\n\u001b[1m\u001b[33mwarn\u001b[39m\u001b[22m - Remove it from the `plugins` array in your configuration to eliminate this warning.\n ❯ |unit| src/components/Popup/__tests__/Popup.test.tsx (40 tests | 1 failed) 3614ms\n   ❯ Popup — stacked dialogs (2)\n     × traps focus in the topmost (inner) dialog when two dialogs are stacked 456ms (retry x1)\n\n⎯⎯⎯⎯⎯⎯⎯ Failed Tests 1 ⎯⎯⎯⎯⎯⎯⎯\n\n FAIL  |unit| src/components/Popup/__tests__/Popup.test.tsx > Popup — stacked dialogs > traps focus in the topmost (inner) dialog when two dialogs are stacked\n FAIL  |unit| src/components/Popup/__tests__/Popup.test.tsx > Popup — stacked dialogs > traps focus in the topmost (inner) dialog when two dialogs are stacked\nError: \u001b[2mexpect(\u001b[22m\u001b[31melement\u001b[39m\u001b[2m).toHaveFocus()\u001b[22m\n\nExpected element with focus:\n  \u001b[32m<button\n  aria-label=\"Close\"\n  class=\"p-dialog-header-icon p-dialog-header-close p-link\"\n  data-pc-section=\"closebutton\"\n  type=\"button\"\n>\n  <span\n    aria-label=\"close icon\"\n  />\n</button>\u001b[39m\nReceived element with focus:\n  \u001b[31m<input\n  data-testid=\"folder-name\"\n  placeholder=\"Folder name\"\n/>\u001b[39m\n ❯ src/components/Popup/__tests__/Popup.test.tsx:309:27\n    307|\n    308|     await user.tab() // wraps to first\n    309|     expect(innerCloseBtn).toHaveFocus()\n       |                           ^\n    310|\n    311|     // Shift+Tab backward: Close → Create → Cancel → Folder name → Clo…\n\n⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/2]⎯\n\n\n Test Files  1 failed | 1001 passed (1002)\n      Tests  1 failed | 10918 passed | 1 skipped (10920)\n   Start at  12:20:22\n   Duration  2051.25s (environment 39%, tests 21%, import 20%, setup 15%, transform 5%, worker 1%)\n\nEnvironment  |unit| jsdom was created 1002 times · 2168.12s total, 39% of tracked time\n             create it once per worker with pool: 'vmThreads' (keeps per-file isolation) or isolate: false (shares it across files)\n             learn more: https://vitest.dev/guide/improving-performance#test-environments\n\n",
+    "license": "\n> ai-assistant@0.0.0 license-check\n> npx license-checker --summary --onlyAllow 'MIT;Apache-2.0;ISC;BSD-2-Clause;BSD-3-Clause;0BSD;CC0-1.0;Unlicense;BlueOak-1.0.0;Python-2.0;CC-BY-4.0;Apache*;(MIT OR CC0-1.0);MulanPSL-2.0;MPL-2.0;LGPL-3.0-only;UNLICENSED'\n\nPackage \"@adobe/css-tools@4.5.0\" is licensed under \"MIT\" which is not permitted by the --onlyAllow flag. Exiting.\n"
+  }
+}

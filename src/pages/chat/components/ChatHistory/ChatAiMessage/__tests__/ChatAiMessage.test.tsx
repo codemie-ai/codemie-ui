@@ -65,6 +65,11 @@ vi.mock('@/assets/icons/status-warning.svg?react', () => ({
 
 vi.mock('@/store/appInfo', () => ({ appInfoStore: { configs: [] } }))
 
+vi.mock('@/utils/api', () => ({
+  default: {},
+  DEFAULT_ERROR_MESSAGE: 'Something went wrong',
+}))
+
 vi.mock('@/hooks/useVueRouter', () => ({
   useVueRouter: vi.fn(() => ({
     push: vi.fn(),

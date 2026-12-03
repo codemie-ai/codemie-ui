@@ -93,6 +93,52 @@ const createHistoryItem = (overrides: Partial<ChatMessage> = {}): ChatMessage =>
   ...overrides,
 })
 
+describe('chatGenerationStore._handleGenerationStream empty-answer failure', () => {
+  const run = async (terminal: Record<string, unknown>) => {
+    const read = vi
+      .fn()
+      .mockResolvedValueOnce({ done: false, value: JSON.stringify({ last: true, ...terminal }) })
+      .mockResolvedValueOnce({ done: true, value: undefined })
+    const reader = { read, cancel: vi.fn() } as unknown as ReadableStreamDefaultReader
+    const historyItem = createHistoryItem()
+    const { chatGenerationStore } = await import('@/store/chatGeneration')
+    await chatGenerationStore._handleGenerationStream(historyItem, reader)
+    return historyItem
+  }
+
+  beforeEach(() => {
+    vi.clearAllMocks()
+  })
+
+  it('marks the turn as failed, without a toast, for agent_empty_answer in execution_error', async () => {
+    const item = await run({
+      generated: 'The assistant finished without producing an answer.',
+      success: false,
+      execution_error: 'agent_empty_answer',
+    })
+
+    expect(item.status).toBe('error')
+    expect(mockToasterError).not.toHaveBeenCalled()
+  })
+
+  it('marks the turn as failed for agent_empty_answer in agent_error.error_code', async () => {
+    const item = await run({
+      generated: 'The assistant finished without producing an answer.',
+      success: false,
+      agent_error: { error_code: 'agent_empty_answer' },
+    })
+
+    expect(item.status).toBe('error')
+  })
+
+  it('leaves other failures to the existing toast and status handling', async () => {
+    const item = await run({ generated: 'boom', success: false, execution_error: 'other_error' })
+
+    expect(item.status).toBeUndefined()
+    expect(mockToasterError).toHaveBeenCalledTimes(1)
+  })
+})
+
 describe('chatGenerationStore._handleGenerationStream', () => {
   beforeEach(async () => {
     vi.clearAllMocks()

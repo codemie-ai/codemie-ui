@@ -1,0 +1,156 @@
+{
+  "schema": "sdlc-factory/code-review-final@1",
+  "passed": true,
+  "decision": "approve",
+  "gate_decision": {
+    "gate": "code-review.final",
+    "decision": "approve",
+    "source": "hitl",
+    "rationale": "User approved after fix-all fix-up"
+  },
+  "gates": [
+    {
+      "gate": "code-review.final",
+      "decision": "request-changes",
+      "source": "hitl",
+      "rationale": "User chose fix all (CR-001..004)"
+    },
+    {
+      "gate": "code-review.final",
+      "decision": "approve",
+      "source": "hitl",
+      "rationale": "User approved after fix-all fix-up"
+    }
+  ],
+  "reviewed_head": "1363c37d939b781bd355960a7a1a188cec10456c",
+  "rounds": [
+    "final"
+  ],
+  "rationale": "Only edge-case ran (compact profile, no spec); 4 advisory findings, none blocking, 0 deferred, 0 dismissed; reachability checked at the two store sites only, so confidence is low for no-spec.",
+  "confidence": "low",
+  "check_confidence": null,
+  "risk_flags": [],
+  "open": 0,
+  "closed": {
+    "fixed": 0,
+    "moot": 0,
+    "decided": 0,
+    "wont_fix": 0
+  },
+  "findings": [
+    {
+      "id": "CR-001",
+      "kind": "code",
+      "severity": "minor",
+      "triage": "advisory",
+      "file": "src/pages/chat/components/ChatHistory/ChatAiMessage/ChatAiMessage.tsx",
+      "line": 197,
+      "title": "Retry state set after possible unmount",
+      "problem": "Retry click awaits retryChatTurn; the delete removes the group so the component may unmount before .finally calls setIsRetrying.",
+      "impact": "Narrow trigger: only when the component is reused or unmounted mid-retry; React ignores setState on unmounted components, so no user-visible effect today. Reachability unconfirmed.",
+      "recommendation": "Guard setIsRetrying with a mounted ref if the component can be reused across turns.",
+      "status": "fixed",
+      "fix": {
+        "change": "Guard setIsRetrying with an isMountedRef in ChatAiMessage",
+        "test": "n/a"
+      },
+      "disposition": {
+        "rationale": "fix all chosen",
+        "source": "hitl",
+        "action": "fix-now"
+      }
+    },
+    {
+      "id": "CR-002",
+      "kind": "code",
+      "severity": "minor",
+      "triage": "advisory",
+      "file": "src/store/chatGeneration.ts",
+      "line": 1241,
+      "title": "Delete 404 on chat refresh swallowed",
+      "problem": "retryChatTurn treats any 404 from deleteChatMessage as 'turn never persisted', but the getChat refresh inside it can also 404 when the chat itself is gone. Same root cause as CR-003.",
+      "impact": "Rare: chat deleted elsewhere between delete and refresh; retry then resends into a missing conversation and fails on its own. Reachability unconfirmed.",
+      "recommendation": "Distinguish the delete 404 from the refresh 404, or only swallow the 404 raised by api.delete.",
+      "status": "fixed",
+      "fix": {
+        "change": "retryChatTurn calls api.delete directly; only its 404 is treated as missing turn, refresh errors are no longer swallowed as 404",
+        "test": "chatGeneration.retryTurn.test.ts: does not swallow a 404 from the refresh"
+      },
+      "disposition": {
+        "rationale": "fix all chosen",
+        "source": "hitl",
+        "action": "fix-now"
+      }
+    },
+    {
+      "id": "CR-003",
+      "kind": "code",
+      "severity": "minor",
+      "triage": "advisory",
+      "file": "src/store/chatGeneration.ts",
+      "line": 1241,
+      "title": "Refresh failure after delete aborts retry",
+      "problem": "deleteChatMessage deletes on the backend, then awaits getChat; a non-404 refresh failure rethrows and retryChatTurn aborts without resending. Same root cause as CR-002.",
+      "impact": "Narrow trigger: network error right after a successful delete. The backend turn is gone while the local failed group and Retry button stay; clicking Retry again gets a delete 404, which is handled and resends.",
+      "recommendation": "Separate the delete call from the refresh in retryChatTurn, or remove the local group when the refresh fails after a successful delete.",
+      "status": "fixed",
+      "fix": {
+        "change": "Refresh failure after successful delete is logged and the stale local group removed, then resend proceeds",
+        "test": "chatGeneration.retryTurn.test.ts: still resends when the refresh fails"
+      },
+      "disposition": {
+        "rationale": "fix all chosen",
+        "source": "hitl",
+        "action": "fix-now"
+      }
+    },
+    {
+      "id": "CR-004",
+      "kind": "code",
+      "severity": "minor",
+      "triage": "advisory",
+      "file": "src/store/chatGeneration.ts",
+      "line": 2022,
+      "title": "Error status on non-text non-stream response",
+      "problem": "In _handleNonStreamResponse the empty-generated branch sets status=Error unconditionally, without isEmptyAnswerTurn, so a body with thoughts, files or auth data but no text is also flagged failed.",
+      "impact": "Narrow trigger: non-stream 200 with no generated text but other content. That branch already replaces the response with DEFAULT_ERROR_MESSAGE, so the added status changes little.",
+      "recommendation": "Gate the Error status on !isEmptyAnswerTurn(...) as the stream path does, or confirm the non-stream path intentionally treats any empty generated as failed.",
+      "status": "fixed",
+      "fix": {
+        "change": "Non-stream empty-generated branch sets Error only when isEmptyAnswerTurn",
+        "test": "chatGeneration.retryTurn.test.ts: body with thoughts not Error"
+      },
+      "disposition": {
+        "rationale": "fix all chosen",
+        "source": "hitl",
+        "action": "fix-now"
+      }
+    }
+  ],
+  "deferred": [],
+  "coverage_graded_at": "final",
+  "business_review": [],
+  "standards_review": [
+    {
+      "kind": "commit-format",
+      "status": "na",
+      "notes": "Standards audit not expected for this profile."
+    },
+    {
+      "kind": "code-quality",
+      "status": "na",
+      "notes": "Standards audit not expected for this profile."
+    },
+    {
+      "kind": "security",
+      "status": "na",
+      "notes": "Standards audit not expected for this profile."
+    }
+  ],
+  "final_round": {
+    "decision": "approve",
+    "rationale": "Only edge-case ran (compact profile, no spec); 4 advisory findings, none blocking, 0 deferred, 0 dismissed; reachability checked at the two store sites only, so confidence is low for no-spec.",
+    "confidence": "low",
+    "risk_flags": []
+  }
+}
