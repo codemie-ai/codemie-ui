@@ -15,6 +15,8 @@
 
 import { FC, ReactNode } from 'react'
 
+import { cn } from '@/utils/utils'
+
 export interface ChartLegendItem {
   label: string
   value: number
@@ -26,16 +28,31 @@ export interface ChartLegendItem {
 
 interface ChartLegendProps {
   items: ChartLegendItem[]
+  // Legend under the chart: spans the card and scrolls within the height its parent leaves.
+  fullWidth?: boolean
 }
 
 /**
  * Reusable chart legend component
  * Displays legend items as a table with color indicators, labels, and values
  */
-const ChartLegend: FC<ChartLegendProps> = ({ items }) => {
+const ChartLegend: FC<ChartLegendProps> = ({ items, fullWidth = false }) => {
   return (
-    <div className="flex-1 flex flex-col justify-center min-w-0 max-w-md overflow-hidden">
-      <div className="overflow-y-auto max-h-[360px]">
+    <div
+      className={cn(
+        'flex-1 flex flex-col min-w-0 overflow-hidden',
+        fullWidth ? 'min-h-0 w-full' : 'justify-center max-w-md'
+      )}
+    >
+      <div
+        // show-scroll turns the app-wide hidden scrollbar on; its thumb is too close to the card colour.
+        className={cn(
+          'overflow-y-auto',
+          fullWidth
+            ? 'show-scroll min-h-0 pr-2 [&::-webkit-scrollbar-thumb]:!bg-icon-tertiary [scrollbar-color:theme(colors.icon.tertiary)_transparent]'
+            : 'max-h-[360px]'
+        )}
+      >
         <div className="space-y-2">
           {items.map((item, index) => (
             <div

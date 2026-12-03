@@ -1,0 +1,13 @@
+{"schema":1,"branch":"EPMCDME-10668_llm-usage-legend-below-chart","head":"9102c413e1e3e1b5017620b9a8c4e459aec81d58","runner":"npm","started_at":"2026-12-02T16:30:56Z","completed_at":"2026-12-02T17:20:00Z","status":"BLOCKED","drift_detected":false,
+"gates":[
+{"id":"lint","source":"guide","status":"PASS","duration_ms":176249,"command":"npm run lint","exit_code":0},
+{"id":"typecheck","source":"guide","status":"PASS","duration_ms":117482,"command":"npm run typecheck","exit_code":0},
+{"id":"unit-tests","source":"guide","status":"FAIL","duration_ms":1475472,"command":"npm run test:unit:slnt","exit_code":1,"notes":"1 file failed: src/authentication/keycloak-theme/login/__tests__/literals.test.ts (vendor literal check); not in branch diff"},
+{"id":"integration-tests","source":"guide","status":"FAIL","duration_ms":847670,"command":"npm run test:integration:slnt","exit_code":1,"notes":"1 failure: FavoritesPagePagination timed out 30000ms; not in branch diff, likely load-related"},
+{"id":"secrets","source":"guide","status":"PASS","duration_ms":261000,"command":"npm run secrets:check","exit_code":0,"notes":"no leaks found"},
+{"id":"license-headers","source":"hook","status":"PASS","command":"npm run license-headers:check","exit_code":0},
+{"id":"license","source":"guide","status":"N/A","notes":"not run"},
+{"id":"sonar","source":"guide","status":"SKIPPED","command":"npm run sonar-local","notes":"hook runs it; needs SONAR_TOKEN/host and fails on Windows; not run"}],
+"failures":{
+"unit-tests":"Test Files 1 failed | 1094 passed (1095); Tests 16 failed | 11879 passed | 1 skipped. Failing: src/authentication/keycloak-theme/login/__tests__/literals.test.ts:61 expect(text).not.toMatch(VENDOR) (matches codemie|epam|ai/run in vendor defaults constants)",
+"integration-tests":"Test Files 1 failed | 92 passed (93); Tests 1 failed | 1131 passed. FavoritesPagePagination.integration.test.tsx:87 'never shows pagination controls...' Error: Test timed out in 30000ms"}}

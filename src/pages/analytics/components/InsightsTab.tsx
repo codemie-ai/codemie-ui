@@ -118,6 +118,7 @@ const InsightsTab: FC<InsightsTabProps> = ({ filters }) => {
         <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
           <DonutChartWidget
             metricType={TabularMetricType.LLMS_USAGE}
+            legendPosition="bottom"
             title="Requests by Model"
             labelField="model_name"
             valueField="total_requests"
@@ -134,6 +135,7 @@ const InsightsTab: FC<InsightsTabProps> = ({ filters }) => {
           />
           <DonutChartWidget
             metricType={TabularMetricType.CLI_LLMS}
+            legendPosition="bottom"
             title="CLI Requests by Model"
             labelField="model_name"
             valueField="total_requests"
@@ -150,6 +152,7 @@ const InsightsTab: FC<InsightsTabProps> = ({ filters }) => {
           />
           <DonutChartWidget
             metricType={TabularMetricType.LLMS_EXPENSES}
+            legendPosition="bottom"
             title="Top LLMs by Cost"
             labelField="model_name"
             valueField="total_cost_usd"

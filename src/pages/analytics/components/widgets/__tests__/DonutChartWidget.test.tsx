@@ -87,3 +87,48 @@ describe('DonutChartWidget — null cost values', () => {
     expect(screen.queryByText('NaN')).not.toBeInTheDocument()
   })
 })
+
+describe('DonutChartWidget — legendPosition', () => {
+  const withData = {
+    ...emptyOverride,
+    data: {
+      columns: [{ id: 'count', label: 'Count', type: 'number' }],
+      rows: [{ tool: 'a', count: 3 }],
+    },
+  } as TabularResponse
+  const renderWidget = (legendPosition?: 'right' | 'bottom') =>
+    render(
+      <DonutChartWidget
+        metricType={TabularMetricType.TOOLS_USAGE}
+        title="Tools usage"
+        labelField="tool"
+        valueField="count"
+        dataOverride={withData}
+        legendPosition={legendPosition}
+      />
+    ).getByTestId('donut-content')
+
+  it('stacks the legend below with a 400-600px height range in bottom mode', () => {
+    const el = renderWidget('bottom')
+    expect(el).toHaveClass(
+      'flex-col',
+      'min-h-donut-stacked',
+      'max-h-donut-stacked',
+      'overflow-hidden'
+    )
+    expect(el).not.toHaveClass('h-[400px]')
+  })
+
+  it('caps the chart height in bottom mode so the legend stays visible', () => {
+    const chart = renderWidget('bottom').firstElementChild
+    expect(chart).toHaveClass('max-h-72', 'shrink-0')
+  })
+
+  it('keeps the fixed 400px right-legend layout by default', () => {
+    const el = renderWidget()
+    expect(el).toHaveClass('h-[400px]')
+    expect(el).not.toHaveClass('flex-col')
+    expect(el).not.toHaveClass('min-h-donut-stacked')
+    expect(el).not.toHaveClass('max-h-donut-stacked')
+  })
+})

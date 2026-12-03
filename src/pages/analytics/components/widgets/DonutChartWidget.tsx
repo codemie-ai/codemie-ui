@@ -51,6 +51,7 @@ interface DonutChartWidgetProps {
   legendDetails?: (label: string) => { value?: string; marker?: ReactNode } | undefined
   emptyStateLabel?: string
   className?: string
+  legendPosition?: 'right' | 'bottom'
 }
 
 const getPrimitiveLabel = (value: unknown, fallback = 'Unknown'): string =>
@@ -73,6 +74,7 @@ const DonutChartWidget: FC<DonutChartWidgetProps> = ({
   legendDetails,
   emptyStateLabel = 'No data available',
   className,
+  legendPosition = 'right',
 }) => {
   const { loading, error } = useSnapshot(analyticsStore)
   const [data, setData] = useState<TabularResponse | null>(dataOverride ?? null)
@@ -209,9 +211,26 @@ const DonutChartWidget: FC<DonutChartWidgetProps> = ({
       )
     }
 
+    if (legendPosition === 'bottom') {
+      return (
+        <div
+          data-testid="donut-content"
+          className="flex min-h-donut-stacked max-h-donut-stacked w-full flex-col gap-4 overflow-hidden p-4"
+        >
+          <div className="flex min-h-56 max-h-72 shrink-0 items-center justify-center">
+            <Doughnut data={chartData} options={chartOptions} />
+          </div>
+          <ChartLegend items={legendItems} fullWidth />
+        </div>
+      )
+    }
+
     return (
       // Phones stack the legend under the chart so neither gets squeezed.
-      <div className="flex h-[400px] w-full gap-4 overflow-hidden p-4 max-sm:h-auto max-sm:flex-col max-sm:p-0">
+      <div
+        data-testid="donut-content"
+        className="flex h-[400px] w-full gap-4 overflow-hidden p-4 max-sm:h-auto max-sm:flex-col max-sm:p-0"
+      >
         <div className="flex min-w-0 flex-1 items-center justify-center max-sm:h-56 max-sm:flex-none">
           <Doughnut data={chartData} options={chartOptions} />
         </div>

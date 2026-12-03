@@ -36,6 +36,7 @@ vi.mock('../widgets/DonutChartWidget', () => ({
     labelField,
     valueField,
     emptyStateLabel,
+    legendPosition,
   }: Record<string, string>) => (
     <div
       data-testid={`donut-${metricType}`}
@@ -43,6 +44,7 @@ vi.mock('../widgets/DonutChartWidget', () => ({
       data-label={labelField}
       data-value={valueField}
       data-empty={emptyStateLabel}
+      data-legend-position={legendPosition}
     />
   ),
 }))
@@ -77,6 +79,28 @@ const enableOnly = (enabledFlag: string) =>
   vi.mocked(useFeatureFlag).mockImplementation((name: string) => [name === enabledFlag, true])
 
 describe('InsightsTab', () => {
+  it('shows the legend below the chart for the LLM Usage donuts only', () => {
+    vi.mocked(useFeatureFlag).mockReturnValue([false, true])
+
+    render(<InsightsTab filters={{}} />)
+
+    const bottom = [
+      TabularMetricType.LLMS_USAGE,
+      TabularMetricType.CLI_LLMS,
+      TabularMetricType.LLMS_EXPENSES,
+    ]
+    bottom.forEach((m) =>
+      expect(screen.getByTestId(`donut-${m}`)).toHaveAttribute('data-legend-position', 'bottom')
+    )
+    document
+      .querySelectorAll('[data-testid^="donut-"]')
+      .forEach((el) =>
+        expect(el.getAttribute('data-legend-position') === 'bottom').toBe(
+          bottom.some((m) => el.getAttribute('data-testid') === `donut-${m}`)
+        )
+      )
+  })
+
   it('hides routing analytics when its feature flag is disabled', () => {
     vi.mocked(useFeatureFlag).mockReturnValue([false, true])
 

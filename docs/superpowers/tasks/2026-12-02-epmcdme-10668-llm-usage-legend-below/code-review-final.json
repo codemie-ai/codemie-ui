@@ -1,0 +1,40 @@
+{
+  "decision": "request-changes",
+  "rationale": "Edge-case lens ran (compact profile, no spec, so acceptance not run and confidence is low). One major finding confirmed: below lg the bottom-legend chart is uncapped and square, so the legend is pushed out of view. No deferred or dismissed items.",
+  "confidence": "low",
+  "risk_flags": [],
+  "business_review": [],
+  "standards_review": [
+    {
+      "kind": "commit-format",
+      "status": "na",
+      "notes": "Standards audit not expected for this profile."
+    },
+    {
+      "kind": "code-quality",
+      "status": "na",
+      "notes": "Standards audit not expected for this profile."
+    },
+    {
+      "kind": "security",
+      "status": "na",
+      "notes": "Standards audit not expected for this profile."
+    }
+  ],
+  "findings": [
+    {
+      "id": "CR-001",
+      "kind": "code",
+      "severity": "major",
+      "triage": "patch",
+      "file": "src/pages/analytics/components/widgets/DonutChartWidget.tsx",
+      "line": 220,
+      "title": "Bottom-legend donut uncapped in single-column layout",
+      "problem": "In the single-column layout (below lg, grid-cols-1) the card is wide. The Doughnut has maintainAspectRatio true and its wrapper has no max height, so the chart is as tall as the card is wide. The container is capped at max-h-[600px] with overflow-y-auto.",
+      "impact": "On tablet-width screens the chart can exceed 600px, so the legend is pushed into the inner scroll and is not visible without scrolling. This defeats the legend-below request. Reachability confirmed from the InsightsTab grid classes.",
+      "recommendation": "Cap the chart wrapper height, for example className=\"flex min-h-56 max-h-72 shrink-0 items-center justify-center\", so the legend stays visible."
+    }
+  ],
+  "deferred": [],
+  "reviewed_head": null
+}

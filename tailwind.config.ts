@@ -613,6 +613,10 @@ export default {
       minHeight: {
         card: 'var(--card-height, 158px)',
         'layout-header': '56px',
+        'donut-stacked': '400px',
+      },
+      maxHeight: {
+        'donut-stacked': '600px',
       },
       aspectRatio: {
         'card-cover': '2 / 1',
