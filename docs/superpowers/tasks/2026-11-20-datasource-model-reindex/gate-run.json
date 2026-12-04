@@ -1,0 +1,144 @@
+{
+  "schema": 1,
+  "branch": "EPMCDME-16405",
+  "head": "e7b2b3a2f867ba35858aa30ae8623dbfcd691956",
+  "runner": "npm",
+  "started_at": "2026-11-20T15:33:49.633585+00:00",
+  "completed_at": "2026-11-20T16:14:17.625349+00:00",
+  "status": "PASSED",
+  "drift_detected": false,
+  "gates": [
+    {
+      "id": "lint",
+      "command": "npm run lint",
+      "source": "guide",
+      "status": "PASS",
+      "duration_ms": 41135,
+      "exit_code": 0
+    },
+    {
+      "id": "typecheck",
+      "command": "npm run typecheck",
+      "source": "guide",
+      "status": "PASS",
+      "duration_ms": 28796,
+      "exit_code": 0
+    },
+    {
+      "id": "unit-tests",
+      "command": "npm run test:unit:slnt",
+      "source": "guide",
+      "status": "PASS",
+      "duration_ms": 419226,
+      "exit_code": 0,
+      "notes": "Vitest: Test Files  958 passed (958)"
+    },
+    {
+      "id": "integration-tests",
+      "command": "npm run test:integration:slnt",
+      "source": "guide",
+      "status": "PASS",
+      "duration_ms": 258527,
+      "exit_code": 0,
+      "notes": "Vitest: Test Files  92 passed (92)"
+    },
+    {
+      "id": "secrets",
+      "command": "npm run secrets:check",
+      "source": "guide",
+      "status": "PASS",
+      "duration_ms": 21990,
+      "exit_code": 0,
+      "notes": "Initial sandbox attempt could not access the container engine; timed retry outside the sandbox passed with no leaks. The scan covers the working tree, not Git history."
+    },
+    {
+      "id": "license",
+      "command": "npm run license-check",
+      "source": "guide",
+      "status": "PASS",
+      "duration_ms": 4898,
+      "exit_code": 0
+    },
+    {
+      "id": "sonar",
+      "command": "npm run sonar-local",
+      "source": "guide",
+      "status": "SKIPPED",
+      "duration_ms": 411,
+      "exit_code": 0,
+      "notes": "[sonar-local] Skipping Sonar scan because SONAR_TOKEN is not set. Configure SONAR_TOKEN and a reachable Sonar host to run locally."
+    },
+    {
+      "id": "check-pre-commit",
+      "command": "npm run check:pre-commit",
+      "source": "guide",
+      "status": "PASS",
+      "duration_ms": 93174,
+      "exit_code": 0,
+      "notes": "Ran in an isolated copy of the clean tracked HEAD with the installed node_modules; untracked and ignored local configuration was not copied."
+    },
+    {
+      "id": "build",
+      "command": "npm run build",
+      "source": "guide",
+      "status": "PASS",
+      "duration_ms": 46594,
+      "exit_code": 0,
+      "notes": "Ran in an isolated copy of the clean tracked HEAD with the installed node_modules; untracked and ignored local configuration was not copied."
+    },
+    {
+      "id": "coverage",
+      "command": "npm run test:coverage",
+      "source": "guide",
+      "status": "PASS",
+      "duration_ms": 750877,
+      "exit_code": 0,
+      "notes": "Vitest: Test Files  958 passed (958) | Test Files  92 passed (92)"
+    },
+    {
+      "id": "all-tests",
+      "command": "npm test",
+      "source": "guide",
+      "status": "PASS",
+      "duration_ms": 664647,
+      "exit_code": 0,
+      "notes": "Vitest: Test Files  1050 passed (1050)"
+    },
+    {
+      "id": "lint-staged",
+      "command": "npx lint-staged",
+      "source": "hook",
+      "status": "N/A",
+      "duration_ms": 0,
+      "exit_code": null,
+      "notes": "May modify staged files and the Git index; user forbids Git writes. Run as part of an authorized commit."
+    },
+    {
+      "id": "license-headers",
+      "command": "npm run license-headers:check",
+      "source": "hook",
+      "status": "PASS",
+      "duration_ms": 479,
+      "exit_code": 0
+    },
+    {
+      "id": "mr-pipeline",
+      "command": "MR pipeline",
+      "source": "ci",
+      "status": "N/A",
+      "duration_ms": 0,
+      "exit_code": null,
+      "notes": "External MR pipeline and compliance contexts require a merge request and CI infrastructure; not run locally."
+    },
+    {
+      "id": "ui",
+      "command": null,
+      "source": "guide",
+      "status": "SKIPPED",
+      "duration_ms": 0,
+      "exit_code": null,
+      "notes": "UI surface changed; the external UI test harness and browser verification were not run as requested. Browser verification is a separate caller decision."
+    }
+  ],
+  "failures": {}
+}

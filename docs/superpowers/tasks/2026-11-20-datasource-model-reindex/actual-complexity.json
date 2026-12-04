@@ -1,0 +1,66 @@
+{
+  "schema": 1,
+  "generated": "2026-11-20T16:16:53Z",
+  "dimensions": {
+    "component_scope": {
+      "score": 5,
+      "label": "XL"
+    },
+    "requirements_clarity": {
+      "score": 1,
+      "label": "XS"
+    },
+    "technical_risk": {
+      "score": 4,
+      "label": "L"
+    },
+    "file_change_estimate": {
+      "score": 4,
+      "label": "L"
+    },
+    "dependencies": {
+      "score": 1,
+      "label": "XS"
+    },
+    "affected_layers": {
+      "score": 2,
+      "label": "S"
+    }
+  },
+  "total": 17,
+  "size": "M",
+  "band_range": "15-20",
+  "files_changed": 8,
+  "routing": "brainstorming",
+  "key_reasoning": [
+    {
+      "dimension": "component_scope",
+      "reason": "The edit page, shared datasource form, embedding picker, index-creation hook and datasource store coordinate seven datasource variants. The shared Autocomplete accessibility change also affects multiple application workflows; 15 source modules import it directly. The bundled M REST-endpoint example is narrower in component scope but is in the same overall size band."
+    },
+    {
+      "dimension": "requirements_clarity",
+      "reason": "The approved story specifies the seven types, permission and status eligibility, explicit reindex, legacy defaults, error recovery, exclusions and release prerequisite; it records no open questions."
+    },
+    {
+      "dimension": "technical_risk",
+      "reason": "Existing datasource form submissions, updateKBIndex and canEdit provide the closest patterns. The implementation adds a direct-edit permission gate, model-specific 422 handling, legacy-default behavior and reindex-state cleanup; it also depends on the backend contract being deployed. Existing parameterized and error-path test patterns cover the defensive testing approach."
+    },
+    {
+      "dimension": "file_change_estimate",
+      "reason": "The completed commit changes 8 files: 7 existing files and 1 new integration test, across components, constants, datasource pages and store. Its actual diffstat is 763 insertions and 55 deletions; the earlier Stage 5 freeze was 7 files, 181 insertions and 44 deletions before the appended test and subsequent fix-up."
+    },
+    {
+      "dimension": "dependencies",
+      "reason": "No package, lockfile, environment or dependency configuration changes appear in the completed file list."
+    },
+    {
+      "dimension": "affected_layers",
+      "reason": "Changes stay in one frontend repository, spanning UI/form logic and the existing API-calling store. No backend implementation, new external service, schema migration or infrastructure file is changed."
+    }
+  ],
+  "red_flags_applied": [
+    "Component Scope bumped from L to XL: the shared Autocomplete change can affect multiple application workflows beyond datasource Edit.",
+    "Technical Risk bumped from M to L: Save & Reindex eligibility now applies WRITE authorization on the direct edit page."
+  ],
+  "split_recommendation": null
+}

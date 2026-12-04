@@ -166,7 +166,11 @@ export const useIndexCreation = ({
             return createOrUpdateProviderIndex(values.indexMetadata, values)
         }
       })()
-      if (response?.error) {
+      if (response?.modelReindexRequired) {
+        setError?.('embeddingsModel', {
+          message: 'Use Save & Reindex to change the embedding model.',
+        })
+      } else if (response?.error) {
         await onSaveFailed?.()
       } else {
         onClose?.()
@@ -174,6 +178,18 @@ export const useIndexCreation = ({
     } catch (error) {
       setIsSubmitting(false)
     }
+  }
+
+  const updateModelKBIndex = (
+    indexType: string,
+    request: Record<string, unknown>,
+    fullReindex: boolean,
+    values: FormValues
+  ) => {
+    if (!fullReindex && !index?.embeddings_model && values.embeddingsModel) {
+      return dataSourceStore.updateKBIndex(indexType, request, fullReindex, false, true)
+    }
+    return dataSourceStore.updateKBIndex(indexType, request, fullReindex)
   }
 
   const createOrUpdateGitIndex = async (values: FormValues) => {
@@ -238,7 +254,7 @@ export const useIndexCreation = ({
         }),
         cron_expression: values.cronExpression ?? undefined,
       }
-      return dataSourceStore.updateKBIndex(INDEX_TYPES.GIT_FAQ, request, withReindex)
+      return updateModelKBIndex(INDEX_TYPES.GIT_FAQ, request, withReindex, values)
     }
 
     const request = {
@@ -299,7 +315,7 @@ export const useIndexCreation = ({
     }
 
     if (isEditMode) {
-      return dataSourceStore.updateKBIndex(INDEX_TYPES.GOOGLE, request, isReindex)
+      return updateModelKBIndex(INDEX_TYPES.GOOGLE, request, isReindex, values)
     }
 
     return dataSourceStore.createKBIndexGoogleDoc(
@@ -344,10 +360,11 @@ export const useIndexCreation = ({
     if (isEditMode) {
       // On update an omitted wiki means "keep the stored value", so clearing the
       // field has to send the default explicitly to actually reset it.
-      return dataSourceStore.updateKBIndex(
+      return updateModelKBIndex(
         INDEX_TYPES.XWIKI,
         { ...request, wiki: values.xwikiWiki || DEFAULT_XWIKI_WIKI },
-        isReindex
+        isReindex,
+        values
       )
     }
 
@@ -371,7 +388,7 @@ export const useIndexCreation = ({
     }
 
     if (isEditMode) {
-      return dataSourceStore.updateKBIndex(INDEX_TYPES.JIRA, request, isReindex)
+      return updateModelKBIndex(INDEX_TYPES.JIRA, request, isReindex, values)
     }
 
     return dataSourceStore.createKBIndexJIRA(
@@ -399,7 +416,7 @@ export const useIndexCreation = ({
     }
 
     if (isEditMode) {
-      return dataSourceStore.updateKBIndex(INDEX_TYPES.XRAY, request, isReindex)
+      return updateModelKBIndex(INDEX_TYPES.XRAY, request, isReindex, values)
     }
 
     return dataSourceStore.createKBIndexXray(
@@ -427,7 +444,7 @@ export const useIndexCreation = ({
     }
 
     if (isEditMode) {
-      return dataSourceStore.updateKBIndex(INDEX_TYPES.AZURE_DEVOPS_WIKI, request, isReindex)
+      return updateModelKBIndex(INDEX_TYPES.AZURE_DEVOPS_WIKI, request, isReindex, values)
     }
 
     return dataSourceStore.createKBIndexAzureDevOpsWiki(
@@ -455,7 +472,7 @@ export const useIndexCreation = ({
     }
 
     if (isEditMode) {
-      return dataSourceStore.updateKBIndex(INDEX_TYPES.AZURE_DEVOPS_WORK_ITEM, request, isReindex)
+      return updateModelKBIndex(INDEX_TYPES.AZURE_DEVOPS_WORK_ITEM, request, isReindex, values)
     }
 
     return dataSourceStore.createKBIndexAzureDevOpsWorkItem(

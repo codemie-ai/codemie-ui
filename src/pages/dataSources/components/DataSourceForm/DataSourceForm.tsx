@@ -45,6 +45,7 @@ import {
   INDEX_TYPE_SUMMARY,
   INDEX_TYPE_CHUNK_SUMMARY,
   IndexType,
+  MODEL_REINDEX_INDEX_TYPES,
   SHAREPOINT_AUTH_TYPES,
   blockedReindexingIndexTypes,
 } from '@/constants/dataSources'
@@ -68,6 +69,7 @@ import { compareFormData } from '../../utils/compareFormData'
 import { HealthCheckMessage } from '../HealthCheckMessage'
 import { DataSourceTypeSelector } from '../index'
 import IndexTypeField from './IndexTypeField'
+import EmbeddingsModelField from './IndexTypeField/shared/EmbeddingsModelField'
 
 export const FULL_REINDEX = 'full_reindex'
 
@@ -94,6 +96,7 @@ interface Props {
   onReadyChange?: (isReady: boolean) => void
   /** Re-reads the datasource after a failed save and reports its fetching state. */
   onSaveFailed?: () => Promise<{ isFetching: boolean } | null>
+  onModelChangeBlocked?: (blocked: boolean) => void
   defaultProject?: string
   isPopup?: boolean
   isEditing?: boolean
@@ -114,6 +117,7 @@ const DataSourceForm = forwardRef<DataSourceFormRef, Props>((props, ref) => {
     onSubmittingChange,
     onReadyChange,
     onSaveFailed,
+    onModelChangeBlocked,
     defaultProject,
     isPopup,
     isEditing,
@@ -221,20 +225,43 @@ const DataSourceForm = forwardRef<DataSourceFormRef, Props>((props, ref) => {
 
   const onSubmit: SubmitHandler<FormValues> = async (values) => {
     if (isProviderDeleted) return
+    if (
+      index &&
+      MODEL_REINDEX_INDEX_TYPES.includes(values.indexType) &&
+      values.reindexOnEdit !== FULL_REINDEX &&
+      index.embeddings_model &&
+      values.embeddingsModel &&
+      values.embeddingsModel !== index.embeddings_model
+    ) {
+      setError('embeddingsModel', {
+        message: 'Use Save & Reindex to change the embedding model.',
+      })
+      return
+    }
     const results = await Promise.all(childSubmitHandlers.map((handler) => handler()))
     if (results.some((result) => result === false)) return
     const childValues = Object.assign({}, ...results)
-    createIndex({ ...values, ...childValues })
+    await createIndex({ ...values, ...childValues })
   }
 
   const onSubmitFullReIndex = useCallback(async () => {
+    const isModelEdit = !!index && MODEL_REINDEX_INDEX_TYPES.includes(getValues('indexType'))
+    if (isModelEdit) clearErrors('embeddingsModel')
     setValue('reindexOnEdit', FULL_REINDEX)
-    await handleSubmit(onSubmit)()
-  }, [handleSubmit, onSubmit, setValue])
+    try {
+      await handleSubmit(onSubmit)()
+    } finally {
+      if (isModelEdit) setValue('reindexOnEdit', '')
+    }
+  }, [clearErrors, getValues, handleSubmit, index, onSubmit, setValue])
 
   const submit = useCallback(async () => {
+    if (index && MODEL_REINDEX_INDEX_TYPES.includes(getValues('indexType'))) {
+      setValue('reindexOnEdit', '')
+      clearErrors('embeddingsModel')
+    }
     await handleSubmit(onSubmit)()
-  }, [handleSubmit, onSubmit])
+  }, [clearErrors, getValues, handleSubmit, index, onSubmit, setValue])
 
   useImperativeHandle(
     ref,
@@ -263,7 +290,9 @@ const DataSourceForm = forwardRef<DataSourceFormRef, Props>((props, ref) => {
           embeddingModels.length ? Promise.resolve() : appInfoStore.getEmbeddingsModels(),
         ])
 
-        setValue('embeddingsModel', getDefaultEmbeddingModel(getValues('embeddingsModel')!))
+        if (!index || !MODEL_REINDEX_INDEX_TYPES.includes(getValues('indexType'))) {
+          setValue('embeddingsModel', getDefaultEmbeddingModel(getValues('embeddingsModel')!))
+        }
         setValue(
           'summarizationModel',
           getDefaultSummarizationModel(getValues('summarizationModel')!)
@@ -300,6 +329,18 @@ const DataSourceForm = forwardRef<DataSourceFormRef, Props>((props, ref) => {
   const files = watch('files')
   const repoIndexType = watch('repoIndexType')
   const indexType = watch('indexType') as IndexType
+  const embeddingsModel = watch('embeddingsModel')
+  const modelChangeBlocked = !!(
+    index &&
+    MODEL_REINDEX_INDEX_TYPES.includes(indexType) &&
+    index.embeddings_model &&
+    embeddingsModel &&
+    embeddingsModel !== index.embeddings_model
+  )
+
+  useEffect(() => {
+    onModelChangeBlocked?.(modelChangeBlocked)
+  }, [modelChangeBlocked, onModelChangeBlocked])
 
   const sharepointAuthType = watch('sharepointAuthType')
 
@@ -569,6 +610,9 @@ const DataSourceForm = forwardRef<DataSourceFormRef, Props>((props, ref) => {
                   }}
                 />
               )}
+              {index && field.value === INDEX_TYPES.GOOGLE && (
+                <EmbeddingsModelField control={control} embeddingModels={embeddingModels} />
+              )}
               {field.value === INDEX_TYPES.GIT_FAQ && (
                 <IndexTypeField.Faq
                   {...{
@@ -781,6 +825,7 @@ const MemoizedDataSourceForm = memo(DataSourceForm, (prevProps, nextProps) => {
   if (prevProps.cloneFrom?.id !== nextProps.cloneFrom?.id) return false
   if (prevProps.onSubmittingChange !== nextProps.onSubmittingChange) return false
   if (prevProps.onReadyChange !== nextProps.onReadyChange) return false
+  if (prevProps.onModelChangeBlocked !== nextProps.onModelChangeBlocked) return false
   if (prevProps.disabled !== nextProps.disabled) return false
 
   return true

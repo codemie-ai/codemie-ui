@@ -20,10 +20,13 @@ import Button from '@/components/Button'
 import PageLayout from '@/components/Layouts/Layout'
 import Sidebar from '@/components/Sidebar'
 import Spinner from '@/components/Spinner'
+import { MODEL_REINDEX_INDEX_TYPES, PLATFORM_INDEX_PREFIX } from '@/constants/dataSources'
 import { DATASOURCE_DETAILS, DATASOURCES } from '@/constants/routes'
 import { useVueRouter } from '@/hooks/useVueRouter'
+import { getDataSourceStatusInfo } from '@/pages/dataSources/utils/dataSourceStatus'
 import { dataSourceStore } from '@/store/dataSources'
 import { DataSourceDetailsResponse } from '@/types/entity/dataSource'
+import { canEdit } from '@/utils/entity'
 import { navigateBack } from '@/utils/helpers'
 import {
   isLLMRoutingIndex,
@@ -35,6 +38,7 @@ import {
   isAzureDevOpsWikiIndex,
   isSharePointIndex,
   isProviderIndex,
+  getFullIndexType,
 } from '@/utils/indexing'
 
 import DataSourceForm, { DataSourceFormRef } from './components/DataSourceForm/DataSourceForm'
@@ -47,12 +51,20 @@ const DataSourceEditPage: FC = () => {
   const [canFullIndex, setCanFullIndex] = useState(false)
   const [isSubmitting, setIsSubmitting] = useState(false)
   const [isFormReady, setIsFormReady] = useState(false)
+  const [modelChangeBlocked, setModelChangeBlocked] = useState(false)
   const formRef = useRef<DataSourceFormRef>(null)
 
   const { getIndexDetails } = useSnapshot(dataSourceStore) as typeof dataSourceStore
 
   const canFullReindex = (item: DataSourceDetailsResponse) => {
     if (!item.completed && !item.error) return false
+
+    const type = item.index_type.startsWith(PLATFORM_INDEX_PREFIX)
+      ? item.index_type.slice(PLATFORM_INDEX_PREFIX.length)
+      : item.index_type
+    if (MODEL_REINDEX_INDEX_TYPES.some((modelType) => getFullIndexType(modelType) === type)) {
+      return canEdit(item)
+    }
 
     if (isLLMRoutingIndex(item)) return true
     if (isConfluenceIndex(item)) return true
@@ -98,6 +110,24 @@ const DataSourceEditPage: FC = () => {
     }
   }, [id, getIndexDetails])
 
+  const modelChangeMessage = useMemo(() => {
+    if (canFullIndex) {
+      return 'Model changes need a full reindex; use Save & Reindex.'
+    }
+    if (!dataSource) return 'Model changes need a full reindex.'
+
+    if (!dataSource.completed && !dataSource.error) {
+      const status = getDataSourceStatusInfo(dataSource).title.toLowerCase()
+      return `Model changes need a full reindex, but not while ${status}.`
+    }
+
+    if (!canEdit(dataSource)) {
+      return 'Model changes need a full reindex, but your account cannot start one.'
+    }
+
+    return 'Model changes need a full reindex, but it is unavailable here.'
+  }, [canFullIndex, dataSource])
+
   const handleClose = () => {
     navigateBack(DATASOURCE_DETAILS, DATASOURCES)
   }
@@ -116,25 +146,49 @@ const DataSourceEditPage: FC = () => {
 
   const renderHeaderActions = useMemo(
     () => (
-      <div className="flex gap-x-4">
-        <Button variant="secondary" onClick={handleClose}>
-          Cancel
-        </Button>
-        <Button variant="primary" disabled={isSubmitting || !isFormReady} onClick={onSubmit}>
-          Save
-        </Button>
-        {canFullIndex && (
+      <div className="flex flex-col items-end gap-2">
+        <div className="flex gap-x-4">
+          <Button variant="secondary" onClick={handleClose}>
+            Cancel
+          </Button>
           <Button
             variant="primary"
-            disabled={isSubmitting || !isFormReady}
-            onClick={onSubmitReindex}
+            disabled={isSubmitting || !isFormReady || modelChangeBlocked}
+            aria-describedby={modelChangeBlocked ? 'model-change-explanation' : undefined}
+            onClick={onSubmit}
           >
-            Save & Reindex
+            Save
           </Button>
+          {canFullIndex && (
+            <Button
+              variant="primary"
+              disabled={isSubmitting || !isFormReady}
+              onClick={onSubmitReindex}
+            >
+              Save & Reindex
+            </Button>
+          )}
+        </div>
+        {modelChangeBlocked && (
+          <output
+            id="model-change-explanation"
+            className="block max-w-xl text-left text-sm text-text-tertiary"
+          >
+            {modelChangeMessage}
+          </output>
         )}
       </div>
     ),
-    [handleClose, isSubmitting, isFormReady, onSubmit, onSubmitReindex]
+    [
+      canFullIndex,
+      handleClose,
+      isSubmitting,
+      isFormReady,
+      modelChangeBlocked,
+      modelChangeMessage,
+      onSubmit,
+      onSubmitReindex,
+    ]
   )
 
   return (
@@ -166,6 +220,7 @@ const DataSourceEditPage: FC = () => {
             onSubmittingChange={setIsSubmitting}
             onReadyChange={setIsFormReady}
             onSaveFailed={isSharePointIndex(dataSource) ? refreshDataSource : undefined}
+            onModelChangeBlocked={setModelChangeBlocked}
           />
         )}
       </PageLayout>

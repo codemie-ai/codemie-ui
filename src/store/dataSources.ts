@@ -27,7 +27,7 @@ import {
   SharePointOAuthStatusResponse,
 } from '@/types/entity/dataSource'
 import { EntityGuardrailAssignment } from '@/types/entity/guardrail'
-import api from '@/utils/api'
+import api, { ErrorBody } from '@/utils/api'
 import { handleMultipartError } from '@/utils/handleMultipartError'
 import { getIndexTypeCode } from '@/utils/indexing'
 import toaster from '@/utils/toaster'
@@ -97,7 +97,8 @@ const REQUEST_FAILED_MESSAGE =
 
 const handleIndexResponse = async (
   promise: Promise<Response>,
-  errorMessage: string | null = null
+  errorMessage: string | null = null,
+  legacyModelValidation = false
 ) => {
   try {
     const response = await promise
@@ -112,6 +113,26 @@ const handleIndexResponse = async (
     return data
   } catch (err: unknown) {
     if (err instanceof Response) {
+      if (legacyModelValidation) {
+        const { parsedError } = err as Response & { parsedError?: ErrorBody['error'] }
+        if (
+          err.status === 422 &&
+          parsedError?.message === 'Changing the embedding model requires a full reindex'
+        ) {
+          return {
+            error: parsedError.message,
+            status: err.status,
+            message: parsedError.message,
+            modelReindexRequired: true,
+          }
+        }
+        api.handleError({ error: parsedError ?? { message: 'Unknown error' } })
+        return {
+          error: errorMessage || parsedError?.details || parsedError?.message || 'Unknown error',
+          status: err.status,
+          message: parsedError?.message,
+        }
+      }
       const data = await err.json()
       const error = errorMessage || data.details || data.error?.details
       return { error }
@@ -285,12 +306,17 @@ export const dataSourceStore = proxy({
     indexType: string,
     indexBody = {},
     fullReindex = false,
-    incrementalReindex = false
+    incrementalReindex = false,
+    legacyModelValidation = false
   ) {
     const queryParams = `full_reindex=${fullReindex}&incremental_reindex=${incrementalReindex}`
+    const url = `v1/index/knowledge_base/${getIndexTypeCode(indexType)}?${queryParams}`
     return handleIndexResponse(
-      api.put(`v1/index/knowledge_base/${getIndexTypeCode(indexType)}?${queryParams}`, indexBody),
-      'Failed to create reindex or editing process'
+      legacyModelValidation
+        ? api.put(url, indexBody, { skipErrorHandling: true })
+        : api.put(url, indexBody),
+      'Failed to create reindex or editing process',
+      legacyModelValidation
     )
   },
 

@@ -1,0 +1,276 @@
+{
+  "schema": "sdlc-factory/code-review-final@1",
+  "passed": true,
+  "decision": "request-changes",
+  "gate_decision": {
+    "gate": "code-review.final",
+    "decision": "approve",
+    "source": "hitl",
+    "rationale": "User approved the review fix-up; CR-001, CR-004, CR-005 and CR-007 were waived with reasons recorded."
+  },
+  "gates": [
+    {
+      "gate": "code-review.final",
+      "decision": "request-changes",
+      "source": "hitl",
+      "rationale": "Fix CR-002, CR-003, and CR-006. User also clarified that ordinary Save must be disabled with an explanation whenever a stored model changes, including Git FAQ source changes; legacy model selection remains saveable, preserving source reindex behavior. CR-001, CR-004, CR-005 and CR-007 waived with recorded reasons."
+    },
+    {
+      "gate": "code-review.final",
+      "decision": "approve",
+      "source": "hitl",
+      "rationale": "User approved the review fix-up; CR-001, CR-004, CR-005 and CR-007 were waived with reasons recorded."
+    }
+  ],
+  "reviewed_head": "e7b2b3a2f867ba35858aa30ae8623dbfcd691956",
+  "rounds": [
+    "final"
+  ],
+  "rationale": "The standards security audit had no changed-file list, leaving security unverified; the release owner has not confirmed the target backend deployment, and the Git FAQ legacy model path violates explicit-action requirements. Three candidates were filtered: clearing is a backend no-op, the specified model rejection uses nested errors, and platform datasources cannot receive WRITE; no findings were deferred.",
+  "confidence": "low",
+  "check_confidence": null,
+  "risk_flags": [
+    "breaking-change"
+  ],
+  "open": 0,
+  "closed": {
+    "fixed": 3,
+    "moot": 0,
+    "decided": 0,
+    "wont_fix": 4
+  },
+  "findings": [
+    {
+      "id": "CR-001",
+      "kind": "evidence",
+      "severity": "critical",
+      "triage": "patch",
+      "file": "docs/stories/2026-11-20-datasource-model-reindex/story.md",
+      "line": 90,
+      "title": "Confirm backend deployment before release",
+      "problem": "[acceptance] The release constraint requires confirmation of the target environment's backend contract, but the supplied artifacts and caller context do not contain the release owner's confirmation.",
+      "impact": "Releasing the unconditional model-change path before the backend contract is deployed can expose an unsupported update flow; the deployment state itself remains unconfirmed.",
+      "recommendation": "Obtain and record the release owner's confirmation of the deployed backend version for the target environment before exposing the UI; do not substitute a speculative feature flag for that release gate.",
+      "status": "wont-fix",
+      "disposition": {
+        "rationale": "Release ordering is controlled by other teams, who review the MRs and know the required merge order; the user considers deployment confirmation outside this code-review gate.",
+        "source": "hitl"
+      }
+    },
+    {
+      "id": "CR-002",
+      "kind": "code",
+      "severity": "major",
+      "triage": "patch",
+      "file": "src/components/form/Autocomplete/Autocomplete.tsx",
+      "line": 267,
+      "title": "Cover accessible model-picker label",
+      "problem": "[verification] The shared Autocomplete now forwards inputId for the new model picker, but the supplied tests do not verify that the visible label supplies the actual input's accessible name; the helper can fall back to a nearby input.",
+      "impact": "A future label-association regression could make the model picker difficult to identify for screen-reader and keyboard users while existing selection tests still pass.",
+      "recommendation": "Add a regression test that identifies the edit model combobox by its accessible label or verifies label focus, without relying on the autocomplete helper's fallback.",
+      "status": "fixed",
+      "fix": {
+        "change": "Verified the edit combobox is associated with its visible model label.",
+        "test": "associates the model label with the edit combobox"
+      }
+    },
+    {
+      "id": "CR-003",
+      "kind": "code",
+      "severity": "major",
+      "triage": "patch",
+      "file": "src/pages/dataSources/__tests__/DataSourceEditPage.integration.test.tsx",
+      "line": 228,
+      "title": "Cover clearing a stored model",
+      "problem": "[verification] Clearing tests exercise only datasources whose stored model is already empty, so they do not verify the new keeping-saved-model hint and submission behavior for an existing model.",
+      "impact": "A regression could mislead users or alter the request for an already indexed datasource without the requested model-change tests detecting it. The backend reference currently treats empty values as a no-op.",
+      "recommendation": "Add a saved-model clearing integration test that verifies the keeping-saved-model hint, the request body, and absence of an unintended full reindex.",
+      "status": "fixed",
+      "fix": {
+        "change": "Covered clearing a stored model, its keep-saved hint and non-reindex request.",
+        "test": "keeps the saved model after clearing a %s"
+      }
+    },
+    {
+      "id": "CR-004",
+      "kind": "code",
+      "severity": "major",
+      "triage": "patch",
+      "file": "src/pages/dataSources/components/DataSourceForm/DataSourceForm.tsx",
+      "line": 587,
+      "title": "Explain missing Google integration",
+      "problem": "[edge] The new Google edit picker is rendered without the integration section, while the existing form schema requires setting_id even on Edit. A Google details record with no setting_id fails validation without an editable integration control or visible field error.",
+      "impact": "Affected users cannot save or reindex the newly exposed model edit and receive no useful explanation; whether such legacy records exist in the target environment is unconfirmed.",
+      "recommendation": "Make the new Google edit model flow usable for missing-integration records or visibly explain how to resolve the required integration, with coverage for both submit actions.",
+      "status": "wont-fix",
+      "disposition": {
+        "rationale": "User agreed that this existing Google integration problem is outside the scope of the story.",
+        "source": "hitl"
+      }
+    },
+    {
+      "id": "CR-005",
+      "kind": "code",
+      "severity": "major",
+      "triage": "patch",
+      "file": "src/pages/dataSources/components/DataSourceForm/IndexTypeField/shared/EmbeddingsModelField.tsx",
+      "line": 44,
+      "title": "Allow reverting to deprecated saved model",
+      "problem": "[edge, verification] The saved model is added as a selectable fallback only when absent from the catalog. If present with deprecated status, getModelOptions disables it and Autocomplete rejects its selection.",
+      "impact": "After choosing another model, including after a failed reindex, users cannot directly reselect the stored model; clearing is a less obvious way to retain it.",
+      "recommendation": "Allow reselecting the currently saved model even when its catalog entry is deprecated, while retaining the restriction on selecting other deprecated models; cover failed or abandoned reindex and ordinary Save.",
+      "status": "wont-fix",
+      "disposition": {
+        "rationale": "User accepted the existing behavior: deprecated models remain unselectable, while clearing retains the saved model.",
+        "source": "hitl"
+      }
+    },
+    {
+      "id": "CR-006",
+      "kind": "code",
+      "severity": "major",
+      "triage": "patch",
+      "file": "src/pages/dataSources/components/DataSourceForm/hooks/useCreateIndex.ts",
+      "line": 166,
+      "title": "Ignore stale model rejection",
+      "problem": "[edge] A legacy model validation response unconditionally sets an embedding-model error for the submitted value even if the user changes the still-enabled picker while the request is pending.",
+      "impact": "A delayed rejection for one model can incorrectly label the newly selected model as requiring reindex and mislead the user.",
+      "recommendation": "Associate a model rejection with the submitted selection and avoid applying it after the user changes that selection; cover a delayed rejection.",
+      "status": "fixed",
+      "fix": {
+        "change": "Disabled the edit model picker and its controls while submission is pending.",
+        "test": "disables only the model picker while a model rejection is pending"
+      }
+    },
+    {
+      "id": "CR-007",
+      "kind": "code",
+      "severity": "critical",
+      "triage": "patch",
+      "file": "src/pages/dataSources/components/DataSourceForm/hooks/useCreateIndex.ts",
+      "line": 238,
+      "title": "Prevent implicit legacy model reindex",
+      "problem": "[acceptance] For a Git FAQ without a stored model, ordinary Save allows an explicit model selection; if a source field also changed, withReindex is true and the request carries that model with full_reindex=true, bypassing backend default-model validation.",
+      "impact": "Ordinary Save can apply a different embedding model and trigger its full reindex without the explicitly required Save & Reindex action.",
+      "recommendation": "Preserve Git FAQ source-edit behavior without allowing an explicitly selected legacy model to bypass backend default validation or be applied by ordinary Save; add a combined source-change/model-choice test.",
+      "status": "wont-fix",
+      "disposition": {
+        "rationale": "User accepts ordinary Save of a legacy Git FAQ model with source edits because the existing source-change behavior already requests a full reindex; the backend default comparison is unnecessary for that full-reindex request. Stored model changes still require Save & Reindex even alongside source edits.",
+        "source": "hitl"
+      }
+    }
+  ],
+  "deferred": [],
+  "coverage_graded_at": "final",
+  "business_review": [
+    {
+      "kind": "story-ac",
+      "item": "Seven Edit forms show the stored embedding model or Using server default",
+      "status": "pass",
+      "notes": "The acceptance lens found the picker and saved/unset handling across the seven unprefixed types."
+    },
+    {
+      "kind": "story-ac",
+      "item": "Save & Reindex eligibility includes writable direct-URL edits and excludes ineligible datasources",
+      "status": "pass",
+      "notes": "The acceptance lens checked completed/failed state, WRITE, and direct-route cases."
+    },
+    {
+      "kind": "story-ac",
+      "item": "Explicit Save & Reindex saves the model and requests full reindex",
+      "status": "pass",
+      "notes": "The acceptance lens found the model and full-reindex parameters in the update paths."
+    },
+    {
+      "kind": "story-ac",
+      "item": "Ordinary Save blocks a changed stored model",
+      "status": "pass",
+      "notes": "The acceptance lens found the guard and integration cases for the seven types."
+    },
+    {
+      "kind": "story-ac",
+      "item": "Legacy model choices on ordinary Save are validated by the backend without model reindex",
+      "status": "fail",
+      "notes": "A Git FAQ source change requests full reindex while sending a newly selected legacy model."
+    },
+    {
+      "kind": "story-ac",
+      "item": "Unchanged models preserve datasource-specific behavior for other edits",
+      "status": "pass",
+      "notes": "The acceptance lens found existing Git FAQ source-change reindex behavior retained."
+    },
+    {
+      "kind": "story-ac",
+      "item": "A failed Save & Reindex does not leave a stale full-reindex flag",
+      "status": "pass",
+      "notes": "The acceptance lens found flag cleanup and failure-path tests."
+    },
+    {
+      "kind": "spec",
+      "item": "Do not change backend validation or the request contract",
+      "status": "pass",
+      "notes": "The frozen diff contains UI changes and retains the update endpoint and query parameters."
+    },
+    {
+      "kind": "spec",
+      "item": "Do not change existing reindex behavior for unrelated edits",
+      "status": "pass",
+      "notes": "The acceptance lens found existing Git FAQ source-change behavior retained."
+    },
+    {
+      "kind": "spec",
+      "item": "Do not change embedding-model editing for excluded datasource types",
+      "status": "pass",
+      "notes": "The acceptance lens found the new model-edit path limited to the seven types."
+    },
+    {
+      "kind": "spec",
+      "item": "Do not change standalone list or details-page reindex actions",
+      "status": "pass",
+      "notes": "The frozen diff does not include these actions."
+    },
+    {
+      "kind": "spec",
+      "item": "Do not automatically apply a changed model via full reindex on ordinary Save",
+      "status": "fail",
+      "notes": "A legacy Git FAQ model choice combined with a source edit takes the full-reindex path."
+    },
+    {
+      "kind": "spec",
+      "item": "Do not expose the model-change path before backend deployment is confirmed",
+      "status": "partial",
+      "notes": "Controls are unconditional and release-owner confirmation is not in the supplied artifacts."
+    },
+    {
+      "kind": "spec",
+      "item": "Keep the change in codemie-ui and use the backend as a read-only reference",
+      "status": "pass",
+      "notes": "The frozen implementation diff contains only codemie-ui paths."
+    }
+  ],
+  "standards_review": [
+    {
+      "kind": "commit-format",
+      "status": "na",
+      "notes": "No commit subjects to check: diff_base resolves to HEAD."
+    },
+    {
+      "kind": "code-quality",
+      "status": "na",
+      "notes": "No changed-file list was produced; .ai-run/guides/standards/code-quality.md is absent."
+    },
+    {
+      "kind": "security",
+      "status": "na",
+      "notes": "No changed-file list was produced, so changed files could not be reviewed against the security guide."
+    }
+  ],
+  "final_round": {
+    "decision": "request-changes",
+    "rationale": "The standards security audit had no changed-file list, leaving security unverified; the release owner has not confirmed the target backend deployment, and the Git FAQ legacy model path violates explicit-action requirements. Three candidates were filtered: clearing is a backend no-op, the specified model rejection uses nested errors, and platform datasources cannot receive WRITE; no findings were deferred.",
+    "confidence": "low",
+    "risk_flags": [
+      "breaking-change"
+    ]
+  }
+}

@@ -28,6 +28,7 @@ import TooltipButton from '../../TooltipButton'
 
 export interface AutocompleteProps {
   id?: string
+  inputId?: string
   name?: string
   value?: string
   onChange?: (value: string) => void
@@ -78,6 +79,7 @@ const Autocomplete = React.forwardRef<AutoComplete<FilterOption>, AutocompletePr
   (
     {
       id,
+      inputId,
       name,
       value,
       onChange,
@@ -262,6 +264,9 @@ const Autocomplete = React.forwardRef<AutoComplete<FilterOption>, AutocompletePr
                 ref={autocompleteEl}
                 inputRef={inputRef}
                 id={id}
+                inputId={inputId}
+                aria-invalid={ariaInvalid}
+                aria-describedby={ariaDescribedBy}
                 name={name}
                 value={autocompleteValue}
                 suggestions={filteredOptions}
@@ -296,15 +301,6 @@ const Autocomplete = React.forwardRef<AutoComplete<FilterOption>, AutocompletePr
                 pt={{
                   ...ptPreset,
                   loadingIcon: { className: isLoadingIconVisible ? '' : 'hidden' },
-                  input: {
-                    root: (options) => ({
-                      ...(typeof ptPreset?.input?.root === 'function'
-                        ? ptPreset.input.root(options)
-                        : ptPreset?.input?.root),
-                      'aria-invalid': ariaInvalid,
-                      'aria-describedby': ariaDescribedBy,
-                    }),
-                  },
                 }}
                 emptyMessage="No results found"
                 dropdownIcon={<ChevronDownSvg />}
@@ -316,7 +312,10 @@ const Autocomplete = React.forwardRef<AutoComplete<FilterOption>, AutocompletePr
             return (
               <>
                 {label && (
-                  <label htmlFor={id} className="flex gap-1.5 text-xs text-text-quaternary ">
+                  <label
+                    htmlFor={inputId ?? id}
+                    className="flex gap-1.5 text-xs text-text-quaternary "
+                  >
                     {label}
                     {hint && <TooltipButton content={hint} />}
                   </label>

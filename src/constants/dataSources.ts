@@ -43,6 +43,16 @@ export const blockedReindexingIndexTypes = new Set<IndexType>([INDEX_TYPES.FILE]
 
 export type IndexType = (typeof INDEX_TYPES)[keyof typeof INDEX_TYPES]
 
+export const MODEL_REINDEX_INDEX_TYPES: readonly string[] = [
+  INDEX_TYPES.JIRA,
+  INDEX_TYPES.XRAY,
+  INDEX_TYPES.AZURE_DEVOPS_WIKI,
+  INDEX_TYPES.AZURE_DEVOPS_WORK_ITEM,
+  INDEX_TYPES.XWIKI,
+  INDEX_TYPES.GIT_FAQ,
+  INDEX_TYPES.GOOGLE,
+]
+
 // Backend default for the optional xWiki `wiki` field. Sent explicitly on update,
 // where an omitted key means "keep the stored value" rather than "reset".
 export const DEFAULT_XWIKI_WIKI = 'xwiki'
