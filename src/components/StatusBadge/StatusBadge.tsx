@@ -32,9 +32,10 @@ interface StatusBadgeProps {
   status: StatusType
   text?: string
   className?: string
+  showDot?: boolean
 }
 
-const StatusBadge: React.FC<StatusBadgeProps> = ({ status, text, className }) => {
+const StatusBadge: React.FC<StatusBadgeProps> = ({ status, text, className, showDot = true }) => {
   const badgeClasses = cn(
     'flex flex-row items-center gap-1.5 border-1',
     'px-2 rounded-full border-0.5 uppercase font-bold text-xs-1 w-fit',
@@ -67,7 +68,7 @@ const StatusBadge: React.FC<StatusBadgeProps> = ({ status, text, className }) =>
 
   return (
     <div role="status" aria-label={text} className={badgeClasses}>
-      <div className={dotClasses}></div>
+      {showDot && <div className={dotClasses}></div>}
       {text}
     </div>
   )

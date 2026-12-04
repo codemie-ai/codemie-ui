@@ -1,0 +1,86 @@
+{
+  "schema": 1,
+  "branch": "EPMCDME-16078_service-accounts-budgets",
+  "head": "b44fb34e6535f145a9ab68ca1e80617be0609412",
+  "runner": "npm",
+  "started_at": "2026-10-21",
+  "completed_at": "2026-10-21",
+  "status": "PASSED",
+  "drift_detected": false,
+  "gates": [
+    {
+      "id": "lint",
+      "source": "guide",
+      "status": "PASS",
+      "command": "npm run lint",
+      "exit_code": 0
+    },
+    {
+      "id": "typecheck",
+      "source": "guide",
+      "status": "PASS",
+      "command": "npm run typecheck",
+      "exit_code": 0
+    },
+    {
+      "id": "license-check",
+      "source": "guide",
+      "status": "PASS",
+      "command": "npm run license-check",
+      "exit_code": 0
+    },
+    {
+      "id": "secrets",
+      "source": "guide",
+      "status": "PASS",
+      "command": "npm run secrets:check",
+      "exit_code": 0
+    },
+    {
+      "id": "unit",
+      "source": "guide",
+      "status": "PASS",
+      "command": "npm run test:unit:slnt",
+      "exit_code": 0,
+      "notes": "Test Files 715 passed (715); Tests 7229 passed | 1 skipped"
+    },
+    {
+      "id": "integration",
+      "source": "guide",
+      "status": "PASS",
+      "command": "npm run test:integration:slnt",
+      "exit_code": 0,
+      "notes": "Test Files 50 passed (50); Tests 566 passed | 1 skipped"
+    },
+    {
+      "id": "license-headers",
+      "source": "hook",
+      "status": "PASS",
+      "command": "npm run license-headers:check",
+      "exit_code": 0,
+      "notes": "2371 files, 0 missing"
+    },
+    {
+      "id": "build-prod",
+      "source": "ci",
+      "status": "PASS",
+      "command": "npm run build:prod",
+      "exit_code": 0
+    },
+    {
+      "id": "test-harness",
+      "source": "guide",
+      "status": "SKIPPED",
+      "command": "npm run test-harness",
+      "notes": "Not run: needs stack and ~/.codemie/test-harness.json; owed before MR"
+    },
+    {
+      "id": "sonar-local",
+      "source": "hook",
+      "status": "N/A",
+      "command": "npm run sonar-local",
+      "notes": "Needs Sonar infrastructure"
+    }
+  ],
+  "failures": {}
+}

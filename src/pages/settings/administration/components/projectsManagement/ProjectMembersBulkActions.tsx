@@ -18,6 +18,7 @@ import { FC, useMemo, useState, useCallback } from 'react'
 import IconChevronDown from '@/assets/icons/chevron-down.svg?react'
 import ConfigureSvg from '@/assets/icons/configure.svg?react'
 import DeleteSvg from '@/assets/icons/delete.svg?react'
+import AnalyticsSvg from '@/assets/icons/diagram-duotone.svg?react'
 import EditSvg from '@/assets/icons/edit.svg?react'
 import NavigationMore from '@/components/NavigationMore'
 import BulkActions from '@/components/Table/BulkActions'
@@ -52,6 +53,11 @@ interface ProjectMembersBulkActionsProps {
   onBudgetsChanged?: () => void | Promise<void>
   onOverrideModels: () => void
   isUserModelOverrideEnabled?: boolean
+  /** Prebuilt Analytics link for the selection; omitted when analytics are unavailable. */
+  analyticsHref?: string
+  analyticsDisabled?: boolean
+  /** Reason shown next to the item (info icon + tooltip) when analytics are unavailable. */
+  analyticsInfoTooltip?: string
   budgets: ProjectBudget[]
   budgetAllocationLookup: Record<
     string,
@@ -73,6 +79,9 @@ const ProjectMembersBulkActions: FC<ProjectMembersBulkActionsProps> = ({
   onBudgetsChanged,
   onOverrideModels,
   isUserModelOverrideEnabled = false,
+  analyticsHref,
+  analyticsDisabled = false,
+  analyticsInfoTooltip,
   budgets,
   budgetAllocationLookup,
 }) => {
@@ -131,6 +140,17 @@ const ProjectMembersBulkActions: FC<ProjectMembersBulkActionsProps> = ({
 
   const bulkActionItems = useMemo(
     () => [
+      ...(analyticsHref
+        ? [
+            {
+              title: 'View analytics',
+              icon: <AnalyticsSvg className="icon" />,
+              href: analyticsHref,
+              disabled: analyticsDisabled,
+              infoTooltip: analyticsInfoTooltip,
+            },
+          ]
+        : []),
       ...(membershipLocked
         ? []
         : [
@@ -169,7 +189,16 @@ const ProjectMembersBulkActions: FC<ProjectMembersBulkActionsProps> = ({
             },
           ]),
     ],
-    [canManageBudgets, isUserModelOverrideEnabled, membershipLocked, onOverrideModels, openPopup]
+    [
+      analyticsHref,
+      analyticsDisabled,
+      analyticsInfoTooltip,
+      canManageBudgets,
+      isUserModelOverrideEnabled,
+      membershipLocked,
+      onOverrideModels,
+      openPopup,
+    ]
   )
 
   if (!canManageProject || selectedUsers.length === 0 || bulkActionItems.length === 0) {

@@ -22,6 +22,7 @@ import SearchIcon from '@/assets/icons/search.svg?react'
 import Button from '@/components/Button'
 import { Checkbox } from '@/components/form/Checkbox'
 import Input from '@/components/form/Input/Input'
+import MultiSelect from '@/components/form/MultiSelect'
 import Select from '@/components/form/Select'
 import { useDebouncedApply } from '@/hooks/useDebounceApply'
 import {
@@ -34,6 +35,7 @@ import { SelectOption } from '@/types/filters'
 
 type RoleOptionValue = ProjectRoleBE.PLATFORM_ADMIN | ProjectRoleBE.USER | 'all'
 export type BudgetUsageRange = 'low' | 'medium' | 'high'
+export type AccountType = 'user' | 'service'
 export type ModelSettingsFilter = 'all' | 'project' | 'custom'
 
 export interface BudgetUsageFilter {
@@ -77,6 +79,11 @@ const getBudgetUsageSummary = (filter: BudgetUsageFilter): string => {
   return parts.join(' · ') || 'All'
 }
 
+const ACCOUNT_TYPE_OPTIONS = [
+  { label: 'Regular User', value: 'user' },
+  { label: 'Service Account', value: 'service' },
+]
+
 const ROLE_FILTER_OPTIONS: SelectOption<RoleOptionValue>[] = [
   { label: 'All', value: 'all' },
   { label: 'Project Admin', value: ProjectRoleBE.PLATFORM_ADMIN },
@@ -90,6 +97,8 @@ const MODEL_SETTINGS_FILTER_OPTIONS: SelectOption<ModelSettingsFilter>[] = [
 ]
 
 export interface ProjectMembersFiltersState {
+  /** Empty means every account type. */
+  accountTypes: AccountType[]
   search: string
   role: RoleOptionValue
   budgetUsage: BudgetUsageFilter
@@ -97,6 +106,7 @@ export interface ProjectMembersFiltersState {
 }
 
 export const PROJECT_MEMBERS_INITIAL_FILTERS: ProjectMembersFiltersState = {
+  accountTypes: [],
   search: '',
   role: 'all',
   budgetUsage: createDefaultBudgetUsageFilter(),
@@ -119,12 +129,14 @@ export const getInitialFilters = (category: unknown): ProjectMembersFiltersState
 interface ProjectMembersFiltersProps {
   onFilterChange: (filters: ProjectMembersFiltersState) => void
   isUserModelOverrideEnabled?: boolean
+  showAccountTypeFilter?: boolean
   initialFilters?: ProjectMembersFiltersState
 }
 
 const ProjectMembersFilters: FC<ProjectMembersFiltersProps> = ({
   onFilterChange,
   isUserModelOverrideEnabled = false,
+  showAccountTypeFilter = true,
   initialFilters,
 }) => {
   const budgetUsagePanelRef = useRef<OverlayPanel>(null)
@@ -134,6 +146,7 @@ const ProjectMembersFilters: FC<ProjectMembersFiltersProps> = ({
 
   const areFiltersEmpty = useMemo(() => {
     return (
+      localFilters.accountTypes.length === 0 &&
       !localFilters.search &&
       localFilters.role === 'all' &&
       isDefaultBudgetUsageFilter(localFilters.budgetUsage) &&
@@ -149,6 +162,12 @@ const ProjectMembersFilters: FC<ProjectMembersFiltersProps> = ({
 
   const handleSearchChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     setLocalFilters((prev) => ({ ...prev, search: e.target.value }))
+  }
+
+  const handleAccountTypesChange = (e: { value: AccountType[] }) => {
+    const newFilters = { ...localFilters, accountTypes: e.value ?? [] }
+    setLocalFilters(newFilters)
+    onFilterChange(newFilters)
   }
 
   const handleRoleFilterChange = (e: { value: RoleOptionValue }) => {
@@ -319,6 +338,20 @@ const ProjectMembersFilters: FC<ProjectMembersFiltersProps> = ({
             onChange={handleModelSettingsFilterChange}
             options={MODEL_SETTINGS_FILTER_OPTIONS}
             placeholder="Filter by model settings"
+          />
+        </div>
+      )}
+      {showAccountTypeFilter && (
+        <div className="min-w-44">
+          <MultiSelect
+            showCheckbox
+            id="account-type-filter"
+            name="account-type-filter"
+            label="Account type"
+            placeholder="All"
+            value={localFilters.accountTypes}
+            onChange={handleAccountTypesChange}
+            options={ACCOUNT_TYPE_OPTIONS}
           />
         </div>
       )}

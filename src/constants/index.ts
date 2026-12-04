@@ -29,6 +29,10 @@ export const AUTHOR_USER = 'user'
 export const AUTHOR_OPERATOR = 'operator'
 
 export const USER_TYPE_EXTERNAL = 'external'
+export const USER_TYPE_SERVICE_ACCOUNT = 'service_account'
+
+/** Bulk "View analytics" puts one `users` query key per member in the URL; keep it below URL limits. */
+export const MAX_BULK_ANALYTICS_USERS = 100
 
 export const INDEX_VALIDATION_REGEX_PATTERN = {
   beginsWith: /^(?![_-])/,

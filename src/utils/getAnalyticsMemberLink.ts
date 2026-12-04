@@ -24,6 +24,8 @@ import { computeAnalyticsBudgetPeriod } from './analyticsBudgetPeriod'
  * Builds the full analytics href for a project member, setting every known
  * filter key explicitly so no stale localStorage value bleeds in.
  *
+ * `userId` may be a list: each id becomes its own repeated `users` query key.
+ *
  * NOTE on userId: pass `UserListItem.id`. Verify this matches the `id` field
  * returned by `GET v1/analytics/users` (what `formatUserOptions` uses as the
  * option value). If they differ, resolve the correct id via
@@ -32,13 +34,13 @@ import { computeAnalyticsBudgetPeriod } from './analyticsBudgetPeriod'
 export function getAnalyticsMemberLink(
   router: ReturnType<typeof useVueRouter>,
   projectName: string,
-  userId: string,
+  userId: string | string[],
   budgets: ProjectBudget[]
 ): string {
   const period = computeAnalyticsBudgetPeriod(budgets)
   const hasBudgetPeriod = 'start_date' in period
 
-  const query: Record<string, string> = {
+  const query: Record<string, string | string[]> = {
     tab: AnalyticsDashboard.insights,
     projects: projectName,
     users: userId,

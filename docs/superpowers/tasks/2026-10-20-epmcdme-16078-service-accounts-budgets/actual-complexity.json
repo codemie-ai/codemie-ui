@@ -1,0 +1,24 @@
+{
+  "schema": 1,
+  "generated": "2026-10-21T00:00:00Z",
+  "dimensions": {
+    "component_scope":      { "score": 3, "label": "M" },
+    "requirements_clarity": { "score": 2, "label": "S" },
+    "technical_risk":       { "score": 3, "label": "M" },
+    "file_change_estimate": { "score": 5, "label": "XL" },
+    "dependencies":         { "score": 1, "label": "XS" },
+    "affected_layers":      { "score": 2, "label": "S" }
+  },
+  "total": 16,
+  "size": "M",
+  "band_range": "15-20",
+  "files_changed": 12,
+  "routing": "brainstorming",
+  "key_reasoning": [
+    { "dimension": "file_change_estimate", "reason": "12 src files (+476/-42) per diffstat maps to XL, though changes are concentrated in the project Members UI area." },
+    { "dimension": "technical_risk", "reason": "Account type filter, Service account badge and bulk analytics with 100-member cap follow existing members/analytics patterns; backend 403 on GET /v1/admin/users is deferred to a sibling repo, a residual integration risk. Tests for cap/edge cases add mild risk." },
+    { "dimension": "component_scope", "reason": "Members tab components, store/API usage and analytics action in one repo, clear pattern." }
+  ],
+  "red_flags_applied": [],
+  "split_recommendation": null
+}

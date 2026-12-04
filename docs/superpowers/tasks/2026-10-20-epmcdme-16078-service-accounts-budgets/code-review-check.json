@@ -1,0 +1,139 @@
+{
+  "decision": "approve",
+  "rationale": "All three prior findings are resolved in the fix-up diff with test evidence and green gates. The fix-up adds no new security, public-API, data-loss or build/runtime risk; the narrow confirmation pass was not needed. Noted, not blocking: the service-accounts empty message also appears when a search/role filter matches nothing, and business_review/standards_review are carried forward from round 1 (its CR-001..CR-003 partials are the ones now resolved).",
+  "confidence": "high",
+  "risk_flags": [],
+  "business_review": [
+    {
+      "kind": "story-ac",
+      "item": "AC1 PM views service accounts of their project (category switch + badge)",
+      "status": "pass",
+      "notes": "Tabs in ProjectMembersFilters; user_type:'service_account' in getBaseUserFilters; badge in user cell; ProjectMembersServiceAccounts.test.tsx"
+    },
+    {
+      "kind": "story-ac",
+      "item": "AC2 PM views usage/spend analytics (Budget Allocations + View analytics row and bulk)",
+      "status": "pass",
+      "notes": "Row item unchanged; bulk item via bulkAnalyticsHref; integration test asserts projects and repeated users keys"
+    },
+    {
+      "kind": "story-ac",
+      "item": "AC3 Data scoped to selected project",
+      "status": "pass",
+      "notes": "projects:[project.name] on list; project.name in bulk link"
+    },
+    {
+      "kind": "story-ac",
+      "item": "AC4 No access to other projects' accounts",
+      "status": "na",
+      "notes": "Depends on backend 403 in ../codemie; out of scope for this UI-only diff"
+    },
+    {
+      "kind": "story-ac",
+      "item": "AC5 Non-PMs cannot access budgets/analytics",
+      "status": "pass",
+      "notes": "Bulk bar only for canManageProject; analytics item enterprise-only"
+    },
+    {
+      "kind": "story-ac",
+      "item": "AC6 No budget / no usage handled",
+      "status": "partial",
+      "notes": "$0 rows and budget predicate fix fine; empty state is the generic EmptyList, not category-specific (CR-003)"
+    },
+    {
+      "kind": "story-ac",
+      "item": "AC7 No regression (All = current list)",
+      "status": "pass",
+      "notes": "userCategory defaults to 'all': no user_type, no client-side exclusion; fetch-all only when a filter is active"
+    },
+    {
+      "kind": "spec",
+      "item": "UserType + USER_TYPE_SERVICE_ACCOUNT; not added to USER_TYPES edit dropdown",
+      "status": "pass",
+      "notes": "types/entity/user.ts, constants/index.ts; constants/user.ts untouched"
+    },
+    {
+      "kind": "spec",
+      "item": "Category switch; service accounts filtered server-side",
+      "status": "pass",
+      "notes": "getBaseUserFilters; areFiltersEmpty includes userCategory; Clear All resets via initial filters"
+    },
+    {
+      "kind": "spec",
+      "item": "Users category excludes service accounts via fetch-all path; pagination total and select-all correct",
+      "status": "partial",
+      "notes": "Logic is correct (fetchUsers and onFetchAll share matchesClientSideFilters) but the test never asserts total or select-all (CR-002)"
+    },
+    {
+      "kind": "spec",
+      "item": "Badge on service-account rows",
+      "status": "pass",
+      "notes": "StatusBadge showDot=false; test asserts exactly one status"
+    },
+    {
+      "kind": "spec",
+      "item": "Bulk 'View analytics' first item, any category, same gating, same tab, selection kept",
+      "status": "pass",
+      "notes": "bulkActionItems order test; enterprise gate in manager; disabled until budgets loaded"
+    },
+    {
+      "kind": "spec",
+      "item": "getAnalyticsMemberLink accepts string|string[] with repeated users keys",
+      "status": "pass",
+      "notes": "Unit and integration tests; real createSearchParamsString emits repeated keys"
+    },
+    {
+      "kind": "spec",
+      "item": "Empty states: 'No service accounts in this project'",
+      "status": "partial",
+      "notes": "Generic EmptyList shown; no category-specific message, no test (CR-003)"
+    },
+    {
+      "kind": "spec",
+      "item": "Risk: long bulk URL on select-all - verify Analytics page or cap selection",
+      "status": "partial",
+      "notes": "No cap, tooltip, or verification evidence (CR-001)"
+    },
+    {
+      "kind": "spec",
+      "item": "Backend GET /v1/admin/users 403 for foreign projects",
+      "status": "na",
+      "notes": "Sibling ../codemie repo; out of scope for this session"
+    }
+  ],
+  "standards_review": [
+    {
+      "kind": "commit-format",
+      "status": "na",
+      "notes": "No commits made yet; ticket prefix EPMCDME-16078 required at commit time"
+    },
+    {
+      "kind": "code-quality",
+      "status": "pass",
+      "notes": "lint, typecheck, license headers, license-check, secrets, unit, integration, build all green; no code-quality guide present in .ai-run/guides/standards"
+    },
+    {
+      "kind": "security",
+      "status": "pass",
+      "notes": "No HTML sinks, redirects, or secrets added; link built through router.resolve with encoded query params"
+    }
+  ],
+  "findings": [],
+  "finding_status": [
+    {
+      "id": "CR-001",
+      "status": "resolved",
+      "notes": "MAX_BULK_ANALYTICS_USERS=100 in constants; getBulkAnalyticsState disables the item and sets a tooltip above the cap; integration test with 101 members asserts aria-disabled and tooltip; bulk-actions unit test covers the tooltip prop"
+    },
+    {
+      "id": "CR-002",
+      "status": "resolved",
+      "notes": "New test selects all in the Users category and asserts '2 selected' plus checked header checkbox, which holds only if total equals the filtered count"
+    },
+    {
+      "id": "CR-003",
+      "status": "resolved",
+      "notes": "Table gains optional emptyContent (added to propsAreEqual referenceKeys so memoisation re-renders); manager passes 'No service accounts in this project' for the Service accounts category; test asserts it"
+    }
+  ]
+}

@@ -41,7 +41,13 @@ import Pagination from '@/components/Pagination'
 import Spinner from '@/components/Spinner'
 import StatusBadge, { StatusEnum } from '@/components/StatusBadge/StatusBadge'
 import Table from '@/components/Table'
-import { ButtonSize, ButtonType, DECIMAL_PAGINATION_OPTIONS } from '@/constants'
+import {
+  ButtonSize,
+  ButtonType,
+  DECIMAL_PAGINATION_OPTIONS,
+  MAX_BULK_ANALYTICS_USERS,
+  USER_TYPE_SERVICE_ACCOUNT,
+} from '@/constants'
 import { useTableSelection } from '@/hooks/useTableSelection'
 import { useVueRouter } from '@/hooks/useVueRouter'
 import { getErrorMessage } from '@/pages/integrations/utils/getErrorMessage'
@@ -82,10 +88,18 @@ import ProjectMembersFilters, {
   ALL_USAGE_RANGES,
   getInitialFilters,
   BudgetUsageFilter,
+  AccountType,
   isDefaultBudgetUsageFilter,
   ModelSettingsFilter,
   ProjectMembersFiltersState,
 } from './ProjectMembersFilters'
+
+/** No selection or both types means every account; exactly one type narrows the list. */
+// Service accounts are only shown to project managers, so other viewers get no account scoping.
+const getAccountTypeScope = (accountTypes: AccountType[], canManageProject: boolean) => {
+  const single = canManageProject && accountTypes.length === 1 ? accountTypes[0] : null
+  return { excludesServiceAccounts: single === 'user', onlyServiceAccounts: single === 'service' }
+}
 
 const isExplicitModelOverride = ([, value]: [string, ModelOverrideMap[string]]) =>
   value !== 'project'
@@ -158,6 +172,11 @@ const revokeModelOverrides = async (projectName: string, userIds: string[]): Pro
     true
   )
 }
+
+const getBulkAnalyticsTooltip = (isOverLimit: boolean) =>
+  isOverLimit
+    ? `Select less than or equal to ${MAX_BULK_ANALYTICS_USERS} members to view analytics`
+    : undefined
 
 const matchesBudgetUsage = (
   user: UserListItem,
@@ -435,12 +454,14 @@ const ProjectMembersManager: FC<ProjectMembersManagerProps> = ({
     isUserModelOverrideEnabled,
     filters.modelSettings
   )
-  const needsClientFiltering = hasBudgetUsageFilter || hasModelSettingsFilter
-  // An empty override map from a pending or failed load would hide every user under "Custom".
-  const matchesModelFilter = (user: UserListItem, overrideEnabled: Record<string, boolean>) =>
-    !hasModelSettingsFilter ||
-    modelOverridesStatusRef.current !== 'ready' ||
-    matchesModelSettings(user, overrideEnabled, filters.modelSettings)
+  // The API only matches user_type by equality, so excluding service accounts is client-side
+  // and needs the fetch-all path to keep page totals and select-all correct.
+  const { excludesServiceAccounts, onlyServiceAccounts } = getAccountTypeScope(
+    filters.accountTypes,
+    canManageProject
+  )
+  const needsClientSideFiltering =
+    hasBudgetUsageFilter || hasModelSettingsFilter || excludesServiceAccounts
   const visibleUsers = users
 
   const handleFiltersChange = useCallback((nextFilters: ProjectMembersFiltersState) => {
@@ -461,8 +482,9 @@ const ProjectMembersManager: FC<ProjectMembersManagerProps> = ({
       projects: [project.name],
       search: filters.search || undefined,
       platform_role: filters.role === 'all' ? null : filters.role,
+      user_type: onlyServiceAccounts ? USER_TYPE_SERVICE_ACCOUNT : undefined,
     }),
-    [filters.role, filters.search, project.name]
+    [filters.role, filters.search, onlyServiceAccounts, project.name]
   )
 
   const fetchAllMatchingUsers = useCallback(async () => {
@@ -482,9 +504,34 @@ const ProjectMembersManager: FC<ProjectMembersManagerProps> = ({
     return [firstPage, ...restPages].flatMap((result) => result.data)
   }, [getBaseUserFilters])
 
+  // Each predicate runs only when its own filter is active: matchesBudgetUsage rejects members
+  // without usage data, which must not hide them while only the category is narrowed.
+  // An empty override map from a pending or failed load would hide every user under "Custom".
+  const matchesClientSideFilters = useCallback(
+    (user: UserListItem, overrideEnabled: Record<string, boolean>) =>
+      !(excludesServiceAccounts && user.user_type === USER_TYPE_SERVICE_ACCOUNT) &&
+      (!hasBudgetUsageFilter ||
+        matchesBudgetUsage(
+          user,
+          budgetAllocationLookupRef.current,
+          spendingByUserIdRef.current,
+          filters.budgetUsage
+        )) &&
+      (!hasModelSettingsFilter ||
+        modelOverridesStatusRef.current !== 'ready' ||
+        matchesModelSettings(user, overrideEnabled, filters.modelSettings)),
+    [
+      excludesServiceAccounts,
+      hasBudgetUsageFilter,
+      hasModelSettingsFilter,
+      filters.budgetUsage,
+      filters.modelSettings,
+    ]
+  )
+
   const fetchUsers = useCallback(
     async (page: number, perPage: number) => {
-      if (!needsClientFiltering) {
+      if (!needsClientSideFiltering) {
         const result = await userStore.getUsers({
           page,
           perPage,
@@ -496,16 +543,8 @@ const ProjectMembersManager: FC<ProjectMembersManagerProps> = ({
       }
 
       const allUsers = await fetchAllMatchingUsers()
-      const filteredUsers = allUsers.filter(
-        (user) =>
-          (!hasBudgetUsageFilter ||
-            matchesBudgetUsage(
-              user,
-              budgetAllocationLookupRef.current,
-              spendingByUserIdRef.current,
-              filters.budgetUsage
-            )) &&
-          matchesModelFilter(user, modelOverrideEnabledRef.current)
+      const filteredUsers = allUsers.filter((user) =>
+        matchesClientSideFilters(user, modelOverrideEnabledRef.current)
       )
       const start = page * perPage
       const result = {
@@ -516,14 +555,7 @@ const ProjectMembersManager: FC<ProjectMembersManagerProps> = ({
       setPagination(result.pagination)
       return result
     },
-    [
-      fetchAllMatchingUsers,
-      filters.budgetUsage,
-      filters.modelSettings,
-      getBaseUserFilters,
-      hasBudgetUsageFilter,
-      needsClientFiltering,
-    ]
+    [fetchAllMatchingUsers, getBaseUserFilters, matchesClientSideFilters, needsClientSideFiltering]
   )
 
   const tableSelection = useTableSelection<UserListItem>({
@@ -531,23 +563,28 @@ const ProjectMembersManager: FC<ProjectMembersManagerProps> = ({
     currentItems: visibleUsers,
     onFetchAll: async () => {
       const allUsers = await fetchAllMatchingUsers()
-      return needsClientFiltering
-        ? allUsers.filter(
-            (user) =>
-              (!hasBudgetUsageFilter ||
-                matchesBudgetUsage(
-                  user,
-                  budgetAllocationLookupRef.current,
-                  spendingByUserIdRef.current,
-                  filters.budgetUsage
-                )) &&
-              matchesModelFilter(user, modelOverrideEnabled)
-          )
+      return needsClientSideFiltering
+        ? allUsers.filter((user) => matchesClientSideFilters(user, modelOverrideEnabled))
         : allUsers
     },
   })
 
   const { selected, clearSelection, onSelectAllChange } = tableSelection
+
+  const isBulkAnalyticsOverLimit = selected.length > MAX_BULK_ANALYTICS_USERS
+
+  const bulkAnalyticsHref = useMemo(
+    () =>
+      isEnterpriseEdition()
+        ? getAnalyticsMemberLink(
+            router,
+            project.name,
+            selected.map((user) => user.id),
+            memberBudgets
+          )
+        : undefined,
+    [router, project.name, selected, memberBudgets]
+  )
 
   const handleSelectAllChange = useCallback(
     async (checked: boolean) => {
@@ -887,6 +924,9 @@ const ProjectMembersManager: FC<ProjectMembersManagerProps> = ({
             >
               {user.name}
             </span>
+            {canManageProject && user.user_type === USER_TYPE_SERVICE_ACCOUNT && (
+              <StatusBadge status={StatusEnum.NotStarted} text="Service account" showDot={false} />
+            )}
             <span className="text-xs text-text-primary whitespace-nowrap overflow-hidden text-ellipsis">
               {user.email}
             </span>
@@ -1071,6 +1111,7 @@ const ProjectMembersManager: FC<ProjectMembersManagerProps> = ({
             initialFilters={filters}
             onFilterChange={handleFiltersChange}
             isUserModelOverrideEnabled={isUserModelOverrideEnabled}
+            showAccountTypeFilter={canManageProject}
           />
         </div>
 
@@ -1090,6 +1131,9 @@ const ProjectMembersManager: FC<ProjectMembersManagerProps> = ({
               onBudgetsChanged={refreshBudgets}
               onOverrideModels={() => openModelOverrides(selected)}
               isUserModelOverrideEnabled={isUserModelOverrideEnabled}
+              analyticsHref={bulkAnalyticsHref}
+              analyticsDisabled={!budgetsLoaded || isBulkAnalyticsOverLimit}
+              analyticsInfoTooltip={getBulkAnalyticsTooltip(isBulkAnalyticsOverLimit)}
               budgets={budgets ?? []}
               budgetAllocationLookup={budgetAllocationLookup}
             />

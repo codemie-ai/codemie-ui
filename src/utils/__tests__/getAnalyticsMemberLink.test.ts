@@ -94,4 +94,19 @@ describe('getAnalyticsMemberLink', () => {
       expect(paramsNoBudget.has(key), `key "${key}" missing in no-budget branch`).toBe(true)
     }
   })
+
+  it('emits one repeated users key per id when given an array of ids', () => {
+    const router = {
+      resolve: vi.fn(({ query }: { query: Record<string, string | string[]> }) => {
+        const params = new URLSearchParams()
+        Object.entries(query).forEach(([key, value]) =>
+          [value].flat().forEach((v) => params.append(key, v))
+        )
+        return { fullPath: '/analytics', searchParamsString: params.toString() }
+      }),
+    }
+    const href = getAnalyticsMemberLink(router as any, 'proj', ['u-1', 'u-2'], [baseBudget()])
+    const params = new URLSearchParams(href.split('?')[1])
+    expect(params.getAll('users')).toEqual(['u-1', 'u-2'])
+  })
 })

@@ -1,0 +1,23 @@
+{
+  "decision": "approve",
+  "rationale": "Edge-case and acceptance lenses ran; no blocking findings after reachability checks. 2 deferred (backend 403 on GET /v1/admin/users and other-caller check, out of scope per task; see code-review-deferred.md), 2 dismissed (unneeded href build above 100 selected; missing loading tooltip, both below emission floor). Confidence medium because the acceptance backend criteria are unimplemented by design.",
+  "confidence": "medium",
+  "risk_flags": [],
+  "business_review": [
+    { "kind": "spec", "item": "Account type multi-select (Regular User, Service Account) in filter row", "status": "pass", "notes": "MultiSelect added in ProjectMembersFilters.tsx" },
+    { "kind": "spec", "item": "Nothing or both selected shows every account", "status": "pass", "notes": "Scope narrows only when exactly one type selected" },
+    { "kind": "spec", "item": "Only Service Account uses server-side user_type filter", "status": "pass", "notes": "Covered by ProjectMembersServiceAccounts tests" },
+    { "kind": "spec", "item": "Only Regular User excludes service accounts client-side via fetch-all path", "status": "pass", "notes": "Select-all test added" },
+    { "kind": "spec", "item": "Clear All resets Account type", "status": "pass", "notes": "Test added" },
+    { "kind": "spec", "item": "Service account badge on matching rows", "status": "pass", "notes": "Badge test added" },
+    { "kind": "spec", "item": "Bulk View analytics with repeated users key; gating; same tab", "status": "pass", "notes": "Enterprise, manager, budgets-loaded gating present" },
+    { "kind": "spec", "item": "Selection cap 100 with info tooltip", "status": "pass", "notes": "Tests cover 101 selected" },
+    { "kind": "spec", "item": "Default view unchanged; Budgets tab untouched", "status": "pass", "notes": "No user_type sent by default" }
+  ],
+  "standards_review": [
+    { "kind": "commit-format", "status": "pass", "notes": "2 subjects in range match EPMCDME-XXXX: Capital sentence, non-zero ticket, no trailing period" },
+    { "kind": "code-quality", "status": "na", "notes": "no .ai-run/guides/standards/code-quality.md in the repo and no ref passed; absent standard" },
+    { "kind": "security", "status": "pass", "notes": "changed src files checked against security-patterns.md: no HTML sinks, window.open/location assignment, postMessage, config or secrets added; analytics href is built via router.resolve to an internal route" }
+  ],
+  "findings": []
+}

@@ -14,6 +14,7 @@
 //
 
 import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
+import { MemoryRouter } from 'react-router'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 import { projectBudgetsStore } from '@/store/projectBudgets'
@@ -111,7 +112,11 @@ const renderBulk = (overrides: Record<string, unknown> = {}) => {
     budgetAllocationLookup: null,
     ...overrides,
   }
-  render(<ProjectMembersBulkActions {...(props as any)} />)
+  render(
+    <MemoryRouter>
+      <ProjectMembersBulkActions {...(props as any)} />
+    </MemoryRouter>
+  )
   return props as typeof props & Record<string, ReturnType<typeof vi.fn>>
 }
 
@@ -329,5 +334,62 @@ describe('ProjectMembersBulkActions — no reset usage', () => {
 
     expect(screen.getByText('submit-override')).toBeInTheDocument()
     expect(screen.queryByText('reset-prop-passed')).not.toBeInTheDocument()
+  })
+})
+
+describe('ProjectMembersBulkActions — view analytics', () => {
+  afterEach(cleanup)
+
+  const openMenu = () => {
+    const bar = screen.getByText('2 selected').parentElement as HTMLElement
+    fireEvent.click(within(bar).getByRole('button', { name: /More options/ }))
+  }
+
+  const analyticsHref = '/analytics?projects=Test+Project&users=u-1&users=u-2'
+
+  it('offers View analytics as the first bulk item, linking to the prebuilt href', () => {
+    renderBulk({ analyticsHref })
+    openMenu()
+
+    const items = screen.getAllByRole('menuitem')
+    expect(items[0]).toHaveAccessibleName('View analytics')
+    expect(items[0].tagName).toBe('A')
+    expect(items[0]).toHaveAttribute('href', analyticsHref)
+    expect(items[1]).toHaveAccessibleName('Change Role')
+  })
+
+  it('omits View analytics when no href is provided', () => {
+    renderBulk()
+    openMenu()
+
+    expect(screen.queryByRole('menuitem', { name: 'View analytics' })).not.toBeInTheDocument()
+  })
+
+  it('shows the info tooltip next to the View analytics item', () => {
+    renderBulk({
+      analyticsHref,
+      analyticsDisabled: true,
+      analyticsInfoTooltip: 'Select less than or equal to 100 members to view analytics',
+    })
+    openMenu()
+
+    expect(
+      within(screen.getByRole('menuitem', { name: 'View analytics' })).getByText(
+        'Select less than or equal to 100 members to view analytics'
+      ).parentElement
+    ).toHaveAttribute(
+      'data-tooltip-content',
+      'Select less than or equal to 100 members to view analytics'
+    )
+  })
+
+  it('disables View analytics while analyticsDisabled is set', () => {
+    renderBulk({ analyticsHref, analyticsDisabled: true })
+    openMenu()
+
+    expect(screen.getByRole('menuitem', { name: 'View analytics' })).toHaveAttribute(
+      'aria-disabled',
+      'true'
+    )
   })
 })

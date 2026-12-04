@@ -31,6 +31,7 @@ import {
 import React, { memo, MouseEventHandler, useId, useRef, useState } from 'react'
 import { Link } from 'react-router'
 
+import InfoSvg from '@/assets/icons/info.svg?react'
 import NavigationMoreSvg from '@/assets/icons/navigation-more.svg?react'
 import { useFocusReturn } from '@/hooks/useFocusReturn'
 import { cn } from '@/utils/utils'
@@ -38,6 +39,8 @@ import { cn } from '@/utils/utils'
 export interface NavigationItem {
   title: string
   tooltip?: string
+  /** Shows an info icon after the title whose tooltip explains why the item is unavailable. */
+  infoTooltip?: string
   onClick?: MouseEventHandler<HTMLButtonElement>
   href?: string
   divider?: false
@@ -206,6 +209,16 @@ const NavigationMore: React.FC<NavigationMoreProps> = ({
                       </span>
                     )}
                     <span className="min-w-0 grow truncate text-left">{item.title}</span>
+                    {item.infoTooltip && (
+                      <span
+                        className="pointer-events-auto flex shrink-0 items-center"
+                        data-tooltip-id="react-tooltip"
+                        data-tooltip-content={item.infoTooltip}
+                      >
+                        <InfoSvg className="size-4 text-text-quaternary" aria-hidden="true" />
+                        <span className="sr-only">{item.infoTooltip}</span>
+                      </span>
+                    )}
                   </>
                 )
 

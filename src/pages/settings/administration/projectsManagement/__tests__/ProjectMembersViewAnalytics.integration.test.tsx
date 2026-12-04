@@ -16,7 +16,7 @@
 // Import order matters: @/test-utils/integration must evaluate BEFORE @/store/* imports.
 // eslint-disable-next-line import/order
 import '@/test-utils/integration'
-import { render, screen, waitFor } from '@testing-library/react'
+import { render, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { MemoryRouter } from 'react-router'
 import { describe, it, expect, vi, beforeEach } from 'vitest'
@@ -53,8 +53,12 @@ vi.mock('@/hooks/useVueRouter', async (importOriginal) => {
       replace: vi.fn(),
       back: vi.fn(),
       currentRoute: { value: { path: '/', name: '', params: {}, query: {}, hash: '' } },
-      resolve: vi.fn(({ query }: { query: Record<string, string> }) => {
-        const qs = new URLSearchParams(query).toString()
+      resolve: vi.fn(({ query }: { query: Record<string, string | string[]> }) => {
+        const params = new URLSearchParams()
+        Object.entries(query).forEach(([key, value]) =>
+          [value].flat().forEach((v) => params.append(key, v))
+        )
+        const qs = params.toString()
         const fullPath = qs ? `/analytics?${qs}` : '/analytics'
         return { fullPath, path: fullPath, href: fullPath, searchParamsString: qs }
       }),
@@ -333,5 +337,79 @@ describe('ProjectMembersManager — Actions dropdown', () => {
     await waitFor(() => {
       expect(item).toHaveAttribute('aria-disabled', 'false')
     })
+  })
+})
+
+describe('ProjectMembersManager — bulk View analytics', () => {
+  beforeEach(() => {
+    vi.clearAllMocks()
+    userStore.user = { userId: 'admin-1', isAdmin: true } as never
+    userStore.getUsers = vi
+      .fn()
+      .mockResolvedValue(
+        usersResponse([
+          buildUser('u-1', 'Jane Doe', 'jane@epam.com'),
+          buildUser('sa-1', 'api-alpha', 'api-alpha@epam.com'),
+        ])
+      )
+    vi.spyOn(projectBudgetsStore, 'listProjectBudgets').mockResolvedValue(mockBudgets)
+  })
+
+  it('links the selected members to one Analytics page with a repeated users key per id', async () => {
+    const user = userEvent.setup()
+    render(
+      <MemoryRouter>
+        <ProjectMembersManager project={mockProject} budgets={[]} />
+      </MemoryRouter>
+    )
+
+    await screen.findByText('Jane Doe')
+    const rowCheckboxes = within(screen.getByRole('table')).getAllByRole('checkbox')
+    await user.click(rowCheckboxes[1])
+    await user.click(rowCheckboxes[2])
+
+    const bar = screen.getByText('2 selected').parentElement as HTMLElement
+    await user.click(within(bar).getByRole('button', { name: /bulk actions|more options/i }))
+
+    const item = await screen.findByRole('menuitem', { name: 'View analytics' })
+    await waitFor(() => expect(item).toHaveAttribute('aria-disabled', 'false'))
+    const params = new URLSearchParams((item.getAttribute('href') ?? '').split('?')[1])
+    expect(params.get('projects')).toBe('Alpha')
+    expect(params.getAll('users')).toEqual(['u-1', 'sa-1'])
+  })
+
+  it('disables bulk View analytics with an info tooltip when more than 100 members are selected', async () => {
+    const many = Array.from({ length: 101 }, (_, i) =>
+      buildUser(`u-${i}`, `User ${i}`, `user${i}@epam.com`)
+    )
+    userStore.getUsers = vi.fn(async ({ page, perPage }: { page: number; perPage: number }) => ({
+      data: many.slice(page * perPage, (page + 1) * perPage),
+      pagination: { page, per_page: perPage, total: many.length },
+    })) as never
+
+    const user = userEvent.setup()
+    render(
+      <MemoryRouter>
+        <ProjectMembersManager project={mockProject} budgets={[]} />
+      </MemoryRouter>
+    )
+
+    await screen.findByText('User 0')
+    await user.click(within(screen.getByRole('table')).getAllByRole('checkbox')[0])
+    await screen.findByText('101 selected')
+
+    const bar = screen.getByText('101 selected').parentElement as HTMLElement
+    await user.click(within(bar).getByRole('button', { name: /bulk actions|more options/i }))
+
+    const item = await screen.findByRole('menuitem', { name: 'View analytics' })
+    expect(item).toHaveAttribute('aria-disabled', 'true')
+    expect(
+      within(item).getByText('Select less than or equal to 100 members to view analytics', {
+        ignore: false,
+      }).parentElement
+    ).toHaveAttribute(
+      'data-tooltip-content',
+      'Select less than or equal to 100 members to view analytics'
+    )
   })
 })
