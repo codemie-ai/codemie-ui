@@ -16,6 +16,7 @@
 import { useContext } from 'react'
 
 import { Checkbox } from '@/components/form/Checkbox'
+import StatusBadge, { StatusEnum } from '@/components/StatusBadge'
 import TooltipButton from '@/components/TooltipButton'
 import type { SettingUpdateOptions } from '@/hooks/useToolkitSelection'
 import { WorkflowContext } from '@/pages/workflows/editor/hooks/useWorkflowContext'
@@ -72,6 +73,8 @@ interface ToolkitProps {
   onAddSettingClick: (credentialType: string) => void
   searchQuery?: string
   isChatConfig?: boolean
+  hideCredentialAffordances?: boolean
+  getBlockedReason?: (toolkitId: string, toolName?: string) => string | undefined
   defaultTools?: DefaultToolsState
 }
 
@@ -90,6 +93,8 @@ const Toolkit = ({
   onAddSettingClick,
   searchQuery = '',
   isChatConfig: _isChatConfig,
+  hideCredentialAffordances = false,
+  getBlockedReason,
   defaultTools,
 }: ToolkitProps) => {
   const workflowContext = useContext(WorkflowContext)
@@ -242,13 +247,17 @@ const Toolkit = ({
               )
             }
             const showIntegration =
-              isToolSelected(tool) && tool.settings_config && !toolkit.is_external
+              isToolSelected(tool) &&
+              tool.settings_config &&
+              !toolkit.is_external &&
+              !hideCredentialAffordances
             const toolValue = selectedToolkit?.tools.find((tl) => tool.name === tl.name)?.settings
             const isAutoMode = isToolAutoMode(tool.name)
+            const blockedReason = getBlockedReason?.(toolkit.toolkit, tool.name)
 
             return (
               <div key={tool.name} className="flex flex-col gap-3">
-                <div className="flex items-center justify-between gap-4">
+                <div className="flex items-center gap-4">
                   <div className="min-w-0">
                     <Checkbox
                       label={toolLabel}
@@ -264,6 +273,13 @@ const Toolkit = ({
                       }}
                     />
                   </div>
+                  {blockedReason && (
+                    <StatusBadge
+                      status={StatusEnum.Warning}
+                      text="Blocked by policy"
+                      showDot={false}
+                    />
+                  )}
                 </div>
                 {/* Shown regardless of the author's own integrations: the toggle is about looking
                     credentials up per consuming user, which does not depend on what the author
@@ -311,6 +327,7 @@ const Toolkit = ({
           {toolkit.settings_config &&
             selectedToolkit &&
             !toolkit.is_external &&
+            !hideCredentialAffordances &&
             (() => {
               const field = getToolkitFieldData()
               return (

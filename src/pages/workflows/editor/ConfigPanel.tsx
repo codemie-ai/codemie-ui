@@ -434,7 +434,12 @@ const ConfigPanel = forwardRef<ConfigPanelRef, ConfigPanelProps>(
             onDelete={onDeleteNode}
             onDuplicate={onDuplicateNode}
             project={project ?? ''}
-            {...{ isGlobal: Boolean(workflow?.is_global), isCreator }}
+            {...{
+              isGlobal: Boolean(workflow?.is_global),
+              isCreator,
+              workflowTools: workflow?.tools,
+              workflowAssistants: workflow?.assistants,
+            }}
           />
         ),
       }
@@ -443,6 +448,8 @@ const ConfigPanel = forwardRef<ConfigPanelRef, ConfigPanelProps>(
       project,
       workflow?.is_global,
       isCreator,
+      workflow?.tools,
+      workflow?.assistants,
       selectedNode,
       updateIssues,
       onUpdateConfig,

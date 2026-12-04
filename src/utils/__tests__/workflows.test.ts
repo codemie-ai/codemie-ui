@@ -84,6 +84,50 @@ describe('getToolkitsFromConfiguration', () => {
     expect(result[0].tools[0].name).toBe('nonexistent_tool')
   })
 
+  it('should use the real toolkit name from tool.toolkit when the toolkit is unresolvable', () => {
+    const tools: AssistantTool[] = [{ name: 'git_create_commit', toolkit: 'Git' }]
+    const availableToolkits: AssistantToolkit[] = [
+      createMockToolkit(GITHUB_TOOLKIT, [createMockTool('github_create_issue')]),
+    ]
+
+    const result = getToolkitsFromConfiguration(tools, availableToolkits, {})
+
+    expect(result).toHaveLength(1)
+    expect(result[0].toolkit).toBe('Git')
+    expect(result[0].label).toBe('Git')
+    expect(result[0].tools).toHaveLength(1)
+    expect(result[0].tools[0].name).toBe('git_create_commit')
+  })
+
+  it('should keep the tool under its real toolkit when the toolkit exists but no longer lists that tool', () => {
+    const RESEARCH_TOOLKIT = 'Research' as ToolkitType
+    const tools: AssistantTool[] = [{ name: 'wikipedia', toolkit: 'Research' }]
+    const availableToolkits: AssistantToolkit[] = [
+      createMockToolkit(RESEARCH_TOOLKIT, [createMockTool('google_search_tool_json')]),
+    ]
+
+    const result = getToolkitsFromConfiguration(tools, availableToolkits, {})
+
+    expect(result).toHaveLength(1)
+    expect(result[0].toolkit).toBe('Research')
+    expect(result[0].tools).toHaveLength(1)
+    expect(result[0].tools[0].name).toBe('wikipedia')
+    // A real `label` is required: downstream components like Toolkit.tsx render it directly
+    // and crash/blank-out on tools built without one (e.g. once governance reconciliation
+    // merges this synthetic tool into a real catalog toolkit's own tools array).
+    expect(result[0].tools[0].label).toBe('wikipedia')
+  })
+
+  it('should fall back to the Plugin toolkit when tool.toolkit is absent and unresolvable', () => {
+    const tools: AssistantTool[] = [{ name: 'nonexistent_tool' }]
+
+    const result = getToolkitsFromConfiguration(tools, [], {})
+
+    expect(result).toHaveLength(1)
+    expect(result[0].toolkit).toBe('Plugin')
+    expect(result[0].label).toBe('')
+  })
+
   it('should map tools to their correct toolkits', () => {
     const tools: AssistantTool[] = [{ name: 'github_create_issue' }, { name: 'slack_send_message' }]
 

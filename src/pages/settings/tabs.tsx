@@ -26,6 +26,7 @@ import {
   isBudgetManagementEnabled,
   isTeamsEnabled,
   isMarketplaceManagementEnabled,
+  isToolkitGovernanceEnabled,
 } from '@/utils/featureFlags'
 
 // Enterprise-only admin items. Users management is intentionally NOT part of this list —
@@ -63,6 +64,7 @@ interface AdminChildrenContext {
   isProjectAdmin: boolean
   isMcpFeatureEnabled: boolean
   isCostCentersFeatureEnabled: boolean
+  isToolkitGovernanceFeatureEnabled: boolean
   isTeamsBotEnabled: boolean
   isMarketplaceMgmtEnabled: boolean
   isEnterprise: boolean
@@ -79,6 +81,12 @@ const buildAdministrationChildren = (ctx: AdminChildrenContext): LayoutTab[] => 
     title: 'Customer Configuration',
     url: '/settings/administration/customer-configuration',
   }
+  const toolkitGovernanceTab: LayoutTab = {
+    id: SettingsTab.TOOLKIT_GOVERNANCE,
+    name: 'Toolkit management',
+    title: 'Toolkit management',
+    url: '/settings/administration/toolkit-management',
+  }
   const costCentersTab: LayoutTab[] = ctx.isCostCentersFeatureEnabled
     ? [
         {
@@ -93,6 +101,7 @@ const buildAdministrationChildren = (ctx: AdminChildrenContext): LayoutTab[] => 
     return [
       ...ctx.activityEventsTab,
       customerConfigurationTab,
+      ...(ctx.isToolkitGovernanceFeatureEnabled ? [toolkitGovernanceTab] : []),
       ...costCentersTab,
       ctx.projectsTab,
       ...ctx.usersManagementTab,
@@ -133,6 +142,7 @@ const buildAdministrationChildren = (ctx: AdminChildrenContext): LayoutTab[] => 
     ...ctx.activityEventsTab,
     // the write guard admits maintainers too, so the tab must reach them
     ...(ctx.isMaintainer ? [customerConfigurationTab] : []),
+    ...(ctx.isMaintainer && ctx.isToolkitGovernanceFeatureEnabled ? [toolkitGovernanceTab] : []),
     ctx.projectsTab,
     ...(ctx.isMaintainer && ctx.isMarketplaceMgmtEnabled
       ? [
@@ -156,6 +166,7 @@ export const getNavigationTabs = (
 ): LayoutTab[] => {
   const isMcpFeatureEnabled = isMcpEnabled()
   const isCostCentersFeatureEnabled = isCostCentersEnabled()
+  const isToolkitGovernanceFeatureEnabled = isToolkitGovernanceEnabled()
   const isBudgetMgmtEnabled = isBudgetManagementEnabled()
   const isTeamsBotEnabled = isTeamsEnabled()
   const isMarketplaceMgmtEnabled = isMarketplaceManagementEnabled()
@@ -210,6 +221,7 @@ export const getNavigationTabs = (
     isProjectAdmin,
     isMcpFeatureEnabled,
     isCostCentersFeatureEnabled,
+    isToolkitGovernanceFeatureEnabled,
     isTeamsBotEnabled,
     isMarketplaceMgmtEnabled,
     isEnterprise,

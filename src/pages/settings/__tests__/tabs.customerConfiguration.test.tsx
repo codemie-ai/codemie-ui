@@ -21,6 +21,7 @@ vi.mock('@/utils/featureFlags', () => ({
   isCostCentersEnabled: () => false,
   isTeamsEnabled: () => false,
   isMarketplaceManagementEnabled: () => false,
+  isToolkitGovernanceEnabled: () => false,
 }))
 
 vi.mock('@/utils/enterpriseEdition', () => ({

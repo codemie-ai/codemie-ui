@@ -791,6 +791,33 @@ describe('NewAssistantPage - Integration', () => {
     })
   })
 
+  describe('Toolkit Governance', () => {
+    it('shows a blocked-by-policy badge for a cloned toolkit no longer in the catalog', async () => {
+      mockRouterState.currentRoute.value = {
+        path: '/assistants/assistant-1/clone',
+        name: 'clone-assistant',
+        params: { id: 'assistant-1' },
+        query: {},
+        hash: '',
+      }
+      mockAPI('GET', 'v1/config', [
+        { id: 'features:toolkitManagement', settings: { enabled: true } },
+      ])
+      mockAPI(
+        'GET',
+        'v1/assistants/id/assistant-1',
+        createAssistantFixture({ toolkits: [createToolkitFixture()] })
+      )
+      // The catalog no longer includes the jira toolkit at all — simulating a
+      // since-revoked policy approval.
+      mockAPI('GET', 'v1/assistants/tools', [])
+
+      renderPage('/assistants/assistant-1/clone')
+
+      expect(await screen.findByText(/blocked by policy/i)).toBeInTheDocument()
+    })
+  })
+
   describe('Clone Assistant', () => {
     it('loads cloned assistant data with empty name and fetches via GET', async () => {
       mockRouterState.currentRoute.value = {

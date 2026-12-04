@@ -87,6 +87,7 @@ export enum SettingsTab {
   COST_CENTERS_MANAGEMENT = 'cost_centers_management',
   PROJECTS_MANAGEMENT = 'projects_management',
   CUSTOMER_CONFIGURATION = 'customer_configuration',
+  TOOLKIT_GOVERNANCE = 'toolkit_governance',
   USERS_MANAGEMENT = 'users_management',
   CATEGORIES_MANAGEMENT = 'categories_management',
   MCP_MANAGEMENT = 'mcp_management',

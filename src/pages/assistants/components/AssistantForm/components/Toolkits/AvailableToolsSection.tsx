@@ -49,6 +49,8 @@ export interface ToolkitRenderProps {
   onAddSettingClick: (credentialType: string) => void
   isChatConfig?: boolean
   onToolkitsChange: (toolkits: AssistantToolkit[]) => void
+  hideCredentialAffordances?: boolean
+  getBlockedReason?: (toolkitId: string, toolName?: string) => string | undefined
   defaultTools?: DefaultToolsState
 }
 
@@ -62,6 +64,7 @@ interface AvailableToolsSectionProps {
     [toolkitType: string]: React.ComponentType<ComponentProps<typeof Toolkit>>
   }
   availableToolsDescription?: string
+  collapsible?: boolean
 }
 
 const AvailableToolsSection = ({
@@ -72,6 +75,7 @@ const AvailableToolsSection = ({
   isCompactView = false,
   customToolkitRenderer,
   availableToolsDescription = DEFAULT_AVAILABLE_TOOLS_DESCRIPTION,
+  collapsible = true,
 }: AvailableToolsSectionProps) => {
   const [selectedIndex, setSelectedIndex] = useState(0)
   const [search, setSearch] = useState('')
@@ -92,11 +96,17 @@ const AvailableToolsSection = ({
         toolkit={tk}
         selectedToolkits={toolkitRenderProps.selectedToolkits}
         singleToolSelection={singleToolSelection}
+        getBlockedReason={toolkitRenderProps.getBlockedReason}
         context={toolkitRenderProps.defaultTools?.context}
         disabledContextTools={toolkitRenderProps.defaultTools?.disabledContextTools}
       />
     ),
-    [toolkitRenderProps.selectedToolkits, toolkitRenderProps.defaultTools, singleToolSelection]
+    [
+      toolkitRenderProps.selectedToolkits,
+      toolkitRenderProps.getBlockedReason,
+      toolkitRenderProps.defaultTools,
+      singleToolSelection,
+    ]
   )
 
   const renderContent = useCallback(
@@ -142,6 +152,7 @@ const AvailableToolsSection = ({
             )
           }
           defaultOpen={defaultOpen}
+          collapsible={collapsible}
         >
           {isCompactView ? (
             <div className="flex flex-col gap-4 px-4 pb-4">

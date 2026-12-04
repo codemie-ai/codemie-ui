@@ -20,27 +20,34 @@ import {
   useImperativeHandle,
   useCallback,
   useEffect,
+  useMemo,
   Dispatch,
   SetStateAction,
 } from 'react'
 import { useSnapshot } from 'valtio'
 
+import PolicyErrorsModal from '@/components/PolicyErrorsModal/PolicyErrorsModal'
 import { FormIDs } from '@/constants/formIds'
 import { YAML_PLACEHOLDER } from '@/constants/workflows'
+import { useToolkitGovernanceEnabled } from '@/hooks/useFeatureFlags'
 import { useUnsavedChanges } from '@/hooks/useUnsavedChangesWarning'
 import WorkflowNodeEditor, { WorkflowEditorRef } from '@/pages/workflows/editor/WorkflowEditor'
+import { assistantsStore } from '@/store'
 import { appInfoStore } from '@/store/appInfo'
 import { filesStore } from '@/store/files'
 import { settingsStore } from '@/store/settings'
 import { userStore } from '@/store/user'
 import { WorkflowIssue } from '@/types/entity'
+import { AssistantToolkit } from '@/types/entity/assistant'
 import { ConfigItem } from '@/types/entity/configuration'
 import { Setting } from '@/types/entity/setting'
 import toaster from '@/utils/toaster'
+import { deserialize, serialize } from '@/utils/workflowEditor/serialization'
 import { hasUserIntegrationInYamlConfig, isVisualEditorEnabled } from '@/utils/workflows'
 
 import WorkflowFormFields, { WorkflowFormFieldsRef } from './WorkflowFormFields'
 import { baseWorkflowSchema } from './workflowSchema'
+import { useWorkflowPolicyErrorsModal } from '../hooks/useWorkflowPolicyErrorsModal'
 import { compareWorkflowData } from '../utils/compareWorkflowData'
 
 /**
@@ -139,6 +146,8 @@ const WorkflowForm = forwardRef<WorkflowFormRef, WorkflowFormProps>(
   ) => {
     const { configs } = useSnapshot(appInfoStore)
     const { settings, indexSettings } = useSnapshot(settingsStore)
+    const { availableToolkits, getAssistantToolkits } = useSnapshot(assistantsStore)
+    const [isToolkitGovernanceFeatureEnabled] = useToolkitGovernanceEnabled()
     const visualEditorEnabled = isVisualEditorEnabled(configs as ConfigItem[])
     const isUsingVisualEditor = visualEditorEnabled && !hideConfiguration
 
@@ -163,6 +172,40 @@ const WorkflowForm = forwardRef<WorkflowFormRef, WorkflowFormProps>(
         indexSettings()
       }
     }, [])
+
+    useEffect(() => {
+      // Loaded eagerly so the toolkit governance save-time check below has a catalog to compare
+      // against by the time the author clicks Save, rather than fetching it only when a node
+      // panel happens to be opened (ToolForm/VirtualAssistantForm's own lazy-fetch pattern).
+      if (isToolkitGovernanceFeatureEnabled && !availableToolkits.length) {
+        getAssistantToolkits()
+      }
+      // eslint-disable-next-line react-hooks/exhaustive-deps
+    }, [isToolkitGovernanceFeatureEnabled])
+
+    // Sibling GET /workflows/id/{id} fields (outside yaml_config), resolving a tool's real
+    // toolkit for actors saved before `toolkit` was added to the config shape.
+    const workflowPolicyMeta = useMemo(
+      () => ({ tools: workflow?.tools, assistants: workflow?.assistants }),
+      [workflow?.tools, workflow?.assistants]
+    )
+
+    const {
+      policyErrorsState,
+      resolveWorkflowPolicyErrors,
+      handleCancelPolicyErrors,
+      handleRemoveBlockedAndSave,
+    } = useWorkflowPolicyErrorsModal({
+      // The full catalog: provider tools must resolve to their real (external) toolkit, which
+      // the policy check then skips — see reconcileWorkflowPolicy.ts.
+      catalog: availableToolkits as AssistantToolkit[],
+      settings: settings as Record<string, Setting[]>,
+      // Skip the check until the catalog has actually loaded — an empty catalog would make
+      // every tool look policy-blocked rather than correctly deferring to the backend's
+      // save-time enforcement for this one attempt.
+      enabled: isToolkitGovernanceFeatureEnabled && availableToolkits.length > 0,
+      meta: workflowPolicyMeta,
+    })
 
     useEffect(() => {
       if (hasUserIntegrationInYamlConfig(yamlConfig, settings as Record<string, Setting[]>)) {
@@ -297,6 +340,14 @@ const WorkflowForm = forwardRef<WorkflowFormRef, WorkflowFormProps>(
         if (!stateSaved) return null
 
         newYamlConfig = editorRef.current.getYamlConfig()
+
+        const parsedConfig = deserialize(newYamlConfig)
+        const resolvedConfig = await resolveWorkflowPolicyErrors(parsedConfig)
+        if (resolvedConfig === null) return null
+        if (resolvedConfig !== parsedConfig) {
+          newYamlConfig = serialize(resolvedConfig)
+        }
+
         setYamlConfig(newYamlConfig)
 
         const savedFields = editorRef.current.getWorkflowFields()
@@ -311,7 +362,14 @@ const WorkflowForm = forwardRef<WorkflowFormRef, WorkflowFormProps>(
         : toLegacySnapshot(payload)
 
       return { payload, snapshot }
-    }, [visualEditorEnabled, isUsingVisualEditor, yamlConfig, workflowFields, getFormValues])
+    }, [
+      visualEditorEnabled,
+      isUsingVisualEditor,
+      yamlConfig,
+      workflowFields,
+      getFormValues,
+      resolveWorkflowPolicyErrors,
+    ])
 
     const getSubmitValues = useCallback(async () => {
       const collected = await collectSubmitValues()
@@ -462,6 +520,14 @@ const WorkflowForm = forwardRef<WorkflowFormRef, WorkflowFormProps>(
             onShowVersionHistory={onShowVersionHistory}
           />
         )}
+
+        <PolicyErrorsModal
+          visible={policyErrorsState.isModalVisible}
+          blockedItems={policyErrorsState.blockedItems}
+          canAutoFix={policyErrorsState.canAutoFix}
+          onCancel={handleCancelPolicyErrors}
+          onConfirm={handleRemoveBlockedAndSave}
+        />
       </>
     )
   }

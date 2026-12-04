@@ -58,6 +58,16 @@ import { useWorkflowContext } from '../hooks/useWorkflowContext'
 registerFields(['limit_tool_output_tokens'], NodeTypes.ASSISTANT)
 registerFields(['assistant_id'], NodeTypes.ASSISTANT, 'resource_validation')
 
+interface WorkflowAssistantToolMeta {
+  name: string
+  toolkit?: string
+}
+
+interface WorkflowAssistantMeta {
+  id: string
+  tools?: WorkflowAssistantToolMeta[]
+}
+
 interface AssistantTabProps {
   project: string
   isGlobal?: boolean
@@ -69,6 +79,11 @@ interface AssistantTabProps {
   onDuplicate?: () => void
   validationError?: string
   onClearStateError?: (stateId: string) => void
+  // Sibling assistant metadata from GET /workflows/id/{id} (outside yaml_config) that resolves
+  // a tool's real toolkit name even after that toolkit has been un-approved or had this tool
+  // dropped from its catalog list. Not part of the saved config, so it's threaded in separately
+  // rather than merged into `config.assistants`.
+  workflowAssistants?: WorkflowAssistantMeta[]
 }
 
 export interface AssistantTabRef {
@@ -119,6 +134,7 @@ const AssistantTab = forwardRef<AssistantTabRef, AssistantTabProps>(
       onDuplicate,
       validationError,
       onClearStateError,
+      workflowAssistants,
     },
     ref
   ) => {
@@ -383,6 +399,9 @@ const AssistantTab = forwardRef<AssistantTabRef, AssistantTabProps>(
                   assistantConfig={assistantActorConfig}
                   showNewIntegrationPopup={showNewIntegrationPopup}
                   onContentChange={(isEmpty) => setIsAssistantEmpty(isEmpty)}
+                  workflowTools={
+                    workflowAssistants?.find((a) => a.id === assistantActorConfig?.id)?.tools
+                  }
                 />
               )}
 

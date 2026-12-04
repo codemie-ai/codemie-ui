@@ -15,7 +15,7 @@
 
 import yaml from 'js-yaml'
 
-import { TOOLKITS } from '@/constants/assistants'
+import { TOOLKITS, ToolkitType } from '@/constants/assistants'
 import { MCPServerDetails } from '@/types/entity'
 import { AssistantToolkit } from '@/types/entity/assistant'
 import { ConfigItem } from '@/types/entity/configuration'
@@ -31,6 +31,31 @@ export const getToolkitsFromConfiguration = (
   settings: Record<string, Setting[]>
 ): AssistantToolkit[] => {
   const toolsByToolkit = new Map<string, { toolName: string; integrationAlias?: string }[]>()
+
+  // Builds a placeholder tool for a saved tool reference that no longer exists in the
+  // catalog's tool list — either because its toolkit was dropped entirely, or because the
+  // toolkit is still approved but no longer advertises this particular tool.
+  const buildSyntheticTool = (toolData: { toolName: string; integrationAlias?: string }) => {
+    const tool: any = {
+      name: toolData.toolName,
+      label: toolData.toolName,
+      description: '',
+      settings_config: false,
+    }
+
+    if (toolData.integrationAlias) {
+      const allSettings = Object.values(settings).flat()
+      const matchingSetting = allSettings.find(
+        (setting) => setting.alias === toolData.integrationAlias
+      )
+
+      if (matchingSetting) {
+        tool.settings = matchingSetting
+      }
+    }
+
+    return tool
+  }
 
   // Find which toolkit each tool belongs to by searching through available toolkits
   tools.forEach((configTool) => {
@@ -54,12 +79,15 @@ export const getToolkitsFromConfiguration = (
       }
     }
 
-    // If tool not found in any toolkit, assign it to 'Plugin' toolkit
+    // If tool not found in any toolkit, assign it to its own toolkit name when the backend
+    // provided one (e.g. after that toolkit was un-approved and dropped from availableToolkits);
+    // otherwise fall back to the generic 'Plugin' bucket.
     if (!foundInToolkit) {
-      if (!toolsByToolkit.has(TOOLKITS.Plugin)) {
-        toolsByToolkit.set(TOOLKITS.Plugin, [])
+      const fallbackToolkitName = configTool.toolkit || TOOLKITS.Plugin
+      if (!toolsByToolkit.has(fallbackToolkitName)) {
+        toolsByToolkit.set(fallbackToolkitName, [])
       }
-      toolsByToolkit.get(TOOLKITS.Plugin)?.push({
+      toolsByToolkit.get(fallbackToolkitName)?.push({
         toolName: configTool.name,
         integrationAlias: configTool.integration_alias,
       })
@@ -72,38 +100,19 @@ export const getToolkitsFromConfiguration = (
   toolsByToolkit.forEach((toolsData, toolkitName) => {
     const availableToolkit = availableToolkits.find((tk) => tk.toolkit === toolkitName)
 
-    if (toolkitName === TOOLKITS.Plugin) {
-      // Handle Plugin toolkit for tools not found in available toolkits
-      const pluginTools = toolsData.map((toolData) => {
-        const tool: any = {
-          name: toolData.toolName,
-          description: '',
-        }
-
-        // If tool has an integration_alias, find the corresponding setting
-        if (toolData.integrationAlias) {
-          const allSettings = Object.values(settings).flat()
-          const matchingSetting = allSettings.find(
-            (setting) => setting.alias === toolData.integrationAlias
-          )
-
-          if (matchingSetting) {
-            tool.settings = matchingSetting
-          }
-        }
-
-        return tool
-      })
-
+    if (!availableToolkit) {
+      // Toolkit could not be resolved from the catalog at all — either a generic Plugin
+      // fallback, or a real toolkit name reported directly by the backend (e.g. unapproved
+      // toolkit dropped entirely from availableToolkits).
       selectedToolkits.push({
-        toolkit: TOOLKITS.Plugin,
-        tools: pluginTools,
-        label: '',
+        toolkit: toolkitName as ToolkitType,
+        tools: toolsData.map(buildSyntheticTool),
+        label: toolkitName === TOOLKITS.Plugin ? '' : toolkitName,
         settings_config: false,
         is_external: false,
       })
-    } else if (availableToolkit) {
-      const selectedTools = availableToolkit.tools
+    } else {
+      const matchedTools = availableToolkit.tools
         .filter((tool) => toolsData.some((td) => td.toolName === tool.name))
         .map((tool) => {
           const toolData = toolsData.find((td) => td.toolName === tool.name)
@@ -123,6 +132,14 @@ export const getToolkitsFromConfiguration = (
 
           return toolCopy
         })
+
+      // The toolkit itself is still in the catalog, but it may no longer advertise every
+      // tool it did when the workflow was saved (e.g. the tool was dropped from the toolkit).
+      // Keep those as synthetic placeholders instead of silently dropping the whole toolkit.
+      const orphanedToolData = toolsData.filter(
+        (toolData) => !availableToolkit.tools.some((tool) => tool.name === toolData.toolName)
+      )
+      const selectedTools = [...matchedTools, ...orphanedToolData.map(buildSyntheticTool)]
 
       if (selectedTools.length > 0) {
         const allSettings = Object.values(settings).flat()
@@ -152,6 +169,7 @@ export const getToolsFromToolkits = (toolkits: AssistantToolkit[] = []): Assista
       toolkit.tools?.map((tool) => ({
         name: tool.name,
         integration_alias: tool.settings?.alias || toolkit.settings?.alias,
+        toolkit: toolkit.toolkit,
       })) || []
   )
 

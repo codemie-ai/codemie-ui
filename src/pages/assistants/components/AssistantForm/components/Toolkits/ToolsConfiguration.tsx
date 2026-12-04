@@ -14,14 +14,22 @@
 //
 
 import isEmpty from 'lodash/isEmpty'
-import { ComponentProps, useContext, useEffect, useMemo, useRef, useState } from 'react'
+import {
+  ComponentProps,
+  useCallback,
+  useContext,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+} from 'react'
 import { useSnapshot } from 'valtio'
 
 import Accordion from '@/components/Accordion'
 import InfoBox from '@/components/form/InfoBox'
 import Spinner from '@/components/Spinner'
 import { MCP_SETTINGS_TYPE } from '@/constants/settings'
-import { useMcpEnabled } from '@/hooks/useFeatureFlags'
+import { useMcpEnabled, useToolkitGovernanceEnabled } from '@/hooks/useFeatureFlags'
 import { useIsMobileLayout } from '@/hooks/useIsMobileLayout'
 import { useToolkitSelection } from '@/hooks/useToolkitSelection'
 import { assistantsStore } from '@/store'
@@ -30,13 +38,14 @@ import { AssistantContext, AssistantToolkit, Tool } from '@/types/entity/assista
 import { MCPServerDetails } from '@/types/entity/mcp'
 import { Setting } from '@/types/entity/setting'
 import { getCredentialType } from '@/utils/settings'
-import { filterToolkitsByToolFilter } from '@/utils/toolkit'
+import { filterToolkitsByToolFilter, matchesToolFilter } from '@/utils/toolkit'
 import { cn } from '@/utils/utils'
 
 import AvailableToolsSection from './AvailableToolsSection'
 import ExternalToolsSection from './ExternalToolsSection'
 import McpServersSection from './McpServersSection'
 import Toolkit, { DefaultToolsState } from './Toolkit'
+import { getBlockedReason, reconcileBlockedToolkits } from './utils/reconcileBlockedToolkits'
 import { AssistantFormContext } from '../../AssistantForm'
 
 export const DEFAULT_TOOLS_DESCRIPTION = "Extend your assistant's abilities with additional tools"
@@ -49,6 +58,7 @@ export const SECTION = {
 export type ToolkitSection = (typeof SECTION)[keyof typeof SECTION]
 
 const NO_DEFAULT_TOOLS: string[] = []
+const NO_TOOLKITS: AssistantToolkit[] = []
 const noop = () => {}
 
 interface ToolsConfigurationProps {
@@ -70,6 +80,9 @@ interface ToolsConfigurationProps {
   showExternalTools?: boolean
   /** Offer only the catalog tools whose properties equal these (e.g. `{script_callable: true}`). */
   toolFilter?: Record<string, unknown>
+  mode?: 'select' | 'governance'
+  /** Governance mode only: the unrestricted catalog, owned by the caller rather than the shared store. */
+  catalog?: AssistantToolkit[]
   isAIGenerated?: boolean
   renderHint?: () => React.ReactNode
   renderTitleExtra?: () => React.ReactNode
@@ -95,6 +108,8 @@ const ToolsConfiguration = ({
   showMcpServers = true,
   showExternalTools = true,
   toolFilter,
+  mode = 'select',
+  catalog,
   isAIGenerated = false,
   renderHint,
   renderTitleExtra,
@@ -105,14 +120,19 @@ const ToolsConfiguration = ({
   disabledContextTools = NO_DEFAULT_TOOLS,
   onDisabledContextToolsChange = noop,
 }: ToolsConfigurationProps) => {
+  const isGovernanceMode = mode === 'governance'
   const [isLoading, setIsLoading] = useState(false)
   const { settings, indexSettings } = useSnapshot(settingsStore)
-  const { availableToolkits, getAssistantToolkits } = useSnapshot(assistantsStore)
+  const { availableToolkits: storeToolkits, getAssistantToolkits } = useSnapshot(assistantsStore)
+  const availableToolkits = (
+    isGovernanceMode ? catalog ?? NO_TOOLKITS : storeToolkits
+  ) as AssistantToolkit[]
   const { project, isChatConfig } = useContext(AssistantFormContext)
   const isMobileLayout = useIsMobileLayout()
   const isCompactView = isChatConfig || isMobileLayout
 
   const [isMcpFeatureEnabled] = useMcpEnabled()
+  const [isToolkitGovernanceFeatureEnabled] = useToolkitGovernanceEnabled()
 
   const toolsAccordionRef = useRef<HTMLDivElement>(null)
   const mcpAccordionRef = useRef<HTMLDivElement>(null)
@@ -132,9 +152,46 @@ const ToolsConfiguration = ({
   }, [defaultOpenSection])
 
   const internalToolkits = useMemo(() => {
-    const internal = availableToolkits.filter((tk) => !tk.is_external)
-    return toolFilter ? filterToolkitsByToolFilter(internal, toolFilter) : internal
-  }, [availableToolkits, toolFilter])
+    const catalogInternal = availableToolkits.filter((tk) => !tk.is_external)
+    if (isGovernanceMode || !isToolkitGovernanceFeatureEnabled) {
+      return {
+        toolkits: toolFilter
+          ? filterToolkitsByToolFilter(catalogInternal, toolFilter)
+          : catalogInternal,
+        blockedReasons: new Map<string, string>(),
+      }
+    }
+    // Reconcile against the whole catalog: a tool the filter hides is out of scope here, not
+    // refused by policy. Only then narrow the catalog rows, keeping genuinely blocked ones visible.
+    const selectedInternal = selectedToolkits.filter((tk) => !tk.is_external)
+    const reconciled = reconcileBlockedToolkits(catalogInternal, selectedInternal)
+    if (!toolFilter) return reconciled
+    const { blockedReasons } = reconciled
+    const toolkits = reconciled.toolkits
+      .map((tk) => ({
+        ...tk,
+        tools: tk.tools.filter(
+          (tool) =>
+            matchesToolFilter(tool, toolFilter) ||
+            !!getBlockedReason(blockedReasons, tk.toolkit) ||
+            !!getBlockedReason(blockedReasons, tk.toolkit, tool.name)
+        ),
+      }))
+      .filter((tk) => tk.tools.length > 0)
+    return { toolkits, blockedReasons }
+  }, [
+    availableToolkits,
+    isGovernanceMode,
+    isToolkitGovernanceFeatureEnabled,
+    selectedToolkits,
+    toolFilter,
+  ])
+
+  const handleGetBlockedReason = useCallback(
+    (toolkitId: string, toolName?: string) =>
+      getBlockedReason(internalToolkits.blockedReasons, toolkitId, toolName),
+    [internalToolkits.blockedReasons]
+  )
 
   const filteredSettings = useMemo(() => {
     return Object.fromEntries(
@@ -154,6 +211,7 @@ const ToolsConfiguration = ({
     updateToolkitAutoLookup,
     updateToolAutoLookup,
     toggleDefaultTool,
+    toggleMultiTool,
     toggleToolAndSyncDefaults,
   } = useToolkitSelection({
     selectedToolkits,
@@ -175,12 +233,13 @@ const ToolsConfiguration = ({
       }
     }
 
-    fetchToolkits()
+    // Governance mode is fed its catalog by the caller; fetching here would write it to the store.
+    if (!isGovernanceMode) fetchToolkits()
 
     return () => {
       cancelled = true
     }
-  }, [])
+  }, [getAssistantToolkits, isGovernanceMode])
 
   useEffect(() => {
     const syncToolSettings = (tool: Tool, fetchedSettings: Record<string, Setting[]>): Tool => {
@@ -226,7 +285,9 @@ const ToolsConfiguration = ({
       settings: filteredSettings,
       selectedToolkits,
       toggleTool: (tk: AssistantToolkit, tool: Tool) =>
-        toggleToolAndSyncDefaults(tk, tool, singleToolSelection),
+        isGovernanceMode
+          ? toggleMultiTool(tk, tool)
+          : toggleToolAndSyncDefaults(tk, tool, singleToolSelection),
       toggleAllTools,
       updateToolSetting,
       updateToolkitSetting,
@@ -238,12 +299,16 @@ const ToolsConfiguration = ({
         showNewIntegrationPopup(project, credentialType),
       isChatConfig,
       onToolkitsChange,
+      hideCredentialAffordances: isGovernanceMode,
+      getBlockedReason: handleGetBlockedReason,
       defaultTools,
     }),
     [
       filteredSettings,
       selectedToolkits,
       singleToolSelection,
+      isGovernanceMode,
+      toggleMultiTool,
       toggleToolAndSyncDefaults,
       smartToolsEnabled,
       toggleAllTools,
@@ -255,6 +320,8 @@ const ToolsConfiguration = ({
       project,
       isChatConfig,
       onToolkitsChange,
+      isGovernanceMode,
+      handleGetBlockedReason,
       defaultTools,
     ]
   )
@@ -274,13 +341,14 @@ const ToolsConfiguration = ({
       {showInternalTools && (
         <div ref={toolsAccordionRef}>
           <AvailableToolsSection
-            internalToolkits={internalToolkits}
+            internalToolkits={internalToolkits.toolkits}
             toolkitRenderProps={toolkitRenderProps}
             singleToolSelection={singleToolSelection}
             defaultOpen={
               defaultOpenSection ? defaultOpenSection === SECTION.TOOLS : singleToolSelection
             }
             isCompactView={isCompactView}
+            collapsible={!isGovernanceMode}
             customToolkitRenderer={customToolkitRenderer}
             availableToolsDescription={availableToolsDescription}
           />

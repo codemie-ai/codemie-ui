@@ -25,4 +25,8 @@ describe('FEATURE_FLAGS', () => {
   it('KATAS has the correct value', () => {
     expect(FEATURE_FLAGS.KATAS).toBe('features:katas')
   })
+
+  it('defines TOOLKIT_GOVERNANCE', () => {
+    expect(FEATURE_FLAGS.TOOLKIT_GOVERNANCE).toBe('features:toolkitManagement')
+  })
 })

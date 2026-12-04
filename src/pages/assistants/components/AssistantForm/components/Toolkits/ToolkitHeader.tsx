@@ -15,6 +15,7 @@
 
 import { useRef } from 'react'
 
+import StatusBadge, { StatusEnum } from '@/components/StatusBadge'
 import { TOOLKITS } from '@/constants/assistants'
 import { useIsTruncated } from '@/hooks/useIsTruncated'
 import { AssistantContext, AssistantToolkit } from '@/types/entity/assistant'
@@ -29,6 +30,7 @@ interface ToolkitHeaderProps {
   selectedToolkits?: AssistantToolkit[]
   mcpServers?: MCPServerDetails[]
   singleToolSelection?: boolean
+  getBlockedReason?: (toolkitId: string) => string | undefined
   context?: AssistantContext[]
   disabledContextTools?: string[]
 }
@@ -38,6 +40,7 @@ const ToolkitHeader = ({
   selectedToolkits,
   mcpServers,
   singleToolSelection = false,
+  getBlockedReason,
   context,
   disabledContextTools,
 }: ToolkitHeaderProps) => {
@@ -81,6 +84,7 @@ const ToolkitHeader = ({
 
   const labelRef = useRef<HTMLHeadingElement>(null)
   const isTruncated = useIsTruncated(labelRef)
+  const blockedReason = getBlockedReason?.(tk.toolkit)
 
   return (
     <div className="flex gap-4 min-w-0 transition group-hover/header:opacity-85">
@@ -105,6 +109,9 @@ const ToolkitHeader = ({
           {selectedToolkits && toolsDescription}
           {mcpServers && getMcpDescription()}
         </div>
+        {blockedReason && (
+          <StatusBadge status={StatusEnum.Warning} text="Blocked by policy" showDot={false} />
+        )}
       </div>
     </div>
   )

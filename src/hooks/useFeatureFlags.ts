@@ -164,6 +164,10 @@ export const useMarketplaceApprovalGateEnabled = (): FeatureFlagResult => {
   return useFeatureFlag(FEATURE_FLAGS.MARKETPLACE_APPROVAL_GATE)
 }
 
+export const useToolkitGovernanceEnabled = (): FeatureFlagResult => {
+  return useFeatureFlag(FEATURE_FLAGS.TOOLKIT_GOVERNANCE)
+}
+
 /**
  * React hook to check if Mermaid diagram rendering is enabled (reactive)
  *

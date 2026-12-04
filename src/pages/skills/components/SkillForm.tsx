@@ -29,6 +29,7 @@ import AIFieldSvg from '@/assets/icons/ai-field.svg?react'
 import Input from '@/components/form/Input'
 import Switch from '@/components/form/Switch'
 import Textarea from '@/components/form/Textarea'
+import PolicyErrorsModal from '@/components/PolicyErrorsModal/PolicyErrorsModal'
 import ProjectSelector from '@/components/ProjectSelector'
 import BuiltinSubagentToggle from '@/components/subagents/BuiltinSubagentToggle'
 import TooltipButton from '@/components/TooltipButton'
@@ -37,6 +38,8 @@ import {
   MAX_DESCRIPTION_LENGTH,
   SKILL_AVAILABLE_TOOLS_DESCRIPTION,
 } from '@/constants/skills'
+import { useToolkitGovernanceEnabled } from '@/hooks/useFeatureFlags'
+import { usePolicyErrorsModal } from '@/hooks/usePolicyErrorsModal'
 import { AssistantFormContext } from '@/pages/assistants/components/AssistantForm/AssistantForm'
 import FormSection from '@/pages/assistants/components/AssistantForm/components/FormSection'
 import ToolsConfiguration from '@/pages/assistants/components/AssistantForm/components/Toolkits/ToolsConfiguration'
@@ -54,6 +57,7 @@ import {
   SkillVisibility,
   SkillCompanionFile,
 } from '@/types/entity/skill'
+import toaster from '@/utils/toaster'
 
 import RefineSkillModal from './RefineSkillModal'
 import RefineWithAIPromptPopup from './RefineWithAIPromptPopup'
@@ -102,7 +106,9 @@ const SkillForm = forwardRef<SkillFormRef, SkillFormProps>(
   ) => {
     const { control, watch, setValue, handleSubmit, getValues } = form
 
-    const { builtinSubagentsCatalog, getBuiltinSubagentsCatalog } = useSnapshot(assistantsStore)
+    const { builtinSubagentsCatalog, getBuiltinSubagentsCatalog, availableToolkits } =
+      useSnapshot(assistantsStore)
+    const [isToolkitGovernanceFeatureEnabled] = useToolkitGovernanceEnabled()
     const { skillConfig } = useSnapshot(skillsStore)
     const maxContentLength = skillConfig?.max_content_length ?? MAX_CONTENT_LENGTH
 
@@ -158,6 +164,21 @@ const SkillForm = forwardRef<SkillFormRef, SkillFormProps>(
       [setValue]
     )
 
+    const internalToolkitCatalog = useMemo(
+      () => (availableToolkits as AssistantToolkit[]).filter((toolkit) => !toolkit.is_external),
+      [availableToolkits]
+    )
+
+    const {
+      policyErrorsState,
+      resolvePolicyErrors,
+      handleCancelPolicyErrors,
+      handleRemoveBlockedAndSave,
+    } = usePolicyErrorsModal<SkillFormData>({
+      internalCatalog: internalToolkitCatalog,
+      enabled: isToolkitGovernanceFeatureEnabled,
+    })
+
     const handleSharedChange = (e: ChangeEvent<HTMLInputElement>) => {
       setValue('visibility', e.target.checked ? SkillVisibility.PROJECT : SkillVisibility.PRIVATE, {
         shouldValidate: true,
@@ -167,11 +188,18 @@ const SkillForm = forwardRef<SkillFormRef, SkillFormProps>(
 
     const handleFormSubmit = handleSubmit(
       async (data) => {
+        const resolvedData = await resolvePolicyErrors(data)
+        if (resolvedData === null) return
+        if (resolvedData.toolkits !== data.toolkits) {
+          handleToolkitsChange(resolvedData.toolkits)
+        }
+
         try {
-          await onSubmit(data)
+          await onSubmit(resolvedData)
           onSuccess?.()
         } catch (error) {
           console.error('Error submitting skill:', error)
+          toaster.error(error instanceof Error ? error.message : 'Failed to save skill')
         }
       },
       (errors) => {
@@ -402,6 +430,13 @@ const SkillForm = forwardRef<SkillFormRef, SkillFormProps>(
           onApplyToolSuggestions={applyToolRecommendations}
           getRefineFieldValue={getRefineFieldValue}
           getRefineFieldRecommendation={getRefineFieldRecommendation}
+        />
+
+        <PolicyErrorsModal
+          visible={policyErrorsState.isModalVisible}
+          blockedItems={policyErrorsState.blockedItems}
+          onCancel={handleCancelPolicyErrors}
+          onConfirm={handleRemoveBlockedAndSave}
         />
       </>
     )

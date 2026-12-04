@@ -88,12 +88,21 @@ export interface VirtualAssistantFormValues {
   disabled_context_tools: string[]
 }
 
+interface WorkflowAssistantToolMeta {
+  name: string
+  toolkit?: string
+}
+
 interface VirtualAssistantFormProps {
   project: string
   isGlobal?: boolean
   assistantConfig?: AssistantConfiguration
   showNewIntegrationPopup: (project: string, credentialType: string) => void
   onContentChange?: (isEmpty: boolean) => void
+  // Sibling tool metadata from GET /workflows/id/{id} (outside yaml_config) that resolves a
+  // tool's real toolkit name even after that toolkit has been un-approved or had this tool
+  // dropped from its catalog list.
+  workflowTools?: WorkflowAssistantToolMeta[]
 }
 
 export interface VirtualAssistantFormRef {
@@ -147,7 +156,10 @@ const getDefaultValues = (config?: AssistantConfiguration): VirtualAssistantForm
 })
 
 const VirtualAssistantForm = forwardRef<VirtualAssistantFormRef, VirtualAssistantFormProps>(
-  ({ assistantConfig, showNewIntegrationPopup, project, isGlobal, onContentChange }, ref) => {
+  (
+    { assistantConfig, showNewIntegrationPopup, project, isGlobal, onContentChange, workflowTools },
+    ref
+  ) => {
     const { availableContext, availableToolkits } = useSnapshot(assistantsStore)
     const { activeIssue } = useWorkflowContext()
     const { settings } = useSnapshot(settingsStore)
@@ -327,10 +339,15 @@ const VirtualAssistantForm = forwardRef<VirtualAssistantFormRef, VirtualAssistan
       const typedSettings = settingsRef.current as Record<string, Setting[]>
 
       if (assistantConfig?.tools?.length) {
+        const toolsWithToolkit = assistantConfig.tools.map((tool) => ({
+          ...tool,
+          toolkit: tool.toolkit ?? workflowTools?.find((t) => t.name === tool.name)?.toolkit,
+        }))
+
         setValue(
           'toolkits',
           getToolkitsFromConfiguration(
-            assistantConfig.tools,
+            toolsWithToolkit,
             availableToolkits as AssistantToolkit[],
             typedSettings
           ),

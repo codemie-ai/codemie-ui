@@ -28,6 +28,7 @@ export interface RetryPolicy {
 export interface AssistantTool {
   name: string
   integration_alias?: string
+  toolkit?: string
 }
 
 export interface AssistantConfiguration {
@@ -59,6 +60,7 @@ export interface ToolConfiguration {
   resolve_dynamic_values_in_response?: boolean
   mcp_server?: MCPServerDetails
   input_key?: string
+  toolkit?: string
 }
 
 /** Step keys a tool asks for in its schema (`step_config`); they live next to the base fields. */
