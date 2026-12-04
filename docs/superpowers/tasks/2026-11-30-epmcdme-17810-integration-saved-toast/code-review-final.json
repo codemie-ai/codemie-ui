@@ -1,0 +1,100 @@
+{
+  "schema": "sdlc-factory/code-review-final@1",
+  "passed": true,
+  "decision": "approve",
+  "gate_decision": {
+    "gate": "code-review.final",
+    "decision": "approve",
+    "source": "hitl",
+    "rationale": "User approved code review (compact, approve, confidence high, 0 findings)."
+  },
+  "gates": [
+    {
+      "gate": "code-review.final",
+      "decision": "approve",
+      "source": "hitl",
+      "rationale": "User approved code review (compact, approve, confidence high, 0 findings)."
+    }
+  ],
+  "reviewed_head": "a42927858ebf75aed5272e0d94a72247799f6041",
+  "rounds": [
+    "final"
+  ],
+  "rationale": "Edge-case lens ran clean (no findings) and the acceptance audit decoded with AC1-AC6 pass; AC7-AC9 are pending Stage 7 (unit test, TypeScript/lint gates, and /tmp/epm17810.out removal are not verifiable from the diff). No candidates reached triage, so nothing was dismissed or deferred. Blind and verification-gap lenses were not in the compact roster, and standards were not dispatched by profile.",
+  "confidence": "high",
+  "check_confidence": null,
+  "risk_flags": [],
+  "open": 0,
+  "closed": {
+    "fixed": 0,
+    "moot": 0,
+    "decided": 0,
+    "wont_fix": 0
+  },
+  "findings": [],
+  "deferred": [],
+  "coverage_graded_at": "final",
+  "business_review": [
+    {
+      "kind": "story-ac",
+      "item": "AC1 SuccessOptions has optional stopOnFocus; success() passes it after defaultOpts spread on both paths",
+      "status": "pass",
+      "notes": "toaster.ts adds stopOnFocus?: boolean; both spreads place it after defaultOpts and successOpts."
+    },
+    {
+      "kind": "story-ac",
+      "item": "AC2 Without stopOnFocus, success() behaves as before",
+      "status": "pass",
+      "notes": "Spread is conditional on stopOnFocus !== undefined, so the default stays true when omitted."
+    },
+    {
+      "kind": "story-ac",
+      "item": "AC3 defaultOpts, successOpts, positioning and CSS unchanged",
+      "status": "pass",
+      "notes": "Diff touches no defaultOpts or successOpts lines and no CSS file."
+    },
+    {
+      "kind": "story-ac",
+      "item": "AC4 Row-visible saved toast text is 'Integration saved' with no second line",
+      "status": "pass",
+      "notes": "IntegrationsList.tsx passes 'Integration saved' only on the row-visible path."
+    },
+    {
+      "kind": "story-ac",
+      "item": "AC5 Three non-action saved calls pass { stopOnFocus: false }; action call unchanged",
+      "status": "pass",
+      "notes": "Three non-action calls pass the option; the action call is unchanged."
+    },
+    {
+      "kind": "story-ac",
+      "item": "AC6 Other toaster info/warning/error/success call sites unchanged",
+      "status": "pass",
+      "notes": "No changes to other toaster call sites in the changed files."
+    },
+    {
+      "kind": "story-ac",
+      "item": "AC7 IntegrationsList.integration.test.tsx assertions match new text and call shape, and pass",
+      "status": "pending-stage-7",
+      "notes": "Assertions match the new code by reading; the actual pass needs the unit test run."
+    },
+    {
+      "kind": "story-ac",
+      "item": "AC8 TypeScript compiles; lint and unit test gates pass",
+      "status": "pending-stage-7",
+      "notes": "Requires running the repository gates one at a time."
+    },
+    {
+      "kind": "story-ac",
+      "item": "AC9 /tmp/epm17810.out no longer exists",
+      "status": "pending-stage-7",
+      "notes": "Outside the repository; not verifiable from the diff."
+    }
+  ],
+  "standards_review": [],
+  "final_round": {
+    "decision": "approve",
+    "rationale": "Edge-case lens ran clean (no findings) and the acceptance audit decoded with AC1-AC6 pass; AC7-AC9 are pending Stage 7 (unit test, TypeScript/lint gates, and /tmp/epm17810.out removal are not verifiable from the diff). No candidates reached triage, so nothing was dismissed or deferred. Blind and verification-gap lenses were not in the compact roster, and standards were not dispatched by profile.",
+    "confidence": "high",
+    "risk_flags": []
+  }
+}

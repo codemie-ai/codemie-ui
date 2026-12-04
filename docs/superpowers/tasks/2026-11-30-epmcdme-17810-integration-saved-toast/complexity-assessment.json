@@ -1,0 +1,36 @@
+{
+  "schema": 1,
+  "task": "EPMCDME-17810: stop the 'Integration saved' toast overlapping the first row's More options button by shortening its text and passing stopOnFocus: false, adding an optional stopOnFocus to toaster.success(); codemie-ui only.",
+  "generated": "2026-11-30T00:00:00Z",
+  "dimensions": {
+    "component_scope":      { "score": 4, "label": "L" },
+    "requirements_clarity": { "score": 2, "label": "S" },
+    "technical_risk":       { "score": 2, "label": "S" },
+    "file_change_estimate": { "score": 2, "label": "S" },
+    "dependencies":         { "score": 1, "label": "XS" },
+    "affected_layers":      { "score": 2, "label": "S" }
+  },
+  "total": 13,
+  "size": "S",
+  "size_legend": {
+    "XS": "6-9 — < half day — plan directly",
+    "S": "10-14 — 1 day — plan directly",
+    "M": "15-20 — 2-3 days — brainstorm first",
+    "L": "21-26 — 4-5 days — brainstorm first",
+    "XL": "27-31 — > 1 sprint — recommend splitting",
+    "XXL": "32-36 — > 1 sprint — must split"
+  },
+  "routing": "writing-plans",
+  "key_reasoning": [
+    { "dimension": "component_scope", "reason": "Two components in one UI layer: the shared toaster utility (src/utils/toaster.ts, success() and SuccessOptions) and IntegrationsList.reportSavedRow. Touching the shared toaster utility is a core-utility red flag, so scored L although the change is additive." },
+    { "dimension": "affected_layers", "reason": "Single UI tier (toaster utility plus integrations page component); no API, DB or external changes. Scored S for two components over an existing interface." },
+    { "dimension": "technical_risk", "reason": "stopOnFocus already exists in ToastOptions and defaultOpts, and toastify-js already resolves it per call. No security or performance surface. Risk comes from exact-argument test assertions, not novelty." },
+    { "dimension": "requirements_clarity", "reason": "Ticket gives explicit text removal and the exact stopOnFocus value. Open items: layout overlap is not measured, and the Playwright regression test lives in another repo." },
+    { "dimension": "file_change_estimate", "reason": "3 modified files (toaster.ts, IntegrationsList.tsx, IntegrationsList.integration.test.tsx), 0 new. The /tmp cleanup is outside the repo." },
+    { "dimension": "dependencies", "reason": "No new packages or version changes. toastify-js is used as-is." }
+  ],
+  "red_flags_applied": [
+    "Component Scope bumped from M to L: touches core shared utility (src/utils/toaster.ts)"
+  ],
+  "split_recommendation": null
+}

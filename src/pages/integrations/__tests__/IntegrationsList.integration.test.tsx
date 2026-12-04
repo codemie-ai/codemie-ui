@@ -574,9 +574,7 @@ describe('IntegrationsList', () => {
       await waitFor(() => expect(cell.closest('tr')).toHaveAttribute('data-highlighted', 'true'))
       expect(screen.getByText('row-one').closest('tr')).not.toHaveAttribute('data-highlighted')
       expect(mockToaster.success).toHaveBeenCalledTimes(1)
-      expect(mockToaster.success).toHaveBeenCalledWith(
-        'Integration saved<br>You are back on the same view.'
-      )
+      expect(mockToaster.success).toHaveBeenCalledWith('Integration saved', { stopOnFocus: false })
     })
 
     it('shows no toast on a second mount', async () => {
@@ -636,9 +634,7 @@ describe('IntegrationsList', () => {
 
       const cell = await screen.findByText('mine')
       await waitFor(() => expect(cell.closest('tr')).toHaveAttribute('data-highlighted', 'true'))
-      expect(mockToaster.success).toHaveBeenCalledWith(
-        'Integration saved<br>You are back on the same view.'
-      )
+      expect(mockToaster.success).toHaveBeenCalledWith('Integration saved', { stopOnFocus: false })
     })
 
     it('shows the plain toast when no filter can hide the row', async () => {
@@ -649,7 +645,7 @@ describe('IntegrationsList', () => {
 
       await screen.findByText('row-one')
       await waitFor(() => expect(mockToaster.success).toHaveBeenCalledTimes(1))
-      expect(mockToaster.success).toHaveBeenCalledWith('Integration saved')
+      expect(mockToaster.success).toHaveBeenCalledWith('Integration saved', { stopOnFocus: false })
     })
 
     it('the reset action keeps a filter changed after the toast appeared', async () => {
@@ -696,6 +692,7 @@ describe('IntegrationsList', () => {
       await waitFor(() => expect(mockToaster.success).toHaveBeenCalledTimes(1))
       const [text, options] = mockToaster.success.mock.calls[0]
       expect(text).toMatch(/^Integration saved<br>Your filters hide it: it is a Project /)
+      expect(options).toEqual({ stopOnFocus: false })
       expect(options?.action).toBeUndefined()
     })
   })

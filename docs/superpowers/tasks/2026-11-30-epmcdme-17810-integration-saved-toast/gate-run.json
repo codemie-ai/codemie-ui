@@ -1,0 +1,23 @@
+{
+  "schema": 1,
+  "branch": "EPMCDME-17810-integration-saved-toast",
+  "head": "a42927858ebf75aed5272e0d94a72247799f6041",
+  "runner": "npm",
+  "started_at": "2026-11-30T12:53:39+00:00",
+  "completed_at": "2026-11-30T13:09:15+00:00",
+  "status": "PASSED",
+  "drift_detected": false,
+  "gates": [
+    {"id": "lint", "source": "guide", "status": "PASS", "duration_ms": 48233, "command": "npm run lint", "exit_code": 0},
+    {"id": "typecheck", "source": "guide", "status": "PASS", "duration_ms": 35667, "command": "npm run typecheck", "exit_code": 0},
+    {"id": "unit-tests", "source": "guide", "status": "PASS", "duration_ms": 468289, "command": "npm run test:unit:slnt", "exit_code": 0, "notes": "Test Files 1001 passed (1001); Tests 10913 passed | 1 skipped (10914)"},
+    {"id": "integration-tests", "source": "guide", "status": "PASS", "duration_ms": 298893, "command": "npm run test:integration:slnt", "exit_code": 0, "notes": "Test Files 92 passed (92); Tests 1102 passed | 1 skipped (1103)"},
+    {"id": "secrets", "source": "guide", "status": "PASS", "duration_ms": 20225, "command": "npm run secrets:check", "exit_code": 0, "notes": "gitleaks: no leaks found (working tree only)"},
+    {"id": "license", "source": "guide", "status": "PASS", "duration_ms": 3832, "command": "npm run license-check", "exit_code": 0, "notes": "Summary printed, no 'Found error' on stderr; checker is unpinned (npx)"},
+    {"id": "ui", "source": "guide", "status": "SKIPPED", "duration_ms": 0, "command": "", "exit_code": null, "notes": "UI surface changed (src/pages/integrations/...tsx) but no configured UI test script; browser verification is a separate caller decision."},
+    {"id": "license-headers", "source": "hook", "status": "PASS", "duration_ms": 615, "command": "npm run license-headers:check", "exit_code": 0, "notes": "Checked 2949 files, 0 missing license headers"},
+    {"id": "sonar", "source": "hook", "status": "SKIPPED", "duration_ms": 5333, "command": "npm run sonar-local", "exit_code": 0, "notes": "Self-skip: '[sonar-local] Skipping Sonar scan because https://sonar.core.kuberocketci.io is unreachable.' Exit 0 without scanning. To run locally: reach the Sonar host and set SONAR_TOKEN. CI/Sonar quality gate still owed."},
+    {"id": "lint-staged", "source": "hook", "status": "N/A", "duration_ms": 0, "command": "npx lint-staged", "exit_code": null, "notes": "Not run: hook applies prettier --write and eslint --fix (mutating). Read-only equivalents ran: lint, typecheck, and prettier --check on the 3 changed files (all pass). Also the CI pipeline in .gitlab-ci.yml contains only an external wait template; no local CI job to run."}
+  ],
+  "failures": {}
+}

@@ -100,6 +100,8 @@ export interface ToastAction {
 
 interface SuccessOptions {
   action?: ToastAction
+  /** Applies to the no-action branch; the action branch has duration -1, so the timer never starts. */
+  stopOnFocus?: boolean
 }
 
 interface Toaster {
@@ -192,8 +194,14 @@ const toaster: Toaster = {
   success: (text: string, options?: SuccessOptions) => {
     if (!text) return
     const action = options?.action
+    const stopOnFocus = options?.stopOnFocus
     if (!action) {
-      Toastify({ ...defaultOpts, ...successOpts, text: prepareText(text) }).showToast()
+      Toastify({
+        ...defaultOpts,
+        ...successOpts,
+        ...(stopOnFocus !== undefined && { stopOnFocus }),
+        text: prepareText(text),
+      }).showToast()
       fixCloseButton()
       announcer?.(toAnnouncement(text))
       return
@@ -204,7 +212,13 @@ const toaster: Toaster = {
     // A toast with an action is the only way to recover from a hidden-by-filter row; the default
     // 3s duration leaves no time for a keyboard or screen reader user to reach it (WCAG 2.2.1), so
     // it stays open until the person dismisses it.
-    toast = Toastify({ ...defaultOpts, ...successOpts, duration: -1, node })
+    toast = Toastify({
+      ...defaultOpts,
+      ...successOpts,
+      ...(stopOnFocus !== undefined && { stopOnFocus }),
+      duration: -1,
+      node,
+    })
     toast.showToast()
     fixCloseButton()
     announcer?.(collapseWhitespace(`${toAnnouncement(text)} ${action.label}`))

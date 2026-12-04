@@ -169,7 +169,7 @@ const IntegrationsList: FC<IntegrationsListProps> = ({ portalSidebarRef, onScope
 
     if (integrationsStore.settings.some((item) => matchesSavedRow(item as Setting, key))) {
       setHighlightedRow(key)
-      toaster.success('Integration saved<br>You are back on the same view.')
+      toaster.success('Integration saved', { stopOnFocus: false })
       return
     }
 
@@ -184,7 +184,7 @@ const IntegrationsList: FC<IntegrationsListProps> = ({ portalSidebarRef, onScope
       selectedProjects.length > 0 && !selectedProjects.includes(key.project_name)
     // Search, Global and Created by may hide it too; with none of these active, no filter does.
     if (!hiddenByScope && !hiddenByType && !hiddenByProject && checkEmptyFilters(otherFilters)) {
-      toaster.success('Integration saved')
+      toaster.success('Integration saved', { stopOnFocus: false })
       return
     }
 
@@ -195,7 +195,7 @@ const IntegrationsList: FC<IntegrationsListProps> = ({ portalSidebarRef, onScope
       SCOPE_LABEL[key.scope]
     } ${typeLabel} integration.`
     if (!hiddenByScope && !hiddenByType) {
-      toaster.success(text)
+      toaster.success(text, { stopOnFocus: false })
       return
     }
     toaster.success(text, {
