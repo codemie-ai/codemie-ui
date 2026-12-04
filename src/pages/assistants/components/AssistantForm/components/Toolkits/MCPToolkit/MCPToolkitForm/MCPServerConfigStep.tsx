@@ -13,14 +13,12 @@
 // limitations under the License.
 //
 
-import { useEffect, useState } from 'react'
 import { Controller, Control, UseFormSetValue } from 'react-hook-form'
 
 import Button from '@/components/Button'
 import Input from '@/components/form/Input'
 import { ButtonType } from '@/constants'
-import { mcpStore } from '@/store/mcp'
-import { MCPServerConfig, MCPServerDetails, MCPServerRequest } from '@/types/entity/mcp'
+import { MCPServerDetails, MCPServerRequest } from '@/types/entity/mcp'
 import { Setting } from '@/types/entity/setting'
 
 import MCPBasicFields from '../MCPBasicFields'
@@ -50,6 +48,9 @@ interface MCPServerConfigStepProps {
   onCancel: () => void
   onNext: () => void
   isCatalogRef?: boolean
+  nextBlocked?: boolean
+  catalogConfigLoading?: boolean
+  catalogConfigError?: string | null
 }
 
 const MCPServerConfigStep = ({
@@ -74,8 +75,14 @@ const MCPServerConfigStep = ({
   onCancel,
   onNext,
   isCatalogRef,
+  nextBlocked,
+  catalogConfigLoading,
+  catalogConfigError,
 }: MCPServerConfigStepProps) => {
   const handleNext = async () => {
+    // The catalog entry that Global mode validates is not available yet, or failed to load.
+    if (nextBlocked) return
+
     const isFormValid = await triggerValidation()
 
     if (!isFormValid) {
@@ -88,35 +95,6 @@ const MCPServerConfigStep = ({
 
     onNext()
   }
-
-  const [catalogConfig, setCatalogConfig] = useState<MCPServerConfig | undefined>(undefined)
-  const [catalogConfigLoading, setCatalogConfigLoading] = useState(false)
-  const [catalogConfigError, setCatalogConfigError] = useState<string | null>(null)
-
-  useEffect(() => {
-    const configId = mcpServer?.mcp_config_id
-    if (!configId) return
-
-    const cached = mcpStore.getCachedConfig(configId)
-    if (cached) {
-      setCatalogConfig(cached.config)
-      return
-    }
-
-    setCatalogConfigLoading(true)
-    setCatalogConfigError(null)
-    mcpStore
-      .getConfig(configId)
-      .then((config) => {
-        setCatalogConfig(config.config)
-      })
-      .catch(() => {
-        setCatalogConfigError('Failed to load global configuration')
-      })
-      .finally(() => {
-        setCatalogConfigLoading(false)
-      })
-  }, [mcpServer?.mcp_config_id])
 
   const hasCatalogReference = !!mcpServer?.mcp_config_id
 
@@ -134,7 +112,6 @@ const MCPServerConfigStep = ({
           configHasEnv={configHasEnv}
           setValue={setValue}
           hasCatalogReference={hasCatalogReference}
-          catalogConfig={catalogConfig}
           catalogConfigLoading={catalogConfigLoading}
           catalogConfigError={catalogConfigError}
           isCatalogRef={isCatalogRef}
@@ -177,7 +154,7 @@ const MCPServerConfigStep = ({
           mcpServer={serverConfig}
           beforeTest={envVarMode === 'new' ? validateManualEnvVars : undefined}
         />
-        <Button variant={ButtonType.PRIMARY} onClick={handleNext}>
+        <Button variant={ButtonType.PRIMARY} onClick={handleNext} disabled={nextBlocked}>
           Next
         </Button>
       </div>

@@ -20,6 +20,15 @@ import { describe, it, expect, vi } from 'vitest'
 
 import MCPServerConfigStep from '../MCPToolkitForm/MCPServerConfigStep'
 
+const { mockGetCachedConfig, mockGetConfig } = vi.hoisted(() => ({
+  mockGetCachedConfig: vi.fn(),
+  mockGetConfig: vi.fn(),
+}))
+
+vi.mock('@/store/mcp', () => ({
+  mcpStore: { getCachedConfig: mockGetCachedConfig, getConfig: mockGetConfig },
+}))
+
 vi.mock('../MCPToolkitTest', () => ({
   default: ({ beforeTest }: Readonly<{ beforeTest?: () => boolean }>) => (
     <button data-has-before-test={String(!!beforeTest)} onClick={() => beforeTest?.()}>
@@ -29,7 +38,13 @@ vi.mock('../MCPToolkitTest', () => ({
 }))
 vi.mock('../MCPConfigSection', () => ({
   default: (props: any) => (
-    <div data-testid="mcp-config-section" data-is-catalog-ref={String(props.isCatalogRef)} />
+    <div
+      data-testid="mcp-config-section"
+      data-is-catalog-ref={String(props.isCatalogRef)}
+      data-has-reference={String(props.hasCatalogReference)}
+      data-loading={String(props.catalogConfigLoading)}
+      data-error={props.catalogConfigError ?? ''}
+    />
   ),
 }))
 vi.mock('../MCPBasicFields', () => ({
@@ -43,16 +58,31 @@ function Wrapper({
   isCatalogRef,
   envVarMode = 'new',
   validateManualEnvVars = () => true,
+  nextBlocked,
+  triggerValidation,
+  onNext = vi.fn(),
+  mcpServer,
+  catalogConfigLoading,
+  catalogConfigError,
 }: Readonly<{
   isCatalogRef?: boolean
   envVarMode?: 'new' | 'existing'
   validateManualEnvVars?: () => boolean
+  nextBlocked?: boolean
+  triggerValidation?: () => Promise<boolean>
+  onNext?: () => void
+  mcpServer?: any
+  catalogConfigLoading?: boolean
+  catalogConfigError?: string | null
 }>) {
   const { control, setValue, trigger } = useForm()
   return (
     <MCPServerConfigStep
       control={control}
       isEditing={false}
+      mcpServer={mcpServer}
+      catalogConfigLoading={catalogConfigLoading}
+      catalogConfigError={catalogConfigError}
       configHasEnv={false}
       setValue={setValue}
       envVarMode={envVarMode}
@@ -67,10 +97,11 @@ function Wrapper({
       showNewIntegrationPopup={vi.fn()}
       serverConfig={{ name: 'test', description: '', enabled: true, settings: undefined } as any}
       validateManualEnvVars={validateManualEnvVars}
-      triggerValidation={trigger as any}
+      triggerValidation={triggerValidation ?? (trigger as any)}
       onCancel={vi.fn()}
-      onNext={vi.fn()}
+      onNext={onNext}
       isCatalogRef={isCatalogRef}
+      nextBlocked={nextBlocked}
     />
   )
 }
@@ -117,5 +148,44 @@ describe('MCPServerConfigStep', () => {
     expect(
       screen.getByRole('button', { name: 'Test Connection' }).getAttribute('data-has-before-test')
     ).toBe('false')
+  })
+
+  it('does not validate or advance on Next while nextBlocked', async () => {
+    const triggerValidation = vi.fn().mockResolvedValue(true)
+    const onNext = vi.fn()
+    render(<Wrapper nextBlocked triggerValidation={triggerValidation} onNext={onNext} />)
+
+    await userEvent.click(screen.getByRole('button', { name: 'Next' }))
+
+    expect(triggerValidation).not.toHaveBeenCalled()
+    expect(onNext).not.toHaveBeenCalled()
+  })
+
+  it('validates and advances on Next when not blocked', async () => {
+    const triggerValidation = vi.fn().mockResolvedValue(true)
+    const onNext = vi.fn()
+    render(<Wrapper triggerValidation={triggerValidation} onNext={onNext} />)
+
+    await userEvent.click(screen.getByRole('button', { name: 'Next' }))
+
+    expect(triggerValidation).toHaveBeenCalledTimes(1)
+    expect(onNext).toHaveBeenCalledTimes(1)
+  })
+
+  it('never loads the catalog entry itself and passes the loading state through', () => {
+    render(
+      <Wrapper
+        mcpServer={{ name: 'srv', mcp_config_id: 'cfg-1' }}
+        catalogConfigLoading
+        catalogConfigError="Failed to load global configuration"
+      />
+    )
+
+    const section = screen.getByTestId('mcp-config-section')
+    expect(mockGetCachedConfig).not.toHaveBeenCalled()
+    expect(mockGetConfig).not.toHaveBeenCalled()
+    expect(section.getAttribute('data-has-reference')).toBe('true')
+    expect(section.getAttribute('data-loading')).toBe('true')
+    expect(section.getAttribute('data-error')).toBe('Failed to load global configuration')
   })
 })

@@ -67,6 +67,16 @@ describe('buildServerConfig', () => {
       expect(result.config).toBeUndefined()
     })
 
+    it('saves a default-mode catalog reference without a config', () => {
+      const result = buildServerConfig(
+        { ...baseValues, connectUrl: '', useCustomConfig: false, configJson: '{}' },
+        'catalog-config-id'
+      )
+      expect(result.mcp_config_id).toBe('catalog-config-id')
+      expect(result.use_custom_config).toBe(false)
+      expect(result.config).toBeUndefined()
+    })
+
     it('keeps the custom config when isCatalogRef is false', () => {
       const result = buildServerConfig(
         {

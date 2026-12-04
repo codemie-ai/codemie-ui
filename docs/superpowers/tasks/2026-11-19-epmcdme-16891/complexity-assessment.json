@@ -1,0 +1,34 @@
+{
+  "schema": 1,
+  "task": "Fix EPMCDME-16891: reopening a catalog-referenced (Global mode) stdio MCP server in an Assistant fails command-or-url form validation because the form validates a hidden empty '{}' value; fix in codemie-ui form seeding/validation with catalog save -> Assistant add -> Assistant edit regression tests.",
+  "generated": "2026-11-17T00:00:00Z",
+  "dimensions": {
+    "component_scope":      { "score": 3, "label": "M" },
+    "requirements_clarity": { "score": 3, "label": "M" },
+    "technical_risk":       { "score": 3, "label": "M" },
+    "file_change_estimate": { "score": 3, "label": "M" },
+    "dependencies":         { "score": 1, "label": "XS" },
+    "affected_layers":      { "score": 1, "label": "XS" }
+  },
+  "total": 14,
+  "size": "S",
+  "size_legend": {
+    "XS": "6-9 — < half day — plan directly",
+    "S": "10-14 — 1 day — plan directly",
+    "M": "15-20 — 2-3 days — brainstorm first",
+    "L": "21-26 — 4-5 days — brainstorm first",
+    "XL": "27-31 — > 1 sprint — recommend splitting",
+    "XXL": "32-36 — > 1 sprint — must split"
+  },
+  "routing": "writing-plans",
+  "key_reasoning": [
+    { "dimension": "component_scope", "reason": "Two to three components in a single UI layer within the MCPToolkit directory: form seeding hook (useMCPForm getInitialValues), yup schema/validators (formSchema, validators) and possibly the read-only MCPConfigSection overlay. Pattern is clear and self-contained." },
+    { "dimension": "requirements_clarity", "reason": "Acceptance criteria are defined, but the failure mechanism is derived from code and not reproduced, and the fix approach is open (seed form value from catalog config vs skip XOR validation for Global-mode catalog refs). One or two light decisions." },
+    { "dimension": "technical_risk", "reason": "Closest pattern is the existing yup validator/schema in formSchema.ts. It is not a security-sensitive change. Edge-case AC (both command and url stays invalid, null url treated as absent, restricted vs unrestricted mode) has no existing validator/schema tests as a template, so Technical Risk is bumped from S to M. Provisional band checked against the S calibration example epmcdme-10102 (11), which has a similar additive validation change with fewer tests." },
+    { "dimension": "file_change_estimate", "reason": "About 2-3 modified source files plus 2-3 new or extended test files (validators/schema, useMCPForm seeding, Edit-flow regression) in one feature directory." }
+  ],
+  "red_flags_applied": [
+    "Technical Risk bumped from S to M: AC enumerates edge/variant cases (both command and url, null url, restricted vs unrestricted mode) and no existing test template covers the validator/schema/seeding path"
+  ],
+  "split_recommendation": null
+}

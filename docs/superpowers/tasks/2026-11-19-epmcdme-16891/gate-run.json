@@ -1,0 +1,83 @@
+{
+  "schema": 1,
+  "branch": "bugs/EPMCDME-16891-Editing-a-saved-stdio-MCP-server-in-an-Assistant-fails-validation-because-url-null-is-added-automatically",
+  "head": "9287fa35db9d67ecdc7debcbaf26d029b736a33c",
+  "runner": "npm",
+  "started_at": "2026-11-19T20:08:00+01:00",
+  "completed_at": "2026-11-19T21:13:42+01:00",
+  "status": "PASSED",
+  "drift_detected": false,
+  "gates": [
+    {
+      "id": "lint",
+      "source": "guide",
+      "status": "PASS",
+      "duration_ms": 136091,
+      "command": "npm run lint",
+      "exit_code": 0
+    },
+    {
+      "id": "typecheck",
+      "source": "guide",
+      "status": "PASS",
+      "duration_ms": 105069,
+      "command": "npm run typecheck",
+      "exit_code": 0
+    },
+    {
+      "id": "unit-tests",
+      "source": "guide",
+      "status": "PASS",
+      "duration_ms": 1387953,
+      "command": "npm run test:unit:slnt",
+      "exit_code": 0,
+      "notes": "Test Files 944 passed (944); Tests 10020 passed | 1 skipped. Popup.test.tsx flake from attempt 2 did not recur."
+    },
+    {
+      "id": "integration-tests",
+      "source": "guide",
+      "status": "PASS",
+      "duration_ms": 678449,
+      "command": "npm run test:integration:slnt",
+      "exit_code": 0,
+      "notes": "Test Files 89 passed (89); Tests 1026 passed | 1 skipped"
+    },
+    {
+      "id": "secrets",
+      "source": "guide",
+      "status": "PASS",
+      "duration_ms": 24992,
+      "command": "npm run secrets:check",
+      "exit_code": 0,
+      "notes": "no leaks found"
+    },
+    {
+      "id": "license",
+      "source": "guide",
+      "status": "PASS",
+      "duration_ms": 8816,
+      "command": "npm run license-check",
+      "exit_code": 0,
+      "notes": "No 'Found error' on stdout or stderr"
+    },
+    {
+      "id": "license-headers",
+      "source": "hook",
+      "status": "PASS",
+      "duration_ms": 762,
+      "command": "npm run license-headers:check",
+      "exit_code": 0,
+      "notes": "Checked 2863 files, 0 missing license headers"
+    },
+    {
+      "id": "sonar",
+      "source": "guide",
+      "status": "SKIPPED",
+      "duration_ms": 0,
+      "command": "npm run sonar-local",
+      "notes": "Skip if SONAR_TOKEN unset: SONAR_TOKEN is not set in the environment or .env.local. Set SONAR_TOKEN and reach the Sonar host to run locally; the pre-commit hook also runs it.",
+      "exit_code": null
+    }
+  ],
+  "failures": {}
+}

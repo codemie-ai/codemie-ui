@@ -14,7 +14,7 @@
 //
 
 import debounce from 'lodash/debounce'
-import React, { useCallback, useEffect } from 'react'
+import React, { useCallback } from 'react'
 import { Controller, Control, useWatch } from 'react-hook-form'
 
 import Textarea from '@/components/form/Textarea'
@@ -23,7 +23,6 @@ import SelectButton from '@/components/SelectButton/SelectButton'
 import TooltipButton from '@/components/TooltipButton'
 import { InfoWarningType } from '@/constants'
 import { MCP_CONFIG_SAMPLE } from '@/constants/assistants'
-import { MCPServerConfig } from '@/types/entity/mcp'
 import { cn } from '@/utils/utils'
 
 import { McpConfigMode, MCPFormValues } from './formTypes'
@@ -44,7 +43,6 @@ interface MCPConfigSectionProps {
   configHasEnv: boolean
   setValue: (name: keyof MCPFormValues, value: any) => void
   hasCatalogReference?: boolean
-  catalogConfig?: MCPServerConfig
   catalogConfigLoading?: boolean
   catalogConfigError?: string | null
   isCatalogRef?: boolean
@@ -62,7 +60,6 @@ const MCPConfigSection: React.FC<MCPConfigSectionProps> = ({
   control,
   setValue,
   hasCatalogReference,
-  catalogConfig,
   catalogConfigLoading,
   catalogConfigError,
   isCatalogRef,
@@ -73,16 +70,7 @@ const MCPConfigSection: React.FC<MCPConfigSectionProps> = ({
   )
 
   const useCustomConfig = useWatch({ control, name: 'useCustomConfig' })
-  const configJson = useWatch({ control, name: 'configJson' })
   const isReadOnly = hasCatalogReference && (isCatalogRef || !useCustomConfig)
-
-  // When switching to Custom mode with empty config, populate from catalog
-  useEffect(() => {
-    const isEmpty = !configJson || configJson.trim() === '{}' || configJson.trim() === ''
-    if (useCustomConfig && hasCatalogReference && catalogConfig && isEmpty) {
-      setValue('configJson', JSON.stringify(catalogConfig, null, 2))
-    }
-  }, [useCustomConfig, hasCatalogReference, catalogConfig, configJson, setValue])
 
   return (
     <div className="flex flex-col gap-2">
@@ -134,11 +122,6 @@ const MCPConfigSection: React.FC<MCPConfigSectionProps> = ({
               readonly={isReadOnly}
               disabled={isReadOnly}
               {...field}
-              value={
-                isReadOnly && hasCatalogReference && catalogConfig
-                  ? JSON.stringify(catalogConfig, null, 2)
-                  : field.value
-              }
               onChange={(e) => {
                 if (isReadOnly) return
                 field.onChange(e)

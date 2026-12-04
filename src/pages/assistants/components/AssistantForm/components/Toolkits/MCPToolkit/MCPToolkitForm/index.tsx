@@ -71,11 +71,12 @@ const MCPToolkitForm = ({
   )
 
   const envVarHook = useEnvVarMode(mcpServer, project)
-  const { form, configHasEnv, isEditing } = useMCPForm({
-    mcpServer,
-    mcpServerNames,
-    isCatalogRef,
-  })
+  const { form, configHasEnv, isEditing, nextBlocked, catalogConfigLoading, catalogConfigError } =
+    useMCPForm({
+      mcpServer,
+      mcpServerNames,
+      isCatalogRef,
+    })
 
   const { control, setValue, getValues, watch, handleSubmit, reset, trigger } = form
 
@@ -209,6 +210,9 @@ const MCPToolkitForm = ({
             onCancel={handleHide}
             onNext={handleNext}
             isCatalogRef={isCatalogRef}
+            nextBlocked={nextBlocked}
+            catalogConfigLoading={catalogConfigLoading}
+            catalogConfigError={catalogConfigError}
           />
         ) : (
           <MCPToolsSelectionStep

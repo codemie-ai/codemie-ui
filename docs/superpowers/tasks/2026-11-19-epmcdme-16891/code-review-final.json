@@ -1,0 +1,271 @@
+{
+  "schema": "sdlc-factory/code-review-final@1",
+  "passed": true,
+  "decision": "approve",
+  "gate_decision": {
+    "gate": "code-review.check",
+    "decision": "approve",
+    "source": "hitl",
+    "rationale": "Check round approved: CR-001, CR-002, CR-003 resolved; CR-004, CR-005 fix-later"
+  },
+  "gates": [
+    {
+      "gate": "code-review.final",
+      "decision": "request-changes",
+      "source": "hitl",
+      "rationale": "Fix CR-001, CR-002, CR-003 now; CR-004, CR-005 fix-later"
+    },
+    {
+      "gate": "code-review.check",
+      "decision": "approve",
+      "source": "hitl",
+      "rationale": "Check round approved: CR-001, CR-002, CR-003 resolved; CR-004, CR-005 fix-later"
+    }
+  ],
+  "reviewed_head": "fbacfda49032d52b5071c78d65fb931e0bed000c",
+  "rounds": [
+    "final",
+    "check"
+  ],
+  "rationale": "Both blocking findings (CR-001, CR-002) are resolved at HEAD d0ae3c71c with the working-tree fix-up: CR-001 by a restricted-mode stale-custom-config test, CR-002 by a customConfigRef/wasGlobalRef restore in useMCPForm.ts. The fix-set advisory CR-003 is resolved (Next disabled when nextBlocked). Tests were not executed here; Stage 7 owns execution.",
+  "confidence": "high",
+  "check_confidence": "high",
+  "risk_flags": [],
+  "open": 0,
+  "closed": {
+    "fixed": 2,
+    "moot": 0,
+    "decided": 0,
+    "wont_fix": 0
+  },
+  "findings": [
+    {
+      "id": "CR-001",
+      "kind": "code",
+      "severity": "major",
+      "triage": "patch",
+      "file": "src/pages/assistants/components/AssistantForm/components/Toolkits/MCPToolkit/MCPToolkitForm/useMCPForm.ts",
+      "line": 85,
+      "title": "Governed reopen with stale custom config untested",
+      "problem": "The removed MCPConfigSection test 'displays the catalog config, not a stale custom config, when isCatalogRef is true' covered the old display override. The behavior now lives in isGlobalMode (!!isCatalogRef term) plus the seeding effect, but no test renders useMCPForm with isCatalogRef true and use_custom_config true; restricted-mode tests only use servers with use_custom_config false, where !useCustomConfig already makes isGlobalMode true. Dropping the !!isCatalogRef term would leave every test green.",
+      "impact": "A governed user reopening a server saved with a stale custom config could see and validate that stale config in the read-only field instead of the catalog entry, undetected. Production code is currently correct (verified by reading isGlobalMode); the gap is lost regression protection on a governance path.",
+      "recommendation": "In MCPReopenRegression.test.tsx restricted-mode block add: renderForm({ ...capturedAssistantMcpServer, use_custom_config: true, config: { command: 'stale-custom-command' } }, true); givenCatalog(catalogEntry); wait for the field to show 'uvx'; expect the field value not to contain 'stale-custom-command' and the field to be disabled.",
+      "status": "resolved",
+      "check_notes": "MCPReopenRegression.test.tsx now has a restricted-mode test (use_custom_config true, stale config) asserting the field shows the catalog entry, omits the stale command and is disabled; isGlobalMode still carries the !!isCatalogRef term at useMCPForm.ts:84.",
+      "fix": {
+        "change": "Added restricted-mode test: governed reopen with stale custom config shows the catalog entry, read-only",
+        "test": "MCPReopenRegression.test.tsx: shows the catalog entry, read-only, not a stale custom config saved on the server"
+      },
+      "disposition": {
+        "rationale": "recommended action accepted",
+        "source": "hitl",
+        "action": "fix-now"
+      }
+    },
+    {
+      "id": "CR-002",
+      "kind": "code",
+      "severity": "major",
+      "triage": "patch",
+      "file": "src/pages/assistants/components/AssistantForm/components/Toolkits/MCPToolkit/MCPToolkitForm/useMCPForm.ts",
+      "line": 97,
+      "title": "Global toggle overwrites author's custom config",
+      "problem": "The Global-mode seeding effect writes the catalog JSON into the shared configJson field, and the Custom-mode effect only re-seeds when the field is blank. After Custom -> Global -> Custom the field holds the catalog copy, not what the user typed or what was saved with use_custom_config: true. Before this change the Global view used only a display override and left configJson intact. Nothing stores the custom text separately.",
+      "impact": "Realistic path (toggling the mode radio): the user's saved or typed custom config is silently lost from the form, and saving in Custom mode then persists the catalog copy instead of the author's config.",
+      "recommendation": "Keep the Custom text in a ref (captured before seeding when leaving Custom) and restore it when switching back to Custom instead of leaving the catalog copy in configJson; keep seeding only when no custom text exists. Add a regression test for Custom -> Global -> Custom.",
+      "status": "resolved",
+      "check_notes": "useMCPForm.ts:103-118 keeps Custom text in customConfigRef while not Global and restores it on the Global to Custom transition when non-blank; Custom to Global to Custom test added. Blank custom text falls through to the existing catalog-copy seeding.",
+      "fix": {
+        "change": "useMCPForm keeps the author's Custom text in a ref and restores it on Global to Custom instead of leaving the catalog copy",
+        "test": "MCPReopenRegression.test.tsx: restores the typed custom config after Custom to Global to Custom"
+      },
+      "disposition": {
+        "rationale": "recommended action accepted",
+        "source": "hitl",
+        "action": "fix-now"
+      }
+    },
+    {
+      "id": "CR-003",
+      "kind": "code",
+      "severity": "minor",
+      "triage": "advisory",
+      "file": "src/pages/assistants/components/AssistantForm/components/Toolkits/MCPToolkit/MCPToolkitForm/MCPServerConfigStep.tsx",
+      "line": 84,
+      "title": "Blocked Next gives no feedback",
+      "problem": "handleNext returns silently when nextBlocked is set; the Next button is not disabled and shows no hint.",
+      "impact": "Narrow trigger: only while the catalog entry is loading (loading indicator is visible) or after a load failure (catalogConfigError is shown); the user is not left without any on-screen explanation, and Custom is an exit.",
+      "recommendation": "Disable the Next button or show a hint when nextBlocked is true.",
+      "status": "resolved",
+      "check_notes": "MCPServerConfigStep.tsx:157 passes disabled={nextBlocked} to Next; test covers loading and rejected states.",
+      "fix": {
+        "change": "Next button is disabled while nextBlocked (catalog entry loading or failed to load)",
+        "test": "MCPReopenRegression.test.tsx: disables Next while the entry loads and after a load failure"
+      },
+      "disposition": {
+        "rationale": "user chose to fix the silent Next now",
+        "source": "hitl",
+        "action": "fix-now"
+      }
+    },
+    {
+      "id": "CR-004",
+      "kind": "code",
+      "severity": "minor",
+      "triage": "advisory",
+      "file": "src/pages/assistants/components/AssistantForm/components/Toolkits/MCPToolkit/MCPToolkitForm/useCatalogConfig.ts",
+      "line": 57,
+      "title": "No retry after catalog load failure",
+      "problem": "A rejected getConfig moves status to the terminal 'error' until mcpConfigId changes, and the underlying error is swallowed and replaced by a fixed message.",
+      "impact": "A transient network error blocks Next in Global mode until the user switches to Custom or reopens the form; trigger needs a failing catalog request, workaround is reopening.",
+      "recommendation": "Expose a retry() that resets status to 'loading' and re-runs the fetch; consider logging the error.",
+      "status": "wont-fix",
+      "disposition": {
+        "rationale": "recommended action accepted",
+        "source": "hitl",
+        "action": "fix-later"
+      }
+    },
+    {
+      "id": "CR-005",
+      "kind": "code",
+      "severity": "minor",
+      "triage": "advisory",
+      "file": "src/pages/assistants/components/AssistantForm/components/Toolkits/MCPToolkit/MCPToolkitForm/useMCPForm.ts",
+      "line": 98,
+      "title": "Stale saved config shown after load failure",
+      "problem": "The seeding effect only runs when status is 'loaded', so in Global mode after a failed fetch the read-only field keeps the saved server's configJson, which can be a stale custom object.",
+      "impact": "Narrow trigger: Global mode, saved server carrying a config object, catalog fetch fails; Next is blocked and the load error is displayed, so no invalid value is submitted.",
+      "recommendation": "In Global mode while status is not 'loaded', set configJson to '{}' (or render the field empty).",
+      "status": "wont-fix",
+      "disposition": {
+        "rationale": "recommended action accepted",
+        "source": "hitl",
+        "action": "fix-later"
+      }
+    }
+  ],
+  "deferred": [],
+  "coverage_graded_at": "final",
+  "business_review": [
+    {
+      "kind": "spec",
+      "item": "T1. Saved stdio MCP config with non-null command and auto-added null url can be reopened and advanced through the Assistant edit flow",
+      "status": "pass",
+      "notes": "Global-mode seeding in useMCPForm.ts; regression test advances with config null and absent"
+    },
+    {
+      "kind": "spec",
+      "item": "T2. Edit flow does not reintroduce a null url in a way that blocks a valid stdio configuration",
+      "status": "pass",
+      "notes": "Custom-mode copy-back in useMCPForm.ts; formSchema.test.ts accepts command with null url"
+    },
+    {
+      "kind": "spec",
+      "item": "T3. Adding and editing the same valid MCP configuration apply consistent command/url validation",
+      "status": "pass",
+      "notes": "add and reopen agree test in MCPReopenRegression.test.tsx"
+    },
+    {
+      "kind": "spec",
+      "item": "T4. A configuration with both a usable command and a usable url remains invalid",
+      "status": "pass",
+      "notes": "validator unchanged; XOR message in add and Global reopen tests"
+    },
+    {
+      "kind": "spec",
+      "item": "T5. Regression tests cover catalog-save -> Assistant-add -> Assistant-edit sequence",
+      "status": "pass",
+      "notes": "MCPReopenRegression.test.tsx against catalogEntry fixture"
+    },
+    {
+      "kind": "spec",
+      "item": "A1. Global-mode reopen of a catalog stdio server: Next advances with no config error whatever the hidden form value is",
+      "status": "pass",
+      "notes": "it.each over captured and key-less fixtures, plus cached-entry case"
+    },
+    {
+      "kind": "spec",
+      "item": "A2. Custom mode unchanged: neither and both fail; command only, url only, command with url:null pass",
+      "status": "pass",
+      "notes": "formSchema.test.ts custom-mode cases"
+    },
+    {
+      "kind": "spec",
+      "item": "A3. Restricted mode unchanged: command/url and streamable-http checks stay skipped for catalog references",
+      "status": "pass",
+      "notes": "formSchema untouched; restricted-mode regression test advances"
+    },
+    {
+      "kind": "spec",
+      "item": "A4. Add and Global reopen agree on validation result; fails on pre-fix code for the reopen case",
+      "status": "pass",
+      "notes": "agreement tests present; pre-fix run covered under A11"
+    },
+    {
+      "kind": "spec",
+      "item": "A5. In Global mode validation sees exactly the displayed catalog value, never '{}' and never a stale Custom copy",
+      "status": "pass",
+      "notes": "display override removed; configJson seeded from catalog"
+    },
+    {
+      "kind": "spec",
+      "item": "A6. Custom mode, author clears the field: catalog copy written back with url:null and Next passes",
+      "status": "pass",
+      "notes": "custom-mode effect with isBlankConfig; A6 test"
+    },
+    {
+      "kind": "spec",
+      "item": "A7. Save payload for a default-mode catalog reference unchanged: mcp_config_id, use_custom_config:false, no config",
+      "status": "pass",
+      "notes": "buildServerConfig untouched; guard test in formHelpers.test.ts"
+    },
+    {
+      "kind": "spec",
+      "item": "A8. Both usable command and url is invalid in add, Custom edit and Global reopen",
+      "status": "pass",
+      "notes": "regression and schema tests"
+    },
+    {
+      "kind": "spec",
+      "item": "A9. Global reopen Next behaviour: blocked while loading, load-failure shown and blocked, invalid entry shows existing message",
+      "status": "pass",
+      "notes": "nextBlocked plus catalogConfigError; regression tests for loading, rejected, neither-field, Custom exit"
+    },
+    {
+      "kind": "spec",
+      "item": "A11. Regression tests from captured fixtures, real schema and useMCPForm, fail on pre-fix code",
+      "status": "pending-stage-7",
+      "notes": "fixtures and tests present; pre-fix failing run is Stage 7 execution evidence"
+    },
+    {
+      "kind": "spec",
+      "item": "A12. Workflow and skill forms covered by the shared fix, no separate tests",
+      "status": "pass",
+      "notes": "fix is in shared MCPToolkitForm/useMCPForm"
+    }
+  ],
+  "standards_review": [
+    {
+      "kind": "commit-format",
+      "status": "pass",
+      "notes": "5 commit subjects in 57d3940..HEAD all match git-workflow.md R1 format EPMCDME-<n>: <Capitalised summary> with a non-zero ticket number"
+    },
+    {
+      "kind": "code-quality",
+      "status": "na",
+      "notes": "no .ai-run/guides/standards/code-quality.md in the repo and no ref passed; absent standard, nothing to adjudicate against"
+    },
+    {
+      "kind": "security",
+      "status": "na",
+      "notes": "no .ai-run/guides/security/security-practices.md in the repo and no ref passed; absent standard. Independently checked the non-test source changes and saw no concrete security issue"
+    }
+  ],
+  "final_round": {
+    "decision": "request-changes",
+    "rationale": "All four lenses and standards ran with parseable output; 2 blocking (silent loss of the author's custom config on Custom->Global->Custom, and lost test coverage for governed reopen with a stale custom config), 3 advisory, 11 dismissed as noise, 0 deferred. Acceptance A11 (fix fails on pre-fix code) is pending-stage-7.",
+    "confidence": "high",
+    "risk_flags": []
+  }
+}

@@ -17,8 +17,6 @@ import { render, screen } from '@testing-library/react'
 import { useForm } from 'react-hook-form'
 import { describe, it, expect, vi } from 'vitest'
 
-import { MCPServerConfig } from '@/types/entity/mcp'
-
 import { MCPFormValues } from '../formTypes'
 import MCPConfigSection from '../MCPConfigSection'
 
@@ -43,14 +41,12 @@ const Wrapper = ({
   isCatalogRef,
   useCustomConfig,
   configJson,
-  catalogConfig,
 }: {
   configHasEnv?: boolean
   hasCatalogReference?: boolean
   isCatalogRef?: boolean
   useCustomConfig?: boolean
   configJson?: string
-  catalogConfig?: MCPServerConfig
 }) => {
   const { control, setValue } = useForm<MCPFormValues>({
     defaultValues: {
@@ -66,7 +62,6 @@ const Wrapper = ({
       setValue={setValue}
       hasCatalogReference={hasCatalogReference}
       isCatalogRef={isCatalogRef}
-      catalogConfig={catalogConfig}
     />
   )
 }
@@ -111,20 +106,35 @@ describe('MCPConfigSection', () => {
     expect(screen.getByRole('textbox', { name: /Configuration \(JSON format\)/i })).toBeDisabled()
   })
 
-  it('displays the catalog config, not a stale custom config, when isCatalogRef is true', () => {
+  it('shows the seeded configJson read-only for a catalog reference', () => {
     render(
       <Wrapper
         hasCatalogReference
         isCatalogRef
-        useCustomConfig
-        configJson={'{"command":"stale-custom-command"}'}
-        catalogConfig={{ command: 'catalog-command' }}
+        configJson={'{"command":"catalog-command"}'}
       />
     )
     const textarea = screen.getByRole<HTMLTextAreaElement>('textbox', {
       name: /Configuration \(JSON format\)/i,
     })
-    expect(textarea.value).toContain('catalog-command')
-    expect(textarea.value).not.toContain('stale-custom-command')
+    expect(textarea.value).toBe('{"command":"catalog-command"}')
+    expect(textarea).toBeDisabled()
+  })
+
+  it('shows the seeded configJson read-only in Global mode and editable in Custom mode', () => {
+    const { unmount } = render(
+      <Wrapper hasCatalogReference configJson={'{"command":"global-command"}'} />
+    )
+    const globalField = screen.getByRole<HTMLTextAreaElement>('textbox', {
+      name: /Configuration \(JSON format\)/i,
+    })
+    expect(globalField.value).toBe('{"command":"global-command"}')
+    expect(globalField).toBeDisabled()
+    unmount()
+
+    render(<Wrapper hasCatalogReference useCustomConfig configJson={'{"command":"typed"}'} />)
+    expect(
+      screen.getByRole('textbox', { name: /Configuration \(JSON format\)/i })
+    ).toBeEnabled()
   })
 })
