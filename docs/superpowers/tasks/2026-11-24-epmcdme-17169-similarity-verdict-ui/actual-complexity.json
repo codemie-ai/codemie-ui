@@ -1,0 +1,23 @@
+{
+  "schema": 1,
+  "generated": "2026-11-25T00:00:00Z",
+  "dimensions": {
+    "component_scope":      { "score": 3, "label": "M" },
+    "requirements_clarity": { "score": 2, "label": "S" },
+    "technical_risk":       { "score": 2, "label": "S" },
+    "file_change_estimate": { "score": 4, "label": "L" },
+    "dependencies":         { "score": 1, "label": "XS" },
+    "affected_layers":      { "score": 1, "label": "XS" }
+  },
+  "total": 13,
+  "size": "S",
+  "band_range": "10-14",
+  "files_changed": 7,
+  "routing": "writing-plans",
+  "key_reasoning": [
+    { "dimension": "file_change_estimate", "reason": "7 files per diffstat: 3 components in marketplaceManagement/components, 2 test files, and 2 generated type files (openapi json and ts)." },
+    { "dimension": "component_scope", "reason": "AuditResultsBadges, AuditResultsTab and SimilarityBar now render the badge from the backend verdict, all in one UI directory with a clear pattern." }
+  ],
+  "red_flags_applied": [],
+  "split_recommendation": null
+}

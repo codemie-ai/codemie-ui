@@ -1013,6 +1013,17 @@ export interface components {
        * @default false
        */
       similarity_failed: boolean
+      /**
+       * Similarity Verdict
+       * @default passed
+       * @enum {string}
+       */
+      similarity_verdict: 'passed' | 'warning' | 'failed'
+      /**
+       * Similarity Match Flagged
+       * @default false
+       */
+      similarity_match_flagged: boolean
     }
     /**
      * FacetCount

@@ -1,0 +1,12 @@
+{"schema":1,"branch":"EPMCDME-17169_similarity-badge-mismatch","head":"71b28fdcd7ee494e0e747a72ccb271f32bf5ff03","runner":"npm","started_at":"2026-11-25T07:00:00Z","completed_at":"2026-11-25T08:00:00Z","status":"BLOCKED","drift_detected":false,
+"gates":[
+{"id":"check-generated-types","source":"guide","status":"PASS","duration_ms":6000,"command":"npm run check:generated-types","exit_code":0,"notes":"user-requested; from package.json"},
+{"id":"typecheck","source":"guide","status":"PASS","duration_ms":64000,"command":"npm run typecheck","exit_code":0},
+{"id":"lint","source":"guide","status":"PASS","duration_ms":112000,"command":"npm run lint","exit_code":0},
+{"id":"unit-tests","source":"guide","status":"PASS","duration_ms":1473000,"command":"npm run test:unit:slnt","exit_code":0,"notes":"Test Files 996 passed (996); Tests 10849 passed | 1 skipped"},
+{"id":"integration-tests","source":"guide","status":"PASS","duration_ms":761000,"command":"npm run test:integration:slnt","exit_code":0,"notes":"Test Files 92 passed (92); Tests 1102 passed | 1 skipped"},
+{"id":"license-headers","source":"hook","status":"PASS","duration_ms":6000,"command":"npm run license-headers:check","exit_code":0,"notes":"0 missing of 2944"},
+{"id":"secrets","source":"guide","status":"PASS","duration_ms":86000,"command":"npm run secrets:check","exit_code":0,"notes":"no leaks found"},
+{"id":"license","source":"guide","status":"FAIL","duration_ms":11000,"command":"npm run license-check","exit_code":1,"notes":"Reports MIT as not permitted, though MIT is in the allow list; likely Windows shell quoting of the single-quoted --onlyAllow list (first entry becomes 'MIT). No dependency changes on this branch. Environmental, not caused by the diff."},
+{"id":"sonar","source":"hook","status":"SKIPPED","duration_ms":0,"command":"npm run sonar-local","exit_code":null,"notes":"sonar.core.kuberocketci.io returns 503; CI owes this check"}],
+"failures":{"license":"Package \"@adobe/css-tools@4.5.0\" is licensed under \"MIT\" which is not permitted by the --onlyAllow flag. Exiting."}}

@@ -2798,6 +2798,21 @@
             "type": "boolean",
             "title": "Similarity Failed",
             "default": false
+          },
+          "similarity_verdict": {
+            "type": "string",
+            "enum": [
+              "passed",
+              "warning",
+              "failed"
+            ],
+            "title": "Similarity Verdict",
+            "default": "passed"
+          },
+          "similarity_match_flagged": {
+            "type": "boolean",
+            "title": "Similarity Match Flagged",
+            "default": false
           }
         },
         "type": "object",

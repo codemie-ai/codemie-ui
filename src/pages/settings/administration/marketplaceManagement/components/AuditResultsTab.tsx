@@ -43,6 +43,23 @@ interface AuditResultsTabProps {
   auditConfig: AuditConfigResponse | null | undefined
 }
 
+type SimilarityVerdictKey = 'passed' | 'warning' | 'failed' | null
+
+// Similarity verdict comes from the backend; older payloads only carry similarity_failed.
+function getSimilarityVerdictKey(
+  detail: EntityReviewDetail,
+  thresholds: unknown
+): SimilarityVerdictKey {
+  if (thresholds == null) return null
+  return detail.similarity_verdict ?? (detail.similarity_failed ? 'failed' : 'passed')
+}
+
+const GATE_VERDICT_BY_KEY = { failed: false, warning: 'warning', passed: true } as const
+
+function toGateVerdict(key: SimilarityVerdictKey): boolean | 'warning' | null {
+  return key == null ? null : GATE_VERDICT_BY_KEY[key]
+}
+
 const AuditResultsTab: FC<AuditResultsTabProps> = ({ detail, auditConfig }) => {
   const gateFindings = detail.gate_findings ?? []
   const coreFindingRules = new Set(
@@ -82,15 +99,10 @@ const AuditResultsTab: FC<AuditResultsTabProps> = ({ detail, auditConfig }) => {
 
   const similarityThresholds = auditConfig?.similarity?.thresholds ?? null
   const topSimilar = detail.top_similar
-  const matchFlagged =
-    topSimilar?.b_verdict_kind === 'CANDIDATE_FOR_CLEANUP' &&
-    detail.verdict_kind?.toUpperCase() !== 'CANDIDATE_FOR_CLEANUP' &&
-    matchScore != null &&
-    similarityThresholds != null &&
-    matchScore >= similarityThresholds.critical
-  const topSimilarScore = topSimilar?.reason === 'es_knn' || matchFlagged ? null : matchScore
+  const matchFlagged = topSimilar != null && detail.similarity_match_flagged === true
   const similaritySubtitle = renderSimilaritySubtitle(matchScore, topSimilar, matchFlagged)
-  const similarityVerdict = similarityThresholds != null ? !detail.similarity_failed : null
+  const similarityVerdictKey = getSimilarityVerdictKey(detail, similarityThresholds)
+  const similarityVerdict = toGateVerdict(similarityVerdictKey)
 
   // The backend words every duplicate verdict "Near-duplicate of X.", but an exact-name
   // match can fire with low structural overlap — say what actually matched.
@@ -176,7 +188,11 @@ const AuditResultsTab: FC<AuditResultsTabProps> = ({ detail, auditConfig }) => {
 
       {/* 3. Similarity */}
       <AuditSection title="Similarity" subtitle={similaritySubtitle} verdict={similarityVerdict}>
-        <SimilarityBar topSimilarScore={topSimilarScore} thresholds={similarityThresholds} />
+        <SimilarityBar
+          topSimilarScore={matchScore}
+          thresholds={similarityThresholds}
+          verdict={similarityVerdictKey}
+        />
       </AuditSection>
 
       {/* 4. Core quality gates */}

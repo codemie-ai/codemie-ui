@@ -20,9 +20,16 @@ import { cn } from '@/utils/utils'
 interface SimilarityBarProps {
   topSimilarScore: number | null | undefined
   thresholds: { critical: number; optional: number } | null | undefined
+  verdict: 'passed' | 'warning' | 'failed' | null | undefined
 }
 
-const SimilarityBar: FC<SimilarityBarProps> = ({ topSimilarScore, thresholds }) => {
+const FILL_CLASS_BY_VERDICT = {
+  failed: 'bg-failed-secondary',
+  warning: 'bg-aborted-primary',
+  passed: 'bg-success-primary',
+} as const
+
+const SimilarityBar: FC<SimilarityBarProps> = ({ topSimilarScore, thresholds, verdict }) => {
   if (thresholds == null) {
     return (
       <div
@@ -34,13 +41,8 @@ const SimilarityBar: FC<SimilarityBarProps> = ({ topSimilarScore, thresholds }) 
 
   const pct = topSimilarScore != null ? Math.max(0, Math.min(100, topSimilarScore * 100)) : 0
 
-  const getFillClass = () => {
-    if (topSimilarScore == null) return null
-    if (topSimilarScore >= thresholds.critical) return 'bg-failed-secondary'
-    if (topSimilarScore >= thresholds.optional) return 'bg-aborted-primary'
-    return 'bg-success-primary'
-  }
-  const fillClass = getFillClass()
+  const fillClass =
+    topSimilarScore == null || verdict == null ? null : FILL_CLASS_BY_VERDICT[verdict]
 
   const marks = [
     {

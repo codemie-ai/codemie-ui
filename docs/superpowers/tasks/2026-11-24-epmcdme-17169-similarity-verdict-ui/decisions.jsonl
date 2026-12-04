@@ -1,0 +1,3 @@
+{"ts":"2026-11-24T19:25:49Z","gate_id":"spec.approved","mode":"hitl","verdict":{"decision":"approve","rationale":"User approved spec at gate","follow_ups":[],"confidence":"high","source":"hitl"},"escalated":false}
+{"ts":"2026-11-24T19:33:53Z","gate_id":"plan.approved","mode":"hitl","verdict":{"decision":"approve","rationale":"Approved with Task 3 fix: keep 'semantic match · N%' for es_knn, 'N% overlap' for structural; applied by plan-writer","follow_ups":[],"confidence":"high","source":"hitl"},"escalated":false}
+{"ts":"2026-11-25T07:08:02Z","gate_id":"code-review.final","mode":"hitl","verdict":{"decision":"approve","rationale":"User approved balanced review: approve, high confidence, 0 findings","follow_ups":[],"confidence":"high","source":"hitl"},"escalated":false}

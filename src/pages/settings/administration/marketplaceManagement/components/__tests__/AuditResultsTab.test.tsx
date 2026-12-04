@@ -155,4 +155,148 @@ describe('AuditResultsTab', () => {
       expect(headings.some((h) => h.includes('default'))).toBe(true)
     })
   })
+
+  describe('Similarity section follows the backend verdict (EPMCDME-17169)', () => {
+    const config = {
+      ...mockAuditConfig,
+      similarity: {
+        thresholds: { report_threshold: 0.5, optional: 0.55, critical: 0.7 },
+      },
+    } as unknown as AuditConfigResponse
+
+    type Detail = typeof entityDetailWithVerdictFixture
+    const topSimilar = (over: Record<string, unknown>) =>
+      ({
+        a_id: 'a',
+        b_id: 'b',
+        b_name: 'Partner Bot',
+        b_slug: 'partner-bot',
+        b_project: 'proj',
+        signals: {},
+        combined: 0.86,
+        severity: null,
+        reason: 'structural',
+        ...over,
+      } as unknown as Detail['top_similar'])
+
+    const build = (over: Record<string, unknown>): Detail =>
+      ({
+        ...entityDetailWithVerdictFixture,
+        verdict_kind: 'KEEP',
+        ...over,
+      } as unknown as Detail)
+
+    const section = () =>
+      screen.getByRole('heading', { name: /similarity/i }).closest('section') as HTMLElement
+
+    const verdictFor = (score: number): 'passed' | 'warning' | 'failed' => {
+      if (score >= 0.7) return 'failed'
+      if (score >= 0.55) return 'warning'
+      return 'passed'
+    }
+    const badgeFor = { passed: 'Passed', warning: 'Warning', failed: 'Failed' } as const
+    const fillFor = {
+      passed: 'bg-success-primary',
+      warning: 'bg-aborted-primary',
+      failed: 'bg-failed-secondary',
+    } as const
+
+    describe.each([
+      ['structural', (pct: number) => `${pct}% overlap`],
+      ['es_knn', (pct: number) => `semantic match · ${pct}%`],
+    ])('%s match', (reason, scoreText) => {
+      it.each([0.54, 0.55, 0.69, 0.7, 0.86])(
+        'score %s: badge, score text, fill and marks agree',
+        (score) => {
+          const verdict = verdictFor(score)
+          const detail = build({
+            similarity_verdict: verdict,
+            similarity_failed: verdict === 'failed',
+            top_similar: topSimilar({ reason, combined: score }),
+          })
+          render(<AuditResultsTab detail={detail} auditConfig={config} />)
+          expect(section()).toHaveTextContent(badgeFor[verdict])
+          expect(section()).toHaveTextContent(scoreText(Math.floor(score * 100)))
+          expect(screen.getByTestId('similarity-bar-fill')).toHaveClass(fillFor[verdict])
+          expect(screen.getByText(/Optional ≥ 55%/)).toBeInTheDocument()
+          expect(screen.getByText(/Critical ≥ 70%/)).toBeInTheDocument()
+        }
+      )
+    })
+
+    it('es_knn at 86% with a failed verdict shows Failed, red fill and marks', () => {
+      const detail = build({
+        similarity_verdict: 'failed',
+        similarity_failed: true,
+        top_similar: topSimilar({ reason: 'es_knn', combined: 0.86 }),
+      })
+      render(<AuditResultsTab detail={detail} auditConfig={config} />)
+      expect(section()).toHaveTextContent('Failed')
+      expect(screen.getByText(/semantic match · 86%/)).toBeInTheDocument()
+      expect(screen.queryByText(/overlap/)).not.toBeInTheDocument()
+      expect(screen.getByTestId('similarity-bar-fill')).toHaveClass('bg-failed-secondary')
+    })
+
+    it.each([0.7, 0.95])(
+      'partner flagged for cleanup at score %s: Failed, note, score and fill shown',
+      (score) => {
+        const detail = build({
+          similarity_verdict: 'failed',
+          similarity_failed: true,
+          similarity_match_flagged: true,
+          top_similar: topSimilar({
+            combined: score,
+            b_verdict_kind: 'CANDIDATE_FOR_CLEANUP',
+          }),
+        })
+        render(<AuditResultsTab detail={detail} auditConfig={config} />)
+        expect(section()).toHaveTextContent('Failed')
+        expect(screen.getByText(/\(flagged for cleanup\)/)).toBeInTheDocument()
+        expect(screen.getByText(/already queued for cleanup/)).toBeInTheDocument()
+        expect(screen.queryByText(/so this check passes/)).not.toBeInTheDocument()
+        expect(section()).toHaveTextContent(`${Math.floor(score * 100)}% overlap`)
+        expect(screen.getByTestId('similarity-bar-fill')).toHaveClass('bg-failed-secondary')
+      }
+    )
+
+    it('deleted match with a high score: no score text, no fill, Passed', () => {
+      const detail = build({
+        similarity_verdict: 'passed',
+        similarity_failed: false,
+        top_similar: topSimilar({ b_name: null, combined: 0.95 }),
+      })
+      render(<AuditResultsTab detail={detail} auditConfig={config} />)
+      expect(screen.getByText('Closest match no longer exists')).toBeInTheDocument()
+      expect(section()).not.toHaveTextContent(/95%/)
+      expect(screen.queryByTestId('similarity-bar-fill')).not.toBeInTheDocument()
+      expect(section()).toHaveTextContent('Passed')
+    })
+
+    it.each([
+      [true, 'Failed'],
+      [false, 'Passed'],
+    ])(
+      'without similarity_verdict, similarity_failed %s shows %s, never Warning',
+      (failed, badge) => {
+        const detail = build({
+          similarity_failed: failed,
+          top_similar: topSimilar({ combined: 0.6 }),
+        })
+        render(<AuditResultsTab detail={detail} auditConfig={config} />)
+        expect(section()).toHaveTextContent(badge)
+        expect(section()).not.toHaveTextContent('Warning')
+      }
+    )
+
+    it('shows no badge when thresholds are null', () => {
+      const detail = build({
+        similarity_verdict: 'failed',
+        similarity_failed: true,
+        top_similar: topSimilar({ combined: 0.86 }),
+      })
+      render(<AuditResultsTab detail={detail} auditConfig={null} />)
+      expect(section()).not.toHaveTextContent(/Passed|Failed|Warning/)
+      expect(screen.getByTestId('similarity-bar-placeholder')).toBeInTheDocument()
+    })
+  })
 })

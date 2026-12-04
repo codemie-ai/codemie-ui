@@ -121,6 +121,7 @@ export function renderSimilaritySubtitle(
   matchFlagged = false
 ): ReactNode {
   if (topSimilarScore != null && topSimilar?.b_name != null) {
+    const isSemantic = topSimilar.reason === 'es_knn'
     return (
       <span>
         <a
@@ -135,8 +136,11 @@ export function renderSimilaritySubtitle(
         >
           {topSimilar.b_name}
         </a>
-        {` · ${Math.floor(topSimilarScore * 100)}% overlap`}
-        {matchFlagged && ' (flagged for cleanup)'}
+        {isSemantic
+          ? ` · semantic match · ${Math.floor(topSimilarScore * 100)}%`
+          : ` · ${Math.floor(topSimilarScore * 100)}% overlap`}
+        {matchFlagged &&
+          ' (flagged for cleanup) - matching assistant is already queued for cleanup'}
         {!matchFlagged && topSimilar.reason === 'exact_name_match' && ' (same name)'}
       </span>
     )
