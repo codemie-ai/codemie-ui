@@ -1,5 +1,147 @@
 [
   {
+    "version": "2.74.0",
+    "date": "2026-12-07",
+    "sections": [
+      {
+        "code": "highlights",
+        "items": [
+          {
+            "title": "Project-level service account budget management",
+            "description": "Project managers can manage service-account budgets and access related analytics within their projects.",
+            "issues": [
+              {
+                "key": "EPMCDME-16078",
+                "type": "STORY",
+                "link": "https://jiraeu.epam.com/browse/EPMCDME-16078"
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "code": "features",
+        "items": [
+          {
+            "title": "Hosted-app management from SDK and CodeMie Code",
+            "description": "Enables management of hosted applications through the SDK and CodeMie Code.",
+            "issues": [
+              {
+                "key": "EPMCDME-17229",
+                "type": "STORY",
+                "link": "https://jiraeu.epam.com/browse/EPMCDME-17229"
+              }
+            ]
+          },
+          {
+            "title": "Gemini 4 Neon availability",
+            "description": "Adds the Gemini 4 Neon model to CodeMie environments.",
+            "issues": [
+              {
+                "key": "EPMCDME-18334",
+                "type": "STORY",
+                "link": "https://jiraeu.epam.com/browse/EPMCDME-18334"
+              }
+            ]
+          },
+          {
+            "title": "Reliable Claude thinking across tool calls",
+            "description": "Preserves signed Claude thinking blocks for Bedrock message requests so Claude Code does not re-think on every tool invocation.",
+            "issues": [
+              {
+                "key": "EPMCDME-18326",
+                "type": "STORY",
+                "link": "https://jiraeu.epam.com/browse/EPMCDME-18326"
+              }
+            ]
+          },
+          {
+            "title": "Tokenless Code Interpreter prompt passing",
+            "description": "Supports passing prompts through command arguments or environment variables for tokenless workflow-state logic.",
+            "issues": [
+              {
+                "key": "EPMCDME-7804",
+                "type": "STORY",
+                "link": "https://jiraeu.epam.com/browse/EPMCDME-7804"
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "code": "fixes",
+        "items": [
+          {
+            "title": "Integration saved-notification behavior",
+            "description": "Ensures saved notifications automatically dismiss without obstructing Integration page controls.",
+            "issues": [
+              {
+                "key": "EPMCDME-17810",
+                "type": "BUG",
+                "link": "https://jiraeu.epam.com/browse/EPMCDME-17810"
+              }
+            ]
+          },
+          {
+            "title": "Marketplace Cleanup similarity status",
+            "description": "Corrects similarity status reporting when a result exceeds the configured critical threshold.",
+            "issues": [
+              {
+                "key": "EPMCDME-17169",
+                "type": "BUG",
+                "link": "https://jiraeu.epam.com/browse/EPMCDME-17169"
+              }
+            ]
+          },
+          {
+            "title": "GitHub App workflow validation",
+            "description": "Allows GitHub App Git integrations to validate using `private_key` and `app_id`, without requiring a token.",
+            "issues": [
+              {
+                "key": "EPMCDME-16952",
+                "type": "BUG",
+                "link": "https://jiraeu.epam.com/browse/EPMCDME-16952"
+              }
+            ]
+          },
+          {
+            "title": "Saved stdio MCP server editing",
+            "description": "Prevents validation failures caused by automatically adding a null URL while editing saved stdio MCP servers.",
+            "issues": [
+              {
+                "key": "EPMCDME-16891",
+                "type": "BUG",
+                "link": "https://jiraeu.epam.com/browse/EPMCDME-16891"
+              }
+            ]
+          },
+          {
+            "title": "Knowledge-base embedding model updates",
+            "description": "Adds `embedding_model` to the remaining knowledge-base update requests for connector parity.",
+            "issues": [
+              {
+                "key": "EPMCDME-16405",
+                "type": "BUG",
+                "link": "https://jiraeu.epam.com/browse/EPMCDME-16405"
+              }
+            ]
+          },
+          {
+            "title": "Large Confluence tool outputs",
+            "description": "Prevents unexpected truncation of large Confluence page outputs when the configured output-token limit is increased.",
+            "issues": [
+              {
+                "key": "EPMCDME-11804",
+                "type": "BUG",
+                "link": "https://jiraeu.epam.com/browse/EPMCDME-11804"
+              }
+            ]
+          }
+        ]
+      }
+    ]
+  },
+  {
     "version": "2.73.0",
     "date": "2026-12-03",
     "sections": [
