@@ -1,3 +1,0 @@
-{"schema":1,"ts":"2026-09-30T15:25:56Z","event":"decision.recorded","run_id":"epmcdme-15095-toolkit-governance-admin-ui","phase":3,"actor":"decision-router","summary":"Decision recorded for spec.approved: approve","artifacts":["decisions.jsonl"],"data":{"gate_id":"spec.approved","mode":"hitl","decision":"approve","source":"hitl","escalated":false}}
-{"schema":1,"ts":"2026-10-01T12:44:25Z","event":"decision.recorded","phase":0,"actor":"sdlc-gate","summary":"Decision recorded for plan.approved: approve","artifacts":["decisions.jsonl"],"data":{"gate_id":"plan.approved","mode":"hitl","decision":"approve","source":"hitl","escalated":false}}
-{"event":"lifecycle_emission","intent":"artifact_published","artifact_kind":"plan","status":"skipped"}

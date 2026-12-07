@@ -22,7 +22,6 @@ import {
   isBudgetManagementEnabled,
   isTeamsEnabled,
   isProjectChargebackEnabled,
-  isToolkitGovernanceEnabled,
   isMermaidEnabled,
 } from '../featureFlags'
 
@@ -141,20 +140,6 @@ describe('isTeamsEnabled', () => {
     const result = isTeamsEnabled()
 
     expect(result).toBe(false)
-  })
-})
-
-describe('isToolkitGovernanceEnabled', () => {
-  it('returns true when the config says enabled', () => {
-    appInfoStore.isConfigFetched = true
-    appInfoStore.configs = [{ id: 'features:toolkitManagement', settings: { enabled: true } }]
-    expect(isToolkitGovernanceEnabled()).toBe(true)
-  })
-
-  it('returns false when configs have not been fetched yet', () => {
-    appInfoStore.isConfigFetched = false
-    appInfoStore.configs = []
-    expect(isToolkitGovernanceEnabled()).toBe(false)
   })
 })
 

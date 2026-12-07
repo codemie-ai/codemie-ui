@@ -42,7 +42,6 @@ vi.mock('@/store', () => ({
     getAssistantContext: vi.fn().mockResolvedValue([]),
     getBuiltinSubagentsCatalog: vi.fn(),
     builtinSubagentsCatalog: [],
-    availableToolkits: [],
   },
   userStore: {
     user: { userId: 'user-1' },

@@ -68,11 +68,11 @@ import { getIndexTypeCode, isBedrockIndex, isSharePointIndex } from '@/utils/ind
 import { formatTimezoneLabel } from '@/utils/timezone'
 
 import DataSourceDeleteModal from './DataSourceDeleteModal'
-import { canCloneDataSource, hasCreatableProject } from '../utils/canCloneDataSource'
 import DataSourceDetailsProvider from './DataSourceDetails/DetaSourceDetailsProvider'
 import { getSharePointAuthLabel } from './DataSourceForm/IndexTypeField/IndexTypeSharePoint'
 import DataSourceStatus from './DataSourceStatus'
 import SharePointReindexAuthPopup from './SharePointReindexAuthPopup'
+import { canCloneDataSource, hasCreatableProject } from '../utils/canCloneDataSource'
 
 import type { MenuItem } from 'primereact/menuitem'
 

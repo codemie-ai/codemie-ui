@@ -58,10 +58,6 @@ export const isCostCentersEnabled = (): boolean => {
   return isFeatureEnabled(FEATURE_FLAGS.COST_CENTERS)
 }
 
-export const isToolkitGovernanceEnabled = (): boolean => {
-  return isFeatureEnabled(FEATURE_FLAGS.TOOLKIT_GOVERNANCE)
-}
-
 /** Custom (hosted) applications: uploaded static web apps on the Applications page. */
 export const isHostedApplicationsEnabled = (): boolean => {
   return isFeatureEnabled(FEATURE_FLAGS.HOSTED_APPLICATIONS)

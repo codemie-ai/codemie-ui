@@ -12,7 +12,7 @@
 // See the License for the specific language governing permissions and
 // limitations under the License.
 //
-import { act, fireEvent, render, screen, waitFor } from '@testing-library/react'
+import { act, render } from '@testing-library/react'
 import { createRef } from 'react'
 import { afterEach, beforeEach, describe, it, expect, vi } from 'vitest'
 
@@ -42,14 +42,10 @@ vi.mock('valtio', async (importOriginal) => {
 
 const mockIsVisualEditorEnabled = vi.fn((..._args: any[]): boolean => false)
 
-vi.mock('@/utils/workflows', async (importOriginal) => {
-  const actual = await importOriginal<typeof import('@/utils/workflows')>()
-  return {
-    ...actual,
-    isVisualEditorEnabled: (...args: any[]) => mockIsVisualEditorEnabled(...args),
-    hasUserIntegrationInYamlConfig: () => false,
-  }
-})
+vi.mock('@/utils/workflows', () => ({
+  isVisualEditorEnabled: (...args: any[]) => mockIsVisualEditorEnabled(...args),
+  hasUserIntegrationInYamlConfig: () => false,
+}))
 
 const mockBlockTransition = vi.fn()
 const mockUnblockTransition = vi.fn()
@@ -77,51 +73,8 @@ vi.mock('../WorkflowFormFields', async () => {
   }
 })
 
-const mockSaveCurrentTab = vi.fn(async (): Promise<boolean> => true)
-const mockGetYamlConfig = vi.fn((): any => 'states: []')
-const mockGetWorkflowFields = vi.fn((): any => null)
-
-vi.mock('@/pages/workflows/editor/WorkflowEditor', async () => {
-  const { forwardRef, useImperativeHandle } = await import('react')
-  return {
-    default: forwardRef((_props: any, ref: any) => {
-      useImperativeHandle(ref, () => ({
-        showWorkflowConfig: vi.fn(),
-        triggerGeneralConfigValidation: vi.fn(async () => {}),
-        saveCurrentTab: mockSaveCurrentTab,
-        getYamlConfig: mockGetYamlConfig,
-        getWorkflowFields: mockGetWorkflowFields,
-        openIssuesPanel: vi.fn(),
-        closeIssuesPanel: vi.fn(),
-        clearAllResolvedFields: vi.fn(),
-      }))
-      return <div data-testid="visual-editor" />
-    }),
-  }
-})
-
-const mockToolkitGovernanceEnabled = vi.fn((): [boolean, boolean] => [false, true])
-
-vi.mock('@/hooks/useFeatureFlags', () => ({
-  useToolkitGovernanceEnabled: () => mockToolkitGovernanceEnabled(),
-}))
-
-const { mockAssistantsStore, mockGetAssistantToolkits } = vi.hoisted(() => {
-  const mockGetAssistantToolkits = vi.fn()
-  const mockAssistantsStore = {
-    availableToolkits: [] as any[],
-    getAssistantToolkits: mockGetAssistantToolkits,
-  }
-  return { mockAssistantsStore, mockGetAssistantToolkits }
-})
-
-vi.mock('@/store', () => ({
-  assistantsStore: mockAssistantsStore,
-}))
-
-vi.mock('@/utils/workflowEditor/serialization', () => ({
-  deserialize: (yaml: any) => yaml,
-  serialize: (config: any) => config,
+vi.mock('@/pages/workflows/editor/WorkflowEditor', () => ({
+  default: () => <div data-testid="visual-editor" />,
 }))
 
 vi.mock('@/components/guardrails/GuardrailAssignmentPanel/GuardrailAssignmentPanel', () => ({
@@ -217,140 +170,5 @@ describe('WorkflowForm — replaceYamlConfig (visual editor mode)', () => {
     // In visual editor mode, only setYamlConfig state is updated — formFieldsRef.setYamlConfig is NOT called
     expect(setYamlConfigSpy).not.toHaveBeenCalled()
     expect(mockBlockTransition).toHaveBeenCalled()
-  })
-})
-
-const policyCatalog = [
-  {
-    toolkit: 'Git',
-    label: 'Git',
-    settings_config: false,
-    is_external: false,
-    tools: [{ name: 'clone', label: 'clone', settings_config: false, tool: undefined }],
-  },
-]
-
-const blockedWorkflowConfig = {
-  states: [],
-  assistants: [{ id: 'assistant-1', tools: [{ name: 'push', toolkit: 'Git' }] }],
-  tools: [],
-}
-
-describe('WorkflowForm — toolkit governance policy check', () => {
-  beforeEach(() => {
-    mockIsVisualEditorEnabled.mockReturnValue(true)
-    mockGetAssistantToolkits.mockClear()
-    mockSaveCurrentTab.mockClear()
-    mockSaveCurrentTab.mockResolvedValue(true)
-    mockGetYamlConfig.mockReturnValue(blockedWorkflowConfig)
-    mockGetWorkflowFields.mockReturnValue(null)
-    mockAssistantsStore.availableToolkits = []
-  })
-
-  afterEach(() => {
-    mockIsVisualEditorEnabled.mockReturnValue(false)
-    mockToolkitGovernanceEnabled.mockReturnValue([false, true])
-  })
-
-  it('fetches the toolkit catalog once governance is enabled and the catalog is empty', () => {
-    mockToolkitGovernanceEnabled.mockReturnValue([true, true])
-    const ref = createRef<WorkflowFormRef>()
-    render(<WorkflowForm ref={ref} onSubmit={vi.fn()} workflow={workflow} isEditing />)
-
-    expect(mockGetAssistantToolkits).toHaveBeenCalled()
-  })
-
-  it('does not fetch the catalog again once it is already populated', () => {
-    mockToolkitGovernanceEnabled.mockReturnValue([true, true])
-    mockAssistantsStore.availableToolkits = policyCatalog
-    const ref = createRef<WorkflowFormRef>()
-    render(<WorkflowForm ref={ref} onSubmit={vi.fn()} workflow={workflow} isEditing />)
-
-    expect(mockGetAssistantToolkits).not.toHaveBeenCalled()
-  })
-
-  it('does not fetch the catalog when governance is disabled', () => {
-    mockToolkitGovernanceEnabled.mockReturnValue([false, true])
-    const ref = createRef<WorkflowFormRef>()
-    render(<WorkflowForm ref={ref} onSubmit={vi.fn()} workflow={workflow} isEditing />)
-
-    expect(mockGetAssistantToolkits).not.toHaveBeenCalled()
-  })
-
-  it('blocks save and shows the policy errors modal when a saved tool is not approved', async () => {
-    mockToolkitGovernanceEnabled.mockReturnValue([true, true])
-    mockAssistantsStore.availableToolkits = policyCatalog
-    const onSubmit = vi.fn()
-    const ref = createRef<WorkflowFormRef>()
-    render(<WorkflowForm ref={ref} onSubmit={onSubmit} workflow={workflow} isEditing />)
-
-    act(() => {
-      ref.current?.save(false)
-    })
-
-    await waitFor(() => {
-      expect(screen.getByText('Policy Errors')).toBeInTheDocument()
-    })
-    expect(screen.getByText('Git — push')).toBeInTheDocument()
-    expect(onSubmit).not.toHaveBeenCalled()
-  })
-
-  it('cancelling the policy errors modal keeps onSubmit from being called', async () => {
-    mockToolkitGovernanceEnabled.mockReturnValue([true, true])
-    mockAssistantsStore.availableToolkits = policyCatalog
-    const onSubmit = vi.fn()
-    const ref = createRef<WorkflowFormRef>()
-    render(<WorkflowForm ref={ref} onSubmit={onSubmit} workflow={workflow} isEditing />)
-
-    act(() => {
-      ref.current?.save(false)
-    })
-    await waitFor(() => {
-      expect(screen.getByText('Policy Errors')).toBeInTheDocument()
-    })
-
-    fireEvent.click(screen.getByRole('button', { name: 'Cancel' }))
-
-    await waitFor(() => {
-      expect(screen.queryByText('Policy Errors')).not.toBeInTheDocument()
-    })
-    expect(onSubmit).not.toHaveBeenCalled()
-  })
-
-  it('Remove Blocked & Save strips the blocked tool and submits the sanitized config', async () => {
-    mockToolkitGovernanceEnabled.mockReturnValue([true, true])
-    mockAssistantsStore.availableToolkits = policyCatalog
-    const onSubmit = vi.fn()
-    const ref = createRef<WorkflowFormRef>()
-    render(<WorkflowForm ref={ref} onSubmit={onSubmit} workflow={workflow} isEditing />)
-
-    act(() => {
-      ref.current?.save(false)
-    })
-    await waitFor(() => {
-      expect(screen.getByText('Policy Errors')).toBeInTheDocument()
-    })
-
-    fireEvent.click(screen.getByRole('button', { name: 'Remove Blocked & Save' }))
-
-    await waitFor(() => {
-      expect(onSubmit).toHaveBeenCalled()
-    })
-    const [payload] = onSubmit.mock.calls[0]
-    expect(payload.yaml_config.assistants).toEqual([{ id: 'assistant-1', tools: [] }])
-  })
-
-  it('saves normally without the modal when toolkit governance is disabled', async () => {
-    mockToolkitGovernanceEnabled.mockReturnValue([false, true])
-    const onSubmit = vi.fn()
-    const ref = createRef<WorkflowFormRef>()
-    render(<WorkflowForm ref={ref} onSubmit={onSubmit} workflow={workflow} isEditing />)
-
-    await act(async () => {
-      await ref.current?.save(false)
-    })
-
-    expect(screen.queryByText('Policy Errors')).not.toBeInTheDocument()
-    expect(onSubmit).toHaveBeenCalled()
   })
 })

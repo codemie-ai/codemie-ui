@@ -167,47 +167,6 @@ describe('EditAssistantPage - Integration', () => {
     })
   })
 
-  describe('Toolkit Governance', () => {
-    it('shows a blocked-by-policy badge for a saved tool no longer in the catalog', async () => {
-      // Toolkit governance's catalog-reconciliation path is gated by this flag — see
-      // NewAssistantPage.integration.test.tsx's "Skills" describe block for the same
-      // v1/config seeding pattern used for other feature flags.
-      mockAPI('GET', 'v1/config', [
-        { id: 'features:toolkitManagement', settings: { enabled: true } },
-      ])
-      mockAPI(
-        'GET',
-        'v1/assistants/id/asst-123',
-        createAssistantFixture({
-          toolkits: [
-            {
-              toolkit: 'jira',
-              label: 'Jira',
-              is_external: false,
-              settings_config: true,
-              settings: null,
-              tools: [
-                {
-                  name: 'jira_create_issue',
-                  label: 'Create Issue',
-                  settings_config: true,
-                  settings: null,
-                },
-              ],
-            },
-          ],
-        })
-      )
-      // The catalog no longer includes the jira toolkit at all — simulating a
-      // since-revoked policy approval.
-      mockAPI('GET', 'v1/assistants/tools', [])
-
-      renderPage('/assistants/asst-123/edit')
-
-      expect(await screen.findByText(/blocked by policy/i)).toBeInTheDocument()
-    })
-  })
-
   describe('Effort and Temperature on save', () => {
     const effortModel = {
       base_name: 'claude-opus-4-1',

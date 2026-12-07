@@ -107,7 +107,6 @@ import ProvidersCreatePage from '@/pages/settings/administration/ProvidersCreate
 import ProvidersEditPage from '@/pages/settings/administration/ProvidersEditPage'
 import ProvidersManagementPage from '@/pages/settings/administration/ProvidersManagementPage'
 import ProvidersViewPage from '@/pages/settings/administration/ProvidersViewPage'
-import ToolkitGovernancePage from '@/pages/settings/administration/ToolkitGovernancePage'
 import UsersManagementPage from '@/pages/settings/administration/UsersManagementPage'
 import AdministrationPage from '@/pages/settings/AdministrationPage'
 import {
@@ -744,14 +743,6 @@ const settingsRoutes: RouteObject[] = [
     element: (
       <FeatureGuard featureFlags={[FEATURE_FLAGS.MCP_CONNECT, FEATURE_FLAGS.ENTERPRISE_EDITION]}>
         <MCPManagementPage />
-      </FeatureGuard>
-    ),
-  },
-  {
-    path: '/settings/administration/toolkit-management',
-    element: (
-      <FeatureGuard featureFlags={FEATURE_FLAGS.TOOLKIT_GOVERNANCE}>
-        <ToolkitGovernancePage />
       </FeatureGuard>
     ),
   },

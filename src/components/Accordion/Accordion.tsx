@@ -29,7 +29,6 @@ interface AccordionProps {
   forceOpen?: boolean
   className?: string
   isAIGenerated?: boolean
-  collapsible?: boolean
 }
 
 const Accordion = ({
@@ -40,10 +39,9 @@ const Accordion = ({
   forceOpen = false,
   className,
   isAIGenerated = false,
-  collapsible = true,
 }: AccordionProps) => {
   const [activeTabIndex, setActiveTabIndex] = useState<number | number[] | null>(
-    defaultOpen || !collapsible ? 0 : null
+    defaultOpen ? 0 : null
   )
 
   useEffect(() => {
@@ -55,7 +53,7 @@ const Accordion = ({
       expandIcon={() => null}
       collapseIcon={() => null}
       activeIndex={activeTabIndex}
-      onTabChange={(e) => collapsible && setActiveTabIndex(e.index)}
+      onTabChange={(e) => setActiveTabIndex(e.index)}
       className={className}
       transitionOptions={{
         unmountOnExit: false,
@@ -68,18 +66,14 @@ const Accordion = ({
       <AccordionTab
         pt={{
           headerAction: () =>
-            cn(
-              'group focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-border-accent focus-visible:ring-inset rounded-lg transition-all duration-200',
-              collapsible ? 'hover:no-underline' : 'cursor-default'
-            ),
+            'group hover:no-underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-border-accent focus-visible:ring-inset rounded-lg transition-all duration-200',
           content: () => '!p-0',
           toggleableContent: () => '',
         }}
         header={(props) => (
           <div
             className={cn(
-              'flex items-center justify-between gap-3 p-4 bg-surface-base-secondary transition shadow-[0_1px_0_rgb(var(--colors-border-primary))]',
-              collapsible && 'hover:opacity-85',
+              'flex items-center justify-between gap-3 p-4 bg-surface-base-secondary transition hover:opacity-85 shadow-[0_1px_0_rgb(var(--colors-border-primary))]',
               'group-focus-visible:ring-2 group-focus-visible:ring-border-accent group-focus-visible:ring-inset rounded-lg'
             )}
           >
@@ -95,14 +89,12 @@ const Accordion = ({
                   description
                 ))}
             </div>
-            {collapsible && (
-              <ChevronDownSvg
-                className={cn(
-                  'text-text-quaternary transition group-hover:opacity-85 flex-shrink-0',
-                  props.tabIndex === activeTabIndex && 'rotate-180'
-                )}
-              />
-            )}
+            <ChevronDownSvg
+              className={cn(
+                'text-text-quaternary transition group-hover:opacity-85 flex-shrink-0',
+                props.tabIndex === activeTabIndex && 'rotate-180'
+              )}
+            />
           </div>
         )}
       >

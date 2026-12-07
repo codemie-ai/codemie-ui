@@ -121,7 +121,7 @@ interface AssistantsStoreType {
     project?: string
   ) => Promise<Assistant>
   doesAssistantBySlugExist: (slug: string) => Promise<boolean>
-  getAssistantToolkits: (includeUnapproved?: boolean) => Promise<AssistantToolkit[]>
+  getAssistantToolkits: () => Promise<AssistantToolkit[]>
   getHedgeableToolkits: () => Promise<AssistantToolkit[]>
   getToolSchema: (toolName: string, settingId?: string) => Promise<any>
   getPluginTools: (pluginSettingId?: string) => Promise<AssistantToolkit[]>
@@ -501,15 +501,10 @@ export const assistantsStore = proxy<AssistantsStoreType>({
     }
   },
 
-  async getAssistantToolkits(includeUnapproved?: boolean) {
-    const url = includeUnapproved
-      ? 'v1/assistants/tools?include_unapproved=true'
-      : 'v1/assistants/tools'
-    const toolkits = await api.get(url).then((response) => response.json())
+  async getAssistantToolkits() {
+    const toolkits = await api.get('v1/assistants/tools').then((response) => response.json())
 
-    // The unrestricted catalog is for the caller alone: storing it would hand unapproved
-    // toolkits to every consumer of the policy-filtered `availableToolkits`.
-    if (!includeUnapproved) assistantsStore.availableToolkits = toolkits ?? []
+    assistantsStore.availableToolkits = toolkits ?? []
     return toolkits
   },
 

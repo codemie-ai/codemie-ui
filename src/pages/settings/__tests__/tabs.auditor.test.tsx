@@ -21,7 +21,6 @@ vi.mock('@/utils/featureFlags', () => ({
   isCostCentersEnabled: () => false,
   isTeamsEnabled: () => false,
   isMarketplaceManagementEnabled: () => true,
-  isToolkitGovernanceEnabled: () => false,
 }))
 
 vi.mock('@/utils/enterpriseEdition', () => ({
@@ -88,7 +87,6 @@ describe('getNavigationTabs — auditor role', () => {
         isCostCentersEnabled: () => flags.costCenters,
         isTeamsEnabled: () => false,
         isMarketplaceManagementEnabled: () => true,
-        isToolkitGovernanceEnabled: () => false,
       }))
       const { getNavigationTabs } = await import('@/pages/settings/tabs')
       const [isAdmin, isMaintainer, isAuditor] = args

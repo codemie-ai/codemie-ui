@@ -79,11 +79,6 @@ const TOOL_ARGS_MODE = {
 
 type ToolArgsMode = (typeof TOOL_ARGS_MODE)[keyof typeof TOOL_ARGS_MODE]
 
-interface WorkflowToolMeta {
-  id: string
-  toolkit?: string
-}
-
 /** The argument a `tool_args.<key>` issue path names. */
 const getToolArgKey = (path: string): string | undefined => /^tool_args\.([^.]+)/.exec(path)?.[1]
 
@@ -93,10 +88,6 @@ interface ToolFormProps {
   isCreator?: boolean
   toolConfig: ToolConfiguration
   showNewIntegrationPopup: (project: string, credentialType: string) => void
-  // Sibling tool metadata from GET /workflows/id/{id} (outside yaml_config) that resolves a
-  // tool's real toolkit name even after that toolkit has been un-approved and dropped from
-  // the catalog. Not part of the saved config, so it's kept separate from `toolConfig`.
-  workflowTools?: WorkflowToolMeta[]
 }
 
 export interface ToolFormValues {
@@ -172,7 +163,7 @@ const getDefaultValues = (config?: ToolConfiguration): ToolFormValues => {
 }
 
 const ToolForm = forwardRef<ToolFormRef, ToolFormProps>(
-  ({ toolConfig, project, isGlobal, isCreator, showNewIntegrationPopup, workflowTools }, ref) => {
+  ({ toolConfig, project, isGlobal, isCreator, showNewIntegrationPopup }, ref) => {
     const { availableToolkits, getAssistantToolkits } = useSnapshot(assistantsStore)
     const { settings, indexSettings } = useSnapshot(settingsStore)
     const { tempIssues, markIssueDirty, getIssueField, selectedStateId, activeIssue } =
@@ -388,14 +379,10 @@ const ToolForm = forwardRef<ToolFormRef, ToolFormProps>(
       hasInitialized.current = true
 
       if (toolConfig?.tool && !toolConfig?.mcp_server) {
-        const resolvedToolkit =
-          toolConfig.toolkit ?? workflowTools?.find((t) => t.id === toolConfig.id)?.toolkit
-
         const tools = [
           {
             name: toolConfig.tool,
             integration_alias: toolConfig.integration_alias,
-            toolkit: resolvedToolkit,
           },
         ]
 

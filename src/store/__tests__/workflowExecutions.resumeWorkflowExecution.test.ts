@@ -140,9 +140,9 @@ describe('workflowExecutionsStore.resumeWorkflowExecution', () => {
         }) as any
       })
 
-      await expect(workflowExecutionsStore.resumeWorkflowExecution('wf-1', 'exec-1')).resolves.toBe(
-        response
-      )
+      await expect(
+        workflowExecutionsStore.resumeWorkflowExecution('wf-1', 'exec-1')
+      ).resolves.toBe(response)
       expect(calls.some((u) => u.includes('/executions/exec-1/states'))).toBe(true)
       expect(api.get).toHaveBeenCalledWith(expect.stringContaining('/states'), {
         skipErrorHandling: true,
@@ -150,10 +150,7 @@ describe('workflowExecutionsStore.resumeWorkflowExecution', () => {
     })
 
     it('does not refresh when another execution was opened during the delay', async () => {
-      workflowExecutionsStore.execution = {
-        execution_id: 'exec-2',
-        overall_status: 'Succeeded',
-      } as any
+      workflowExecutionsStore.execution = { execution_id: 'exec-2', overall_status: 'Succeeded' } as any
 
       await workflowExecutionsStore.resumeWorkflowExecution('wf-1', 'exec-1')
 

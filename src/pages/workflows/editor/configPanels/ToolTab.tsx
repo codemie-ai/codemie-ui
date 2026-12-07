@@ -35,11 +35,6 @@ import ToolForm, { ToolFormRef } from './components/ToolForm'
 import ValidationError from './components/ValidationError'
 import { buildCommonStateConfig } from './utils/formUtils'
 
-interface WorkflowToolMeta {
-  id: string
-  toolkit?: string
-}
-
 interface ToolTabProps {
   project: string
   stateId: string
@@ -52,11 +47,6 @@ interface ToolTabProps {
   isCreator?: boolean
   validationError?: string
   onClearStateError?: (stateId: string) => void
-  // Sibling tool metadata from GET /workflows/id/{id} (outside yaml_config) that resolves a
-  // tool's real toolkit name even after that toolkit has been un-approved and dropped from
-  // the catalog. Not part of the saved config, so it's threaded in separately rather than
-  // merged into `config.tools`.
-  workflowTools?: WorkflowToolMeta[]
 }
 
 export interface ToolTabRef {
@@ -77,7 +67,7 @@ const getToolActorConfig = (config: WorkflowConfiguration, state: ToolStateConfi
 
 const extractToolFromToolkits = (toolkits: any[]) => {
   if (!toolkits?.[0]?.tools?.[0]) {
-    return { tool: '', integration_alias: undefined, toolkit: undefined }
+    return { tool: '', integration_alias: undefined }
   }
 
   const toolkit = toolkits[0]
@@ -86,7 +76,6 @@ const extractToolFromToolkits = (toolkits: any[]) => {
   return {
     tool: firstTool.name,
     integration_alias,
-    toolkit: toolkit.toolkit,
   }
 }
 
@@ -108,7 +97,6 @@ const ToolTab = forwardRef<ToolTabRef, ToolTabProps>(
       onClearStateError,
       isGlobal,
       isCreator,
-      workflowTools,
     },
     ref
   ) => {
@@ -187,7 +175,7 @@ const ToolTab = forwardRef<ToolTabRef, ToolTabProps>(
       const toolFormValues = toolFormRef.current.getValues()
 
       const mcp_server = extractMcpServer(toolFormValues.mcpServers)
-      const { tool, integration_alias, toolkit } = extractToolFromToolkits(toolFormValues.toolkits)
+      const { tool, integration_alias } = extractToolFromToolkits(toolFormValues.toolkits)
 
       const toolName = mcp_server?.tools?.[0] ?? tool
 
@@ -196,7 +184,6 @@ const ToolTab = forwardRef<ToolTabRef, ToolTabProps>(
         tool: toolName,
         tool_args: toolFormValues.tool_args,
         integration_alias,
-        toolkit,
         trace: toolFormValues.trace,
         tool_result_json_pointer: toolFormValues.tool_result_json_pointer,
         resolve_dynamic_values_in_response: toolFormValues.resolve_dynamic_values_in_response,
@@ -274,7 +261,6 @@ const ToolTab = forwardRef<ToolTabRef, ToolTabProps>(
               isCreator={isCreator}
               toolConfig={toolActorConfig}
               showNewIntegrationPopup={showNewIntegrationPopup}
-              workflowTools={workflowTools}
             />
           </ConfigAccordion>
 

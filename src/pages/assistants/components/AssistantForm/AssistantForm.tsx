@@ -26,7 +26,6 @@ import InfoBox from '@/components/form/InfoBox'
 import Switch from '@/components/form/Switch'
 import GuardrailAssignmentPanel from '@/components/guardrails/GuardrailAssignmentPanel/GuardrailAssignmentPanel'
 import { guardrailAssignmentsSchema } from '@/components/guardrails/GuardrailAssignmentPanel/schemas/guardrailAssignmentSchema'
-import PolicyErrorsModal from '@/components/PolicyErrorsModal/PolicyErrorsModal'
 import SkillSelector from '@/components/SkillSelector'
 import ToolCallPolicyDropdown, {
   ToolCallPolicy,
@@ -40,10 +39,8 @@ import {
   useFeatureFlag,
   useHeadroomEnabled,
   useRequestHedgingEnabled,
-  useToolkitGovernanceEnabled,
 } from '@/hooks/useFeatureFlags'
 import { useIsMobileLayout } from '@/hooks/useIsMobileLayout'
-import { usePolicyErrorsModal } from '@/hooks/usePolicyErrorsModal'
 import { useUnsavedChanges } from '@/hooks/useUnsavedChangesWarning'
 import MissingIntegrationsModal from '@/pages/assistants/components/MissingIntegrationsModal'
 import {
@@ -244,9 +241,7 @@ const AssistantForm = forwardRef<AssistantFormRef, AssistantFormProps>(
     const isHeadroomEnabled = useHeadroomEnabled()
     const isMobileLayout = useIsMobileLayout()
     const isCodemieAssistant = !assistant?.type || assistant.type === AssistantType.CODEMIE
-    const { builtinSubagentsCatalog, getBuiltinSubagentsCatalog, availableToolkits } =
-      useSnapshot(assistantsStore)
-    const [isToolkitGovernanceFeatureEnabled] = useToolkitGovernanceEnabled()
+    const { builtinSubagentsCatalog, getBuiltinSubagentsCatalog } = useSnapshot(assistantsStore)
     const toolPermissionsEnabled = isFeatureEnabled(FEATURE_FLAGS.TOOL_PERMISSIONS)
     const [toolkits, setToolkits] = useState<AssistantToolkit[]>(assistant?.toolkits ?? [])
     const [disabledContextTools, setDisabledContextTools] = useState<string[]>(
@@ -431,21 +426,6 @@ const AssistantForm = forwardRef<AssistantFormRef, AssistantFormProps>(
       },
     })
 
-    const internalToolkitCatalog = useMemo(
-      () => (availableToolkits as AssistantToolkit[]).filter((toolkit) => !toolkit.is_external),
-      [availableToolkits]
-    )
-
-    const {
-      policyErrorsState,
-      resolvePolicyErrors,
-      handleCancelPolicyErrors,
-      handleRemoveBlockedAndSave,
-    } = usePolicyErrorsModal<ReturnType<typeof prepareFormData>>({
-      internalCatalog: internalToolkitCatalog,
-      enabled: isToolkitGovernanceFeatureEnabled,
-    })
-
     const handleDisabledContextToolsChange = useCallback(
       (next: string[]) => setDisabledContextTools(next),
       [] // stable: only wraps the setState setter, which never changes
@@ -483,16 +463,7 @@ const AssistantForm = forwardRef<AssistantFormRef, AssistantFormProps>(
       setFormSubmitError(null)
 
       const values = prepareFormData()
-      const resolvedValues = await resolvePolicyErrors(values)
-      if (resolvedValues === null) {
-        blockTransition()
-        return
-      }
-      if (resolvedValues.toolkits !== values.toolkits) {
-        handleToolkitsChange(resolvedValues.toolkits)
-      }
-
-      const result = await handleMissingIntegrationsSubmit(resolvedValues)
+      const result = await handleMissingIntegrationsSubmit(values)
       if (result?.fieldErrors?.['headroom_config.strategy']) {
         setError('headroom_config.strategy', {
           type: 'server',
@@ -1077,14 +1048,6 @@ const AssistantForm = forwardRef<AssistantFormRef, AssistantFormProps>(
           onSaveWithValidation={handleSaveWithValidation}
           onSkipValidation={handleSkipValidation}
           onConfigureIntegration={showNewIntegrationPopup}
-          isSubmitting={isSubmitting}
-        />
-
-        <PolicyErrorsModal
-          visible={policyErrorsState.isModalVisible}
-          blockedItems={policyErrorsState.blockedItems}
-          onCancel={handleCancelPolicyErrors}
-          onConfirm={handleRemoveBlockedAndSave}
           isSubmitting={isSubmitting}
         />
       </AssistantFormContext.Provider>
