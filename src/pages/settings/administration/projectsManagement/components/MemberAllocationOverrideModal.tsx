@@ -51,6 +51,21 @@ type Touched = Record<BudgetCategory, { max: boolean; soft: boolean }>
 
 const CATEGORIES: BudgetCategory[] = ['platform', 'cli', 'premium_models']
 
+const CATEGORY_LABELS: Record<BudgetCategory, string> = {
+  platform: 'Platform',
+  cli: 'CLI',
+  premium_models: 'Premium Models',
+}
+
+const formatResetNote = (cleared: BudgetCategory[]): string => {
+  const names = CATEGORIES.filter((category) => cleared.includes(category)).map(
+    (category) => CATEGORY_LABELS[category]
+  )
+  const list =
+    names.length > 1 ? `${names.slice(0, -1).join(', ')} and ${names[names.length - 1]}` : names[0]
+  return `${list} will return to the project allocation when you save. Final limits are confirmed after saving.`
+}
+
 const normalizeNumber = parseBudgetNumber
 
 const emptyDraft = (): Draft =>
@@ -79,6 +94,12 @@ const MemberAllocationOverrideModal: FC<MemberAllocationOverrideModalProps> = ({
   const [touched, setTouched] = useState<Touched>(emptyTouched)
   const [isSubmitting, setIsSubmitting] = useState(false)
   const [clearedCategories, setClearedCategories] = useState<BudgetCategory[]>([])
+  const [resetActive, setResetActive] = useState(false)
+  const [resetSnapshot, setResetSnapshot] = useState<{
+    draft: Draft
+    touched: Touched
+    cleared: BudgetCategory[]
+  } | null>(null)
 
   const budgetByCategory = useMemo(
     () => new Map(budgets.map((budget) => [budget.budget_category, budget])),
@@ -124,6 +145,8 @@ const MemberAllocationOverrideModal: FC<MemberAllocationOverrideModalProps> = ({
     setErrors({} as Errors)
     setTouched(emptyTouched())
     setClearedCategories([])
+    setResetActive(false)
+    setResetSnapshot(null)
     // Initialize when the modal opens or switches user. A budget refresh after
     // an inline category reset must not discard edits in other categories.
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -145,14 +168,17 @@ const MemberAllocationOverrideModal: FC<MemberAllocationOverrideModalProps> = ({
   const hasValidationErrors = Object.values(errors).some(
     (categoryErrors) => categoryErrors && Object.values(categoryErrors).some(Boolean)
   )
-  const hasFixedOverride = (category: BudgetCategory) =>
-    userAllocationsByCategory?.[category]?.allocation_mode === 'fixed' &&
-    !clearedCategories.includes(category)
-  const hasAnyOverride = CATEGORIES.some((category) => hasFixedOverride(category))
+  const isSavedFixed = (category: BudgetCategory) =>
+    userAllocationsByCategory?.[category]?.allocation_mode === 'fixed'
+
+  const hasSavedOverride = CATEGORIES.some(
+    (category) => budgetByCategory.has(category) && isSavedFixed(category)
+  )
+  const hasNothingToReset = !resetActive && !hasSavedOverride && !isDirty
 
   const getAllocationState = (category: BudgetCategory) => {
     if (clearedCategories.includes(category)) return 'pending-project' as const
-    return hasFixedOverride(category) ? ('override' as const) : ('project' as const)
+    return isSavedFixed(category) ? ('override' as const) : ('project' as const)
   }
 
   const getValidationErrors = (nextDraft: Draft, onlyTouched = false) => {
@@ -199,6 +225,7 @@ const MemberAllocationOverrideModal: FC<MemberAllocationOverrideModalProps> = ({
       ...current,
       [category]: { ...current[category], [field]: true },
     }))
+    setClearedCategories((current) => current.filter((item) => item !== category))
   }
 
   const revertField = (category: BudgetCategory, field: LimitField) => {
@@ -214,6 +241,7 @@ const MemberAllocationOverrideModal: FC<MemberAllocationOverrideModalProps> = ({
       ...current,
       [category]: { ...current[category], [field]: undefined },
     }))
+    setClearedCategories((current) => current.filter((item) => item !== category))
   }
 
   const handleSubmit = async () => {
@@ -238,41 +266,43 @@ const MemberAllocationOverrideModal: FC<MemberAllocationOverrideModalProps> = ({
         ]
       })
       await onSubmit(updates)
+      setResetActive(false)
+      setResetSnapshot(null)
       onHide()
     } finally {
       setIsSubmitting(false)
     }
   }
 
-  const handleUseProjectAllocation = (category: BudgetCategory) => {
-    const budget = budgetByCategory.get(category)
-    if (!budget) return
-    const previousAllocation = userAllocationsByCategory?.[category]
-    if (!previousAllocation || previousAllocation.allocation_mode !== 'fixed') return
-    setDraft((current) => ({
-      ...current,
-      [category]: { max: String(budget.max_budget), soft: String(budget.soft_budget) },
-    }))
-    setTouched((current) => ({ ...current, [category]: { max: false, soft: false } }))
-    setErrors((current) => ({ ...current, [category]: {} }))
-    setClearedCategories((current) =>
-      current.includes(category) ? current : [...current, category]
-    )
-  }
-
-  const handleRevertProjectAllocation = (category: BudgetCategory) => {
-    setClearedCategories((current) => current.filter((item) => item !== category))
-    setDraft((current) => ({ ...current, [category]: { ...initialDraft[category] } }))
-    setTouched((current) => ({ ...current, [category]: { max: false, soft: false } }))
-    setErrors((current) => ({ ...current, [category]: {} }))
-  }
-
-  const handleCategoryAction = (category: BudgetCategory) => {
-    if (clearedCategories.includes(category)) {
-      handleRevertProjectAllocation(category)
+  const handleToggleProjectAllocation = () => {
+    if (resetActive) {
+      if (resetSnapshot) {
+        setDraft(resetSnapshot.draft)
+        setTouched(resetSnapshot.touched)
+        setClearedCategories(resetSnapshot.cleared)
+      }
+      setErrors({} as Errors)
+      setResetSnapshot(null)
+      setResetActive(false)
       return
     }
-    handleUseProjectAllocation(category)
+    setResetSnapshot({ draft, touched, cleared: clearedCategories })
+    const nextDraft = emptyDraft()
+    const nextCleared: BudgetCategory[] = []
+    CATEGORIES.forEach((category) => {
+      const budget = budgetByCategory.get(category)
+      if (budget && isSavedFixed(category)) {
+        nextDraft[category] = { max: String(budget.max_budget), soft: String(budget.soft_budget) }
+        nextCleared.push(category)
+      } else {
+        nextDraft[category] = { ...initialDraft[category] }
+      }
+    })
+    setDraft(nextDraft)
+    setClearedCategories(nextCleared)
+    setTouched(emptyTouched())
+    setErrors({} as Errors)
+    setResetActive(true)
   }
 
   return (
@@ -281,7 +311,17 @@ const MemberAllocationOverrideModal: FC<MemberAllocationOverrideModalProps> = ({
       onHide={onHide}
       header={`Budget Override — ${userName || userId || ''}`}
       footerContent={
-        <div className="flex w-full items-center justify-end gap-3">
+        <div className="flex w-full items-center justify-between gap-3">
+          <div>
+            <Button
+              size={ButtonSize.SMALL}
+              variant={ButtonType.SECONDARY}
+              onClick={handleToggleProjectAllocation}
+              disabled={isSubmitting || hasNothingToReset}
+            >
+              {resetActive ? 'Undo' : 'Use project allocation'}
+            </Button>
+          </div>
           <div className="flex gap-3">
             <Button
               size={ButtonSize.SMALL}
@@ -308,7 +348,7 @@ const MemberAllocationOverrideModal: FC<MemberAllocationOverrideModalProps> = ({
       withBorderBottom={false}
     >
       <div className="space-y-4">
-        <BudgetOverrideCategoryTable hasActionRow={hasAnyOverride}>
+        <BudgetOverrideCategoryTable hasActionRow={false}>
           {CATEGORIES.filter((category) => budgetByCategory.has(category)).map((category) => {
             const categoryErrors = errors[category] ?? {}
             const maxDirty =
@@ -334,17 +374,14 @@ const MemberAllocationOverrideModal: FC<MemberAllocationOverrideModalProps> = ({
                 onSoftChange={(value) => updateField(category, 'soft', value)}
                 onRevert={(field) => revertField(category, field)}
                 allocationState={getAllocationState(category)}
-                hasActionRow={hasAnyOverride}
-                resetDisabled={isSubmitting}
-                onCategoryAction={
-                  hasFixedOverride(category) || clearedCategories.includes(category)
-                    ? () => handleCategoryAction(category)
-                    : undefined
-                }
+                hasActionRow={false}
               />
             )
           })}
         </BudgetOverrideCategoryTable>
+        {clearedCategories.length > 0 && (
+          <p className="text-xs text-text-quaternary">{formatResetNote(clearedCategories)}</p>
+        )}
         <Input
           id="override_reason"
           label="Override reason"

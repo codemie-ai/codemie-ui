@@ -1,0 +1,193 @@
+{
+  "schema": "sdlc-factory/code-review-final@1",
+  "passed": true,
+  "decision": "approve",
+  "gate_decision": {
+    "gate": "code-review.check",
+    "decision": "approve",
+    "source": "hitl",
+    "rationale": "provided by user"
+  },
+  "gates": [
+    {
+      "gate": "code-review.final",
+      "decision": "request-changes",
+      "source": "hitl",
+      "rationale": "provided by user"
+    },
+    {
+      "gate": "code-review.check",
+      "decision": "approve",
+      "source": "hitl",
+      "rationale": "provided by user"
+    }
+  ],
+  "reviewed_head": "1335cf0a605638bdd2b0d5d0e09e517407a74caa",
+  "rounds": [
+    "final",
+    "check"
+  ],
+  "rationale": "CR-001 resolved: Cancel test added (click, Cancel, onSubmit not called, onHide called) and Cancel is wired to onHide at modal line 329. CR-002 advisory resolved: hasSavedOverride now requires budgetByCategory.has(category).",
+  "confidence": "high",
+  "check_confidence": "high",
+  "risk_flags": [],
+  "open": 0,
+  "closed": {
+    "fixed": 1,
+    "moot": 0,
+    "decided": 0,
+    "wont_fix": 0
+  },
+  "findings": [
+    {
+      "id": "CR-001",
+      "kind": "code",
+      "severity": "major",
+      "triage": "patch",
+      "file": "src/pages/settings/administration/projectsManagement/components/__tests__/MemberAllocationOverrideModal.test.tsx",
+      "title": "Missing Cancel test for per-member reset flow",
+      "problem": "The spec Tests section requires a case that Cancel does not call onSubmit (AC4), but no added test clicks Cancel; only the Undo test asserts onHide was not called.",
+      "impact": "Staged reset leaking into a save on Cancel would go undetected; AC11 is only partially met.",
+      "recommendation": "Add a test that clicks Use project allocation, then Cancel, and asserts onSubmit was not called and onHide was called.",
+      "status": "resolved",
+      "check_notes": "Test 'Cancel after click does not submit and closes the modal' added; Cancel button onClick={onHide} at modal line 329.",
+      "fix": {
+        "change": "Added Cancel-after-click test",
+        "test": "MemberAllocationOverrideModal.test.tsx: Cancel after click does not submit and closes the modal"
+      },
+      "disposition": {
+        "rationale": "recommended action accepted",
+        "source": "hitl",
+        "action": "fix-now"
+      }
+    },
+    {
+      "id": "CR-002",
+      "kind": "code",
+      "severity": "minor",
+      "triage": "advisory",
+      "file": "src/pages/settings/administration/projectsManagement/components/MemberAllocationOverrideModal.tsx",
+      "line": 173,
+      "title": "Reset button shown for category without budget",
+      "problem": "hasSavedOverride checks saved fixed allocation without requiring a matching budget, so the button can show while the click clears nothing and the label flips to Undo.",
+      "impact": "Narrow trigger: a saved fixed allocation in a category with no budget in budgets; no data effect, only a no-op button. Reachability unconfirmed.",
+      "recommendation": "Use CATEGORIES.some((c) => budgetByCategory.has(c) && isSavedFixed(c)).",
+      "status": "resolved",
+      "check_notes": "hasSavedOverride now gated on budgetByCategory.has(category) at modal line 173-175.",
+      "fix": {
+        "change": "hasSavedOverride now requires a budget for the category",
+        "test": "n/a"
+      },
+      "disposition": {
+        "rationale": "fix all chosen",
+        "source": "hitl",
+        "action": "fix-now"
+      }
+    }
+  ],
+  "deferred": [],
+  "coverage_graded_at": "final",
+  "business_review": [
+    {
+      "kind": "spec",
+      "item": "AC1: one footer 'Use project allocation' button bottom-left, no per-category button; hidden without a saved fixed override",
+      "status": "pass",
+      "notes": "Footer button gated on hasSavedOverride; per-category action removed."
+    },
+    {
+      "kind": "spec",
+      "item": "AC2: click sets overridden categories to project max/soft; non-overridden show initial values",
+      "status": "pass",
+      "notes": "handleToggleProjectAllocation fills project values; tested."
+    },
+    {
+      "kind": "spec",
+      "item": "AC3: label becomes Undo, stays after edits; Undo restores pre-click snapshot",
+      "status": "pass",
+      "notes": "resetActive and resetSnapshot restore state; tested."
+    },
+    {
+      "kind": "spec",
+      "item": "AC4: click and Undo do not call onSubmit; Save sends removeOverride; Cancel leaves saved allocations unchanged",
+      "status": "pass",
+      "notes": "Local state only; Cancel path has no dedicated test (see CR-001)."
+    },
+    {
+      "kind": "spec",
+      "item": "AC5: no clear/update for non-overridden category after click; typed edits after Undo saved as ordinary override",
+      "status": "pass",
+      "notes": "Non-overridden draft reset to initial; tested."
+    },
+    {
+      "kind": "spec",
+      "item": "AC6: note text with categories joined per rule, below table",
+      "status": "pass",
+      "notes": "formatResetNote rendered below table; tested."
+    },
+    {
+      "kind": "spec",
+      "item": "AC7: typing in a limit removes category from clear set, button stays Undo",
+      "status": "pass",
+      "notes": "updateField filters cleared set; tested."
+    },
+    {
+      "kind": "spec",
+      "item": "AC8: per-field Revert on both fields restores saved values and removes category from clear set",
+      "status": "pass",
+      "notes": "revertField filters cleared set; tested."
+    },
+    {
+      "kind": "spec",
+      "item": "AC9: all cleared categories edited/reverted, note gone, button still Undo",
+      "status": "pass",
+      "notes": "resetActive independent of clear set; tested."
+    },
+    {
+      "kind": "spec",
+      "item": "AC10: editing and saving an override without the button works as before",
+      "status": "pass",
+      "notes": "handleSubmit unchanged; tested."
+    },
+    {
+      "kind": "spec",
+      "item": "AC11: tests added for ACs 1-9 as listed; existing tests still pass",
+      "status": "partial",
+      "notes": "Cancel test listed in spec Tests section is missing; suite pass is Stage 7 evidence."
+    },
+    {
+      "kind": "spec",
+      "item": "Non-goals: shared card/table, store, backend, validation unchanged",
+      "status": "pass",
+      "notes": "Diff touches only the modal and its test file."
+    },
+    {
+      "kind": "spec",
+      "item": "Button disabled while saving; snapshot/flag dropped on Save",
+      "status": "pass",
+      "notes": "disabled={isSubmitting}; flag and snapshot cleared after onSubmit."
+    }
+  ],
+  "standards_review": [
+    {
+      "kind": "commit-format",
+      "status": "pass",
+      "notes": "1 subject in range matches EPMCDME-<n>: <Capitalised summary> with non-zero ticket number"
+    },
+    {
+      "kind": "code-quality",
+      "status": "na",
+      "notes": "no .ai-run/guides/standards/code-quality.md in the repo and no ref passed; absent standard"
+    },
+    {
+      "kind": "security",
+      "status": "na",
+      "notes": "no .ai-run/guides/security/security-practices.md in the repo and no ref passed; absent standard. Grep of changed modal for HTML sinks, eval, storage and console logging found nothing"
+    }
+  ],
+  "final_round": {
+    "decision": "request-changes",
+    "rationale": "Acceptance and edge-case lenses ran; standards audit clean with no gap. One blocking test gap (spec requires a Cancel test for AC4, none exists), 1 advisory (included in findings total), 0 deferred, 2 dismissed as intended per spec.",
+    "confidence": "high",
+    "risk_flags": []
+  }
+}
