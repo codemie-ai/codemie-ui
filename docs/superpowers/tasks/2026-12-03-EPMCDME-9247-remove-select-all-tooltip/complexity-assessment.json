@@ -1,0 +1,31 @@
+{
+  "schema": 1,
+  "task": "EPMCDME-9247: remove the redundant 'Select all' tooltip on the Select-all checkbox in the External Tools toolkit panels (CodeAnalysis/CodeExploration) of the assistant create/edit page, keeping the label visible and aligned, with no change to AvailableToolsSection or other toolkits.",
+  "generated": "2026-12-03T00:00:00Z",
+  "dimensions": {
+    "component_scope":      { "score": 3, "label": "M" },
+    "requirements_clarity": { "score": 4, "label": "L" },
+    "technical_risk":       { "score": 3, "label": "M" },
+    "file_change_estimate": { "score": 2, "label": "S" },
+    "dependencies":         { "score": 1, "label": "XS" },
+    "affected_layers":      { "score": 1, "label": "XS" }
+  },
+  "total": 14,
+  "size": "S",
+  "size_legend": {
+    "XS": "6-9 — < half day — plan directly",
+    "S": "10-14 — 1 day — plan directly",
+    "M": "15-20 — 2-3 days — brainstorm first",
+    "L": "21-26 — 4-5 days — brainstorm first",
+    "XL": "27-31 — > 1 sprint — recommend splitting",
+    "XXL": "32-36 — > 1 sprint — must split"
+  },
+  "routing": "writing-plans",
+  "key_reasoning": [
+    { "dimension": "requirements_clarity", "reason": "Requirements 1 and 3 conflict as written. The ticket names CodeAnalysis/CodeExploration, but the live render path (Toolkit.tsx:199-215, shared by ExternalToolsSection and AvailableToolsSection) has no toolkit-specific branch. The two names appear only in __local_mock__.ts, which nothing imports. The gating choice (toolkit identity vs. is_external vs. global removal) is an open design decision. Scored L." },
+    { "dimension": "component_scope", "reason": "Single shared component (Toolkit.tsx) reached from two panel sections through ToolkitsPanelLayout. The edit is one block, but the gate must keep AvailableToolsSection and other external toolkits unchanged. Scored M." },
+    { "dimension": "technical_risk", "reason": "Removing the hint prop on the generic Checkbox is an established pattern with no novelty. Accessibility-visible effect: the hint's sr-only description is removed from the Select-all checkbox. Layout alignment depends on the Checkbox.tsx:75 wrapper and is not verified. Scored M. Calibration note: the bundled s/ example (score 11) was used as the anchor, and this assessment sits at the upper end of S." }
+  ],
+  "red_flags_applied": [],
+  "split_recommendation": null
+}

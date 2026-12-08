@@ -1,0 +1,23 @@
+{
+  "schema": 1,
+  "generated": "2026-12-03T00:00:00Z",
+  "dimensions": {
+    "component_scope":      { "score": 2, "label": "S" },
+    "requirements_clarity": { "score": 2, "label": "S" },
+    "technical_risk":       { "score": 3, "label": "M" },
+    "file_change_estimate": { "score": 3, "label": "M" },
+    "dependencies":         { "score": 1, "label": "XS" },
+    "affected_layers":      { "score": 1, "label": "XS" }
+  },
+  "total": 12,
+  "size": "S",
+  "band_range": "10-14",
+  "files_changed": 5,
+  "routing": "writing-plans",
+  "key_reasoning": [
+    { "dimension": "technical_risk", "reason": "Diff adds a hideSelectAllTooltip prop on the shared Toolkit.tsx and passes it from ExternalToolsSection.tsx using a hardcoded id list (CodeAnalysisToolkit, CodeExplorationToolkit). Removing the hint also drops the sr-only description on the Select all checkbox, a visible accessibility change. Gating by toolkit id is a hardcoded branch rather than a data-driven flag. No security or performance surface. Scored M." },
+    { "dimension": "file_change_estimate", "reason": "diffstat reports 5 files changed (2 modified: ExternalToolsSection.tsx, Toolkit.tsx; 3 new test files under Toolkits/__tests__/). Mapped to M (4-6 files) per the actual-mode file-count mapping. All changes sit in one Toolkits directory tree." }
+  ],
+  "red_flags_applied": [],
+  "split_recommendation": null
+}

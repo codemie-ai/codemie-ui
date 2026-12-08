@@ -1,0 +1,3 @@
+{"ts":"2026-12-03T11:05:27Z","gate_id":"spec.approved","mode":"hitl","verdict":{"decision":"approve","rationale":"User approved spec (Option 1 scope; AR-1 accepted)","follow_ups":[],"confidence":"high","source":"hitl"},"escalated":false}
+{"ts":"2026-12-03T11:12:01Z","gate_id":"plan.approved","mode":"hitl","verdict":{"decision":"approve","rationale":"User approved plan (2 tasks)","follow_ups":[],"confidence":"high","source":"hitl"},"escalated":false}
+{"ts":"2026-12-03T13:03:40Z","gate_id":"code-review.final","mode":"hitl","verdict":{"decision":"approve","rationale":"User approved code review (compact, 0 findings)","follow_ups":[],"confidence":"high","source":"hitl"},"escalated":false}

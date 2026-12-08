@@ -1,0 +1,116 @@
+{
+  "schema": "sdlc-factory/code-review-final@1",
+  "passed": true,
+  "decision": "approve",
+  "gate_decision": {
+    "gate": "code-review.final",
+    "decision": "approve",
+    "source": "hitl",
+    "rationale": "User approved code review (compact, 0 findings)"
+  },
+  "gates": [
+    {
+      "gate": "code-review.final",
+      "decision": "approve",
+      "source": "hitl",
+      "rationale": "User approved code review (compact, 0 findings)"
+    }
+  ],
+  "reviewed_head": "fff3c45fc5002441338d69fc0d6300b758f77580",
+  "rounds": [
+    "final"
+  ],
+  "rationale": "The edge-case lens returned no findings and the acceptance lens passed 7 of 9 criteria with no fail or partial. The 2 pending-stage-7 items (visual alignment at a fixed viewport, existing checkbox-by-name tests run) belong to Stage 7 and do not block; no candidates were dismissed or deferred. Blind and verification-gap lenses are outside the compact profile.",
+  "confidence": "high",
+  "check_confidence": null,
+  "risk_flags": [],
+  "open": 0,
+  "closed": {
+    "fixed": 0,
+    "moot": 0,
+    "decided": 0,
+    "wont_fix": 0
+  },
+  "findings": [],
+  "deferred": [],
+  "coverage_graded_at": "final",
+  "business_review": [
+    {
+      "kind": "story-ac",
+      "item": "1 CodeAnalysisToolkit/CodeExplorationToolkit in ExternalToolsSection has no Select all tooltip",
+      "status": "pass",
+      "notes": "hideSelectAllTooltip passed for both ids; Toolkit renders hint undefined; covered by ExternalToolsSection.selectAllTooltip.test.tsx"
+    },
+    {
+      "kind": "story-ac",
+      "item": "2 Select all label, id, and toggleAllTools behaviour unchanged for the two toolkits",
+      "status": "pass",
+      "notes": "Only the hint prop changed in Toolkit.tsx; click test in Toolkit.selectAllTooltip.test.tsx"
+    },
+    {
+      "kind": "story-ac",
+      "item": "3 Select all disabled when smartToolsEnabled for the two toolkits",
+      "status": "pass",
+      "notes": "disabled={smartToolsEnabled} unchanged; regression test asserts disabled"
+    },
+    {
+      "kind": "story-ac",
+      "item": "4 Visual alignment of label and checkbox unchanged",
+      "status": "pending-stage-7",
+      "notes": "Layout after hint removal needs browser check at fixed viewport"
+    },
+    {
+      "kind": "story-ac",
+      "item": "5 Other external toolkits keep Select all tooltip",
+      "status": "pass",
+      "notes": "hideSelectAllTooltip false for all other ids; SharePointToolkit regression test asserts tooltip"
+    },
+    {
+      "kind": "story-ac",
+      "item": "6 AvailableToolsSection toolkits keep tooltip, including CodeAnalysisToolkit",
+      "status": "pass",
+      "notes": "AvailableToolsSection does not pass the prop; regression test asserts tooltip"
+    },
+    {
+      "kind": "story-ac",
+      "item": "7 Toolkit.tsx prop default false, no toolkit names in Toolkit.tsx",
+      "status": "pass",
+      "notes": "Prop defaults to false; diff adds no toolkit id string to Toolkit.tsx"
+    },
+    {
+      "kind": "story-ac",
+      "item": "8 Existing tests finding checkbox by name still pass",
+      "status": "pending-stage-7",
+      "notes": "Requires running the test suite; not verifiable from diff"
+    },
+    {
+      "kind": "story-ac",
+      "item": "9 Diff touches only Toolkit.tsx, ExternalToolsSection.tsx and their tests",
+      "status": "pass",
+      "notes": "File list matches; no Checkbox, TooltipButton, .gitignore or __local_mock__.ts changes"
+    }
+  ],
+  "standards_review": [
+    {
+      "kind": "commit-format",
+      "status": "na",
+      "notes": "Standards audit not expected for compact profile; not a coverage gap"
+    },
+    {
+      "kind": "code-quality",
+      "status": "na",
+      "notes": "Standards audit not expected for compact profile; not a coverage gap"
+    },
+    {
+      "kind": "security",
+      "status": "na",
+      "notes": "Standards audit not expected for compact profile; not a coverage gap"
+    }
+  ],
+  "final_round": {
+    "decision": "approve",
+    "rationale": "The edge-case lens returned no findings and the acceptance lens passed 7 of 9 criteria with no fail or partial. The 2 pending-stage-7 items (visual alignment at a fixed viewport, existing checkbox-by-name tests run) belong to Stage 7 and do not block; no candidates were dismissed or deferred. Blind and verification-gap lenses are outside the compact profile.",
+    "confidence": "high",
+    "risk_flags": []
+  }
+}

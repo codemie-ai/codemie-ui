@@ -1,0 +1,23 @@
+{
+  "schema": 1,
+  "branch": "EPMCDME-9247_remove-select-all-tooltip",
+  "head": "fff3c45fc5002441338d69fc0d6300b758f77580",
+  "runner": "npm",
+  "started_at": "2026-12-03T13:04:29Z",
+  "completed_at": "2026-12-03T14:02:17Z",
+  "status": "PASSED",
+  "drift_detected": false,
+  "gates": [
+    {"id": "lint", "source": "guide", "status": "PASS", "duration_ms": 69197, "command": "npm run lint", "exit_code": 0},
+    {"id": "typecheck", "source": "guide", "status": "PASS", "duration_ms": 45268, "command": "npm run typecheck", "exit_code": 0},
+    {"id": "unit-tests", "source": "guide", "status": "PASS", "duration_ms": null, "command": "npm run test:unit:slnt", "exit_code": 0, "notes": "Test Files 1100 passed (1100); Tests 11930 passed | 1 skipped (11931). Duration not measured: run in background."},
+    {"id": "integration-tests", "source": "guide", "status": "PASS", "duration_ms": 338862, "command": "npm run test:integration:slnt", "exit_code": 0, "notes": "Test Files 93 passed (93); Tests 1132 passed | 1 skipped (1133)."},
+    {"id": "secrets", "source": "guide", "status": "PASS", "duration_ms": 24654, "command": "npm run secrets:check", "exit_code": 0, "notes": "Gitleaks scanned about 139.59 MB and printed 'no leaks found'."},
+    {"id": "license", "source": "guide", "status": "PASS", "duration_ms": 4852, "command": "npm run license-check", "exit_code": 0, "notes": "Summary printed, stderr empty. npx license-checker is unpinned."},
+    {"id": "sonar", "source": "guide", "status": "PASS", "duration_ms": 1632567, "command": "npm run sonar-local", "exit_code": 0, "notes": "SONAR_TOKEN set; quality gate PASSED. Full coverage run plus scanner upload executed."},
+    {"id": "license-headers", "source": "hook", "status": "PASS", "duration_ms": 1039, "command": "npm run license-headers:check", "exit_code": 0, "notes": "Checked 3103 files, 0 missing license headers."},
+    {"id": "lint-staged", "source": "hook", "status": "N/A", "command": "npx lint-staged", "notes": "Not run: it applies prettier --write and eslint --fix to staged files, which modifies source. Typecheck covers its tsc step; lint covers its eslint step. Prettier formatting was not verified locally; CI or pre-commit must confirm it."},
+    {"id": "mr-pipeline", "source": "ci", "status": "N/A", "command": ".gitlab-ci.yml::wait-ci-init", "notes": "External pre-ci-guard template waiting on ci-pipeline and compliance-report contexts defined outside this repository. Only settled by CI on the MR."}
+  ],
+  "failures": {}
+}

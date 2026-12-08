@@ -20,6 +20,7 @@ import ExternalToolkitSvg from '@/assets/icons/external-toolkit.svg?react'
 import Accordion from '@/components/Accordion'
 import Button from '@/components/Button'
 import Spinner from '@/components/Spinner'
+import { TOOLKITS, ToolkitType } from '@/constants/assistants'
 import { useToolkitSelection } from '@/hooks/useToolkitSelection'
 import { assistantsStore } from '@/store'
 import { settingsStore } from '@/store/settings'
@@ -30,6 +31,11 @@ import Toolkit from './Toolkit'
 import ToolkitDetailModal from './ToolkitDetailModal'
 import ToolkitHeader from './ToolkitHeader'
 import ToolkitsPanelLayout from './ToolkitsPanelLayout'
+
+const TOOLKITS_WITHOUT_SELECT_ALL_TOOLTIP: ToolkitType[] = [
+  TOOLKITS.CodeAnalysis,
+  TOOLKITS.CodeExploration,
+]
 
 interface ExternalToolsSectionProps {
   toolkits: AssistantToolkit[]
@@ -152,7 +158,14 @@ const ExternalToolsSection = ({
   )
 
   const renderContent = useCallback(
-    (tk: AssistantToolkit) => <Toolkit toolkit={tk} {...toolkitProps} searchQuery={search} />,
+    (tk: AssistantToolkit) => (
+      <Toolkit
+        toolkit={tk}
+        {...toolkitProps}
+        searchQuery={search}
+        hideSelectAllTooltip={TOOLKITS_WITHOUT_SELECT_ALL_TOOLTIP.includes(tk.toolkit)}
+      />
+    ),
     [toolkitProps, search]
   )
 

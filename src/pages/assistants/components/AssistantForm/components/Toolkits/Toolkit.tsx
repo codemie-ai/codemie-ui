@@ -73,6 +73,8 @@ interface ToolkitProps {
   searchQuery?: string
   isChatConfig?: boolean
   defaultTools?: DefaultToolsState
+  /** Hides the info tooltip on the "Select all" checkbox; the label and behaviour stay. */
+  hideSelectAllTooltip?: boolean
 }
 
 const Toolkit = ({
@@ -91,6 +93,7 @@ const Toolkit = ({
   searchQuery = '',
   isChatConfig: _isChatConfig,
   defaultTools,
+  hideSelectAllTooltip = false,
 }: ToolkitProps) => {
   const workflowContext = useContext(WorkflowContext)
 
@@ -200,7 +203,7 @@ const Toolkit = ({
             <>
               <Checkbox
                 label="Select all"
-                hint="Select all tools"
+                hint={hideSelectAllTooltip ? undefined : 'Select all tools'}
                 checked={allToolsSelected}
                 mixed={someToolsSelected}
                 id={toolkit.toolkit}
