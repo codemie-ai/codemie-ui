@@ -706,4 +706,63 @@ describe('userStore', () => {
       await expect(userStore.loadHostedApplicationsUsers('mine')).resolves.toEqual([])
     })
   })
+
+  describe('bulkAssignToProject', () => {
+    const okResponse = { json: vi.fn().mockResolvedValue({}) }
+
+    const getToaster = async () => (await import('@/utils/toaster')).default
+    const getStore = async () => (await import('@/store/user')).userStore
+
+    it('omits set_as_default when the flag is not set', async () => {
+      mockPost.mockResolvedValue(okResponse)
+      const userStore = await getStore()
+      const toaster = await getToaster()
+
+      await userStore.bulkAssignToProject(['u1', 'u2'], 'proj', 'user' as any)
+
+      const body = mockPost.mock.calls[0][1]
+      expect(body).not.toHaveProperty('set_as_default')
+      expect(toaster.info).toHaveBeenCalledWith('Assigned 2 user(s) to project successfully')
+    })
+
+    it('sends set_as_default true when the flag is set', async () => {
+      mockPost.mockResolvedValue(okResponse)
+      const userStore = await getStore()
+      const toaster = await getToaster()
+
+      await userStore.bulkAssignToProject(['u1', 'u2'], 'proj', 'user' as any, true)
+
+      expect(mockPost.mock.calls[0][1]).toHaveProperty('set_as_default', true)
+      expect(toaster.info).toHaveBeenCalledWith('Assigned 2 user(s) to project and set as default')
+    })
+
+    it.each([
+      [
+        '403 string details',
+        { parsedError: { message: 'm', details: 'Forbidden detail' } },
+        'Forbidden detail',
+      ],
+      [
+        '409 string details',
+        { parsedError: { message: 'm', details: 'Already default' } },
+        'Already default',
+      ],
+      [
+        'object details falls back to message',
+        { parsedError: { message: 'msg', details: { a: 1 } } },
+        'msg',
+      ],
+      ['no parsedError uses error.message', { message: 'Network down' }, 'Network down'],
+      ['nothing available uses generic text', {}, 'Failed to assign users to project'],
+    ])('shows the right toast and rethrows: %s', async (_name, error, expected) => {
+      mockPost.mockRejectedValue(error)
+      const userStore = await getStore()
+      const toaster = await getToaster()
+
+      await expect(userStore.bulkAssignToProject(['u1'], 'proj', 'user' as any, true)).rejects.toBe(
+        error
+      )
+      expect(toaster.error).toHaveBeenCalledWith(expected)
+    })
+  })
 })

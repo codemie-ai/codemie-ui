@@ -112,7 +112,12 @@ interface UserStoreType {
     projectName: string,
     role: string
   ) => Promise<void>
-  bulkAssignToProject: (userIds: string[], projectName: string, role: string) => Promise<void>
+  bulkAssignToProject: (
+    userIds: string[],
+    projectName: string,
+    role: string,
+    setAsDefault?: boolean
+  ) => Promise<void>
   bulkUnassignFromProject: (userIds: string[], projectName: string) => Promise<void>
   bulkSetBudgets: (userIds: string[], assignments: BudgetAssignment[]) => Promise<void>
   resetUserBudget: (userId: string, categories?: string[], silent?: boolean) => Promise<void>
@@ -663,7 +668,7 @@ export const userStore = proxy<UserStoreType>({
     }
   },
 
-  async bulkAssignToProject(userIds, projectName, role) {
+  async bulkAssignToProject(userIds, projectName, role, setAsDefault = false) {
     const isProjectAdmin = role === ProjectRole.ADMINISTRATOR
 
     try {
@@ -674,13 +679,25 @@ export const userStore = proxy<UserStoreType>({
 
       const response = await api.post(
         `v1/projects/${encodeURIComponent(projectName)}/assignments`,
-        { users },
+        // Send the flag only when set; omit the key entirely otherwise
+        { users, ...(setAsDefault && { set_as_default: true }) },
         { skipErrorHandling: true }
       )
       await response.json()
-      toaster.info(`Assigned ${userIds.length} user(s) to project successfully`)
+      toaster.info(
+        setAsDefault
+          ? `Assigned ${userIds.length} user(s) to project and set as default`
+          : `Assigned ${userIds.length} user(s) to project successfully`
+      )
     } catch (error: any) {
-      toaster.error(error?.parsedError?.message || 'Failed to assign users to project')
+      const details = error?.parsedError?.details
+      // A raw Error's .message is a JS/network failure reason, not a backend message
+      const rawMessage = !(error instanceof Error) ? error?.message : undefined
+      toaster.error(
+        typeof details === 'string'
+          ? details
+          : error?.parsedError?.message || rawMessage || 'Failed to assign users to project'
+      )
       throw error
     }
   },

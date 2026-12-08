@@ -18,6 +18,7 @@ import { FC } from 'react'
 import { Controller, useForm } from 'react-hook-form'
 import * as yup from 'yup'
 
+import { Checkbox } from '@/components/form/Checkbox'
 import Popup from '@/components/Popup'
 import ProjectSelector from '@/components/ProjectSelector'
 import { userStore } from '@/store/user'
@@ -36,6 +37,7 @@ interface AssignToProjectPopupProps {
 const schema = yup.object({
   project: yup.string().required('Project is required'),
   role: yup.string().oneOf(Object.values(ProjectRole)).required('Role is required'),
+  setAsDefault: yup.boolean().default(false),
 })
 
 type AssignToProjectFormData = yup.InferType<typeof schema>
@@ -48,14 +50,14 @@ const AssignToProjectPopup: FC<AssignToProjectPopupProps> = ({
 }) => {
   const { control, handleSubmit } = useForm<AssignToProjectFormData>({
     resolver: yupResolver(schema),
-    defaultValues: { project: '', role: ProjectRole.USER },
+    defaultValues: { project: '', role: ProjectRole.USER, setAsDefault: false },
     shouldUnregister: true,
   })
 
   const onSubmit = async (data: AssignToProjectFormData) => {
     const userIds = selectedUsers.map((user) => user.id)
     try {
-      await userStore.bulkAssignToProject(userIds, data.project, data.role)
+      await userStore.bulkAssignToProject(userIds, data.project, data.role, data.setAsDefault)
       onSave()
     } catch (error) {
       console.error('Failed to assign users to project:', error)
@@ -96,6 +98,18 @@ const AssignToProjectPopup: FC<AssignToProjectPopupProps> = ({
           name="role"
           control={control}
           render={({ field }) => <ProjectRoleSelector {...field} className="!h-8" />}
+        />
+
+        <Controller
+          name="setAsDefault"
+          control={control}
+          render={({ field }) => (
+            <Checkbox
+              label="Set as default project"
+              checked={!!field.value}
+              onChange={field.onChange}
+            />
+          )}
         />
       </div>
     </Popup>

@@ -29,6 +29,11 @@ describe('EditAssistantPage - Integration', () => {
     mockRouterState.replace.mockClear()
     const routeValue = mockRouterState.currentRoute.value as { params: Record<string, string> }
     routeValue.params = { id: 'asst-123' }
+    // Pre-mark the assistants page as visited so AutoPopupManager does not render the
+    // "Guided Tour Available" first-time page popup: its dialog grabs focus on show and,
+    // when that lands mid-`user.type`, the remaining keystrokes miss the target input.
+    // Key format: {userId}_{VISITED_PAGES_KEY}
+    localStorage.setItem('test-user-id_onboarding-visited-pages', JSON.stringify(['assistants']))
     // ToolsConfiguration fetches toolkits on mount — mock to prevent null crash
     mockAPI('GET', 'v1/assistants/tools', [])
   })

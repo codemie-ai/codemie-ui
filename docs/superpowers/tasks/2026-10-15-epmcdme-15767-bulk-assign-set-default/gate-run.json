@@ -1,0 +1,89 @@
+{
+ "schema": 1,
+ "branch": "EPMCDME-15767_bulk-assign-set-default-project",
+ "head": "72024043925d550cba701cd7bdd929bdc6fb3edb",
+ "runner": "npm",
+ "started_at": "2026-10-15T10:13:50Z",
+ "completed_at": "2026-10-15T10:22:00Z",
+ "status": "PASSED",
+ "drift_detected": false,
+ "gates": [
+  {
+   "id": "lint",
+   "source": "guide",
+   "status": "PASS",
+   "duration_ms": 16000,
+   "command": "npm run lint",
+   "exit_code": 0
+  },
+  {
+   "id": "typecheck",
+   "source": "guide",
+   "status": "PASS",
+   "duration_ms": 13000,
+   "command": "npm run typecheck",
+   "exit_code": 0
+  },
+  {
+   "id": "unit",
+   "source": "guide",
+   "status": "PASS",
+   "duration_ms": 223000,
+   "command": "npm run test:unit:slnt",
+   "exit_code": 0,
+   "notes": "Test Files 695 passed (695); Tests 7029 passed | 1 skipped"
+  },
+  {
+   "id": "integration",
+   "source": "guide",
+   "status": "PASS",
+   "duration_ms": 70000,
+   "command": "npm run test:integration:slnt",
+   "exit_code": 0,
+   "notes": "Test Files 49 passed (49); Tests 558 passed | 1 skipped"
+  },
+  {
+   "id": "affected-tests",
+   "source": "guide",
+   "status": "PASS",
+   "duration_ms": 0,
+   "command": "npx vitest run --project unit src/store/__tests__/user.test.ts <AssignToProjectPopup.test.tsx>",
+   "exit_code": 0,
+   "notes": "Test Files 2 passed (2); Tests 34 passed"
+  },
+  {
+   "id": "license-headers",
+   "source": "hook",
+   "status": "PASS",
+   "duration_ms": 0,
+   "command": "npm run license-headers:check",
+   "exit_code": 0,
+   "notes": "2345 files, 0 missing"
+  },
+  {
+   "id": "secrets",
+   "source": "guide",
+   "status": "SKIPPED",
+   "duration_ms": 0,
+   "command": "npm run secrets:check",
+   "exit_code": 1,
+   "notes": "Could not run: 'Docker daemon is not running. Run colima start to enable secrets detection locally'. Unverified locally; CI gitleaks-scan owed."
+  },
+  {
+   "id": "sonar-local",
+   "source": "hook",
+   "status": "N/A",
+   "command": "npm run sonar-local",
+   "notes": "Needs SonarQube infra; not run. CI owes it."
+  },
+  {
+   "id": "test-harness",
+   "source": "guide",
+   "status": "N/A",
+   "command": "npm run test-harness",
+   "notes": "Needs stack up and ~/.codemie/test-harness.json; unverified, owed before MR."
+  }
+ ],
+ "failures": {},
+ "notes": "Working tree has uncommitted changes. npm ci required unsandboxed run (first sandboxed attempt EPERM)."
+}
