@@ -86,13 +86,16 @@ beforeEach(() => {
 })
 
 describe('ProjectsManagementFull cost center header', () => {
-  it('gives Cost center and Created 10% header widths and leaves Budgets unconstrained', async () => {
+  it('gives Cost center a 10% width, Created a fixed width and leaves Budgets and Assignments unconstrained', async () => {
     await act(async () => {
       render(<ProjectsManagementFull />)
     })
 
     expect(screen.getByRole('columnheader', { name: 'Cost center' })).toHaveClass('w-[10%]')
-    expect(screen.getByRole('columnheader', { name: /Created/ })).toHaveClass('w-[10%]')
+    expect(screen.getByRole('columnheader', { name: /Created/ })).toHaveClass('w-28')
     expect(screen.getByRole('columnheader', { name: 'Budgets' }).className).not.toMatch(/\bw-\[/)
+    expect(screen.getByRole('columnheader', { name: 'Assignments' }).className).not.toMatch(
+      /\bw-\[/
+    )
   })
 })

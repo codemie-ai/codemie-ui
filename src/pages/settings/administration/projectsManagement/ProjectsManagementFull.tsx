@@ -22,7 +22,7 @@ import EditSvg from '@/assets/icons/edit.svg?react'
 import PlusFilledSvg from '@/assets/icons/plus-filled.svg?react'
 import SearchIcon from '@/assets/icons/search.svg?react'
 import ShareSvg from '@/assets/icons/share.svg?react'
-import UserSvg from '@/assets/icons/user.svg?react'
+import UserSvg from '@/assets/icons/user-outline.svg?react'
 import ViewSvg from '@/assets/icons/view.svg?react'
 import Button from '@/components/Button'
 import ConfirmationModal from '@/components/ConfirmationModal'
@@ -148,17 +148,16 @@ const columnDefinitions: ColumnDefinition[] = [
     label: 'Created',
     type: DefinitionTypes.Date,
     sortable: true,
-    headClassNames: 'w-[10%]',
+    headClassNames: 'w-28',
   },
   {
     key: 'assignments',
     label: 'Assignments',
     type: DefinitionTypes.Custom,
-    headClassNames: 'w-[21%]',
     fullWidthInCard: true,
   },
-  { key: 'users', label: 'Users', type: DefinitionTypes.Custom, headClassNames: 'w-[5%]' },
-  { key: 'actions', label: 'Actions', type: DefinitionTypes.Custom, headClassNames: 'w-[6%]' },
+  { key: 'users', label: 'Users', type: DefinitionTypes.Custom, headClassNames: 'w-28' },
+  { key: 'actions', label: 'Actions', type: DefinitionTypes.Custom, headClassNames: 'w-20' },
 ]
 
 const ProjectNameCell = ({
