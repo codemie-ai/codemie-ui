@@ -27,6 +27,9 @@ export interface ValidatedHostedLaunch {
   origin: string
 }
 
+/** Key of one downloadable file in the store's `downloads`: the version when given, else the application. */
+export const downloadKey = (appId: string, versionId?: string) => versionId ?? appId
+
 export const HOSTED_UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/
 
 const parseUrl = (value: unknown) => {

@@ -42,6 +42,7 @@ it('does not offer an enabled Select action for readable but activation-ineligib
       onResume={() => undefined}
       onReport={() => undefined}
       onPreview={() => undefined}
+      onDownload={() => undefined}
     />
   )
   expect(screen.getByRole('button', { name: 'Preview' })).toBeEnabled()
@@ -70,6 +71,7 @@ const renderList = (application: Record<string, unknown>, versions: unknown[]) =
       onResume={() => undefined}
       onReport={() => undefined}
       onPreview={() => undefined}
+      onDownload={() => undefined}
     />
   )
 

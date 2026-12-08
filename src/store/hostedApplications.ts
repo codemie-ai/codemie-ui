@@ -12,6 +12,7 @@
 // See the License for the specific language governing permissions and
 // limitations under the License.
 //
+import { saveAs } from 'file-saver'
 import { proxy } from 'valtio'
 
 import { createSharingClient, type SharingClient } from '@/components/sharing/sharingClient'
@@ -37,9 +38,10 @@ import {
   type HostedUsage,
   type HostedValidationReport,
 } from '@/types/entity/hostedApplication'
-import api from '@/utils/api'
+import api, { hostedDownloadFileName, parseContentDispositionFilename } from '@/utils/api'
 import { isHostedApplicationsEnabled } from '@/utils/featureFlags'
 import {
+  downloadKey,
   HOSTED_UUID,
   validateHostedLaunch,
   type HostedLaunchResponse,
@@ -111,6 +113,38 @@ export function hostedErrorMessage(error: unknown): string {
   return usable(parsed?.message) ? parsed.message : GENERIC_ERROR
 }
 
+const DOWNLOAD_UNAVAILABLE = 'The original file is not available for download.'
+/** Download refusals by `error.details.code`; only DOWNLOADS_BUSY is worth retrying. */
+const DOWNLOAD_CODE_MESSAGES: Record<string, string> = {
+  DOWNLOADS_BUSY: 'Downloads are busy right now. Try again in a moment.',
+  STORAGE_UNAVAILABLE: DOWNLOAD_UNAVAILABLE,
+  CONTENT_UNAVAILABLE: DOWNLOAD_UNAVAILABLE,
+  ORIGINAL_MISSING: DOWNLOAD_UNAVAILABLE,
+  NO_LIVE_VERSION: 'This application has no live version to download yet.',
+  VERSION_NOT_DOWNLOADABLE: 'This version cannot be downloaded.',
+}
+const EXTENSIONS_BY_CONTENT_TYPE: Record<string, string> = {
+  'text/html': '.html',
+  'application/zip': '.zip',
+}
+
+/** Maps the refusals of the original-file download to messages written for users. */
+function downloadErrorMessage(error: unknown): unknown {
+  if (!(error instanceof Response)) return error
+  const code = (error as { parsedError?: { details?: { code?: unknown } } }).parsedError?.details
+    ?.code
+  const coded = typeof code === 'string' ? DOWNLOAD_CODE_MESSAGES[code] : undefined
+  if (coded) return new HostedUserError(coded)
+  if (error.status === 503) return new HostedUserError(DOWNLOAD_UNAVAILABLE)
+  if (error.status === 404) return new HostedUserError('This version cannot be downloaded.')
+  if (error.status === 403) return new HostedUserError('Hosted applications are not available.')
+  if (error.status === 401)
+    return new HostedUserError('Your session has expired. Sign in again to download.')
+  if (error.status === 429)
+    return new HostedUserError('Too many download requests. Try again in a moment.')
+  return new HostedUserError('The file could not be downloaded. Try again later.')
+}
+
 function protocol(etag?: string, key: string = crypto.randomUUID()) {
   if (!etag) throw new HostedUserError('Reload the current application before saving changes.')
   return {
@@ -174,6 +208,8 @@ interface HostedApplicationsStore {
   loading: boolean
   error: string | null
   usage: HostedUsage | null
+  /** Original-file downloads in progress or failed, keyed by `downloadKey`. */
+  downloads: Record<string, { loading: boolean; error: string | null }>
   reset(): void
   /** Hosted state belongs to one signed-in person: a different user starts over. */
   followUser(userId: string | null): void
@@ -253,6 +289,9 @@ interface HostedApplicationsStore {
     cursor?: string,
     signal?: AbortSignal
   ): Promise<HostedPage<HostedVersion>>
+  /** Saves the original file of the live version, or of `versionId` when it is given. */
+  downloadOriginal(appId: string, versionId?: string): Promise<void>
+  settleDownload(key: string, epoch: number, error: string | null): void
   resumeUpload(
     appId: string,
     version: HostedVersion,
@@ -302,6 +341,7 @@ export const hostedApplicationsStore = proxy<HostedApplicationsStore>({
   loading: false,
   error: null,
   usage: null,
+  downloads: {},
 
   reset() {
     clearHostedUploads()
@@ -318,6 +358,7 @@ export const hostedApplicationsStore = proxy<HostedApplicationsStore>({
     this.loading = false
     this.error = null
     this.usage = null
+    this.downloads = {}
   },
 
   followUser(userId) {
@@ -594,6 +635,41 @@ export const hostedApplicationsStore = proxy<HostedApplicationsStore>({
     return currentJson(
       api.get(appPath(appId) + '/versions/' + versionId, { signal, skipErrorHandling: true })
     )
+  },
+
+  settleDownload(key, epoch, error) {
+    if (epoch !== authenticationEpoch || !this.downloads[key]) return
+    if (error) this.downloads[key] = { loading: false, error }
+    else delete this.downloads[key]
+  },
+
+  async downloadOriginal(appId, versionId) {
+    if (versionId && !HOSTED_UUID.test(versionId)) throw new Error('Invalid version identifier')
+    const epoch = authenticationEpoch
+    const key = downloadKey(appId, versionId)
+    if (this.downloads[key]?.loading) return
+    const path = appPath(appId) + (versionId ? '/versions/' + versionId : '') + '/original'
+    this.downloads[key] = { loading: true, error: null }
+    try {
+      const response = await api.get(path, { skipErrorHandling: true })
+      const blob = await response.blob()
+      requireCurrentAuthentication(epoch)
+      saveAs(
+        blob,
+        hostedDownloadFileName(
+          parseContentDispositionFilename(response.headers.get('content-disposition'))
+        ) ??
+          (versionId ?? appId) +
+            (EXTENSIONS_BY_CONTENT_TYPE[
+              (response.headers.get('content-type') ?? '').split(';')[0].trim().toLowerCase()
+            ] ?? '')
+      )
+    } catch (error) {
+      const failure = downloadErrorMessage(error)
+      this.settleDownload(key, epoch, failure instanceof Error ? failure.message : GENERIC_ERROR)
+      throw failure
+    }
+    this.settleDownload(key, epoch, null)
   },
 
   async listVersionPage(appId, cursor, signal) {

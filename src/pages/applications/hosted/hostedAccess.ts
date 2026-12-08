@@ -37,6 +37,7 @@ export type HostedActionKey =
   | 'details'
   | 'edit'
   | 'upload'
+  | 'download'
   | 'publish'
   | 'unpublish'
   | 'share'
@@ -60,6 +61,7 @@ export const hostedActions = (app: HostedApplication): HostedAction[] => {
 
   if (isManager(app)) {
     actions.push({ key: 'edit', label: 'Edit' }, { key: 'upload', label: 'Upload new version' })
+    if (app.can_download_live) actions.push({ key: 'download', label: 'Download live version' })
     actions.push(
       app.is_global
         ? { key: 'unpublish', label: 'Remove from Marketplace' }

@@ -14,6 +14,7 @@
 
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { useNavigate, useParams } from 'react-router'
+import { useSnapshot } from 'valtio'
 
 import {
   hostedApplicationsStore as store,
@@ -21,7 +22,7 @@ import {
   hostedAuthenticationGeneration,
 } from '@/store/hostedApplications'
 import type { HostedApplication, HostedVersion } from '@/types/entity/hostedApplication'
-import { HOSTED_UUID } from '@/utils/hostedApplicationLaunch'
+import { downloadKey, HOSTED_UUID } from '@/utils/hostedApplicationLaunch'
 
 import { isManager } from './hostedAccess'
 import { loadHostedDetails } from './hostedDetailsLoading'
@@ -74,6 +75,9 @@ export const useHostedApplicationDetails = () => {
   const loadedMore = useRef(false)
   const busyRef = useRef(busy)
   busyRef.current = busy
+  // Synchronous first-click guard; the store's `downloads` also covers the app menu.
+  const downloading = useRef(new Set<string>())
+  const { downloads } = useSnapshot(store)
   const requestGeneration = useRef(0)
   const mounted = useRef(false)
   const authentication = hostedAuthenticationGeneration()
@@ -254,6 +258,20 @@ export const useHostedApplicationDetails = () => {
       if (isCurrent()) setBusy(false)
     }
   }
+  const isDownloading = (version: HostedVersion) =>
+    Boolean(downloads?.[downloadKey(id, version.id)]?.loading)
+  const download = async (version: HostedVersion) => {
+    if (!application || downloading.current.has(version.id)) return
+    downloading.current.add(version.id)
+    setError(null)
+    try {
+      await store.downloadOriginal(application.id, version.id)
+    } catch (cause) {
+      if (isCurrent()) setError(hostedErrorMessage(cause))
+    } finally {
+      downloading.current.delete(version.id)
+    }
+  }
   return {
     id,
     navigate,
@@ -266,6 +284,8 @@ export const useHostedApplicationDetails = () => {
     error,
     loading,
     busy,
+    download,
+    isDownloading,
     report,
     setReport,
     confirmVersion,

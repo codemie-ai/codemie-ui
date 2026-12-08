@@ -847,3 +847,37 @@ describe('access contract calls', () => {
     expect(new Headers(post.mock.calls[0][2]?.headers).get('If-Match')).toBe(app.etag)
   })
 })
+
+describe('original download', () => {
+  const refusal = (status: number, code?: string) =>
+    Object.assign(new Response('{}', { status }), { parsedError: { details: { code } } })
+
+  it.each([
+    ['DOWNLOADS_BUSY', 503, 'Downloads are busy right now. Try again in a moment.'],
+    ['STORAGE_UNAVAILABLE', 503, 'The original file is not available for download.'],
+    ['CONTENT_UNAVAILABLE', 503, 'The original file is not available for download.'],
+    ['ORIGINAL_MISSING', 503, 'The original file is not available for download.'],
+    ['NO_LIVE_VERSION', 404, 'This application has no live version to download yet.'],
+    ['VERSION_NOT_DOWNLOADABLE', 404, 'This version cannot be downloaded.'],
+    [undefined, 503, 'The original file is not available for download.'],
+  ])(
+    'maps %s (%i) to a message that only suggests a retry when it can succeed',
+    async (code, status, message) => {
+      vi.spyOn(api, 'get').mockRejectedValueOnce(refusal(status, code))
+      await expect(store.downloadOriginal(app.id)).rejects.toMatchObject({ message })
+    }
+  )
+
+  it.each([
+    ['text/html; charset=utf-8', `${app.id}.html`],
+    ['application/zip', `${app.id}.zip`],
+    ['application/octet-stream', app.id],
+  ])('names a file without Content-Disposition from Content-Type %s', async (type, name) => {
+    const { saveAs } = await import('file-saver')
+    vi.spyOn(api, 'get').mockResolvedValueOnce(
+      new Response('x', { headers: { 'Content-Type': type } })
+    )
+    await store.downloadOriginal(app.id)
+    expect(saveAs).toHaveBeenLastCalledWith(expect.anything(), name)
+  })
+})

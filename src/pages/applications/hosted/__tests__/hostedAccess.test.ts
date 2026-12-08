@@ -89,9 +89,31 @@ describe('hostedActions', () => {
 
   it('offers all owner actions in order with write and delete', () => {
     const k = keys(
-      make({ user_abilities: ['write', 'delete'], can_share: true, has_active_version: true })
+      make({
+        user_abilities: ['write', 'delete'],
+        can_share: true,
+        has_active_version: true,
+        can_download_live: true,
+      })
     )
-    expect(k).toEqual(['open', 'details', 'edit', 'upload', 'publish', 'share', 'delete'])
+    expect(k).toEqual([
+      'open',
+      'details',
+      'edit',
+      'upload',
+      'download',
+      'publish',
+      'share',
+      'delete',
+    ])
+  })
+
+  it('offers Download only when the server says the live original is downloadable', () => {
+    const owner = { user_abilities: ['write'] as const, has_active_version: true }
+    expect(keys(make({ ...owner, user_abilities: ['write'] }))).not.toContain('download')
+    expect(keys(make({ ...owner, user_abilities: ['write'], can_download_live: true }))).toContain(
+      'download'
+    )
   })
 
   it('shows share only with can_share', () => {

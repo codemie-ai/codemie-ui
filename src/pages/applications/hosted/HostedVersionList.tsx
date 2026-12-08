@@ -32,6 +32,9 @@ interface Props {
   onResume(version: HostedVersion): void
   onReport(version: HostedVersion): void
   onPreview(version: HostedVersion): void
+  onDownload(version: HostedVersion): void
+  /** True while the store is saving this version's file; the menu item is disabled. */
+  isDownloading?(version: HostedVersion): boolean
   /** Shown as Upload version above the list when the person may upload one. */
   onUpload?(): void
 }
@@ -72,6 +75,8 @@ const HostedVersionList = ({
   onReport,
   onResume,
   onPreview,
+  onDownload,
+  isDownloading,
   onUpload,
 }: Props) => (
   <section aria-labelledby="hosted-versions-heading" className="flex flex-col gap-3">
@@ -111,6 +116,12 @@ const HostedVersionList = ({
               : 'Validation details',
           hidden: !version.job,
           onClick: () => onReport(version),
+        },
+        {
+          title: 'Download',
+          hidden: !version.can_download,
+          disabled: isDownloading?.(version),
+          onClick: () => onDownload(version),
         },
         {
           title: 'Cancel version…',

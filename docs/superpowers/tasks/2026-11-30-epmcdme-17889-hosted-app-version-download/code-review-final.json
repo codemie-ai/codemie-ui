@@ -1,0 +1,152 @@
+{
+  "schema": "sdlc-factory/code-review-final@1",
+  "passed": true,
+  "decision": "approve",
+  "gate_decision": {
+    "gate": "code-review.final",
+    "decision": "approve",
+    "source": "hitl",
+    "rationale": "Fix-up reviewed by user: CR-002/003/004 fixed, CR-001 waived"
+  },
+  "gates": [
+    {
+      "gate": "code-review.final",
+      "decision": "request-changes",
+      "source": "hitl",
+      "rationale": "Fix all chosen: CR-001..CR-004 fix-now"
+    },
+    {
+      "gate": "code-review.final",
+      "decision": "approve",
+      "source": "hitl",
+      "rationale": "Fix-up reviewed by user: CR-002/003/004 fixed, CR-001 waived"
+    }
+  ],
+  "reviewed_head": "8c2aed2a3f54341293283bdc4251a0c2b7f5638a",
+  "rounds": [
+    "final"
+  ],
+  "rationale": "No-spec round on the compact profile (edge-case lens only, blind/verification not part of profile); 6 lens candidates graded: 4 advisory minors, 2 dismissed (unreachable silent return, no abort signal in use), 0 deferred. Confidence low because no spec existed.",
+  "confidence": "low",
+  "check_confidence": null,
+  "risk_flags": [],
+  "open": 0,
+  "closed": {
+    "fixed": 0,
+    "moot": 0,
+    "decided": 0,
+    "wont_fix": 0
+  },
+  "findings": [
+    {
+      "id": "CR-001",
+      "kind": "code",
+      "severity": "minor",
+      "triage": "advisory",
+      "file": "src/pages/applications/hosted/hostedAccess.ts",
+      "line": 64,
+      "title": "Card Download gated only on canOpen",
+      "problem": "The app-level Download action is offered whenever canOpen(app) is true; it does not consult a live-version download flag, so a live version with no downloadable original would fail at request time.",
+      "impact": "Narrow trigger: a manager of an app whose live version has no original. The failure is surfaced as 'This version cannot be downloaded.' (404 mapping), so there is no silent breakage; reachability unconfirmed.",
+      "recommendation": "Confirm the backend always has an original for a live version; otherwise gate on the live version's can_download.",
+      "status": "wont-fix",
+      "disposition": {
+        "rationale": "App object carries no live-version can_download; per Jira D2 the server decides, and a 404 shows an inline message. User chose to keep the canOpen gate.",
+        "source": "hitl",
+        "action": "wont-fix"
+      }
+    },
+    {
+      "id": "CR-002",
+      "kind": "code",
+      "severity": "minor",
+      "triage": "advisory",
+      "file": "src/pages/applications/hosted/useHostedApplicationDetails.ts",
+      "line": 257,
+      "title": "No guard against repeated Download clicks",
+      "problem": "download() has no in-flight guard (and the card variant deliberately has no busy flag), so repeated clicks start parallel downloads.",
+      "impact": "Cheap workaround (wait); effect is duplicate file saves and extra server load against a 503 DOWNLOADS_BUSY-limited endpoint.",
+      "recommendation": "Track an in-flight flag per version and ignore or disable while downloading.",
+      "status": "fixed",
+      "fix": {
+        "change": "Per-version in-flight Set in useHostedApplicationDetails.download ignores repeated clicks",
+        "test": "n/a"
+      },
+      "disposition": {
+        "rationale": "fix all chosen",
+        "source": "hitl",
+        "action": "fix-now"
+      }
+    },
+    {
+      "id": "CR-003",
+      "kind": "code",
+      "severity": "minor",
+      "triage": "advisory",
+      "file": "src/store/hostedApplications.ts",
+      "line": 116,
+      "title": "Other download statuses fall to generic error",
+      "problem": "downloadErrorMessage maps only 503/404/403; other statuses (401, 429, 5xx) are returned unchanged and rely on hostedErrorMessage for text.",
+      "impact": "Worst case a generic error message is shown and no file is saved; no behavior defect, hostedErrorMessage coverage not verified.",
+      "recommendation": "Confirm hostedErrorMessage yields a sensible message for non-mapped Response statuses.",
+      "status": "fixed",
+      "fix": {
+        "change": "downloadErrorMessage maps 401/429 and any other status to user-safe messages",
+        "test": "n/a"
+      },
+      "disposition": {
+        "rationale": "fix all chosen",
+        "source": "hitl",
+        "action": "fix-now"
+      }
+    },
+    {
+      "id": "CR-004",
+      "kind": "code",
+      "severity": "minor",
+      "triage": "advisory",
+      "file": "src/store/hostedApplications.ts",
+      "line": 626,
+      "title": "Fallback filename is extensionless 'download'",
+      "problem": "When Content-Disposition is missing or sanitizes to empty, the file is saved as 'download'.",
+      "impact": "Only if the backend omits the header, which it should always send for the original file; user would get an extensionless file.",
+      "recommendation": "Fall back to a name derived from the version id and artifact kind.",
+      "status": "fixed",
+      "fix": {
+        "change": "Fallback filename is versionId (or appId) plus artifact kind extension",
+        "test": "n/a"
+      },
+      "disposition": {
+        "rationale": "fix all chosen",
+        "source": "hitl",
+        "action": "fix-now"
+      }
+    }
+  ],
+  "deferred": [],
+  "coverage_graded_at": "final",
+  "business_review": [],
+  "standards_review": [
+    {
+      "kind": "commit-format",
+      "status": "na",
+      "notes": "Standards audit not part of the compact profile."
+    },
+    {
+      "kind": "code-quality",
+      "status": "na",
+      "notes": "Standards audit not part of the compact profile."
+    },
+    {
+      "kind": "security",
+      "status": "na",
+      "notes": "Standards audit not part of the compact profile."
+    }
+  ],
+  "final_round": {
+    "decision": "approve",
+    "rationale": "No-spec round on the compact profile (edge-case lens only, blind/verification not part of profile); 6 lens candidates graded: 4 advisory minors, 2 dismissed (unreachable silent return, no abort signal in use), 0 deferred. Confidence low because no spec existed.",
+    "confidence": "low",
+    "risk_flags": []
+  }
+}

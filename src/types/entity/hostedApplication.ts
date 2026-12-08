@@ -97,6 +97,8 @@ export interface HostedApplication extends Entity {
   has_active_version?: boolean
   selected_version_id?: string | null
   active_version_id?: string | null
+  /** Managers only: the live version has a stored original the server will serve. */
+  can_download_live?: boolean
   revision?: number
   etag?: string
   created_at?: string
@@ -123,6 +125,7 @@ export interface HostedVersion {
   artifact_kind: 'html' | 'zip'
   expected_bytes: number
   can_preview: boolean
+  can_download?: boolean
   can_activate: boolean
   validation_state: VersionState
   security_state: 'clear' | 'blocked'

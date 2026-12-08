@@ -1,0 +1,24 @@
+{
+  "schema": 1,
+  "branch": "EPMCDME-17889_hosted-app-version-download",
+  "head": "171d76ad57607c8fb3ebdc8dab88de73026b87b6",
+  "runner": "npm",
+  "started_at": "2026-11-30T13:14:34Z",
+  "completed_at": "2026-11-30T14:50:00Z",
+  "status": "BLOCKED",
+  "drift_detected": false,
+  "gates": [
+    {"id": "lint", "source": "guide", "status": "PASS", "duration_ms": 97103, "command": "npm run lint", "exit_code": 0},
+    {"id": "typecheck", "source": "guide", "status": "PASS", "duration_ms": 65612, "command": "npm run typecheck", "exit_code": 0},
+    {"id": "unit-tests", "source": "guide", "status": "PASS", "duration_ms": 2031973, "command": "npm run test:unit:slnt", "exit_code": 0, "notes": "Test Files  1013 passed (1013); Tests  11077 passed | 1 skipped (11078). hostedAccess.test.ts now passes."},
+    {"id": "integration-tests", "source": "guide", "status": "FAIL", "duration_ms": 1362763, "command": "npm run test:integration:slnt", "exit_code": 1, "notes": "Test Files  1 failed | 91 passed (92). Single failure: FavoritesPagePagination.integration.test.tsx, 'Test timed out in 30000ms'. File is not touched by this branch's diff. Re-run in isolation passed (7/7, 143s), so it looks like a load-related timeout, but the gate command itself exited 1 and is recorded as FAIL."},
+    {"id": "secrets", "source": "guide", "status": "PASS", "duration_ms": 108610, "command": "npm run secrets:check", "exit_code": 0, "notes": "gitleaks output: 'no leaks found'"},
+    {"id": "license", "source": "guide", "status": "FAIL", "duration_ms": 14757, "command": "npm run license-check", "exit_code": 1, "notes": "Package \"@adobe/css-tools@4.5.0\" is licensed under \"MIT\" which is not permitted by the --onlyAllow flag. MIT is in the allow list, which is consistent with the Windows shell-quoting artifact the caller said the user already accepted; not independently verified here."},
+    {"id": "license-headers", "source": "hook", "status": "PASS", "duration_ms": 6377, "command": "npm run license-headers:check", "exit_code": 0, "notes": "Checked 2968 files, 0 missing license headers"},
+    {"id": "sonar", "source": "hook", "status": "SKIPPED", "duration_ms": 0, "command": "npm run sonar-local", "exit_code": null, "notes": "SONAR_TOKEN is unset, so the script would exit 0 without scanning. Setting SONAR_TOKEN and having the Sonar host reachable would enable it locally."}
+  ],
+  "failures": {
+    "integration-tests": "FAIL  |integration| src/pages/favorites/__tests__/FavoritesPagePagination.integration.test.tsx > FavoritesPage - Pagination (narrowed: no pagination UI in production) > never shows pagination controls and always fetches fixed page=0&per_page=12 for the \"all\" view\nError: Test timed out in 30000ms.\nIf this is a long-running test, pass a timeout value as the last argument or configure it globally with \"testTimeout\".\n ❯ src/pages/favorites/__tests__/FavoritesPagePagination.integration.test.tsx:87:3\n Test Files  1 failed | 91 passed (92)\n      Tests  1 failed | 1104 passed | 1 skipped (1106)\n   Duration  1335.24s",
+    "license": "Package \"@adobe/css-tools@4.5.0\" is licensed under \"MIT\" which is not permitted by the --onlyAllow flag. Exiting."
+  }
+}

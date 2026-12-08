@@ -89,6 +89,8 @@ const HostedApplicationDetailsContent = ({
             onResume={details.setResume}
             onReport={details.setReport}
             onPreview={(version) => details.open(version)}
+            onDownload={details.download}
+            isDownloading={details.isDownloading}
             onUpload={
               hostedActions(application).some(({ key, disabled }) => key === 'upload' && !disabled)
                 ? () => actions.select('upload', application)

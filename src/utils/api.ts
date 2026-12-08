@@ -88,6 +88,17 @@ export function sanitizeFileName(name: string | undefined): string | undefined {
   return result || undefined
 }
 
+/**
+ * Checks a file name the server sent for a hosted download. Unlike `sanitizeFileName` it keeps a
+ * leading dot (`.dashboard.html`) and rejects an unsafe name instead of rewriting it.
+ */
+export function hostedDownloadFileName(name: string | null | undefined): string | undefined {
+  const result = name?.trim() ?? ''
+  /* eslint-disable-next-line no-control-regex */
+  const unsafe = !result || result === '.' || result === '..' || /[/\\\x00-\x1f\x7f]/.test(result)
+  return unsafe ? undefined : result
+}
+
 // Mirrors codemie/src/codemie/rest_api/routers/files.py:91. Uploads and legacy (pre-workspace)
 // artifacts are stored as `{uuid4()}_{basename}` so a flat storage namespace cannot collide; only
 // the leading prefix is removed, so a uuid in the middle of a real name survives untouched.

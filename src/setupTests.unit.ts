@@ -37,6 +37,7 @@ vi.mock('@/utils/api', async (importOriginal) => {
     },
     parseContentDispositionFilename: mod.parseContentDispositionFilename,
     sanitizeFileName: mod.sanitizeFileName,
+    hostedDownloadFileName: mod.hostedDownloadFileName,
     stripUuidPrefix: mod.stripUuidPrefix,
     artifactFileName: mod.artifactFileName,
     formatErrorMessage: mod.formatErrorMessage,

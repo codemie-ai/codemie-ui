@@ -14,8 +14,10 @@
 
 import { useState, type ReactNode } from 'react'
 import { useNavigate } from 'react-router'
+import { useSnapshot } from 'valtio'
 
 import DeleteSvg from '@/assets/icons/delete.svg?react'
+import DownloadSvg from '@/assets/icons/download.svg?react'
 import EditSvg from '@/assets/icons/edit.svg?react'
 import InfoSvg from '@/assets/icons/info.svg?react'
 import OpenSvg from '@/assets/icons/open.svg?react'
@@ -30,6 +32,7 @@ import type { NavigationMenuItem } from '@/components/NavigationMore/NavigationM
 import { ButtonType } from '@/constants'
 import { hostedApplicationsStore as store, hostedErrorMessage } from '@/store/hostedApplications'
 import type { HostedApplication } from '@/types/entity/hostedApplication'
+import { downloadKey } from '@/utils/hostedApplicationLaunch'
 
 import { hostedActions, type HostedActionKey } from './hostedAccess'
 import HostedPublishDialog from './HostedPublishDialog'
@@ -55,6 +58,7 @@ const ICONS: Record<HostedActionKey, ReactNode> = {
   edit: <EditSvg />,
   // New version, as on the details page; the up arrow stays with publishing.
   upload: <PlusSvg />,
+  download: <DownloadSvg />,
   publish: <PublishSvg />,
   unpublish: <UnpublishSvg />,
   share: <ShareSvg />,
@@ -67,6 +71,7 @@ const ICONS: Record<HostedActionKey, ReactNode> = {
 /** Card overflow actions. Every mutation starts from a fresh revision, never a cached card. */
 export const useHostedCardActions = ({ isCurrent, onChanged, onDeleted, onError }: Options) => {
   const navigate = useNavigate()
+  const { downloads } = useSnapshot(store)
   const [pending, setPending] = useState<Pending | null>(null)
   const [busy, setBusy] = useState(false)
   const [securityAction, setSecurityAction] = useState<{
@@ -110,6 +115,16 @@ export const useHostedCardActions = ({ isCurrent, onChanged, onDeleted, onError 
     if (latest) setSecurityAction({ action, app: latest })
   }
 
+  // No dialog and no shared busy flag: the store's per-file `downloads` entry is the guard, so
+  // other actions stay available while the file downloads.
+  const download = async (app: HostedApplication) => {
+    try {
+      await store.downloadOriginal(app.id)
+    } catch (cause) {
+      if (isCurrent()) onError(hostedErrorMessage(cause))
+    }
+  }
+
   const select = (key: HostedActionKey, app: HostedApplication) => {
     switch (key) {
       case 'open':
@@ -119,6 +134,8 @@ export const useHostedCardActions = ({ isCurrent, onChanged, onDeleted, onError 
       // Editing is a page; it loads the latest revision itself.
       case 'edit':
         return navigate(hostedRoutes.edit(app.id))
+      case 'download':
+        return download(app)
       case 'suspend':
       case 'reinstate':
         return moderate(key, app)
@@ -130,13 +147,16 @@ export const useHostedCardActions = ({ isCurrent, onChanged, onDeleted, onError 
   const menuItems = (app: HostedApplication, skip: HostedActionKey[] = []): NavigationMenuItem[] =>
     hostedActions(app)
       .filter(({ key }) => !skip.includes(key))
-      .map(({ key, label, disabled, tooltip }) => ({
-        title: label,
-        icon: ICONS[key],
-        disabled,
-        tooltip,
-        onClick: () => select(key, app),
-      }))
+      .map(({ key, label, disabled, tooltip }) => {
+        const downloading = key === 'download' && downloads?.[downloadKey(app.id)]?.loading
+        return {
+          title: downloading ? 'Downloading...' : label,
+          icon: ICONS[key],
+          disabled: disabled || Boolean(downloading),
+          tooltip,
+          onClick: () => select(key, app),
+        }
+      })
 
   const close = () => {
     if (!busy) setPending(null)
