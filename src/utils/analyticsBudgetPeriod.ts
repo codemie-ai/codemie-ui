@@ -13,10 +13,9 @@
 // limitations under the License.
 //
 
-import { TimePeriod } from '@/types/analytics'
 import type { ProjectBudget } from '@/types/entity/projectBudget'
 
-type PeriodResult = { start_date: string; end_date: string } | { time_period: TimePeriod }
+type PeriodResult = { start_date: string; end_date?: string }
 
 const DURATION_UNIT_MS: Record<string, number> = {
   d: 86_400_000,
@@ -103,8 +102,9 @@ function currentPeriodBoundsMs(
 
 /**
  * Given a project's budgets, returns {start_date, end_date} spanning the
- * longest currently active period, or falls back to the Last-30-Days
- * TimePeriod constant when no valid period exists.
+ * longest currently active period. When no valid period exists, falls back
+ * to {start_date} only: the 1st of the current month at 00:00 local time
+ * (no end_date, so the range is open-ended up to now).
  *
  * The active period's end is always >= now by construction (see
  * currentPeriodBoundsMs), but analytics has no data for the future, so end is
@@ -126,7 +126,7 @@ export function computeAnalyticsBudgetPeriod(
     }
   }
   if (!earliest) {
-    return { time_period: TimePeriod.LAST_30_DAYS }
+    return { start_date: new Date(now.getFullYear(), now.getMonth(), 1, 0, 0, 0, 0).toISOString() }
   }
   const start = floorToStepMs(earliest.start, TIME_STEPPER_MS)
   const end = Math.max(start, floorToStepMs(Math.min(earliest.end, nowMs), TIME_STEPPER_MS))

@@ -1,0 +1,113 @@
+{
+  "schema": 1,
+  "branch": "EPMCDME-16642_view-analytics-current-month-for-no-budget-projects",
+  "head": "ef446a82ecb5b74ceba5ae005e54c0abfc92e8d5",
+  "runner": "npm",
+  "started_at": "2026-12-02T12:50:11Z",
+  "completed_at": "2026-12-02T13:15:40Z",
+  "status": "BLOCKED",
+  "drift_detected": false,
+  "gates": [
+    {
+      "id": "make-verify",
+      "source": "guide",
+      "status": "N/A",
+      "duration_ms": 0,
+      "command": "make verify",
+      "exit_code": null,
+      "notes": "Caller-requested but not defined: no Makefile in repo root. Its stated contents (lint / type-check / unit tests) were run individually as the guide gates below."
+    },
+    {
+      "id": "install",
+      "source": "guide",
+      "status": "PASS",
+      "duration_ms": 90244,
+      "command": "npm ci",
+      "exit_code": 0,
+      "notes": "added 1214 packages; npm audit reports 31 vulnerabilities (3 low, 11 moderate, 16 high, 1 critical), not a gate here; package-lock.json untouched (git status clean after install)"
+    },
+    {
+      "id": "lint",
+      "source": "guide",
+      "status": "PASS",
+      "duration_ms": 97662,
+      "command": "npm run lint",
+      "exit_code": 0
+    },
+    {
+      "id": "typecheck",
+      "source": "guide",
+      "status": "PASS",
+      "duration_ms": 45980,
+      "command": "npm run typecheck",
+      "exit_code": 0
+    },
+    {
+      "id": "unit-tests",
+      "source": "guide",
+      "status": "FAIL",
+      "duration_ms": 650733,
+      "command": "npm run test:unit:slnt",
+      "exit_code": 1,
+      "notes": "Test Files  1 failed | 1062 passed (1063); Tests  12 failed | 11665 passed | 1 skipped (11678). All 12 failures are in src/authentication/keycloak-theme/login/__tests__/literals.test.ts (not touched by this branch's diff). Likely cause, not confirmed: the test's stripComments regex does not strip // comments from CRLF files, and this Windows working copy has CRLF line endings (git ls-files --eol shows i/lf w/crlf), so the license header text 'EPAM' matches the vendor-literal regex. Environmental to the checkout; the branch's changed files (ProjectOverviewSection, analyticsBudgetPeriod, getAnalyticsMemberLink and their tests) had no failing tests. Not re-run on LF checkout."
+    },
+    {
+      "id": "integration-tests",
+      "source": "guide",
+      "status": "PASS",
+      "duration_ms": 486527,
+      "command": "npm run test:integration:slnt",
+      "exit_code": 0,
+      "notes": "Test Files  92 passed (92); Tests  1121 passed | 1 skipped (1122)"
+    },
+    {
+      "id": "license-headers",
+      "source": "hook",
+      "status": "PASS",
+      "duration_ms": 4268,
+      "command": "npm run license-headers:check",
+      "exit_code": 0,
+      "notes": "Checked 3047 files, 0 missing license headers"
+    },
+    {
+      "id": "secrets",
+      "source": "hook",
+      "status": "FAIL",
+      "duration_ms": 28746,
+      "command": "npm run secrets:check",
+      "exit_code": 1,
+      "notes": "gitleaks: leaks found: 1 (generic-api-key) in an untracked, gitignored local export under docs/codemie/analytics/; not part of any commit. Details redacted."
+    },
+    {
+      "id": "sonar",
+      "source": "hook",
+      "status": "SKIPPED",
+      "duration_ms": 0,
+      "command": "npm run sonar-local",
+      "exit_code": null,
+      "notes": "SONAR_TOKEN is not set, so the script would exit 0 without scanning. Export SONAR_TOKEN to run it locally; CI sonar task still owed."
+    },
+    {
+      "id": "test-harness-fast",
+      "source": "guide",
+      "status": "N/A",
+      "duration_ms": 0,
+      "command": "npm run test-harness:fast",
+      "exit_code": null,
+      "notes": "Caller-requested but no test-harness:fast script exists in package.json (only test-harness = uvx codemie-test-harness run sanity-ui -n 8)."
+    },
+    {
+      "id": "test-harness",
+      "source": "guide",
+      "status": "SKIPPED",
+      "duration_ms": 0,
+      "command": "npm run test-harness",
+      "exit_code": null,
+      "notes": "Not run: ~/.codemie/test-harness.json is missing, and the harness needs a deployed stack. Harness evidence is unverified, not passed."
+    }
+  ],
+  "failures": {
+    "unit-tests": " Test Files  1 failed | 1062 passed (1063)\n      Tests  12 failed | 11665 passed | 1 skipped (11678)\nFAIL |unit| src/authentication/keycloak-theme/login/__tests__/literals.test.ts > Keycloak sources contain no vendor literal > (i18n.ts, KcContext.ts, KcPage.tsx, pages/Error.tsx, pages/LoginConfigTotp.tsx, pages/LoginOtp.tsx, pages/LoginPageExpired.tsx, pages/LoginResetPassword.tsx, pages/LoginUpdatePassword.tsx, pages/LoginVerifyEmail.tsx, pages/LogoutConfirm.tsx, vendorDefault.ts)\nAssertionError: expected '// Copyright 2026 EPAM Systems, Inc. ...' not to match /codemie|epam|ai\\/run/i",
+    "secrets": "gitleaks: 1 leak (rule generic-api-key) in an untracked, gitignored local analytics export under docs/codemie/analytics/ (line 41, a test-credential literal). The file is in no commit and was not changed by this branch; the scan covers the working tree only. Details redacted here on purpose."
+  }
+}

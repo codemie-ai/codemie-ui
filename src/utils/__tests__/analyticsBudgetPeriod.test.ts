@@ -15,10 +15,14 @@
 
 import { describe, expect, it } from 'vitest'
 
-import { TimePeriod } from '@/types/analytics'
 import type { ProjectBudget } from '@/types/entity/projectBudget'
 
 import { computeAnalyticsBudgetPeriod } from '../analyticsBudgetPeriod'
+
+// Expected fallback: 1st of the month of `now` at 00:00 local time, start only
+const startOfMonthResult = (year: number, monthIndex: number) => ({
+  start_date: new Date(year, monthIndex, 1).toISOString(),
+})
 
 const baseBudget = (overrides: Partial<ProjectBudget> = {}): ProjectBudget => ({
   budget_id: 'b-1',
@@ -37,9 +41,45 @@ const baseBudget = (overrides: Partial<ProjectBudget> = {}): ProjectBudget => ({
 })
 
 describe('computeAnalyticsBudgetPeriod', () => {
-  it('returns LAST_30_DAYS time_period when given an empty array', () => {
-    const result = computeAnalyticsBudgetPeriod([])
-    expect(result).toEqual({ time_period: TimePeriod.LAST_30_DAYS })
+  describe('start-of-current-month fallback when no budget yields a period', () => {
+    it('returns the 1st of the current month 00:00 local, with no end_date or time_period', () => {
+      const result = computeAnalyticsBudgetPeriod([], new Date(2026, 9, 30, 12))
+      expect(result).toEqual(startOfMonthResult(2026, 9))
+      expect(result).not.toHaveProperty('end_date')
+      expect(result).not.toHaveProperty('time_period')
+    })
+
+    it('returns the same start mid-month', () => {
+      const result = computeAnalyticsBudgetPeriod([], new Date(2026, 9, 15, 8, 45))
+      expect(result).toEqual(startOfMonthResult(2026, 9))
+    })
+
+    it('uses the current month (not the previous one) right after local midnight on the 1st', () => {
+      const result = computeAnalyticsBudgetPeriod([], new Date(2026, 10, 1, 0, 0, 30))
+      expect(result).toEqual(startOfMonthResult(2026, 10))
+    })
+
+    it('works in January', () => {
+      const result = computeAnalyticsBudgetPeriod([], new Date(2026, 0, 15))
+      expect(result).toEqual(startOfMonthResult(2026, 0))
+    })
+
+    it('stays in December on the last minute of the year', () => {
+      const result = computeAnalyticsBudgetPeriod([], new Date(2025, 11, 31, 23, 59))
+      expect(result).toEqual(startOfMonthResult(2025, 11))
+    })
+  })
+
+  it('keeps budget dates, with end_date present and start not at the month start, when a period exists', () => {
+    const budget = baseBudget({
+      budget_duration: '7d',
+      budget_reset_at: '2026-09-20T00:00:00.000Z',
+    })
+    const result = computeAnalyticsBudgetPeriod([budget], new Date('2026-09-17T00:00:00.000Z'))
+    expect(result).toEqual({
+      start_date: '2026-09-13T00:00:00.000Z',
+      end_date: '2026-09-17T00:00:00.000Z',
+    })
   })
 
   it('computes start_date for a real "7d" budget_duration (the format the API actually sends)', () => {
@@ -133,8 +173,8 @@ describe('computeAnalyticsBudgetPeriod', () => {
       budget_duration: 'monthly',
       budget_reset_at: '2026-06-15T00:00:00.000Z',
     })
-    const result = computeAnalyticsBudgetPeriod([budget])
-    expect(result).toEqual({ time_period: TimePeriod.LAST_30_DAYS })
+    const result = computeAnalyticsBudgetPeriod([budget], new Date(2026, 9, 30, 12))
+    expect(result).toEqual(startOfMonthResult(2026, 9))
   })
 
   it('skips budgets with null budget_reset_at and uses the valid one', () => {
@@ -151,17 +191,17 @@ describe('computeAnalyticsBudgetPeriod', () => {
     }
   })
 
-  it('returns LAST_30_DAYS when all budgets have null budget_reset_at', () => {
+  it('falls back to the start of the current month when all budgets have null budget_reset_at', () => {
     const b1 = baseBudget({ budget_id: 'b-1', budget_reset_at: null })
     const b2 = baseBudget({ budget_id: 'b-2', budget_reset_at: null })
-    const result = computeAnalyticsBudgetPeriod([b1, b2])
-    expect(result).toEqual({ time_period: TimePeriod.LAST_30_DAYS })
+    const result = computeAnalyticsBudgetPeriod([b1, b2], new Date(2026, 9, 30, 12))
+    expect(result).toEqual(startOfMonthResult(2026, 9))
   })
 
-  it('returns LAST_30_DAYS when budget_reset_at is an invalid date string', () => {
+  it('falls back to the start of the current month when budget_reset_at is an invalid date string', () => {
     const budget = baseBudget({ budget_reset_at: 'not-a-date' })
-    const result = computeAnalyticsBudgetPeriod([budget])
-    expect(result).toEqual({ time_period: TimePeriod.LAST_30_DAYS })
+    const result = computeAnalyticsBudgetPeriod([budget], new Date(2026, 9, 30, 12))
+    expect(result).toEqual(startOfMonthResult(2026, 9))
   })
 
   describe('when budget_reset_at is null (the real backend behavior for a "noop" provider)', () => {
@@ -213,10 +253,10 @@ describe('computeAnalyticsBudgetPeriod', () => {
       }
     })
 
-    it('falls back to LAST_30_DAYS when both budget_reset_at and created_at are null', () => {
+    it('falls back to the start of the current month when both budget_reset_at and created_at are null', () => {
       const budget = baseBudget({ budget_reset_at: null, created_at: null })
-      const result = computeAnalyticsBudgetPeriod([budget])
-      expect(result).toEqual({ time_period: TimePeriod.LAST_30_DAYS })
+      const result = computeAnalyticsBudgetPeriod([budget], new Date(2026, 9, 30, 12))
+      expect(result).toEqual(startOfMonthResult(2026, 9))
     })
   })
 

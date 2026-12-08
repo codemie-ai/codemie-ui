@@ -13,12 +13,19 @@
 // limitations under the License.
 //
 
-import { render, screen } from '@testing-library/react'
-import { describe, it, expect, vi } from 'vitest'
+import { fireEvent, render, screen, waitFor } from '@testing-library/react'
+import { afterEach, describe, it, expect, vi } from 'vitest'
 
+import { OverviewMetricType } from '@/types/analytics'
 import { ProjectDetail } from '@/types/entity/projectManagement'
 
 import ProjectOverviewSection from '../ProjectOverviewSection'
+
+const { mockPush, mockFetchSummaries, featureFlagState } = vi.hoisted(() => ({
+  mockPush: vi.fn(),
+  mockFetchSummaries: vi.fn(),
+  featureFlagState: { enabled: false },
+}))
 
 // helpers.ts imports @/router which cascades into the a2ui build-time failure.
 vi.mock('@/utils/helpers', () => ({
@@ -27,11 +34,11 @@ vi.mock('@/utils/helpers', () => ({
 }))
 
 vi.mock('@/hooks/useFeatureFlags', () => ({
-  useFeatureFlag: () => [false, true] as [boolean, boolean],
+  useFeatureFlag: () => [featureFlagState.enabled, true] as [boolean, boolean],
 }))
 
 vi.mock('@/hooks/useVueRouter', () => ({
-  useVueRouter: () => ({ push: vi.fn() }),
+  useVueRouter: () => ({ push: mockPush }),
 }))
 
 vi.mock('@/store/projectBudgets', () => ({
@@ -43,7 +50,7 @@ vi.mock('@/store/user', () => ({
 }))
 
 vi.mock('@/store/analytics', () => ({
-  analyticsStore: { fetchSummaries: vi.fn().mockResolvedValue(null) },
+  analyticsStore: { fetchSummaries: mockFetchSummaries },
 }))
 
 vi.mock('@/pages/analytics/components/widgets/SpendingProgressBar', () => ({
@@ -72,6 +79,46 @@ const renderOverview = (overrides: Partial<ProjectDetail> = {}) =>
       canViewBudgets={false}
     />
   )
+
+mockFetchSummaries.mockResolvedValue(null)
+
+afterEach(() => {
+  vi.useRealTimers()
+  mockPush.mockClear()
+  mockFetchSummaries.mockClear()
+  featureFlagState.enabled = false
+})
+
+describe('ProjectOverviewSection - no-budget analytics period (EPMCDME-16642)', () => {
+  const monthStart = () => new Date(2026, 9, 1).toISOString()
+
+  it('opens Analytics from "View analytics" with start of the current month and no end_date/time_period', () => {
+    vi.useFakeTimers({ toFake: ['Date'] })
+    vi.setSystemTime(new Date(2026, 9, 30, 12))
+    renderOverview({})
+
+    fireEvent.click(screen.getByRole('button', { name: 'View analytics' }))
+
+    expect(mockPush).toHaveBeenCalledTimes(1)
+    const { query } = mockPush.mock.calls[0][0]
+    expect(query).toEqual({ projects: ['p1'], start_date: monthStart() })
+    expect(query).not.toHaveProperty('end_date')
+    expect(query).not.toHaveProperty('time_period')
+  })
+
+  it('fetches the routing summary with start of the current month and no end_date/time_period', async () => {
+    vi.useFakeTimers({ toFake: ['Date'] })
+    vi.setSystemTime(new Date(2026, 9, 30, 12))
+    featureFlagState.enabled = true
+    renderOverview({})
+
+    await waitFor(() => expect(mockFetchSummaries).toHaveBeenCalled())
+    expect(mockFetchSummaries).toHaveBeenCalledWith(OverviewMetricType.ROUTING_SUMMARY, {
+      projects: ['p1'],
+      start_date: monthStart(),
+    })
+  })
+})
 
 describe('ProjectOverviewSection - CLI Analytics status (EPMCDME-16025)', () => {
   it('O1 shows "Enabled" when the project carries cli_analytics_enabled: true', () => {

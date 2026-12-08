@@ -356,15 +356,13 @@ const ProjectOverviewSection: FC<Props> = ({
 
   const openAnalytics = () => {
     const period = computeAnalyticsBudgetPeriod(projectBudgets)
-    const hasBudgetPeriod = 'start_date' in period
 
     router.push({
       name: ANALYTICS,
       query: {
         projects: [project.name],
-        ...(hasBudgetPeriod
-          ? { start_date: period.start_date, end_date: period.end_date }
-          : { time_period: period.time_period }),
+        start_date: period.start_date,
+        ...(period.end_date ? { end_date: period.end_date } : {}),
       },
     })
   }

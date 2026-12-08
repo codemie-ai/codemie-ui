@@ -38,15 +38,14 @@ export function getAnalyticsMemberLink(
   budgets: ProjectBudget[]
 ): string {
   const period = computeAnalyticsBudgetPeriod(budgets)
-  const hasBudgetPeriod = 'start_date' in period
 
   const query: Record<string, string | string[]> = {
     tab: AnalyticsDashboard.insights,
     projects: projectName,
     users: userId,
-    start_date: hasBudgetPeriod ? period.start_date : '',
-    end_date: hasBudgetPeriod ? period.end_date : '',
-    time_period: hasBudgetPeriod ? '' : String(period.time_period),
+    start_date: period.start_date,
+    end_date: period.end_date ?? '',
+    time_period: '',
   }
 
   const resolved = router.resolve({ name: ANALYTICS, query })

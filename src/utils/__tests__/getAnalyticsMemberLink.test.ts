@@ -13,7 +13,7 @@
 // limitations under the License.
 //
 
-import { describe, expect, it, vi } from 'vitest'
+import { afterEach, describe, expect, it, vi } from 'vitest'
 
 import type { ProjectBudget } from '@/types/entity/projectBudget'
 
@@ -44,6 +44,10 @@ const baseBudget = (overrides: Partial<ProjectBudget> = {}): ProjectBudget => ({
 })
 
 describe('getAnalyticsMemberLink', () => {
+  afterEach(() => {
+    vi.useRealTimers()
+  })
+
   it('includes tab=insights, projects=<name>, and users=<id> in the URL', () => {
     const router = makeFakeRouter()
     const href = getAnalyticsMemberLink(router as any, 'my-project', 'user-42', [baseBudget()])
@@ -62,15 +66,16 @@ describe('getAnalyticsMemberLink', () => {
     expect(params.get('time_period')).toBe('')
   })
 
-  it('includes time_period (but not start_date/end_date values) when no period is available', () => {
+  it('uses the start of the current month (no end_date or time_period) when no period is available', () => {
+    vi.useFakeTimers()
+    vi.setSystemTime(new Date(2026, 9, 30, 12))
     const router = makeFakeRouter()
     const href = getAnalyticsMemberLink(router as any, 'proj', 'u-1', [])
-    expect(href).toContain('time_period=')
     const params = new URLSearchParams(href.split('?')[1] ?? href)
-    expect(params.get('time_period')).not.toBe('')
-    // start_date and end_date should be present but empty
-    expect(params.get('start_date')).toBe('')
+    expect(params.get('start_date')).toBe(new Date(2026, 9, 1).toISOString())
+    // end_date and time_period should be present but empty
     expect(params.get('end_date')).toBe('')
+    expect(params.get('time_period')).toBe('')
   })
 
   it('always emits all six filter keys to prevent localStorage bleed', () => {
