@@ -75,9 +75,16 @@ The Husky pre-commit hook runs these automatically on every `git commit`:
 | Staged file lint/format | `npx lint-staged` | Runs prettier and eslint --fix on staged code files, then `tsc --noEmit` over the whole project, and adds missing licence headers under `src/` (`package.json::lint-staged`) |
 | License headers | `npm run license-headers:check` | Checks all source files for license header |
 | Secret detection | `npm run secrets:check` | Scans for accidentally committed secrets |
-| Sonar local scan | `npm run sonar-local` | Exits 0 without scanning when `SONAR_TOKEN` is unset or the Sonar host is unreachable; otherwise runs `npm run test:coverage` first, then `sonar-scanner` waiting on the quality gate (`scripts/sonar/run-local-sonar.mjs::main`) |
 
 These run automatically — you do not invoke them manually before committing.
+
+## Pre-push Gate (Opt-in)
+
+The Husky pre-push hook (`.husky/pre-push`) runs `npm run sonar-local` on `git push`, but only when `CODEMIE_PREPUSH_ENABLED` is `true`, `1` or `on` (case-insensitive, from the shell or `.env.local`). It is off by default: otherwise the hook prints one `[pre-push] … skipped` line and exits 0.
+
+| Gate | Command | Notes |
+|---|---|---|
+| Sonar local scan | `npm run sonar-local` | Exits 0 without scanning when `SONAR_TOKEN` is unset or the Sonar host is unreachable; otherwise runs `npm run test:coverage` first, then `sonar-scanner` waiting on the quality gate (`scripts/sonar/run-local-sonar.mjs::main`). A non-zero exit fails the push |
 
 ---
 

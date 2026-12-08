@@ -195,7 +195,7 @@ Behavior:
 - If the configured SonarQube server is unreachable, the command prints a clear skip message and exits successfully
 - Test failures, invalid Sonar credentials, and Sonar quality gate failures still fail the command after printing Sonar details
 
-This same command is also executed by the Husky pre-commit hook after the existing staged-file, license-header, and secrets checks pass.
+This same command is also executed by the Husky pre-push hook, but only when `CODEMIE_PREPUSH_ENABLED` is `true`, `1` or `on` (case-insensitive; set it in your shell or in `.env.local`). It is off by default: the hook then prints a single skip line and lets the push through. The Husky pre-commit hook runs only the staged-file, license-header, and secrets checks.
 
 ## AI Code Review
 

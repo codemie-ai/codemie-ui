@@ -29,8 +29,8 @@ npm run sonar-local
 ```
 
 `scripts/sonar/run-local-sonar.mjs` exits 0 when the token is unset and when the server is
-unreachable. It runs inside the Husky pre-commit hook, so a commit can pass its Sonar gate having
-analysed nothing. Export `SONAR_TOKEN` to make it real — it then runs `npm run test:coverage` plus
+unreachable. It runs inside the opt-in Husky pre-push hook — off unless `CODEMIE_PREPUSH_ENABLED`
+is `true`/`1`/`on` — so a push can pass its Sonar gate having analysed nothing. Export `SONAR_TOKEN` to make it real — it then runs `npm run test:coverage` plus
 `sonar-scanner -Dsonar.qualitygate.wait=true` — or report that local SAST did not run.
 
 ## 3. The MR pipeline

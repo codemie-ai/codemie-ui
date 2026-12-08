@@ -78,7 +78,7 @@ from the same source tree.
 | Licence and secret checks | `.ai-run/guides/quality-gates.md` | `package.json` scripts, `.gitleaks.toml` | Read the output, not the exit code. |
 | Run the app, Docker, Keycloak theme | `README.md` | `package.json` scripts, Dockerfiles | Human-facing setup lives in the README. |
 | Fixing a reported CVE or scanner finding | `.ai-run/guides/security/README.md` | `package.json`, Dockerfiles, git history | Covers dependency surfaces, image rebuild, verification, MR handoff. |
-| Branch, commit, open an MR | `.ai-run/guides/standards/git-workflow.md` | `.husky/pre-commit`, CONTRIBUTING.md, `.gitlab/merge_request_templates/Default.md` | MR body follows the template. |
+| Branch, commit, open an MR | `.ai-run/guides/standards/git-workflow.md` | `.husky/pre-commit`, `.husky/pre-push`, CONTRIBUTING.md, `.gitlab/merge_request_templates/Default.md` | MR body follows the template. |
 | Verify a change locally before an MR | `.ai-run/guides/testing/local-verification.md` | `package.json` (`test-harness`), `.gitlab/merge_request_templates/Default.md` | Browser scenarios and screenshots go to `## Verified locally`. |
 <!-- ai-run-init:commands end -->
 

@@ -39,7 +39,7 @@ Ready with `glab mr update <id> --ready` or the "Mark as ready" button.
 ## Anti-Patterns
 
 - Never commit directly to `main`; branch from it with the ticket key.
-- Never bypass the pre-commit hook with `--no-verify`; fix what it reports and commit again.
+- Never bypass the pre-commit or pre-push hook with `--no-verify`; fix what it reports and commit or push again. The pre-push hook runs `npm run sonar-local` only when `CODEMIE_PREPUSH_ENABLED` is `true`/`1`/`on`.
 - Never use a zero ticket number (`EPMCDME-0`); use the real Jira key of the work item.
 
 ## Troubleshooting

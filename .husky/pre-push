@@ -1,0 +1,11 @@
+[ -f "$(dirname "$0")/../.env.local" ] && . "$(dirname "$0")/../.env.local"
+
+case "$(printf '%s' "${CODEMIE_PREPUSH_ENABLED:-false}" | tr '[:upper:]' '[:lower:]')" in
+  true|1|on) ;;
+  *)
+    echo "[pre-push] Heavy suite (coverage + integration + Sonar) skipped; set CODEMIE_PREPUSH_ENABLED=true (shell or .env.local) to run it."
+    exit 0
+    ;;
+esac
+
+npm run sonar-local

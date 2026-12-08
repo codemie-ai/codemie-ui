@@ -118,7 +118,7 @@ Observed in this repository. Read the output, not the exit code.
 | `npm run secrets:check` | Scans the working directory only (`gitleaks dir`), never git history. A credential committed and since deleted from the tree passes. |
 | `npm run typecheck` | `TS2307: Cannot find module '<pkg>'` for a package present in both `package.json` and `package-lock.json` means `node_modules` is stale. Run `npm ci` and re-check. |
 | `npm run test:unit:slnt` / `test:integration:slnt` | `Tests: N passed` counts only suites that imported successfully; a suite that failed to import adds nothing to it. Read the `Test Files` line — [`verification.md`](verification.md) § 1. |
-| `npm run sonar-local` | Exits 0 with `Skipping Sonar scan because SONAR_TOKEN is not set`, and again when the server is unreachable. It sits in the Husky pre-commit hook, so a commit can pass its Sonar gate having analysed nothing. The enforcing Sonar gate runs in the MR pipeline. |
+| `npm run sonar-local` | Exits 0 with `Skipping Sonar scan because SONAR_TOKEN is not set`, and again when the server is unreachable. It sits in the opt-in Husky pre-push hook, which is off unless `CODEMIE_PREPUSH_ENABLED` is set to `true`/`1`/`on`; when on, a push can pass its Sonar gate having analysed nothing. The enforcing Sonar gate runs in the MR pipeline. |
 
 A gate that could not run is unverified, not passed. Registry failure, stale scanner database,
 unreachable Sonar — report it and stop.
