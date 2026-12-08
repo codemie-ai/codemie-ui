@@ -19,6 +19,7 @@ import {
   CostCenterDetail,
   CostCenterListItem,
   CostCenterPayload,
+  LinkedProjectBudget,
   CostCenterUpdatePayload,
 } from '@/types/entity/costCenter'
 import { FilterOption } from '@/types/filters'
@@ -87,6 +88,12 @@ export const costCentersStore = {
         skipErrorHandling: true,
         signal,
       })
+      .then((response) => response.json())
+  },
+
+  getCostCenterProjectBudgets(id: string): Promise<LinkedProjectBudget[]> {
+    return api
+      .get(`${COST_CENTERS_BASE_URL}/${encodeURIComponent(id)}/project-budgets`)
       .then((response) => response.json())
   },
 }

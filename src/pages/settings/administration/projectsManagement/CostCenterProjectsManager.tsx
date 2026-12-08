@@ -13,7 +13,7 @@
 // limitations under the License.
 //
 
-import { FC, useCallback, useMemo, useState } from 'react'
+import { FC, useCallback, useEffect, useMemo, useState } from 'react'
 import { useSnapshot } from 'valtio'
 
 import SearchIcon from '@/assets/icons/search.svg?react'
@@ -25,32 +25,83 @@ import Table from '@/components/Table'
 import { ButtonSize, ButtonType, DECIMAL_PAGINATION_OPTIONS } from '@/constants'
 import { useTableSelection } from '@/hooks/useTableSelection'
 import { useVueRouter } from '@/hooks/useVueRouter'
+import BudgetSpendCell from '@/pages/settings/administration/components/BudgetSpendCell'
+import { costCentersStore } from '@/store/costCenters'
 import { projectsStore } from '@/store/projects'
 import { userStore } from '@/store/user'
+import { hasUnknownSpend, LinkedProjectBudget } from '@/types/entity/costCenter'
 import { ProjectListItem } from '@/types/entity/projectManagement'
 import { ColumnDefinition, DefinitionTypes } from '@/types/table'
+import { formatSpend } from '@/utils/currency'
 import { getProjectDisplayName } from '@/utils/projectDisplayName'
 import toaster from '@/utils/toaster'
 
 import AssignProjectToCostCenterPopup from './AssignProjectToCostCenterPopup'
+import { formatCurrency } from './components/spendPresentation'
+import CostCenterBudgetCards from './CostCenterBudgetCards'
 import CostCenterProjectsBulkActions from './CostCenterProjectsBulkActions'
 
 interface CostCenterProjectsManagerProps {
   costCenterId: string
   projects: ProjectListItem[]
+  isBudgetManagementEnabled: boolean
   onProjectsChanged?: () => Promise<void> | void
 }
 
+type BudgetStatus = 'loading' | 'ready' | 'error'
+
 const PAGE_SIZE = 10
 
-const getColumnDefinitions = (canManage: boolean): ColumnDefinition[] => {
+// Spend outlives a removed budget: an unassigned project with known spend still shows it.
+const renderBudgets = (row?: LinkedProjectBudget) => {
+  if (!row) return <span className="text-text-quaternary">-</span>
+  const rowSpendUnknown = hasUnknownSpend(row)
+  if (row.budget_state !== 'assigned') {
+    return rowSpendUnknown || !(row.current_spending ?? 0) ? (
+      <span className="text-text-quaternary">-</span>
+    ) : (
+      <span className="whitespace-nowrap">{formatCurrency(row.current_spending, '-')} / -</span>
+    )
+  }
+  // A budget that has not finished syncing has no figures yet, so it is left out.
+  const items = row.budgets
+    .filter((budget) => !budget.unsynced_count)
+    .map((budget) => {
+      const spent = rowSpendUnknown || hasUnknownSpend(budget) ? null : budget.current_spending
+      return {
+        key: budget.budget_category,
+        category: budget.budget_category,
+        max_budget: budget.max_budget,
+        current_spending: spent,
+        tooltip: `Spend: ${formatSpend(spent)} · Soft: ${formatCurrency(
+          budget.soft_budget
+        )} · Duration: ${budget.budget_duration ?? '-'} · Members: ${
+          budget.member_count
+        } · Allocated total: ${formatCurrency(budget.allocated_member_budget_total)}`,
+      }
+    })
+  return <BudgetSpendCell items={items} />
+}
+
+const BUDGET_COLUMNS: ColumnDefinition[] = [
+  { key: 'budgets', label: 'Budgets', type: DefinitionTypes.Custom, headClassNames: 'w-[18%]' },
+]
+
+// The table is fixed-layout: unallocated width is shared out proportionally, which stretches the
+// 40px expand column on wide screens. With budgets shown, Description takes the rest (~96%).
+const getDescriptionWidth = (canManage: boolean, showBudget: boolean): string => {
+  if (showBudget) return canManage ? 'w-[17%]' : 'w-[25%]'
+  return canManage ? 'w-[12%]' : 'w-[15%]'
+}
+
+const getColumnDefinitions = (canManage: boolean, showBudget: boolean): ColumnDefinition[] => {
   const columns: ColumnDefinition[] = []
 
   if (canManage) {
     columns.push({
       key: 'select',
       type: DefinitionTypes.Selection,
-      headClassNames: '!w-[4%]',
+      headClassNames: '!w-[3%]',
     })
   }
 
@@ -59,30 +110,31 @@ const getColumnDefinitions = (canManage: boolean): ColumnDefinition[] => {
       key: 'name',
       label: 'Project',
       type: DefinitionTypes.Custom,
-      headClassNames: canManage ? 'w-[20%]' : 'w-[24%]',
+      headClassNames: canManage ? 'w-[14%]' : 'w-[17%]',
     },
     {
       key: 'description',
       label: 'Description',
       type: DefinitionTypes.String,
-      headClassNames: 'w-[24%]',
+      headClassNames: getDescriptionWidth(canManage, showBudget),
       maxLength: 80,
     },
-    { key: 'project_type', label: 'Type', type: DefinitionTypes.String, headClassNames: 'w-[10%]' },
-    { key: 'user_count', label: 'Users', type: DefinitionTypes.String, headClassNames: 'w-[8%]' },
-    { key: 'admin_count', label: 'Admins', type: DefinitionTypes.String, headClassNames: 'w-[8%]' },
+    { key: 'project_type', label: 'Type', type: DefinitionTypes.String, headClassNames: 'w-[7%]' },
+    { key: 'user_count', label: 'Users', type: DefinitionTypes.String, headClassNames: 'w-[6%]' },
+    { key: 'admin_count', label: 'Admins', type: DefinitionTypes.String, headClassNames: 'w-[6%]' },
     {
       key: 'created_by',
       label: 'Created by',
       type: DefinitionTypes.String,
-      headClassNames: 'w-[12%]',
+      headClassNames: 'w-[9%]',
     },
     {
       key: 'created_at',
       label: 'Created at',
       type: DefinitionTypes.Date,
-      headClassNames: 'w-[10%]',
-    }
+      headClassNames: 'w-[8%]',
+    },
+    ...(showBudget ? BUDGET_COLUMNS : [])
   )
 
   if (canManage) {
@@ -90,16 +142,16 @@ const getColumnDefinitions = (canManage: boolean): ColumnDefinition[] => {
       key: 'actions',
       label: '',
       type: DefinitionTypes.Custom,
-      headClassNames: 'w-[12%]',
+      headClassNames: 'w-[8%]',
     })
   }
 
   return columns
 }
-
 const CostCenterProjectsManager: FC<CostCenterProjectsManagerProps> = ({
   costCenterId,
   projects,
+  isBudgetManagementEnabled,
   onProjectsChanged,
 }) => {
   const router = useVueRouter()
@@ -111,6 +163,37 @@ const CostCenterProjectsManager: FC<CostCenterProjectsManagerProps> = ({
   const [isAssignPopupOpen, setIsAssignPopupOpen] = useState(false)
 
   const canManage = !!user?.isAdmin
+
+  const [budgetRows, setBudgetRows] = useState<Map<string, LinkedProjectBudget>>(new Map())
+  const [budgetStatus, setBudgetStatus] = useState<BudgetStatus>('loading')
+  const [expandedIds, setExpandedIds] = useState<string[]>([])
+
+  useEffect(() => {
+    let cancelled = false
+    setBudgetRows(new Map())
+    setBudgetStatus('loading')
+    const request = isBudgetManagementEnabled
+      ? costCentersStore.getCostCenterProjectBudgets(costCenterId)
+      : null
+    request
+      ?.then((data) => {
+        if (cancelled) return
+        setBudgetRows(new Map(data.map((row) => [row.project_name, row])))
+        setBudgetStatus('ready')
+      })
+      .catch(() => {
+        if (!cancelled) setBudgetStatus('error')
+      })
+    return () => {
+      cancelled = true
+    }
+  }, [costCenterId, isBudgetManagementEnabled])
+
+  const toggleExpand = useCallback(
+    (id: string) =>
+      setExpandedIds((ids) => (ids.includes(id) ? ids.filter((i) => i !== id) : [...ids, id])),
+    []
+  )
 
   const filteredProjects = useMemo(() => {
     const query = search.trim().toLowerCase()
@@ -145,7 +228,10 @@ const CostCenterProjectsManager: FC<CostCenterProjectsManagerProps> = ({
 
   const { selected, clearSelection, onSelectAllChange } = tableSelection
 
-  const columnDefinitions = useMemo(() => getColumnDefinitions(canManage), [canManage])
+  const columnDefinitions = useMemo(
+    () => getColumnDefinitions(canManage, isBudgetManagementEnabled),
+    [canManage, isBudgetManagementEnabled]
+  )
 
   const handleOpenProject = useCallback(
     (projectName: string) => {
@@ -193,6 +279,7 @@ const CostCenterProjectsManager: FC<CostCenterProjectsManagerProps> = ({
           )}
         </button>
       ),
+      budgets: (project: ProjectListItem) => renderBudgets(budgetRows.get(project.name)),
       actions: (project: ProjectListItem) => (
         <div className="flex justify-end" onClick={(e) => e.stopPropagation()}>
           <Button
@@ -206,7 +293,7 @@ const CostCenterProjectsManager: FC<CostCenterProjectsManagerProps> = ({
         </div>
       ),
     }),
-    [handleOpenProject, canManage]
+    [handleOpenProject, canManage, budgetRows]
   )
 
   return (
@@ -245,23 +332,46 @@ const CostCenterProjectsManager: FC<CostCenterProjectsManagerProps> = ({
           )}
         </div>
 
-        <Table
-          idPath="name"
-          {...(canManage
-            ? {
-                selected,
-                onSelectRow: tableSelection.onSelectRow,
-                isAllSelected: tableSelection.isAllSelected,
-                onSelectAllChange,
-              }
-            : {})}
-          items={pagedProjects}
-          columnDefinitions={columnDefinitions}
-          customRenderColumns={customRenderColumns}
-          loading={false}
-          embedded
-          className="!mb-0 !mt-0"
-        />
+        {isBudgetManagementEnabled && budgetStatus === 'error' && (
+          <div className="mb-4 rounded-lg border border-border-critical bg-surface-critical-secondary p-4 text-sm text-text-critical">
+            Failed to load project budgets. Please try again later.
+          </div>
+        )}
+
+        {/* Embedded tables have no scrollport of their own: keep a minimum width and scroll sideways. */}
+        <div className="overflow-x-auto show-scroll">
+          <Table
+            idPath="name"
+            {...(canManage
+              ? {
+                  selected,
+                  onSelectRow: tableSelection.onSelectRow,
+                  isAllSelected: tableSelection.isAllSelected,
+                  onSelectAllChange,
+                }
+              : {})}
+            items={pagedProjects}
+            columnDefinitions={columnDefinitions}
+            customRenderColumns={customRenderColumns}
+            loading={false}
+            {...(isBudgetManagementEnabled
+              ? {
+                  expandedRowIds: expandedIds,
+                  onToggleExpand: toggleExpand,
+                  renderExpandedRow: (project: ProjectListItem) => (
+                    <CostCenterBudgetCards
+                      projectName={project.name}
+                      row={budgetRows.get(project.name)}
+                      status={budgetStatus}
+                    />
+                  ),
+                }
+              : {})}
+            embedded
+            // The shared Table toggles chevron-down / chevron-up; this design wants right (collapsed) / down.
+            className="!mb-0 !mt-0 min-w-[1100px] [&_button[aria-label='Expand_row']_svg]:-rotate-90 [&_button[aria-label='Collapse_row']_svg]:rotate-180"
+          />
+        </div>
 
         {filteredProjects.length > perPage && (
           <Pagination

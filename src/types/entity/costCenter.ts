@@ -45,6 +45,30 @@ export interface CostCenterBudgetSummary {
   budgets: CostCenterAssignedBudgetSummary[]
 }
 
+/** Spend flags mean the figure is unknown or incomplete: show "-", never the number as if whole. */
+interface SpendQualification {
+  spend_unavailable?: boolean
+  spend_partial?: boolean
+}
+
+export interface LinkedProjectBudgetItem
+  extends CostCenterAssignedBudgetSummary,
+    SpendQualification {}
+
+export interface LinkedProjectBudget
+  extends Omit<CostCenterBudgetSummary, 'budgets'>,
+    SpendQualification {
+  project_name: string
+  budget_state: 'assigned' | 'unassigned'
+  budgets: LinkedProjectBudgetItem[]
+}
+
+export const hasUnknownSpend = (item: {
+  current_spending: number | null
+  spend_unavailable?: boolean
+  spend_partial?: boolean
+}): boolean => item.current_spending == null || !!item.spend_unavailable || !!item.spend_partial
+
 export interface CostCenterListItem {
   id: string
   name: string

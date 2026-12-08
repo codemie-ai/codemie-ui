@@ -1,0 +1,31 @@
+{
+  "schema": 1,
+  "generated": "2026-10-12T00:00:00Z",
+  "dimensions": {
+    "component_scope": { "score": 3, "label": "M" },
+    "requirements_clarity": { "score": 2, "label": "S" },
+    "technical_risk": { "score": 2, "label": "S" },
+    "file_change_estimate": { "score": 3, "label": "M" },
+    "dependencies": { "score": 1, "label": "XS" },
+    "affected_layers": { "score": 2, "label": "S" }
+  },
+  "total": 13,
+  "size": "S",
+  "band_range": "10-14",
+  "files_changed": 8,
+  "routing": "writing-plans",
+  "key_reasoning": [
+    {
+      "dimension": "component_scope",
+      "reason": "New CostCenterBudgetCards.tsx wraps the existing BudgetDetailCard (now exported from ProjectBudgetsSection.tsx with a readOnly discriminated union), wired into CostCenterProjectsManager.tsx, backed by a new costCentersStore.getCostCenterProjectBudgets method and LinkedProjectBudget type. Two layers (UI + store/service), pattern mirrors the already-shipped getCostCenterBudgetSummary/CostCenterBudgetRollupCard fetch-on-mount shape exactly, so scored M rather than L — consistent with the bundled M calibration example (epmcdme-10202-create-agent-with-custom-tool, component_scope=3) where two touched subsystems with new abstractions still scored M, not L."
+    },
+    {
+      "dimension": "file_change_estimate",
+      "reason": "5 production files touched (1 new: CostCenterBudgetCards.tsx; 4 modified: ProjectBudgetsSection.tsx, CostCenterProjectsManager.tsx, src/store/costCenters.ts, src/types/entity/costCenter.ts) plus 3 test files (1 new, 2 modified) across projectsManagement/, projectsManagement/__tests__/, store/, and types/entity/ — modified-file and new-file counts land in the M band even though the 3-directory spread brushes the L threshold."
+    }
+  ],
+  "red_flags_applied": [
+    "Considered 'touches core shared utilities' for the BudgetDetailCard export change but did not apply it: BudgetDetailCard is feature-local (budget cards only, not a global core utility like api.ts), and the bundled M-band calibration example scored a comparably shared 'tool registry' touch as M without a bump — total stayed at 13, within the S band (10-14), closer to the S anchor (epmcdme-10102-add-validation-to-form-field, total=11) than the M anchor (total=15)."
+  ],
+  "split_recommendation": null
+}

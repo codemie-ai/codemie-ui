@@ -13,7 +13,7 @@
 // limitations under the License.
 //
 
-import { act, render, screen } from '@testing-library/react'
+import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
@@ -44,11 +44,22 @@ vi.mock('@/components/Pagination', () => ({
 }))
 
 vi.mock('@/components/Table', () => ({
-  default: ({ items }: any) => (
+  default: ({
+    items,
+    customRenderColumns,
+    expandedRowIds,
+    onToggleExpand,
+    renderExpandedRow,
+  }: any) => (
     <div data-testid="projects-table">
       {items.map((item: any) => (
         <div key={item.name} data-testid={`project-${item.name}`}>
           {item.name}
+          <span data-testid={`budgets-${item.name}`}>{customRenderColumns.budgets(item)}</span>
+          {onToggleExpand && (
+            <button data-testid={`toggle-${item.name}`} onClick={() => onToggleExpand(item.name)} />
+          )}
+          {expandedRowIds?.includes(item.name) && renderExpandedRow(item)}
         </div>
       ))}
     </div>
@@ -77,6 +88,19 @@ vi.mock('../AssignProjectToCostCenterPopup', () => ({
   default: () => null,
 }))
 
+const getCostCenterProjectBudgets = vi.fn()
+vi.mock('@/store/costCenters', () => ({
+  costCentersStore: {
+    getCostCenterProjectBudgets: (...a: unknown[]) => getCostCenterProjectBudgets(...a),
+  },
+}))
+
+vi.mock('../CostCenterBudgetCards', () => ({
+  default: ({ projectName }: { projectName: string }) => (
+    <div data-testid="budget-cards">{projectName}</div>
+  ),
+}))
+
 vi.mock('../CostCenterProjectsBulkActions', () => ({
   default: () => null,
 }))
@@ -96,6 +120,11 @@ vi.mock('@/store/projects', () => ({
     updateProject: vi.fn(),
   },
 }))
+
+vi.mock('@/store/user', async () => {
+  const { proxy } = await import('valtio')
+  return { userStore: proxy({ user: { isAdmin: false } }) }
+})
 
 vi.mock('@/utils/toaster', () => ({
   default: {
@@ -122,13 +151,21 @@ const createProjects = (count: number): ProjectListItem[] => {
 beforeEach(() => {
   userStore.user = { isAdmin: true } as any
   capturedPaginationProps = null
+  getCostCenterProjectBudgets.mockReset()
+  getCostCenterProjectBudgets.mockResolvedValue([])
 })
 
 describe('CostCenterProjectsManager — items per page', () => {
   it('renders 10 projects by default', () => {
     const projects = createProjects(25)
 
-    render(<CostCenterProjectsManager costCenterId="cc-1" projects={projects} />)
+    render(
+      <CostCenterProjectsManager
+        costCenterId="cc-1"
+        projects={projects}
+        isBudgetManagementEnabled
+      />
+    )
 
     // Should show exactly 10 projects on page 1 (0-9)
     for (let i = 1; i <= 10; i += 1) {
@@ -142,7 +179,13 @@ describe('CostCenterProjectsManager — items per page', () => {
     const projects = createProjects(25)
     const user = userEvent.setup()
 
-    render(<CostCenterProjectsManager costCenterId="cc-1" projects={projects} />)
+    render(
+      <CostCenterProjectsManager
+        costCenterId="cc-1"
+        projects={projects}
+        isBudgetManagementEnabled
+      />
+    )
 
     // Click button to change perPage to 20
     await act(async () => {
@@ -161,7 +204,13 @@ describe('CostCenterProjectsManager — items per page', () => {
     const projects = createProjects(25)
     const user = userEvent.setup()
 
-    render(<CostCenterProjectsManager costCenterId="cc-1" projects={projects} />)
+    render(
+      <CostCenterProjectsManager
+        costCenterId="cc-1"
+        projects={projects}
+        isBudgetManagementEnabled
+      />
+    )
 
     // Initially perPage should be 10, total 25 projects = 3 pages
     expect(capturedPaginationProps.perPage).toBe(10)
@@ -181,7 +230,13 @@ describe('CostCenterProjectsManager — items per page', () => {
     const projects = createProjects(50)
     const user = userEvent.setup()
 
-    render(<CostCenterProjectsManager costCenterId="cc-1" projects={projects} />)
+    render(
+      <CostCenterProjectsManager
+        costCenterId="cc-1"
+        projects={projects}
+        isBudgetManagementEnabled
+      />
+    )
 
     // Change to 20 per page
     await act(async () => {
@@ -207,7 +262,11 @@ describe('CostCenterProjectsManager — items per page', () => {
     const projects = createProjects(25)
 
     const { rerender } = render(
-      <CostCenterProjectsManager costCenterId="cc-1" projects={projects} />
+      <CostCenterProjectsManager
+        costCenterId="cc-1"
+        projects={projects}
+        isBudgetManagementEnabled
+      />
     )
 
     // Check default
@@ -215,9 +274,184 @@ describe('CostCenterProjectsManager — items per page', () => {
 
     // Rerender with different projects (simulating component remount/refresh)
     const newProjects = createProjects(30)
-    rerender(<CostCenterProjectsManager costCenterId="cc-1" projects={newProjects} />)
+    rerender(
+      <CostCenterProjectsManager
+        costCenterId="cc-1"
+        projects={newProjects}
+        isBudgetManagementEnabled
+      />
+    )
 
     // perPage should reset to default (10) — state is not preserved across renders
     expect(capturedPaginationProps.perPage).toBe(10)
+  })
+})
+
+const makeProject = (index: number): ProjectListItem =>
+  ({
+    name: `team-${index}`,
+    description: '',
+    project_type: 'shared',
+    user_count: 1,
+    admin_count: 1,
+    created_by: 'owner',
+    created_at: '2026-01-01T00:00:00Z',
+  } as unknown as ProjectListItem)
+
+describe('CostCenterProjectsManager budget columns', () => {
+  const projects = [makeProject(1), makeProject(2)]
+  const assigned = {
+    project_name: 'team-1',
+    budget_state: 'assigned',
+    current_spending: 40,
+    budget_limit: 100,
+    total_percent: 40,
+    budgets: [
+      { budget_category: 'platform', budget_duration: '7d', max_budget: 100, current_spending: 40 },
+    ],
+  }
+  const unassigned = {
+    project_name: 'team-2',
+    budget_state: 'unassigned',
+    current_spending: 0,
+    budget_limit: null,
+    total_percent: 0,
+    budgets: [],
+  }
+
+  const renderManager = () =>
+    render(
+      <CostCenterProjectsManager
+        costCenterId="cc-1"
+        projects={projects}
+        isBudgetManagementEnabled
+      />
+    )
+
+  it('keeps known spend for a project whose budgets were removed', async () => {
+    getCostCenterProjectBudgets.mockResolvedValue([{ ...unassigned, current_spending: 12.5 }])
+    renderManager()
+
+    await waitFor(() =>
+      expect(screen.getByTestId('budgets-team-2')).toHaveTextContent('$12.50 / -')
+    )
+  })
+
+  it('shows Total and category spend / budget per project, and "-" when unassigned', async () => {
+    getCostCenterProjectBudgets.mockResolvedValue([
+      {
+        ...assigned,
+        budgets: [
+          { budget_category: 'platform', max_budget: 100, current_spending: 30 },
+          { budget_category: 'cli', max_budget: 50, current_spending: 10 },
+        ],
+      },
+      unassigned,
+    ])
+    renderManager()
+
+    await waitFor(() => expect(screen.getByTestId('budgets-team-1')).toHaveTextContent('Total'))
+    const cell = screen.getByTestId('budgets-team-1')
+    expect(cell).toHaveTextContent('$40.00 / $150.00')
+    expect(cell).toHaveTextContent('$30.00 / $100.00')
+    expect(cell).toHaveTextContent('$10.00 / $50.00')
+    expect(getCostCenterProjectBudgets).toHaveBeenCalledWith('cc-1')
+
+    expect(screen.getByTestId('budgets-team-2')).toHaveTextContent('-')
+    expect(screen.getByTestId('budgets-team-2')).not.toHaveTextContent('$0')
+  })
+
+  it('describes each category in a hover tooltip', async () => {
+    getCostCenterProjectBudgets.mockResolvedValue([
+      {
+        ...assigned,
+        budgets: [
+          {
+            budget_category: 'platform',
+            budget_duration: '7d',
+            max_budget: 100,
+            soft_budget: 80,
+            current_spending: 40,
+            member_count: 3,
+            allocated_member_budget_total: 90,
+          },
+        ],
+      },
+    ])
+    const { container } = renderManager()
+
+    await screen.findByTestId('budgets-team-1')
+    expect(
+      container.querySelector(
+        '[data-tooltip-content="Spend: $40.00 · Soft: $80.00 · Duration: 7d · Members: 3 · Allocated total: $90.00"]'
+      )
+    ).not.toBeNull()
+  })
+
+  it('has no Used or Reset period column', async () => {
+    getCostCenterProjectBudgets.mockResolvedValue([assigned, unassigned])
+    renderManager()
+
+    await screen.findByTestId('budgets-team-1')
+    expect(screen.queryByText('Used')).not.toBeInTheDocument()
+    expect(screen.queryByText('Reset period')).not.toBeInTheDocument()
+    expect(screen.queryByText('40%')).not.toBeInTheDocument()
+  })
+
+  it('shows "-" instead of spend when spend is unknown or partial', async () => {
+    getCostCenterProjectBudgets.mockResolvedValue([
+      { ...assigned, spend_partial: true },
+      { ...assigned, project_name: 'team-2', current_spending: null },
+    ])
+    renderManager()
+
+    await waitFor(() =>
+      expect(screen.getByTestId('budgets-team-1')).toHaveTextContent('- / $100.00')
+    )
+    expect(screen.getByTestId('budgets-team-2')).toHaveTextContent('- / $100.00')
+  })
+
+  it('renders the budget cards only for an expanded row', async () => {
+    render(
+      <CostCenterProjectsManager
+        costCenterId="cc-1"
+        projects={projects}
+        isBudgetManagementEnabled
+      />
+    )
+    expect(screen.queryByTestId('budget-cards')).not.toBeInTheDocument()
+
+    fireEvent.click(screen.getByTestId('toggle-team-2'))
+    expect(within(screen.getByTestId('budget-cards')).getByText('team-2')).toBeInTheDocument()
+
+    fireEvent.click(screen.getByTestId('toggle-team-2'))
+    expect(screen.queryByTestId('budget-cards')).not.toBeInTheDocument()
+  })
+
+  it('shows an error message when budgets fail to load', async () => {
+    getCostCenterProjectBudgets.mockRejectedValue(new Error('boom'))
+    render(
+      <CostCenterProjectsManager
+        costCenterId="cc-1"
+        projects={projects}
+        isBudgetManagementEnabled
+      />
+    )
+
+    expect(await screen.findByText(/Failed to load project budgets/)).toBeInTheDocument()
+  })
+
+  it('skips the budget fetch and expand control when budget management is off', () => {
+    getCostCenterProjectBudgets.mockClear()
+    render(
+      <CostCenterProjectsManager
+        costCenterId="cc-1"
+        projects={projects}
+        isBudgetManagementEnabled={false}
+      />
+    )
+
+    expect(getCostCenterProjectBudgets).not.toHaveBeenCalled()
+    expect(screen.queryByTestId('toggle-team-2')).not.toBeInTheDocument()
   })
 })

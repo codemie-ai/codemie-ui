@@ -179,6 +179,7 @@ const CostCenterDetailsPage = () => {
               <CostCenterProjectsManager
                 costCenterId={costCenter.id}
                 projects={costCenter.projects}
+                isBudgetManagementEnabled={isBudgetManagementEnabled}
                 onProjectsChanged={loadCostCenter}
               />
             </section>

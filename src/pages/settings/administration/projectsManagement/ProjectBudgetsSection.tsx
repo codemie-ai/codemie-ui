@@ -51,7 +51,7 @@ import {
 
 const BUDGET_CATEGORIES: BudgetCategory[] = ['platform', 'cli', 'premium_models']
 
-interface BudgetCardData {
+export interface BudgetCardData {
   id: string
   category: BudgetCategory
   maxBudget: number | null
@@ -66,6 +66,8 @@ interface BudgetCardData {
   zeroLimitMemberCount: number
   /** Spend left behind by a budget that was later removed or redistributed. */
   unassignedSpend: number | null
+  /** The category's only budget hasn't finished syncing with the provider, so it has no figures yet. */
+  pendingSync?: boolean
 }
 
 const zeroLimitWarningMessage = (category: BudgetCategory, count: number): string =>
@@ -108,9 +110,14 @@ const OverridesSummary: FC<{ data: BudgetCardData; projectName: string }> = ({
   )
 }
 
-const BudgetDetailCard: FC<{ data: BudgetCardData; projectName: string }> = ({
+type BudgetDetailCardProps =
+  | { data: BudgetCardData; readOnly: true; projectName?: string }
+  | { data: BudgetCardData; readOnly?: false; projectName: string }
+
+export const BudgetDetailCard: FC<BudgetDetailCardProps> = ({
   data,
   projectName,
+  readOnly = false,
 }) => {
   if (data.maxBudget == null) {
     return (
@@ -138,7 +145,7 @@ const BudgetDetailCard: FC<{ data: BudgetCardData; projectName: string }> = ({
           </div>
         ) : (
           <div className="flex flex-1 items-center justify-center text-xs text-text-quaternary">
-            — not assigned —
+            {data.pendingSync ? '— pending sync —' : '— not assigned —'}
           </div>
         )}
       </div>
@@ -159,9 +166,11 @@ const BudgetDetailCard: FC<{ data: BudgetCardData; projectName: string }> = ({
       <div className="mt-auto text-xs text-text-quaternary">
         <MemberAllocationSummary data={data} />
       </div>
-      <div className="min-h-4 text-xs">
-        <OverridesSummary data={data} projectName={projectName} />
-      </div>
+      {!readOnly && (
+        <div className="min-h-4 text-xs">
+          <OverridesSummary data={data} projectName={projectName ?? ''} />
+        </div>
+      )}
     </div>
   )
 }
