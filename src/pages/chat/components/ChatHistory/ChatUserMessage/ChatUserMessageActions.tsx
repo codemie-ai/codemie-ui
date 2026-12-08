@@ -24,8 +24,10 @@ import EditSvg from '@/assets/icons/edit.svg?react'
 import RefreshSvg from '@/assets/icons/refresh.svg?react'
 import ConfirmationModal from '@/components/ConfirmationModal'
 import { ButtonType } from '@/constants'
+import { messageFeatures } from '@/pages/chat/hooks/useAssistantFeatures'
 import { chatGenerationStore } from '@/store/chatGeneration'
 import { chatsStore } from '@/store/chats'
+import { ChatMessage } from '@/types/entity/conversation'
 import { copyToClipboard } from '@/utils/utils'
 
 import ChatMessageAction from '../ChatMessageAction'
@@ -33,6 +35,8 @@ import ChatMessageAction from '../ChatMessageAction'
 interface ChatUserMessageActionsProps {
   isEditing: boolean
   request: string
+  /** The shown message of this history group (its AI answer): decides the per-message features. */
+  message: ChatMessage
   canSubmit?: boolean
   historyIndex: number
   onCancelEditing: () => void
@@ -44,6 +48,7 @@ interface ChatUserMessageActionsProps {
 const ChatUserMessageActions: FC<ChatUserMessageActionsProps> = ({
   isEditing,
   request,
+  message,
   canSubmit = true,
   historyIndex,
   onCancelEditing,
@@ -52,6 +57,7 @@ const ChatUserMessageActions: FC<ChatUserMessageActionsProps> = ({
   onResend,
 }) => {
   const { currentChat } = useSnapshot(chatsStore)
+  const { messageHistory } = messageFeatures(currentChat, message)
   const [isDeletePopupVisible, setIsDeletePopupVisible] = useState(false)
 
   const handleCopyMessage = () => {
@@ -76,7 +82,7 @@ const ChatUserMessageActions: FC<ChatUserMessageActionsProps> = ({
         <ChatMessageAction label="Copy message" icon={CopySvg} onClick={handleCopyMessage} />
       )}
 
-      {!currentChat?.isWorkflow && !isEditing && (
+      {messageHistory && !currentChat?.isWorkflow && !isEditing && (
         <ChatMessageAction label="Edit message" icon={EditSvg} onClick={onStartEditing} />
       )}
 
@@ -98,17 +104,21 @@ const ChatUserMessageActions: FC<ChatUserMessageActionsProps> = ({
         </>
       )}
 
-      <ChatMessageAction
-        label="Resend message"
-        icon={RefreshSvg}
-        iconClassName="w-3 h-3"
-        onClick={onResend}
-      />
-      <ChatMessageAction
-        label="Delete message"
-        icon={BasketSvg}
-        onClick={() => setIsDeletePopupVisible(true)}
-      />
+      {messageHistory && (
+        <>
+          <ChatMessageAction
+            label="Resend message"
+            icon={RefreshSvg}
+            iconClassName="w-3 h-3"
+            onClick={onResend}
+          />
+          <ChatMessageAction
+            label="Delete message"
+            icon={BasketSvg}
+            onClick={() => setIsDeletePopupVisible(true)}
+          />
+        </>
+      )}
 
       <ConfirmationModal
         limitWidth

@@ -870,6 +870,42 @@ describe('chatGenerationStore', () => {
       expect(mockToasterError).not.toHaveBeenCalled()
     })
 
+    it('posts /stop when the conversation state can stop with nothing in flight here', async () => {
+      const { chatGenerationStore } = await import('@/store/chatGeneration')
+      const { conversationStateStore } = await import('@/store/conversationState')
+      const { chatsStore } = await import('@/store/chats')
+      chatsStore.currentChat = null
+      conversationStateStore.apply('chat-other-tab', {
+        reply: 'running',
+        can_stop: true,
+        input: 'message',
+        sources: {},
+      })
+
+      chatGenerationStore.stopChatGeneration('chat-other-tab')
+
+      expect(mockPost).toHaveBeenCalledWith('v1/conversations/chat-other-tab/stop')
+      delete conversationStateStore.byChat['chat-other-tab']
+    })
+
+    it('does not stop a conversation whose state cannot stop with nothing in flight here', async () => {
+      const { chatGenerationStore } = await import('@/store/chatGeneration')
+      const { conversationStateStore } = await import('@/store/conversationState')
+      const { chatsStore } = await import('@/store/chats')
+      chatsStore.currentChat = null
+      conversationStateStore.apply('chat-idle', {
+        reply: 'idle',
+        can_stop: false,
+        input: 'message',
+        sources: {},
+      })
+
+      chatGenerationStore.stopChatGeneration('chat-idle')
+
+      expect(mockPost).not.toHaveBeenCalledWith('v1/conversations/chat-idle/stop')
+      delete conversationStateStore.byChat['chat-idle']
+    })
+
     it('freezes in-progress workflow progress on the open chat even without a live stream', async () => {
       const { chatGenerationStore } = await import('@/store/chatGeneration')
       const historyItem = createHistoryItem({

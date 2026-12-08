@@ -15,8 +15,6 @@
 
 import { describe, it, expect, vi } from 'vitest'
 
-import { ToolCallAction } from '@/types/chatGeneration'
-
 import { chatGenerationStore } from '../chatGeneration'
 
 vi.mock('valtio', () => ({
@@ -100,25 +98,5 @@ describe('chatGenerationStore._prepareRequestData resume branch', () => {
     const result = chatGenerationStore._prepareRequestData(workflowChat, 'wf-1', data)
 
     expect(result.requestData).toEqual({ file_names: ['encoded-url-1'] })
-  })
-})
-
-describe('chatGenerationStore._prepareRequestData tool-call resume branch', () => {
-  it('sends conversation_id, stream and the decisions batch, and nothing else', () => {
-    const chat = { id: 'chat-1', isWorkflow: false, history: [] } as any
-    const decisions = [
-      { thought_id: 'thought-1', action: ToolCallAction.ALLOW },
-      { thought_id: 'nested-9', action: ToolCallAction.DENY },
-    ]
-    const data = {
-      conversationId: 'chat-1',
-      resume: { decisions, undo: [{ thought_id: 'thought-1', interrupted: true }] },
-    } as any
-
-    const result = chatGenerationStore._prepareRequestData(chat, 'assistant-1', data)
-
-    expect(result.endpoint).toBe('v1/assistants/assistant-1/model/tool-call/resume')
-    expect(result.method).toBeUndefined()
-    expect(result.requestData).toEqual({ conversation_id: 'chat-1', stream: true, decisions })
   })
 })

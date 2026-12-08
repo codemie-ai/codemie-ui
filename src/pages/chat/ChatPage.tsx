@@ -26,6 +26,7 @@ import { useVueRouter } from '@/hooks/useVueRouter'
 import NewIntegrationPopup from '@/pages/integrations/components/NewIntegrationPopup'
 import { assistantsStore } from '@/store'
 import { chatsStore } from '@/store/chats'
+import { conversationEventsStore } from '@/store/conversationEvents'
 import { cn } from '@/utils/utils'
 
 import ChatConfigResizableSeparator from './components/ChatConfiguration/ChatConfigResizableSeparator'
@@ -127,6 +128,19 @@ const ChatPage: FC = () => {
       chatsStore.getChat(chatId, { saveAsRecent: true })
       chatsStore.isNewChat = false
       chatsStore.newChatParams = null
+    }
+    // Returning to the tab re-reads the state of the shown chat; a no-op while its events are open
+    const onVisibilityChange = () => {
+      const shown = chatsStore.currentChat
+      if (document.visibilityState === 'visible' && shown) {
+        conversationEventsStore.refreshState(shown)
+      }
+    }
+    document.addEventListener('visibilitychange', onVisibilityChange)
+    // Leaving the chat stops listening to its events
+    return () => {
+      document.removeEventListener('visibilitychange', onVisibilityChange)
+      if (chatId) conversationEventsStore.detach(chatId)
     }
   }, [chatId])
 

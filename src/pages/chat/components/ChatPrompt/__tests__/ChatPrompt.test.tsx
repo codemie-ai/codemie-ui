@@ -399,6 +399,12 @@ describe('ChatPrompt', () => {
       mockChatGenerationStore.toolCallChoices = {}
     })
 
+    it('does not block on an agent step carrying interrupted: an agent cannot make the chat wait', () => {
+      mockChatsStore.currentChat = nestedChat({ interrupted: true, source: 'agent' })
+      render(<ChatPrompt />)
+      expect(screen.getByRole('button', { name: /send/i })).toBeInTheDocument()
+    })
+
     it('does not block when the nested step was aborted', () => {
       mockChatsStore.currentChat = nestedChat({
         interrupted: false,

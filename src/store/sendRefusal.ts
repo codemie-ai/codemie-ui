@@ -1,0 +1,79 @@
+// Copyright 2026 EPAM Systems, Inc. ("EPAM")
+//
+// Licensed under the Apache License, Version 2.0 (the "License");
+// you may not use this file except in compliance with the License.
+// You may obtain a copy of the License at
+//
+//     http://www.apache.org/licenses/LICENSE-2.0
+//
+// Unless required by applicable law or agreed to in writing, software
+// distributed under the License is distributed on an "AS IS" BASIS,
+// WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+// See the License for the specific language governing permissions and
+// limitations under the License.
+//
+
+import { proxy } from 'valtio'
+
+import type { Conversation } from '@/types/entity/conversation'
+
+/** A refused send: the inline message under the prompt and the text to put back into it */
+export interface SendRefusal {
+  text: string
+  message: string
+  messageRaw: string
+}
+
+/** The request parts a `422 unsupported` names (`details.parts`), as the prompt says them */
+const PART_LABELS: Record<string, string> = {
+  text: 'text',
+  attachments: 'attached files',
+  model: 'a model choice',
+  skill_ids: 'skills',
+  enable_web_search: 'web search',
+  enable_code_interpreter: 'the code interpreter',
+  a2ui_action: 'an interactive answer',
+}
+
+const partLabel = (part: string): string => PART_LABELS[part] ?? part.replace(/_/g, ' ')
+
+const joinParts = (labels: string[]): string =>
+  labels.length > 1 ? `${labels.slice(0, -1).join(', ')} and ${labels.at(-1)}` : labels[0]
+
+type RefusalText = (details: Record<string, unknown>) => string
+
+/**
+ * What the back end refuses a send for (`details.reason` of a 422), and what the prompt says about
+ * it. Seam: a source with its own refusal reason adds a row here.
+ */
+export const SEND_REFUSALS: Record<string, RefusalText> = {
+  unsupported: (details) => {
+    const parts = Array.isArray(details.parts)
+      ? details.parts.filter((part): part is string => typeof part === 'string' && !!part)
+      : []
+    return parts.length
+      ? `This assistant cannot take ${joinParts(
+          parts.map(partLabel)
+        )} in a message. Change the message and send it again.`
+      : 'This assistant cannot take this message. Change it and send it again.'
+  },
+}
+
+const UNPROCESSABLE_STATUS = 422
+
+/** The listed refusal text of a rejected send, or null when the error is not a listed refusal */
+export const sendRefusalText = (error: any): string | null => {
+  if (error?.status !== UNPROCESSABLE_STATUS) return null
+  const details = (error?.error ?? error)?.details
+  if (!details || typeof details !== 'object') return null
+  const { reason } = details as { reason?: unknown }
+  return typeof reason === 'string' && Object.hasOwn(SEND_REFUSALS, reason)
+    ? SEND_REFUSALS[reason](details as Record<string, unknown>)
+    : null
+}
+
+export const sendRefusalStore = proxy<{ byChat: Record<string, SendRefusal> }>({ byChat: {} })
+
+export const clearSendRefusal = (chat: Pick<Conversation, 'id'>) => {
+  delete sendRefusalStore.byChat[chat.id]
+}

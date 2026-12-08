@@ -167,6 +167,39 @@ describe('chatGenerationStore._handleChunk terminal-chunk outcome', () => {
     expect(historyItem.inProgress).toBe(false)
   })
 
+  it('toasts error_details.message for a resume_refused terminal chunk', async () => {
+    const historyItem = createHistoryItem()
+
+    await handleChunk(historyItem, {
+      last: true,
+      execution_error: 'resume_refused',
+      error_details: { code: 409, message: 'X' },
+    })
+
+    expect(mockToasterError).toHaveBeenCalledWith('X')
+  })
+
+  it('never renders error_details.message for a non-resume_refused error', async () => {
+    const historyItem = createHistoryItem()
+
+    await handleChunk(historyItem, {
+      last: true,
+      success: false,
+      execution_error: 'internal_error',
+      error_details: { message: 'secret' },
+    })
+
+    expect(mockToasterError).toHaveBeenCalledWith('Oops! Something went wrong')
+  })
+
+  it('toasts the default message for a turn_running terminal chunk', async () => {
+    const historyItem = createHistoryItem()
+
+    await handleChunk(historyItem, { last: true, execution_error: 'turn_running' })
+
+    expect(mockToasterError).toHaveBeenCalledWith('Oops! Something went wrong')
+  })
+
   it('treats a terminal chunk without a success flag and without an execution_error as success', async () => {
     const historyItem = createHistoryItem()
 
@@ -429,5 +462,33 @@ describe('chatGenerationStore._handleStreamResponse on an error terminal chunk',
     expect(topThought.in_progress).toBe(false)
     expect(topThought.error).toBe(errorText)
     expect(topThought.children![0].error).toBe(errorText)
+  })
+})
+
+describe('decideErrorMessage', () => {
+  it('reads the message off the thrown JSON body of a pre-stream decide error', async () => {
+    const { decideErrorMessage } = await import('@/store/chatGeneration')
+    const thrown = {
+      status: 409,
+      message: 'An answer is still running in this conversation',
+      details: { reason: 'turn_running' },
+    }
+
+    expect(decideErrorMessage(thrown)).toBe('An answer is still running in this conversation')
+  })
+
+  it('prefers parsedError, then a nested error, then detail', async () => {
+    const { decideErrorMessage } = await import('@/store/chatGeneration')
+
+    expect(decideErrorMessage({ parsedError: { message: 'P' }, message: 'M' })).toBe('P')
+    expect(decideErrorMessage({ error: { message: 'E' }, message: 'M' })).toBe('E')
+    expect(decideErrorMessage({ detail: 'D' })).toBe('D')
+  })
+
+  it('returns undefined when nothing carries a message', async () => {
+    const { decideErrorMessage } = await import('@/store/chatGeneration')
+
+    expect(decideErrorMessage({ status: 500 })).toBeUndefined()
+    expect(decideErrorMessage(null)).toBeUndefined()
   })
 })

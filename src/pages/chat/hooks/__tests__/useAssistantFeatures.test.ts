@@ -19,7 +19,11 @@ import { describe, it, expect } from 'vitest'
 import { AssistantType } from '@/constants/assistants'
 import { AssistantData } from '@/types/entity/conversation'
 
-import { useAssistantFeatures } from '../useAssistantFeatures'
+import {
+  getAssistantFeatures,
+  messageFeatures,
+  useAssistantFeatures,
+} from '../useAssistantFeatures'
 
 const ALL_ENABLED = {
   fileAttachment: true,
@@ -29,6 +33,7 @@ const ALL_ENABLED = {
   usageDetails: true,
   workspace: true,
   clone: true,
+  messageHistory: true,
 }
 
 const AGENTCORE_FEATURES = {
@@ -39,6 +44,7 @@ const AGENTCORE_FEATURES = {
   usageDetails: false,
   workspace: false,
   clone: false,
+  messageHistory: true,
 }
 
 const makeAssistant = (id: string, type: string): AssistantData => ({ id, name: id, type })
@@ -125,5 +131,58 @@ describe('useAssistantFeatures', () => {
       ])
     )
     expect(result.current.fileAttachment).toBe(true)
+  })
+})
+
+describe('getAssistantFeatures', () => {
+  it('returns defaults for an unknown type', () => {
+    expect(getAssistantFeatures('some_unknown_type')).toEqual(ALL_ENABLED)
+  })
+
+  it('returns the overrides of a known type', () => {
+    expect(getAssistantFeatures(AssistantType.BEDROCK_AGENTCORE_RUNTIME)).toEqual(
+      AGENTCORE_FEATURES
+    )
+  })
+})
+
+describe('messageFeatures', () => {
+  const chat = {
+    assistantData: [
+      makeAssistant('a1', AssistantType.CODEMIE),
+      makeAssistant('ac1', AssistantType.BEDROCK_AGENTCORE_RUNTIME),
+    ],
+  }
+
+  it('resolves the features of one message by its own assistant in a mixed chat', () => {
+    expect(messageFeatures(chat, { assistantId: 'a1' }).fileAttachment).toBe(true)
+    expect(messageFeatures(chat, { assistantId: 'ac1' }).fileAttachment).toBe(false)
+  })
+
+  it('gives every assistant kind the assistant history_ref kind', () => {
+    expect(messageFeatures(chat, { assistantId: 'a1' }).historyRefKind).toBe('assistant')
+    expect(messageFeatures(chat, { assistantId: 'ac1' }).historyRefKind).toBe('assistant')
+    expect(messageFeatures(chat, {}).historyRefKind).toBe('assistant')
+  })
+
+  it('keeps Edit, Resend and Delete for every assistant kind', () => {
+    expect(messageFeatures(chat, { assistantId: 'a1' }).messageHistory).toBe(true)
+    expect(messageFeatures(chat, { assistantId: 'ac1' }).messageHistory).toBe(true)
+  })
+
+  it('falls back to chat-wide resolution for an unknown or missing assistantId', () => {
+    expect(messageFeatures(chat, { assistantId: 'zzz' }).fileAttachment).toBe(false)
+    expect(messageFeatures(chat, {}).fileAttachment).toBe(false)
+    const ordinaryChat = { assistantData: [makeAssistant('a1', AssistantType.CODEMIE)] }
+    expect(messageFeatures(ordinaryChat, { assistantId: 'zzz' })).toEqual({
+      ...ALL_ENABLED,
+      historyRefKind: 'assistant',
+    })
+    expect(messageFeatures(undefined, {}).messageHistory).toBe(true)
+  })
+
+  it('keeps the view keys out of the chat-wide features', () => {
+    const { result } = renderHook(() => useAssistantFeatures(chat.assistantData))
+    expect(result.current).not.toHaveProperty('historyRefKind')
   })
 })

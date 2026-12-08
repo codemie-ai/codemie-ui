@@ -47,8 +47,11 @@ import { assistantsStore, userStore } from '@/store'
 import { appInfoStore } from '@/store/appInfo'
 import { chatGenerationStore } from '@/store/chatGeneration'
 import { chatsStore } from '@/store/chats'
+import { conversationStateStore } from '@/store/conversationState'
+import { conversationConnectionStore } from '@/store/conversationStream'
 import { responseReadyStore } from '@/store/responseReady'
-import { collectWaitingSteps } from '@/utils/thoughtTree'
+import { sendRefusalStore } from '@/store/sendRefusal'
+import { collectDecidableSteps } from '@/utils/thoughtTree'
 import toaster from '@/utils/toaster'
 import { cn } from '@/utils/utils'
 
@@ -119,6 +122,38 @@ const resolveFileHandler = (
   addFiles: (files: File[]) => void
 ): ((files: File[]) => void) => (canAttachFiles ? addFiles : noopAddFiles)
 
+type PromptValue = { message: string; messageRaw: string }
+
+/** The refusal of the chat's last send, if any. It gives the typed text back to the prompt, unless
+ *  the user has started something else. */
+const useSendRefusal = (
+  chatId: string | undefined,
+  setPrompt: (update: (current: PromptValue) => PromptValue) => void
+) => {
+  const { byChat } = useSnapshot(sendRefusalStore)
+  const refusal = chatId ? byChat[chatId] : undefined
+  useEffect(() => {
+    if (!refusal) return
+    setPrompt((current) =>
+      current.message.length > 0
+        ? current
+        : { message: refusal.message, messageRaw: refusal.messageRaw }
+    )
+  }, [refusal])
+  return refusal
+}
+
+/**
+ * A reply runs in the conversation (another tab's, or one this tab reloaded into) while its events
+ * stream is open: Send waits (§11.3). Disconnected, a send that meets a running turn gets the
+ * backend's 409 on the error path.
+ */
+const useIsReplyRunning = (chatId: string | undefined): boolean => {
+  const { byChat } = useSnapshot(conversationStateStore)
+  const { connected } = useSnapshot(conversationConnectionStore)
+  return !!chatId && byChat[chatId]?.reply === 'running' && !!connected[chatId]
+}
+
 const ChatPrompt: FC<ChatPromptProps> = ({
   resizable = false,
   externalPrompt,
@@ -167,11 +202,12 @@ const ChatPrompt: FC<ChatPromptProps> = ({
   // an assistant chat with interrupted thoughts keeps the normal prompt
   const isInterrupted = !!currentChat?.isWorkflow && !!currentChat?.isInterrupted
   const onAddFiles = resolveFileHandler(canAttachFiles, fileUpload.addFiles)
-  // Blocked while any waiting step exists in the last entry (spec rule 8)
+  // Blocked while any waiting step the user decides exists in the last entry (spec rule 8)
   const isToolCallPending =
     !currentChat?.isWorkflow &&
-    collectWaitingSteps(currentChat?.history.at(-1)?.at(-1)?.thoughts).length > 0
+    collectDecidableSteps(currentChat?.history.at(-1)?.at(-1)?.thoughts).length > 0
   const isPromptDisabled = !!isInProgress || isToolCallPending
+  const isReplyRunning = useIsReplyRunning(currentChat?.id)
 
   useEffect(() => {
     if (!canAttachFiles && files.length > 0) {
@@ -195,7 +231,9 @@ const ChatPrompt: FC<ChatPromptProps> = ({
     if (isInterrupted) return !isInProgress && !fileUpload.hasActiveUploads
     const hasFiles = canAttachFiles && !!files.length
     const hasPrompt = prompt.message.length > 0
-    return (hasPrompt || hasFiles) && !fileUpload.hasActiveUploads && !isInProgress
+    return (
+      (hasPrompt || hasFiles) && !fileUpload.hasActiveUploads && !isInProgress && !isReplyRunning
+    )
   })()
 
   const chatAssistantId = resolveActiveAssistantId({
@@ -308,6 +346,8 @@ const ChatPrompt: FC<ChatPromptProps> = ({
   useEffect(() => {
     editorRef.current?.focus()
   }, [currentChat?.id])
+
+  const sendRefusal = useSendRefusal(currentChat?.id, setPrompt)
 
   useEffect(() => {
     if (externalPrompt) {
@@ -453,6 +493,11 @@ const ChatPrompt: FC<ChatPromptProps> = ({
             </div>
           </div>
         </div>
+        {sendRefusal && (
+          <p role="alert" className="max-w-5xl w-full mx-auto mt-2 text-sm text-failed-secondary">
+            {sendRefusal.text}
+          </p>
+        )}
       </div>
     </div>
   )

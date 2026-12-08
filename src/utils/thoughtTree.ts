@@ -41,6 +41,11 @@ export function collectWaitingSteps(thoughts?: Thought[], out: Thought[] = []): 
   return out
 }
 
+// The waiting steps the user decides: an agent (untrusted) step cannot make the chat wait on the
+// user, whatever it claims, so it gets no Allow/Deny, locks no prompt and holds no pause open
+export const collectDecidableSteps = (thoughts?: Thought[]): Thought[] =>
+  collectWaitingSteps(thoughts).filter((step) => step.source !== 'agent')
+
 // The next waiting step after `afterId` without a local choice, wrapping to the top (spec rule 3).
 export function nextUndecidedStep(
   waiting: Thought[],

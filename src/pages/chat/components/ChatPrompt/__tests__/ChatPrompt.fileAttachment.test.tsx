@@ -152,6 +152,7 @@ const ALL_FEATURES = {
   usageDetails: true,
   workspace: true,
   clone: true,
+  messageHistory: true,
 }
 
 describe('ChatPrompt file attachment gating', () => {

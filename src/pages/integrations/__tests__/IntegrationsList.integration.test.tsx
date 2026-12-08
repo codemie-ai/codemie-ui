@@ -155,6 +155,30 @@ describe('IntegrationsList', () => {
       expect(screen.queryByText('CREATED BY')).not.toBeInTheDocument()
     })
 
+    it('names the provider of a Git integration next to its type', async () => {
+      profiles.member()
+      mockSettings([
+        row({
+          alias: 'saved-github',
+          credential_type: 'Git',
+          credential_values: [
+            { key: 'url', value: 'https://git.example.com' },
+            { key: 'provider', value: 'github' },
+          ],
+        }),
+        row({
+          id: 'r2',
+          alias: 'old-gitlab',
+          credential_type: 'Git',
+          credential_values: [{ key: 'url', value: 'https://gitbud.epam.com' }],
+        }),
+      ])
+      open()
+
+      expect(await screen.findByText('Git · GitHub')).toBeInTheDocument()
+      expect(screen.getByText('Git · GitLab')).toBeInTheDocument()
+    })
+
     it('requests scope=user even with ?scope=project in the address', async () => {
       profiles.member()
       mockSettings([row()])

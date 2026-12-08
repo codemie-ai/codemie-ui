@@ -48,6 +48,14 @@ const mockPinOrderStore = vi.hoisted(() => ({
   getPinOrder: vi.fn(() => ({})),
 }))
 vi.mock('@/store/pinOrder', () => ({ pinOrderStore: mockPinOrderStore }))
+const mockConversationEventsStore = vi.hoisted(() => ({
+  detach: vi.fn(),
+  attach: vi.fn(),
+  refreshState: vi.fn(),
+}))
+vi.mock('@/store/conversationEvents', () => ({
+  conversationEventsStore: mockConversationEventsStore,
+}))
 const mockMoveOrderStore = vi.hoisted(() => ({
   recordMove: vi.fn(),
   clearMove: vi.fn(),
@@ -298,6 +306,8 @@ describe('deleteChat — storage cleanup', () => {
     expect(storageRemove).toHaveBeenCalledWith('user-1', 'chat-tools-config-chat-abc')
     expect(mockPinOrderStore.clearPin).toHaveBeenCalledWith('chat-abc')
     expect(mockMoveOrderStore.clearMove).toHaveBeenCalledWith('chat-abc')
+    // Its events stream closes with it
+    expect(mockConversationEventsStore.detach).toHaveBeenCalledWith('chat-abc')
   })
 })
 

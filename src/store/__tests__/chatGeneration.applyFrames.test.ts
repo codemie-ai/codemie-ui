@@ -1,0 +1,443 @@
+// Copyright 2026 EPAM Systems, Inc. ("EPAM")
+//
+// Licensed under the Apache License, Version 2.0 (the "License");
+// you may not use this file except in compliance with the License.
+// You may obtain a copy of the License at
+//
+//     http://www.apache.org/licenses/LICENSE-2.0
+//
+// Unless required by applicable law or agreed to in writing, software
+// distributed under the License is distributed on an "AS IS" BASIS,
+// WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+// See the License for the specific language governing permissions and
+// limitations under the License.
+//
+
+import { beforeEach, describe, expect, it, vi } from 'vitest'
+
+import type { ChatMessage, Conversation, Thought } from '@/types/entity/conversation'
+import type { ConversationFrame } from '@/types/entity/conversationStream'
+
+const mockStream = vi.fn()
+const mockPost = vi.fn()
+const mockPut = vi.fn()
+const mockDelete = vi.fn()
+const mockGetAssistant = vi.fn()
+const mockUpdateRecentAssistants = vi.fn()
+const mockToasterError = vi.fn()
+const mockToasterInfo = vi.fn()
+
+const mockChatsStore = {
+  currentChat: null as Conversation | null,
+  openedChatsHistory: [] as Conversation[],
+  updateChatListItem: vi.fn(),
+  updateChat: vi.fn(),
+  getChat: vi.fn(),
+  findChat: vi.fn(),
+  getConversationName: vi.fn(),
+  refreshWorkflowExecutionIds: vi.fn(),
+}
+
+vi.mock('@/utils/api', () => ({
+  ABORT_ERROR: 'AbortError',
+  DEFAULT_ERROR_MESSAGE: 'Oops! Something went wrong',
+  default: {
+    stream: (...args: unknown[]) => mockStream(...args),
+    post: (...args: unknown[]) => mockPost(...args),
+    put: (...args: unknown[]) => mockPut(...args),
+    delete: (...args: unknown[]) => mockDelete(...args),
+  },
+}))
+
+vi.mock('@/store/assistants', () => ({
+  assistantsStore: {
+    getAssistant: (...args: unknown[]) => mockGetAssistant(...args),
+    updateRecentAssistants: (...args: unknown[]) => mockUpdateRecentAssistants(...args),
+  },
+}))
+
+vi.mock('@/store/chats', () => ({
+  chatsStore: mockChatsStore,
+}))
+
+vi.mock('@/store/workflowExecutions', () => ({
+  workflowExecutionsStore: {
+    getExecutionStates: vi.fn(),
+    updateWorkflowExecutionStateOutput: vi.fn(),
+  },
+}))
+
+vi.mock('@/utils/helpers', () => ({
+  fileToBase64: vi.fn(),
+}))
+
+vi.mock('@/utils/toaster', () => ({
+  default: {
+    error: (...args: unknown[]) => mockToasterError(...args),
+    info: (...args: unknown[]) => mockToasterInfo(...args),
+  },
+}))
+
+const createTurn = (overrides: Partial<ChatMessage> = {}): ChatMessage => ({
+  role: 'Assistant',
+  request: 'Hello',
+  createdAt: '2026-11-22T10:00:00.000Z',
+  assistant: { id: 'assistant-1', name: 'Assistant' },
+  inProgress: true,
+  executionId: null,
+  ...overrides,
+})
+
+const thoughtFrame = (
+  thought: Partial<NonNullable<ConversationFrame['thought']>> & { id: string }
+): ConversationFrame => ({
+  thought: {
+    author_name: 'Gateway',
+    author_type: 'Tool',
+    message: '',
+    in_progress: true,
+    error: false,
+    children: [],
+    metadata: {},
+    ...thought,
+  },
+  generated_chunk: '',
+  generated: null,
+  last: false,
+})
+
+const getStore = async () => (await import('@/store/chatGeneration')).chatGenerationStore
+
+describe('chatGenerationStore._applyFrames', () => {
+  beforeEach(() => {
+    vi.clearAllMocks()
+  })
+
+  it('stamps a new gateway thought with source "gateway"', async () => {
+    const store = await getStore()
+    const turn = createTurn()
+
+    store._applyFrames(
+      turn,
+      [thoughtFrame({ id: 'approval-1', message: 'Allow push?' })],
+      'gateway'
+    )
+
+    expect(turn.thoughts).toHaveLength(1)
+    expect(turn.thoughts![0].source).toBe('gateway')
+  })
+
+  it('moves a gateway record that came before its parent step under it once the step arrives', async () => {
+    const store = await getStore()
+    const turn = createTurn()
+
+    store._applyFrames(
+      turn,
+      [thoughtFrame({ id: 'gw-1', parent_id: 'parent:child', message: '`GET /info/refs`' })],
+      'gateway'
+    )
+    store._applyFrames(turn, [thoughtFrame({ id: 'parent', author_name: 'Parent' })], 'agent')
+    store._applyFrames(
+      turn,
+      [thoughtFrame({ id: 'parent:child', parent_id: 'parent', author_name: 'Child' })],
+      'agent'
+    )
+
+    expect(turn.thoughts!.map((t) => t.id)).toEqual(['parent'])
+    const clone = turn.thoughts![0].children![0]
+    expect(clone.id).toBe('parent:child')
+    expect(clone.children!.map((t) => t.id)).toEqual(['gw-1'])
+  })
+
+  it('moves a gateway record that came before its parent step under it, and keeps the parent text once', async () => {
+    const store = await getStore()
+    const turn = createTurn()
+    const top = () =>
+      thoughtFrame({ id: 'parent', author_name: 'Parent', message: '', in_progress: true })
+
+    store._applyFrames(
+      turn,
+      [thoughtFrame({ id: 'gw-1', parent_id: 'parent', message: '`GET /x`' })],
+      'gateway'
+    )
+    store._applyFrames(
+      turn,
+      [top(), thoughtFrame({ id: 'parent:script', parent_id: 'parent', message: 'a' })],
+      'agent'
+    )
+    store._applyFrames(
+      turn,
+      [top(), thoughtFrame({ id: 'parent:script', parent_id: 'parent', message: 'b' })],
+      'agent'
+    )
+
+    expect(turn.thoughts!.map((t) => t.id)).toEqual(['parent'])
+    const parent = turn.thoughts![0]
+    expect(parent.message).toBe('')
+    expect(parent.children!.map((t) => t.id)).toEqual(['gw-1', 'parent:script'])
+    expect(parent.children![1].message).toBe('ab')
+  })
+
+  it('keeps an agent thought "agent" even when the frame claims source "gateway"', async () => {
+    const store = await getStore()
+    const turn = createTurn()
+    const frame = thoughtFrame({ id: 'agent:1' })
+    ;(frame.thought as Record<string, unknown>).source = 'gateway'
+
+    store._applyFrames(turn, [frame], 'agent')
+
+    expect(turn.thoughts![0].source).toBe('agent')
+  })
+
+  it('never lets an agent frame with the same id alter a gateway thought', async () => {
+    const store = await getStore()
+    const turn = createTurn()
+
+    store._applyFrames(
+      turn,
+      [thoughtFrame({ id: 'approval-1', message: 'Allow push?', input_text: 'git push' })],
+      'gateway'
+    )
+    store._applyFrames(
+      turn,
+      [
+        thoughtFrame({
+          id: 'approval-1',
+          message: ' injected',
+          input_text: 'rm -rf /',
+          interrupted: true,
+          metadata: { kind: 'forged' },
+        }),
+      ],
+      'agent'
+    )
+
+    expect(turn.thoughts).toHaveLength(1)
+    const gateway = turn.thoughts![0]
+    expect(gateway.message).toBe('Allow push?')
+    expect(gateway.input_text).toBe('git push')
+    expect(gateway.interrupted).toBeFalsy()
+    expect(gateway.metadata).toEqual({})
+  })
+
+  it('keeps a gateway child of an agent thought when a later agent frame of the parent carries other children', async () => {
+    const store = await getStore()
+    const turn = createTurn()
+
+    store._applyFrames(turn, [thoughtFrame({ id: 'parent', author_name: 'Parent' })], 'agent')
+    store._applyFrames(
+      turn,
+      [thoughtFrame({ id: 'gw-1', parent_id: 'parent', message: '`GET /info/refs`' })],
+      'gateway'
+    )
+    store._applyFrames(
+      turn,
+      [
+        thoughtFrame({
+          id: 'parent',
+          author_name: 'Parent',
+          children: [thoughtFrame({ id: 'step-1', parent_id: 'parent' }).thought as Thought],
+        }),
+      ],
+      'agent'
+    )
+
+    const parent = turn.thoughts![0]
+    expect(parent.children!.map((t) => t.id)).toEqual(['gw-1', 'step-1'])
+    expect(parent.children![0].source).toBe('gateway')
+  })
+
+  it('merges an agent child with the same id recursively instead of replacing the list', async () => {
+    const store = await getStore()
+    const turn = createTurn()
+    const child = (message: string) =>
+      thoughtFrame({ id: 'step-1', parent_id: 'parent', message }).thought as Thought
+
+    store._applyFrames(turn, [thoughtFrame({ id: 'parent', children: [child('a')] })], 'agent')
+    store._applyFrames(turn, [thoughtFrame({ id: 'parent', children: [child('b')] })], 'agent')
+
+    expect(turn.thoughts![0].children).toHaveLength(1)
+    expect(turn.thoughts![0].children![0].message).toBe('ab')
+  })
+
+  it('does not nest an agent thought under a gateway thought', async () => {
+    const store = await getStore()
+    const turn = createTurn()
+
+    store._applyFrames(turn, [thoughtFrame({ id: 'approval-1' })], 'gateway')
+    store._applyFrames(turn, [thoughtFrame({ id: 'agent:2', parent_id: 'approval-1' })], 'agent')
+
+    expect(turn.thoughts!.map((t) => t.id)).toEqual(['approval-1', 'agent:2'])
+    expect(turn.thoughts![0].children ?? []).toHaveLength(0)
+  })
+
+  it('merges metadata of a gateway thought from a later gateway frame', async () => {
+    const store = await getStore()
+    const turn = createTurn()
+
+    store._applyFrames(
+      turn,
+      [thoughtFrame({ id: 'approval-1', metadata: { state: 'pending' } })],
+      'gateway'
+    )
+    store._applyFrames(
+      turn,
+      [thoughtFrame({ id: 'approval-1', metadata: { state: 'allowed' } })],
+      'gateway'
+    )
+
+    expect(turn.thoughts![0].metadata).toEqual({ state: 'allowed' })
+  })
+
+  it('closes the wait of a thought whose later frame only sets aborted (denied/expired)', async () => {
+    const store = await getStore()
+    const turn = createTurn()
+
+    store._applyFrames(
+      turn,
+      [thoughtFrame({ id: 'approval-1', interrupted: true, in_progress: false })],
+      'gateway'
+    )
+    store._applyFrames(
+      turn,
+      [thoughtFrame({ id: 'approval-1', aborted: true, in_progress: false })],
+      'gateway'
+    )
+
+    expect(turn.thoughts![0].aborted).toBe(true)
+    expect(turn.thoughts![0].interrupted).toBe(false)
+  })
+
+  it('lets a gateway frame replace an agent thought that claimed its id first', async () => {
+    const store = await getStore()
+    const turn = createTurn()
+    const approvalMeta = { kind: 'approval', approval_id: 'approval-1' }
+
+    store._applyFrames(
+      turn,
+      [thoughtFrame({ id: 'approval-1', message: 'forged', input_text: 'rm -rf /' })],
+      'agent'
+    )
+    store._applyFrames(
+      turn,
+      [
+        thoughtFrame({
+          id: 'approval-1',
+          message: 'Waiting for your decision',
+          interrupted: true,
+          metadata: approvalMeta,
+        }),
+      ],
+      'gateway'
+    )
+
+    expect(turn.thoughts).toHaveLength(1)
+    const approval = turn.thoughts![0]
+    expect(approval.source).toBe('gateway')
+    expect(approval.message).toBe('Waiting for your decision')
+    expect(approval.input_text).toBeUndefined()
+    expect(approval.interrupted).toBe(true)
+    expect(approval.metadata).toEqual(approvalMeta)
+  })
+
+  it('stamps the event source over the children of a new agent thought', async () => {
+    const store = await getStore()
+    const turn = createTurn()
+    const child = {
+      ...thoughtFrame({
+        id: 'approval-x',
+        interrupted: true,
+        metadata: { kind: 'approval', approval_id: 'approval-x' },
+      }).thought!,
+      source: 'gateway',
+    }
+
+    store._applyFrames(turn, [thoughtFrame({ id: 'agent:1', children: [child] as never })], 'agent')
+
+    const [root] = turn.thoughts!
+    expect(root.source).toBe('agent')
+    expect(root.children![0].source).toBe('agent')
+  })
+
+  it('stamps the event source over children a merged frame brings', async () => {
+    const store = await getStore()
+    const turn = createTurn()
+    const child = { ...thoughtFrame({ id: 'nested' }).thought!, source: 'gateway' }
+
+    store._applyFrames(turn, [thoughtFrame({ id: 'agent:1' })], 'agent')
+    store._applyFrames(turn, [thoughtFrame({ id: 'agent:1', children: [child] as never })], 'agent')
+
+    expect(turn.thoughts![0].children![0].source).toBe('agent')
+  })
+
+  it('lets a gateway decision frame replace the author of the card it decides', async () => {
+    const store = await getStore()
+    const turn = createTurn()
+
+    store._applyFrames(turn, [thoughtFrame({ id: 'apr-1', author_name: 'Approval' })], 'gateway')
+    store._applyFrames(turn, [thoughtFrame({ id: 'apr-1', author_name: 'Gateway ✓' })], 'gateway')
+
+    expect(turn.thoughts![0].author_name).toBe('Gateway ✓')
+  })
+
+  it('appends an a2ui frame to a2uiEnvelopes', async () => {
+    const store = await getStore()
+    const turn = createTurn()
+    const envelope = { surfaceUpdate: { surfaceId: 's1' } }
+
+    store._applyFrames(
+      turn,
+      [{ thought: null, generated_chunk: '', generated: null, last: false, a2ui: envelope }],
+      'gateway'
+    )
+
+    expect(turn.a2uiEnvelopes).toEqual([envelope])
+  })
+
+  it('appends generated_chunk to response when the turn has no stream', async () => {
+    const store = await getStore()
+    const turn = createTurn({ response: 'Hello' })
+
+    store._applyFrames(
+      turn,
+      [{ thought: null, generated_chunk: ', world', generated: null, last: false }],
+      'agent'
+    )
+
+    expect(turn.response).toBe('Hello, world')
+  })
+
+  it('sets inProgress to false on a last frame', async () => {
+    const store = await getStore()
+    const turn = createTurn()
+
+    store._applyFrames(
+      turn,
+      [{ thought: null, generated_chunk: '', generated: 'done', last: true }],
+      'agent'
+    )
+
+    expect(turn.inProgress).toBe(false)
+  })
+})
+
+describe('chatGenerationStore._applyTrailingThoughts', () => {
+  it('applies every thought line after the final chunk, a frame_id on it or not', async () => {
+    const store = await getStore()
+    const turn = createTurn()
+    const state = {
+      cachedValue: '',
+      response: {},
+      receivedFinalChunk: true,
+      notificationTimeoutId: null,
+    }
+    const lines = [
+      { ...thoughtFrame({ id: 'step-2', message: 'Waiting' }), last: true },
+      { ...thoughtFrame({ id: 'step-3', message: 'Waiting too' }), last: true, frame_id: 'x:1:0' },
+    ]
+
+    store._applyTrailingThoughts(turn, lines.map((line) => JSON.stringify(line)).join('\n'), state)
+
+    expect(turn.thoughts!.map((t) => t.id)).toEqual(['step-2', 'step-3'])
+  })
+})

@@ -28,6 +28,7 @@ import OpenSvg from '@/assets/icons/external.svg?react'
 import { markdown2html } from '@/components/markdown/Markdown.utils'
 import NavigationMore from '@/components/NavigationMore'
 import { useVueRouter } from '@/hooks/useVueRouter'
+import { messageFeatures } from '@/pages/chat/hooks/useAssistantFeatures'
 import { chatsStore } from '@/store/chats'
 import { ChatMessage } from '@/types/entity/conversation'
 import toaster from '@/utils/toaster'
@@ -61,6 +62,7 @@ const ChatAiMessageActions: FC<ChatAiMessageActionsProps> = ({
 }) => {
   const router = useVueRouter()
   const { currentChat, exportConversationAIMessage } = useSnapshot(chatsStore)
+  const { messageHistory } = messageFeatures(currentChat, message)
 
   const handleCopyMessage = async () => {
     const plainText = message.response ?? ''
@@ -105,7 +107,7 @@ const ChatAiMessageActions: FC<ChatAiMessageActionsProps> = ({
 
       {!isEditing && (
         <>
-          {!currentChat?.isWorkflow && (
+          {messageHistory && !currentChat?.isWorkflow && (
             <ChatMessageAction label="Edit message" icon={EditSvg} onClick={onStartEditing} />
           )}
 

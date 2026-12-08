@@ -19,6 +19,7 @@
 import type { A2uiActionEnvelope, A2uiDataModel, A2uiEnvelope } from '@/a2ui/types'
 import type { ImportSourceKind } from '@/constants/chatImportSources'
 import type { UserAbility } from '@/types//common'
+import type { FrameOrigin } from '@/types/entity/conversationStream'
 import type { MCPAuthGateServer } from '@/types/entity/mcpAuth'
 import type { WorkflowExecutionStatus } from '@/types/entity/workflow'
 import type { ConfluenceConnectRequired } from '@/utils/confluenceAuth'
@@ -135,6 +136,9 @@ export interface Thought {
   date?: string
   routing?: RoutingInfo | null
   truncated?: boolean
+  metadata?: Record<string, unknown>
+  /** Who produced the thought; a `gateway` thought is never altered by an agent frame. */
+  source?: FrameOrigin
 }
 
 export interface UserMark {
@@ -166,6 +170,12 @@ export interface Stream {
   getStream(): string
 }
 
+/** Names the history entry a turn belongs to; an opaque pair (`kind` is the source, e.g. `assistant`) */
+export interface HistoryRef {
+  kind: string
+  ref: string
+}
+
 export interface ChatMessage {
   role: 'User' | 'Assistant'
   request?: string
@@ -193,6 +203,8 @@ export interface ChatMessage {
   loginUrl?: string
   workflowExecution?: ChatWorkflowExecution
   historyIndex?: number
+  /** The backend's key of the history entry; null when the backend sent none */
+  entryKey?: HistoryRef | null
   messageIndex?: number
   stream?: Stream | null
   mcpAuthPromptRows?: MCPAuthGateServer[] | null
@@ -323,6 +335,9 @@ export interface ThoughtBackend {
   aborted?: boolean
   routing?: RoutingInfo | null
   truncated?: boolean
+  metadata?: Record<string, unknown>
+  /** Who produced the thought; a `gateway` thought is never altered by an agent frame. */
+  source?: FrameOrigin
 }
 
 export interface HistoryItemBackend {
@@ -344,6 +359,7 @@ export interface HistoryItemBackend {
   a2uiDataModel?: A2uiDataModel | null
   in_progress?: boolean
   status?: string
+  entryKey?: HistoryRef | null
 }
 
 export interface ChatBackend {
@@ -380,8 +396,9 @@ export interface StreamChunk {
   execution_error?: string | null
   agent_error?: { message?: string; error_code?: string } | null
   tool_errors?: unknown[] | null
-  // Diagnostics only (tracebacks) — typed so the shape is known, never rendered.
-  error_details?: unknown
+  // Diagnostics only (tracebacks) — typed so the shape is known, never rendered, except
+  // `error_details.message` of a `resume_refused` chunk.
+  error_details?: { code?: number; message?: string } | null
 }
 
 export interface StreamChunkParseResult {

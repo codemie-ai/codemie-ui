@@ -13,6 +13,8 @@
 // limitations under the License.
 //
 
+import { useRef, useState } from 'react'
+
 import CheckSvg from '@/assets/icons/check.svg?react'
 import CrossSvg from '@/assets/icons/cross.svg?react'
 import Button from '@/components/Button'
@@ -23,7 +25,7 @@ import { ButtonSize, ButtonType } from '@/constants'
 import { chatGenerationStore } from '@/store/chatGeneration'
 import { ToolCallAction } from '@/types/chatGeneration'
 import { ChatMessage, Thought } from '@/types/entity/conversation'
-import { canDecide, collectWaitingSteps, findPath, nextUndecidedStep } from '@/utils/thoughtTree'
+import { canDecide, collectDecidableSteps, findPath, nextUndecidedStep } from '@/utils/thoughtTree'
 
 interface ThoughtViewOptions {
   message: ChatMessage
@@ -71,6 +73,10 @@ const scrollToThought = (id: string | undefined): void => {
     ?.scrollIntoView?.({ block: 'center', behavior: 'smooth' })
 }
 
+// A decision that returns a promise holds the buttons until it settles: released on failure,
+// kept on success until the decided thought replaces the card
+type DecideHandler = (step: Thought, action: ToolCallAction) => Promise<boolean>
+
 const DecisionButtons = ({
   step,
   disabled,
@@ -78,29 +84,46 @@ const DecisionButtons = ({
 }: {
   step: Thought
   disabled: boolean
-  onDecide: (step: Thought, action: ToolCallAction) => void
-}) => (
-  <div className="flex justify-end gap-2">
-    <Button
-      type={ButtonType.DELETE}
-      size={ButtonSize.MEDIUM}
-      disabled={disabled}
-      onClick={() => onDecide(step, ToolCallAction.DENY)}
-    >
-      <CrossSvg className="w-4 h-4" />
-      Deny
-    </Button>
-    <Button
-      type={ButtonType.PRIMARY}
-      size={ButtonSize.MEDIUM}
-      disabled={disabled}
-      onClick={() => onDecide(step, ToolCallAction.ALLOW)}
-    >
-      <CheckSvg className="w-4 h-4" />
-      Allow
-    </Button>
-  </div>
-)
+  onDecide: DecideHandler
+}) => {
+  const inFlightRef = useRef(false)
+  const [isInFlight, setIsInFlight] = useState(false)
+
+  const decide = (action: ToolCallAction) => {
+    if (inFlightRef.current) return
+    const pending = onDecide(step, action)
+    inFlightRef.current = true
+    setIsInFlight(true)
+    pending.then((decided) => {
+      if (decided) return
+      inFlightRef.current = false
+      setIsInFlight(false)
+    })
+  }
+
+  return (
+    <div className="flex justify-end gap-2">
+      <Button
+        type={ButtonType.DELETE}
+        size={ButtonSize.MEDIUM}
+        disabled={disabled || isInFlight}
+        onClick={() => decide(ToolCallAction.DENY)}
+      >
+        <CrossSvg className="w-4 h-4" />
+        Deny
+      </Button>
+      <Button
+        type={ButtonType.PRIMARY}
+        size={ButtonSize.MEDIUM}
+        disabled={disabled || isInFlight}
+        onClick={() => decide(ToolCallAction.ALLOW)}
+      >
+        <CheckSvg className="w-4 h-4" />
+        Allow
+      </Button>
+    </div>
+  )
+}
 
 export const createThoughtView = ({
   message,
@@ -109,7 +132,7 @@ export const createThoughtView = ({
   choices,
 }: ThoughtViewOptions): ((thought: Thought) => ThoughtView) => {
   const { thoughts } = message
-  const waiting = collectWaitingSteps(thoughts)
+  const waiting = collectDecidableSteps(thoughts)
 
   // Every waiting step keeps its ancestor chain visible and Waiting
   const waitingIds = new Set(waiting.map((step) => step.id))
@@ -124,11 +147,16 @@ export const createThoughtView = ({
   // A sent step's chain stays open and not Success while the step runs; then normal statuses apply
   const runningAncestorIds = message.inProgress ? collectRunningAncestorIds(thoughts) : new Set()
 
-  // The click that leaves no undecided step sends the batch (store); the view scrolls on
-  const onDecide = (step: Thought, action: ToolCallAction) => {
+  // One decision per click, the same for every source: the store sends it and shows a refusal,
+  // the buttons are released on it; the view scrolls on
+  const decideHandler = (step: Thought, action: ToolCallAction): Promise<boolean> => {
     const next = nextUndecidedStep(waiting, choices, step.id)
-    chatGenerationStore.decideToolCall(step.id, action).catch(console.error)
+    const pending = chatGenerationStore.decideToolCall(step.id, action).then(
+      () => true,
+      () => false
+    )
     scrollToThought(next?.id)
+    return pending
   }
 
   return (thought) => {
@@ -146,7 +174,7 @@ export const createThoughtView = ({
         view.status = CHOSEN_THOUGHT_STATUS[choice]
       } else {
         view.footer = (
-          <DecisionButtons step={thought} disabled={!canDecide(message)} onDecide={onDecide} />
+          <DecisionButtons step={thought} disabled={!canDecide(message)} onDecide={decideHandler} />
         )
       }
     }

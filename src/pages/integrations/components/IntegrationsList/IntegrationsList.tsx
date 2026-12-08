@@ -36,6 +36,7 @@ import { userStore } from '@/store/user'
 import { Setting } from '@/types/entity/setting'
 import { ColumnDefinition } from '@/types/table'
 import { checkEmptyFilters, FILTER_ENTITY } from '@/utils/filters'
+import { gitProviderLabel } from '@/utils/gitProvider'
 import { humanize } from '@/utils/helpers'
 import {
   IntegrationScope,
@@ -309,7 +310,11 @@ const IntegrationsList: FC<IntegrationsListProps> = ({ portalSidebarRef, onScope
     project_name: renderProjectNameCell,
     alias: renderNameCell(highlightedRow),
     setting_type: renderScopeCell,
-    credential_type: (item) => humanize(item.credential_type),
+    // A Git integration names its host: the saved provider, else the one its URL implies
+    credential_type: (item) =>
+      item.credential_type.toLowerCase() === 'git'
+        ? `${humanize(item.credential_type)} · ${gitProviderLabel(item.credential_values)}`
+        : humanize(item.credential_type),
     credential_values: (item) =>
       getSettingCredsURL(item.credential_values, item.credential_type.toLowerCase()),
     is_enabled: renderIntegrationStateCell,

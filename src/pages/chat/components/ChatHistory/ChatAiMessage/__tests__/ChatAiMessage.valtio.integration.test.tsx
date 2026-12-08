@@ -19,6 +19,7 @@ import { useSnapshot } from 'valtio'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
 import {
+  installDecisionBackend,
   pausedHistoryItemBackend,
   s5BatchPausedConversation,
   s5FirstPendingId,
@@ -45,6 +46,11 @@ vi.mock('@/store/chats', async () => {
     }),
   }
 })
+const mockFeed = vi.hoisted(() => ({
+  client: null as unknown as ReturnType<
+    typeof import('@/store/__tests__/fixtures/toolCallResume.fixtures').installDecisionBackend
+  >,
+}))
 vi.mock('@/store/appInfo', async () => {
   const { proxy } = await vi.importActual<typeof import('valtio')>('valtio')
   return { appInfoStore: proxy({ configs: [] }) }
@@ -59,7 +65,11 @@ vi.mock('@/utils/api', () => ({
 vi.mock('@/utils/storage', () => ({
   default: { put: vi.fn(), get: vi.fn(), getObject: vi.fn(), remove: vi.fn() },
 }))
-vi.mock('@/utils/stream', () => ({ default: vi.fn(), streamChunkToObject: vi.fn() }))
+// The decide stream's ack is parsed for real
+vi.mock('@/utils/stream', async () => ({
+  ...(await vi.importActual<typeof import('@/utils/stream')>('@/utils/stream')),
+  default: vi.fn(),
+}))
 vi.mock('@/utils/mcpAuth', () => ({ parseMCPAuthRequiredErrorPayload: vi.fn() }))
 vi.mock('@/utils/toaster', () => ({ default: { error: vi.fn(), info: vi.fn() } }))
 vi.mock('@/hooks/useVueRouter', () => ({
@@ -132,6 +142,7 @@ describe('ChatAiMessage tool confirmation against real Valtio stores', () => {
     Element.prototype.scrollIntoView = vi.fn() as unknown as Element['scrollIntoView']
     chatGenerationStore.toolCallChoices = {}
     store.currentChat.history = [[batchMessage()]]
+    mockFeed.client = installDecisionBackend([s5FirstPendingId, s5SecondStepId])
     sendRequest = vi.spyOn(chatGenerationStore, '_sendRequest').mockResolvedValue(undefined)
   })
 
@@ -141,46 +152,37 @@ describe('ChatAiMessage tool confirmation against real Valtio stores', () => {
 
     fireEvent.click(within(stepElement(s5FirstPendingId)).getByRole('button', { name: /allow/i }))
 
-    expect(await screen.findByText('Allowed')).toBeInTheDocument()
-    expect(allowButtons()).toHaveLength(1)
+    await waitFor(() => expect(allowButtons()).toHaveLength(1))
     expect(
       within(stepElement(s5SecondStepId)).getByRole('button', { name: /allow/i })
     ).toBeEnabled()
-    expect(chatGenerationStore.toolCallChoices).toEqual({
-      [s5FirstPendingId]: ToolCallAction.ALLOW,
-    })
+    expect(chatGenerationStore.toolCallChoices).toEqual({})
     expect(sendRequest).not.toHaveBeenCalled()
   })
 
-  it('sends the batch on the last click and clears every label and choice (AC2, AC3)', async () => {
+  it('each decision settles its own step and no request follows the last (AC2, AC10)', async () => {
     render(<Harness />)
     fireEvent.click(within(stepElement(s5FirstPendingId)).getByRole('button', { name: /allow/i }))
-    await screen.findByText('Allowed')
+    await waitFor(() => expect(allowButtons()).toHaveLength(1))
 
     fireEvent.click(within(stepElement(s5SecondStepId)).getByRole('button', { name: /deny/i }))
 
-    await waitFor(() => expect(screen.queryByText('Allowed')).not.toBeInTheDocument())
-    expect(screen.queryByText('Denied')).not.toBeInTheDocument()
-    expect(allowButtons()).toHaveLength(0)
+    await waitFor(() => expect(allowButtons()).toHaveLength(0))
     expect(denyButtons()).toHaveLength(0)
-    // On-send states reached the store entry the view renders from (rule 6)
     const entry = store.currentChat.history[0][0]
-    expect(entry.inProgress).toBe(true)
     expect(entry.thoughts![2].children![0]).toMatchObject({
       aborted: true,
       interrupted: false,
       message: TOOL_CALL_DENIED_MESSAGE,
     })
     expect(chatGenerationStore.toolCallChoices).toEqual({})
-    expect(sendRequest).toHaveBeenCalledTimes(1)
-    expect(sendRequest.mock.calls[0][3]).toMatchObject({
-      resume: {
-        decisions: [
-          { thought_id: s5FirstPendingId, action: ToolCallAction.ALLOW },
-          { thought_id: s5SecondStepId, action: ToolCallAction.DENY },
-        ],
-      },
-    })
+    expect(sendRequest).not.toHaveBeenCalled()
+    expect(mockFeed.client.decide.mock.calls.map(([, itemId, action]) => [itemId, action])).toEqual(
+      [
+        [`assistant:${s5FirstPendingId}`, ToolCallAction.ALLOW],
+        [`assistant:${s5SecondStepId}`, ToolCallAction.DENY],
+      ]
+    )
   })
 
   it('shows active Allow/Deny on a paused entry loaded from GET /v1/conversations (AC15)', () => {

@@ -53,6 +53,7 @@ import toaster from '@/utils/toaster'
 import { getRootPath } from '@/utils/utils'
 
 import { appInfoStore } from './appInfo'
+import { conversationEventsStore } from './conversationEvents'
 import { moveOrderStore } from './moveOrder'
 import { pinOrderStore } from './pinOrder'
 import { premiumModelTipStore } from './premiumModelTip'
@@ -64,6 +65,7 @@ import {
   transformChatListItemDTOs,
   transformFolderListItemsDTOs,
 } from './utils/chats'
+import { withDeadline } from './utils/deadline'
 import { workflowExecutionsStore } from './workflowExecutions'
 
 const mapConversationUpdatePayload = (data: Partial<Conversation>) => {
@@ -93,6 +95,35 @@ const mapConversationUpdatePayload = (data: Partial<Conversation>) => {
 
 const LAST_CHAT_ID = 'last-chat-id'
 const chatPollTimeouts = new Map<string, ReturnType<typeof setTimeout>>()
+/** The live poll chain of each chat: a chain whose token was replaced or deleted (Stop, delete) is stale */
+const chatPollTokens = new Map<string, object>()
+
+// A turn that is still streaming, OR one that finalized into an auth gate. The gate fields
+// (gitlab/jira/confluence/mcp) are reconstructed client-side from a `*_connect_required` /
+// `authentication_required` error and are never persisted, so a late `getChat` refetch would
+// return a gate-less history and silently drop the prompt the user still has to act on.
+const isMessagePending = (message: any): boolean =>
+  Boolean(
+    message.inProgress ||
+      message.gitlabAuthPrompt ||
+      message.jiraAuthPrompt ||
+      message.confluenceAuthPrompt ||
+      message.mcpAuthPromptRows?.length
+  )
+
+const isChatPending = (chat?: Pick<Conversation, 'history'> | null): boolean =>
+  chat?.history.some((messages: any[]) => messages.some(isMessagePending)) ?? false
+
+// Only a reply still streaming: an auth-prompt-only entry is pending but has nothing to poll.
+const hasInProgressMessage = (chat?: Pick<Conversation, 'history'> | null): boolean =>
+  chat?.history.some((messages: any[]) => messages.some((message) => message.inProgress)) ?? false
+
+const clearPollTimer = (id: string): void => {
+  if (chatPollTimeouts.has(id)) {
+    clearTimeout(chatPollTimeouts.get(id))
+    chatPollTimeouts.delete(id)
+  }
+}
 
 const getAssistantFolderChats = (chats: ChatListItem[], assistantId: string) =>
   chats.filter(
@@ -214,6 +245,11 @@ export interface ChatsStoreType {
   getChats(): Promise<ChatListItem[]>
   findChat(id: string): ChatListItem | undefined
   getChat(id: string, options?: { saveAsRecent?: boolean }): Promise<Conversation>
+  /** `onlyIfStillShown`: resolves `undefined`, with no side effect, when the chat is no longer shown */
+  getChat(
+    id: string,
+    options: { saveAsRecent?: boolean; onlyIfStillShown: true }
+  ): Promise<Conversation | undefined>
   pollIncompleteChat(id: string, immediate?: boolean): void
   stopChatCompletionPoll(id: string): void
   getSharedChat(token: string): Promise<Conversation>
@@ -324,6 +360,75 @@ const finalizeTimedOutPoll = (id: string, freshChat: Conversation): void => {
   syncPolledChatHistory(id, freshChat)
 }
 
+/** Ends the spinner of the shown entry of a chat whose poll gave up and nothing else feeds it */
+const clearShownInProgress = (id: string): void => {
+  const shown = [
+    chatsStore.openedChatsHistory.find((chat) => chat.id === id),
+    chatsStore.currentChat?.id === id ? chatsStore.currentChat : null,
+  ]
+  shown.forEach((chat) =>
+    chat?.history.forEach((group) =>
+      group.forEach((msg) => {
+        if (msg.inProgress) msg.inProgress = false
+      })
+    )
+  )
+}
+
+/** A send stream started or frames landed since the request began: the snapshot is older than the live history */
+const isPollSnapshotStale = (id: string, framesBefore: number): boolean =>
+  conversationEventsStore.ownedLocally(id) ||
+  conversationEventsStore.framesLanded(id) !== framesBefore
+
+/** The events stream or a send stream of this tab follows the chat's turn: reloading it would replace it */
+const isTranscriptFollowed = (id: string): boolean =>
+  conversationEventsStore.carriesTurns(id) || conversationEventsStore.ownedLocally(id)
+
+/**
+ * A stale snapshot is dropped: the next attempt is scheduled, or after the last one, with no owner
+ * or carrying listener left, nothing else ends the spinner.
+ */
+const dropPollSnapshot = (id: string, attempt: number, next: () => void): void => {
+  if (attempt < MAX_CHAT_POLL_ATTEMPTS) {
+    chatPollTimeouts.set(id, setTimeout(next, CHAT_POLL_INTERVAL_MS))
+    return
+  }
+  chatPollTimeouts.delete(id)
+  if (!isTranscriptFollowed(id)) clearShownInProgress(id)
+}
+
+/** A failed request is tried again while the chat is shown; the shown check is repeated when the timer fires */
+/** A history read (headers and body) that takes longer rejects, so a stalled body cannot hold a chat */
+const HISTORY_READ_TIMEOUT_MS = 30_000
+
+const readChatHistory = (id: string): Promise<Parameters<typeof transformChatBEtoFE>[0]> =>
+  withDeadline(
+    async (signal) => {
+      const response = await api.get(`v1/conversations/${id}`, { signal })
+      return response.json()
+    },
+    HISTORY_READ_TIMEOUT_MS,
+    `History read timed out after ${HISTORY_READ_TIMEOUT_MS} ms`
+  )
+
+const retryFailedPoll = (
+  id: string,
+  attempt: number,
+  isLive: () => boolean,
+  next: () => void
+): void => {
+  if (attempt >= MAX_CHAT_POLL_ATTEMPTS || chatsStore.currentChat?.id !== id) {
+    chatPollTimeouts.delete(id)
+    return
+  }
+  const timeoutId = setTimeout(() => {
+    if (!isLive()) return
+    if (chatsStore.currentChat?.id === id) next()
+    else chatPollTimeouts.delete(id)
+  }, CHAT_POLL_INTERVAL_MS)
+  chatPollTimeouts.set(id, timeoutId)
+}
+
 export const chatsStore = proxy<ChatsStoreType>({
   chats: [],
   chatFolders: [],
@@ -387,9 +492,13 @@ export const chatsStore = proxy<ChatsStoreType>({
     return data.items.map((v: SearchResultItem) => ({ ...v, name: v.name || 'New chat' }))
   },
 
-  getChat: async (id, options) => {
-    const response = await api.get(`v1/conversations/${id}`)
-    const chat = transformChatBEtoFE(await response.json())
+  getChat: (async (
+    id: string,
+    options?: { saveAsRecent?: boolean; onlyIfStillShown?: boolean }
+  ) => {
+    const chat = transformChatBEtoFE(await readChatHistory(id))
+    // A reload that outlived the user's switch must not select the chat they left
+    if (options?.onlyIfStillShown && chatsStore.currentChat?.id !== id) return undefined
     storage.put(userStore.user?.userId ?? '', LAST_CHAT_ID, id)
 
     if (options?.saveAsRecent) {
@@ -402,45 +511,65 @@ export const chatsStore = proxy<ChatsStoreType>({
 
     const openedChat = chatsStore.setOpenChat(chat)
 
-    const hasInProgress = chat.history.some((group) => group.some((msg) => msg.inProgress))
-    if (hasInProgress) {
-      if (!chat.isWorkflow && openedChat) {
-        import('./chatGeneration').then(({ chatGenerationStore }) => {
-          chatGenerationStore.reconnectChatStream(openedChat)
-        })
-      } else if (!chat.isWorkflow) {
-        chatsStore.pollIncompleteChat(id)
-      }
+    // Turn lines arrive on the request that caused them; the events stream opens only while the
+    // reply is running or waiting, which the state read decides.
+    if (openedChat) conversationEventsStore.refreshState(openedChat)
+
+    // The poll is the fallback for a reply the events stream does not deliver (it fails, is
+    // refused, or stays silent): it stops at its first attempt once the stream carries a turn
+    // It is read from the transcript shown: `setOpenChat` may keep a cached partial reply over the
+    // fetched one, and that reply still has to be polled to its end
+    const shown = chatsStore.currentChat?.id === id ? chatsStore.currentChat : null
+    const hasInProgress = hasInProgressMessage(shown)
+    // A send or decide stream of this tab feeds the chat: its reply is not fetched again
+    if (hasInProgress && !chat.isWorkflow && !conversationEventsStore.ownedLocally(id)) {
+      chatsStore.pollIncompleteChat(id)
     }
 
+    // eslint-disable-next-line consistent-return -- `undefined` is the documented "left the chat" result
     return openedChat
-  },
+  }) as ChatsStoreType['getChat'],
 
   stopChatCompletionPoll(id: string): void {
-    if (chatPollTimeouts.has(id)) {
-      clearTimeout(chatPollTimeouts.get(id))
-      chatPollTimeouts.delete(id)
-    }
+    chatPollTokens.delete(id)
+    clearPollTimer(id)
   },
 
   pollIncompleteChat(id: string, immediate = false): void {
-    chatsStore.stopChatCompletionPoll(id)
+    clearPollTimer(id)
+    const token = {}
+    chatPollTokens.set(id, token)
+    const isLive = () => chatPollTokens.get(id) === token
 
     let attempt = 0
 
     const poll = async () => {
+      // Stopped or replaced while the timer was pending: the new owner of the chat's poll state stays untouched
+      if (!isLive()) return
       attempt += 1
       const activeChat =
         chatsStore.openedChatsHistory.find((chat) => chat.id === id) ||
         (chatsStore.currentChat?.id === id ? chatsStore.currentChat : null)
-      if (!activeChat || attempt > MAX_CHAT_POLL_ATTEMPTS) {
+      // A turn the events stream carries is followed there: reloading it here would replace it
+      if (!activeChat || attempt > MAX_CHAT_POLL_ATTEMPTS || isTranscriptFollowed(id)) {
         chatPollTimeouts.delete(id)
         return
       }
 
+      const framesBefore = conversationEventsStore.framesLanded(id)
+
       try {
-        const response = await api.get(`v1/conversations/${id}`)
-        const freshChat = transformChatBEtoFE(await response.json())
+        const body = await readChatHistory(id)
+        if (!isLive()) return
+        const freshChat = transformChatBEtoFE(body)
+
+        // Checked after the awaits: a send stream may have started or frames landed meanwhile. The
+        // snapshot is older than that live history, so it is dropped whole, never merged. (A frame
+        // held by placement has not landed yet; it is applied later on top of the synced history.)
+        if (isPollSnapshotStale(id, framesBefore)) {
+          dropPollSnapshot(id, attempt, poll)
+          return
+        }
 
         const stillInProgress = freshChat.history.some((group) =>
           group.some((msg) => msg.inProgress)
@@ -464,8 +593,9 @@ export const chatsStore = proxy<ChatsStoreType>({
           if (lastTurnFinishedWithResponse(freshChat)) responseReadyStore.markResponseReady()
         }
       } catch (err) {
+        if (!isLive()) return
         console.error(`Error polling incomplete chat ${id}:`, err)
-        chatPollTimeouts.delete(id)
+        retryFailedPoll(id, attempt, isLive, poll)
       }
     }
 
@@ -560,24 +690,7 @@ export const chatsStore = proxy<ChatsStoreType>({
 
   setOpenChat: (newChat, saveToOpenedChatsHistory = true) => {
     const existingChat = chatsStore.openedChatsHistory.find((chat) => chat.id === newChat.id)
-    const isMessagePending = (message: any): boolean =>
-      // A turn that is still streaming, OR one that finalized into an auth gate. The gate
-      // fields (gitlab/jira/confluence/mcp) are reconstructed client-side from a
-      // `*_connect_required` / `authentication_required` error and are never persisted, so a
-      // late `getChat` refetch would return a gate-less history and silently drop the prompt
-      // the user still has to act on. Treat a pending gate like in-progress: keep the local copy.
-      Boolean(
-        message.inProgress ||
-          message.gitlabAuthPrompt ||
-          message.jiraAuthPrompt ||
-          message.confluenceAuthPrompt ||
-          message.mcpAuthPromptRows?.length
-      )
-    const hasMessagesInProgress =
-      existingChat?.history.reduce(
-        (acc: boolean, messages: any[]) => acc || messages.some(isMessagePending),
-        false
-      ) ?? false
+    const hasMessagesInProgress = isChatPending(existingChat)
 
     if (hasMessagesInProgress) {
       chatsStore.currentChat = existingChat!
@@ -745,6 +858,7 @@ export const chatsStore = proxy<ChatsStoreType>({
       removeChatStorage(userStore.user?.userId, id)
       pinOrderStore.clearPin(id)
       moveOrderStore.clearMove(id)
+      conversationEventsStore.detach(id)
       return response.json()
     })
   },
@@ -788,6 +902,7 @@ export const chatsStore = proxy<ChatsStoreType>({
   deleteAllConversations: async () => {
     chatPollTimeouts.forEach((timeoutId) => clearTimeout(timeoutId))
     chatPollTimeouts.clear()
+    chatPollTokens.clear()
     const chatIds = chatsStore.chats.map((c) => c.id)
     await api.delete(`v1/conversations`).then((response) => response.json())
     chatIds.forEach((id) => {

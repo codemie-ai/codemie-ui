@@ -52,6 +52,7 @@ import { User } from '@/types/entity/user'
 import { FilterOption } from '@/types/filters'
 import { CredentialComponentPosition, CredentialComponentType } from '@/types/settingsUI'
 import api from '@/utils/api'
+import { autoGitProvider } from '@/utils/gitProvider'
 import {
   IntegrationScope,
   IntegrationScopeValue,
@@ -553,6 +554,22 @@ const SettingsForm = forwardRef<SettingsFormRef, SettingsFormProps>((props, ref)
       onCredentialValuesChange(emitted)
     }
   }, [formValues, isOAuth, onCredentialValuesChange])
+
+  // A Git integration names its provider: picked from the URL until the user chooses one; a saved
+  // provider stays, and one saved without it gets the URL's pick on its next save
+  const autoPickedProvider = useRef<string | undefined>(undefined)
+  const hasProviderField = !!CREDENTIAL_VALUES_MAPPING[effectiveCredentialType]?.fields?.provider
+  useEffect(() => {
+    if (!hasProviderField) return
+    const next = autoGitProvider({
+      url: formValues.url,
+      provider: formValues.provider,
+      picked: autoPickedProvider.current,
+    })
+    if (!next) return
+    autoPickedProvider.current = next
+    setFormValue('provider', next, { shouldValidate: true })
+  }, [hasProviderField, formValues.url, formValues.provider, setFormValue])
 
   useActiveHelpSegment(effectiveCredentialType)
 

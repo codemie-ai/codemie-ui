@@ -126,6 +126,8 @@ const normaliseThought = (t: ThoughtBackend, isAssistantInProgress: boolean): Th
     : (t.aborted ?? false) || (t.in_progress ?? false),
   routing: t.routing ?? null,
   truncated: t.truncated ?? false,
+  metadata: t.metadata,
+  source: t.source,
 })
 
 function groupAndTransformHistory(
@@ -188,6 +190,9 @@ function transformHistoryGroup(
     return {
       request: userItem.message ?? '',
       requestRaw: userItem.messageRaw,
+      // The backend's turn index: the events stream names a turn's frames by it
+      historyIndex: userItem.historyIndex,
+      entryKey: assistantItem.entryKey ?? userItem.entryKey ?? null,
       response: assistantItem.message,
       createdAt: userItem.date,
       fileNames: userItem.fileNames,

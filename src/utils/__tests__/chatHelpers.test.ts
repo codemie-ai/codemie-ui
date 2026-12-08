@@ -1017,3 +1017,46 @@ describe('transformChatBEtoFE thought normalisation', () => {
     expect(Object.keys(stray).sort()).toEqual(Object.keys(delegate).sort())
   })
 })
+
+describe('entryKey in chat history', () => {
+  const chatWith = (history: any[]): ChatBackend => ({
+    id: '1',
+    conversation_name: 'Test',
+    assistant_ids: [],
+    initial_assistant_id: '',
+    assistant_data: [],
+    history,
+  })
+
+  it('copies the backend entryKey onto the turn', () => {
+    const entryKey = { kind: 'assistant', ref: 'req-1' }
+    const result = transformChatBEtoFE(
+      chatWith([
+        { historyIndex: 0, message: 'q', date: '2024-01-01', executionId: null, entryKey },
+        { historyIndex: 0, message: 'a', date: '2024-01-01', executionId: null, entryKey },
+      ])
+    )
+    expect(result.history[0][0].entryKey).toEqual(entryKey)
+  })
+
+  it('takes the key from the answer row when only it carries one', () => {
+    const entryKey = { kind: 'assistant', ref: 'a-1' }
+    const result = transformChatBEtoFE(
+      chatWith([
+        { historyIndex: 0, message: 'q', date: '2024-01-01', executionId: null },
+        { historyIndex: 0, message: 'a', date: '2024-01-01', executionId: null, entryKey },
+      ])
+    )
+    expect(result.history[0][0].entryKey).toEqual(entryKey)
+  })
+
+  it('sets null when the backend sent no key', () => {
+    const result = transformChatBEtoFE(
+      chatWith([
+        { historyIndex: 0, message: 'q', date: '2024-01-01', executionId: null, entryKey: null },
+        { historyIndex: 0, message: 'a', date: '2024-01-01', executionId: null, entryKey: null },
+      ])
+    )
+    expect(result.history[0][0].entryKey).toBeNull()
+  })
+})

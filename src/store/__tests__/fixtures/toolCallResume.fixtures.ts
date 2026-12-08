@@ -13,7 +13,16 @@
 // limitations under the License.
 //
 
+import { vi } from 'vitest'
+
+import {
+  conversationEventsStore,
+  createConversationStreamClient,
+  pendingDecisionsStore,
+} from '@/store/conversationStream'
+import { ToolCallAction } from '@/types/chatGeneration'
 import type { HistoryItemBackend, Thought } from '@/types/entity/conversation'
+import type { PendingDecision } from '@/types/entity/conversationStream'
 
 // Trimmed backend fixtures for EPMCDME-16463 tool-call resume (only fields the UI reads).
 // Sources are under codemie/local/EPMCDME-16463-live/evidence/ in the backend repo.
@@ -203,28 +212,6 @@ export const pausedHistoryItemBackend: HistoryItemBackend = {
   thoughts: s5BatchPausedConversation.thoughts,
 }
 
-// Source: codemie/src/codemie/rest_api/handlers/tool_call_resume.py:62-68 (status and message).
-export const RESUME_ERRORS = {
-  NO_PENDING: { status: 404, message: 'No pending tool call found for this conversation.' },
-  DECISIONS_MISMATCH: {
-    status: 409,
-    message:
-      'The decisions do not match the tool calls waiting for a decision. Please reload the conversation.',
-  },
-  OTHER_ROOT_ASSISTANT: {
-    status: 409,
-    message: 'This tool call is waiting for another assistant of the conversation.',
-  },
-  UNSUPPORTED: {
-    status: 422,
-    message: 'Tool call confirmation is not supported for this assistant.',
-  },
-  NOT_STREAMED: {
-    status: 422,
-    message: 'A tool call resume is always streamed; stream=false is not supported.',
-  },
-} as const
-
 // Source: 242575-s6-depth2/08-get-conversation-paused.json (O2 -> S -> waiting step)
 export const s6O2Id = '1952dd8c-d5f2-5e18-8dbf-d5f17b0497f6'
 export const s6SId = '91a9f5bd-df2e-5f7d-86b6-98d15156fd7c'
@@ -252,4 +239,80 @@ export const s6PausedConversation = {
       ],
     }),
   ],
+}
+
+/** An assistant's open decision for a waiting step; the step id stands in for the call id */
+export const assistantDecision = (
+  stepId: string,
+  state: PendingDecision['state'] = 'pending'
+): PendingDecision => ({
+  item_id: `assistant:${stepId}`,
+  requested_by: { kind: 'assistant', id: 'assistant-1', name: 'A' },
+  card: { pending_tool_call_id: stepId, tool_name: 'tool', tool_args: {} },
+  access: 'unknown',
+  state,
+  updated_at: '2026-01-01T00:00:00.000Z',
+})
+
+/** An NDJSON reader of `api.stream`: each value is one line, newline-terminated */
+export const ndjsonReader = (lines: object[]) => {
+  const queue = lines.map((line) => `${JSON.stringify(line)}\n`)
+  return {
+    read: vi.fn(async () =>
+      queue.length ? { done: false, value: queue.shift() } : { done: true, value: undefined }
+    ),
+    cancel: vi.fn(),
+    releaseLock: vi.fn(),
+  }
+}
+
+/** The first line of a decide stream: the recorded decision; `last` when nothing follows it */
+export const decideAck = (item: PendingDecision, last: boolean) => ({
+  generated: '',
+  context: { decision: item },
+  last,
+})
+
+/**
+ * A fake of the conversation feed and decide endpoint for one assistant pause: the feed shows
+ * the steps not yet decided, and each decision answers with an ack-only stream of its decided item.
+ */
+export const createDecisionBackend = (stepIds: string[]) => {
+  const decided = new Set<string>()
+  return {
+    /** The open decisions of the pause, as the events stream reports them into the store */
+    seed: (chatId = 'chat-1') =>
+      stepIds
+        .filter((id) => !decided.has(id))
+        .forEach((id) => pendingDecisionsStore.put(chatId, assistantDecision(id))),
+    decide: vi.fn(
+      async (
+        _chatId: string,
+        itemId: string,
+        action: ToolCallAction,
+        _abortController?: AbortController
+      ): Promise<unknown> => {
+        const id = itemId.replace(/^assistant:/, '')
+        decided.add(id)
+        const item = assistantDecision(id, action === ToolCallAction.ALLOW ? 'approved' : 'denied')
+        return ndjsonReader([decideAck(item, true)])
+      }
+    ),
+  }
+}
+
+/**
+ * The decision backend of a pause, installed: its open items are in the store, as the events stream
+ * reports them, and the stream client decides through it
+ */
+export const installDecisionBackend = (stepIds: string[], chatId = 'chat-1') => {
+  const backend = createDecisionBackend(stepIds)
+  pendingDecisionsStore.clear(chatId)
+  backend.seed(chatId)
+  conversationEventsStore.setClient({
+    ...createConversationStreamClient(),
+    decide: (chatId, itemId, action, abortController) =>
+      backend.decide(chatId, itemId, action, abortController) as never,
+  })
+  return backend
 }

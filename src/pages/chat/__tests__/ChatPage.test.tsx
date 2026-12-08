@@ -14,7 +14,7 @@
 //
 
 import { render, screen } from '@testing-library/react'
-import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 import { AUTH_CALLBACK_HINT_MESSAGE } from '@/hooks/useAuthCallbackListener'
 import type { Conversation } from '@/types/entity/conversation'
@@ -117,6 +117,15 @@ vi.mock('@/store/chatGeneration', () => ({
   chatGenerationStore: mockChatGenerationStore,
 }))
 
+const { mockDetach, mockRefreshState } = vi.hoisted(() => ({
+  mockDetach: vi.fn(),
+  mockRefreshState: vi.fn(),
+}))
+
+vi.mock('@/store/conversationEvents', () => ({
+  conversationEventsStore: { detach: mockDetach, refreshState: mockRefreshState },
+}))
+
 vi.mock('@/components/Layouts/Layout', () => ({
   default: ({ renderHeader, children }: any) => (
     <div>
@@ -196,6 +205,51 @@ describe('ChatPage', () => {
     vi.clearAllMocks()
     mockChatsStore.currentChat = null
     mockPremiumTip.tipIsVisible = false
+    mockRouter.currentRoute.value.params.id = 'chat-1'
+  })
+
+  it('stops listening to the events of the chat it leaves', () => {
+    const { rerender, unmount } = render(<ChatPage />)
+    expect(mockDetach).not.toHaveBeenCalled()
+
+    mockRouter.currentRoute.value.params.id = 'chat-2'
+    rerender(<ChatPage />)
+    expect(mockDetach).toHaveBeenCalledWith('chat-1')
+    expect(mockDetach).not.toHaveBeenCalledWith('chat-2')
+
+    unmount()
+    expect(mockDetach).toHaveBeenLastCalledWith('chat-2')
+  })
+
+  describe('returning to the tab', () => {
+    const setVisibility = (value: 'visible' | 'hidden') => {
+      Object.defineProperty(document, 'visibilityState', { value, configurable: true })
+      document.dispatchEvent(new Event('visibilitychange'))
+    }
+
+    afterEach(() => setVisibility('visible'))
+
+    it('refreshes the state of the current chat once when the tab becomes visible', () => {
+      const chat = { id: 'chat-1', history: [], assistantData: [] }
+      mockChatsStore.currentChat = chat as never
+      render(<ChatPage />)
+
+      setVisibility('hidden')
+      expect(mockRefreshState).not.toHaveBeenCalled()
+
+      setVisibility('visible')
+      expect(mockRefreshState).toHaveBeenCalledTimes(1)
+      expect(mockRefreshState).toHaveBeenCalledWith(chat)
+    })
+
+    it('stops listening to visibility once the page is left', () => {
+      mockChatsStore.currentChat = { id: 'chat-1', history: [], assistantData: [] } as never
+      const { unmount } = render(<ChatPage />)
+      unmount()
+
+      setVisibility('visible')
+      expect(mockRefreshState).not.toHaveBeenCalled()
+    })
   })
 
   // CR-004: the tip is a non-shrinkable row inside the history panel, so at the

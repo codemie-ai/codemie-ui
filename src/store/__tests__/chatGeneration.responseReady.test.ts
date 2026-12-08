@@ -143,6 +143,50 @@ describe('chatGenerationStore._handleStreamResponse response-ready signal', () =
     expect(markSpy).not.toHaveBeenCalled()
   })
 
+  const pauseChunk = {
+    done: false,
+    value: JSON.stringify({
+      last: true,
+      generated: '',
+      thought: {
+        id: 'step-1',
+        author_name: 'search',
+        interrupted: true,
+        in_progress: false,
+        message: 'Tool call is waiting for user approval.',
+      },
+    }),
+  }
+
+  it('does not mark the response ready when the stream ends on an approval pause', async () => {
+    const { chatGenerationStore } = await import('@/store/chatGeneration')
+    const reader = readerFrom(pauseChunk, { done: true, value: undefined })
+
+    await chatGenerationStore._handleStreamResponse(
+      reader,
+      createHistoryItem(),
+      createChat(),
+      new Date()
+    )
+
+    expect(markSpy).not.toHaveBeenCalled()
+  })
+
+  it('marks the response ready when a workflow stream ends on an interrupt', async () => {
+    const { chatGenerationStore } = await import('@/store/chatGeneration')
+    mockChatsStore.refreshWorkflowExecutionIds.mockResolvedValue(undefined)
+    const reader = readerFrom(pauseChunk, { done: true, value: undefined })
+
+    await chatGenerationStore._handleStreamResponse(
+      reader,
+      createHistoryItem(),
+      createChat(true),
+      new Date()
+    )
+
+    expect(markSpy).toHaveBeenCalledTimes(1)
+  })
+
   it('does not mark the response ready when the user aborts', async () => {
     const { chatGenerationStore } = await import('@/store/chatGeneration')
     const reader = readerFrom(Object.assign(new Error('aborted'), { name: 'AbortError' }))

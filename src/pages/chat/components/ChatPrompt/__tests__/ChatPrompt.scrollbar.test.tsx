@@ -79,6 +79,7 @@ vi.mock('../../../hooks/useAssistantFeatures', () => ({
     modelSelector: false,
     tools: false,
     skills: false,
+    messageHistory: true,
   }),
 }))
 

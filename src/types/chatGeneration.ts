@@ -24,21 +24,6 @@ export enum ToolCallAction {
   DENY = 'deny',
 }
 
-/** One entry of the batch resume body: the waiting step and the user's choice for it. */
-export interface ToolCallDecision {
-  thought_id: string
-  action: ToolCallAction
-}
-
-/** Prior step fields captured at send; Restore writes them back (spec rule 9). */
-export interface ToolCallStepSnapshot {
-  thought_id: string
-  aborted: boolean
-  interrupted: boolean
-  in_progress: boolean
-  message: string
-}
-
 // Step states applied on send, mirroring codemie/src/codemie/core/tool_step_states.py:24-53
 // (`allowed` and `denied`). The stream's chunks then fill an allowed step.
 export const TOOL_CALL_DENIED_MESSAGE = 'Tool call was denied by the user.'
@@ -120,8 +105,6 @@ export interface ChatRequest {
   resumeExecutionFileNames?: string[]
   executionId?: string
   workflowId?: string
-  /** Tool-call resume: the batch of decisions sent, and the prior step fields Restore writes back. */
-  resume?: { decisions: ToolCallDecision[]; undo: ToolCallStepSnapshot[] }
   /** A2UI catalog ids this client can render — injected into every assistant chat request. */
   a2uiSupportedCatalogs?: string[]
   /** Structured A2UI answer (action envelope + surface data model). */

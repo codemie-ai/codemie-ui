@@ -32,6 +32,7 @@ import {
   CredentialUIMap,
 } from '@/types/settingsUI'
 import { validateCronExpression } from '@/utils/cronValidator'
+import { GIT_PROVIDER_OPTIONS } from '@/utils/gitProvider'
 import { ASSISTANT_IDS_KEY, MS_TEAMS_CREDENTIAL_TYPE } from '@/utils/msTeamsSettings'
 import { getIANATimezoneOptions } from '@/utils/timezone'
 
@@ -219,6 +220,17 @@ export const CREDENTIAL_UI_MAPPING: CredentialUIMap = {
     defaultUrl: GIT_URL,
     fields: {
       url: { label: 'URL', placeholder: dynPlaceholder('git', 'url'), defaultValue: GIT_URL },
+      // Picked from the URL until the user chooses (SettingsForm); always sent
+      provider: {
+        label: 'Provider',
+        placeholder: 'Provider',
+        type: CredentialComponentType.select,
+        options: GIT_PROVIDER_OPTIONS,
+        validation: Yup.string().oneOf(
+          GIT_PROVIDER_OPTIONS.map((o) => o.value),
+          'Choose GitLab or GitHub'
+        ),
+      },
       auth_type: {
         placeholder: 'Authentication Type',
         type: CredentialComponentType.select,

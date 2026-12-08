@@ -27,10 +27,7 @@ import {
   HistoryMessage,
   ChatGenerationOptions,
   DynamicToolsConfig,
-  TOOL_CALL_DECISION_STATES,
   ToolCallAction,
-  ToolCallDecision,
-  ToolCallStepSnapshot,
 } from '@/types/chatGeneration'
 import { Assistant } from '@/types/entity/assistant'
 import {
@@ -40,13 +37,15 @@ import {
   StreamChunk,
   MessageStatus,
   Thought,
+  type HistoryRef,
 } from '@/types/entity/conversation'
+import type { FrameOrigin } from '@/types/entity/conversationStream'
 import {
   MCPAuthGateServer,
   MCPAuthInitiateResponse,
   MCPAuthRecoverableStatus,
 } from '@/types/entity/mcpAuth'
-import api, { ABORT_ERROR, DEFAULT_ERROR_MESSAGE, StreamOptions } from '@/utils/api'
+import api, { ABORT_ERROR, DEFAULT_ERROR_MESSAGE } from '@/utils/api'
 import { emptyAnswerOptions, isAgentEmptyAnswer, isEmptyAnswerTurn } from '@/utils/chatEmptyAnswer'
 import { transformChatHistoryFEtoBE } from '@/utils/chatHelpers'
 import {
@@ -72,13 +71,24 @@ import {
 import { OAuthConnectAggregate, parseOAuthConnectRequired } from '@/utils/oauthConnectAggregate'
 import { openSignInWindow } from '@/utils/openSignInWindow'
 import Stream, { streamChunkToObject } from '@/utils/stream'
-import { canDecide, collectWaitingSteps, findThought } from '@/utils/thoughtTree'
+import { canDecide, collectDecidableSteps, findThought } from '@/utils/thoughtTree'
 import toaster from '@/utils/toaster'
 import { watchSignInWindow } from '@/utils/watchSignInWindow'
 
 import { assistantsStore } from './assistants'
 import { chatsStore } from './chats'
+import { appliedFrames, conversationPlacement } from './conversationPlacement'
+import { conversationStateStore } from './conversationState'
+import {
+  conversationEventsStore,
+  conversationStreamClient,
+  sendEnded,
+  settleDecision,
+  takeSendFrames,
+  waitForDecision,
+} from './conversationStream'
 import { responseReadyStore } from './responseReady'
+import { clearSendRefusal, sendRefusalStore, sendRefusalText } from './sendRefusal'
 import { userStore } from './user'
 import { workflowExecutionsStore } from './workflowExecutions'
 import { workflowsStore } from './workflows'
@@ -111,6 +121,8 @@ const RENAME_POLL_MAX_DELAY_MS = 4_000
 const renameChatPollTimeouts = new Map<string, ReturnType<typeof setTimeout>>()
 
 interface StreamDrainState {
+  /** The chat of the entry the stream feeds: its first line's `history_ref` keys the entry there */
+  chatId?: string
   cachedValue: string
   response: any
   receivedFinalChunk: boolean
@@ -120,9 +132,12 @@ interface StreamDrainState {
 interface ChatGenerationStoreType {
   chatAbortControllers: Record<string, AbortController>
   retryingChats: Record<string, boolean>
-  /** Stop's in-flight `/abort` request per chat; a resume's abort row waits for it. */
+  /** Stop's in-flight `/stop` request per chat */
   abortRequests: Record<string, Promise<unknown>>
-  /** Local Allow/Deny choices per waiting step id, cleared on send and on Restore (spec rule 3). */
+  /**
+   * Allow/Deny choices per waiting step id, recorded or being recorded through the decide endpoint
+   * and shown on the step; cleared once the decision is answered or refused.
+   */
   toolCallChoices: Record<string, ToolCallAction>
 
   createChatGeneration: (options: ChatGenerationOptions) => Promise<void>
@@ -143,26 +158,7 @@ interface ChatGenerationStoreType {
   ) => Promise<void>
 
   stopChatGeneration: (chatId: string) => void
-  reconnectChatStream: (chat: Conversation) => Promise<void>
   decideToolCall: (thoughtId: string, action: ToolCallAction) => Promise<void>
-  _sendToolCallDecisions: (
-    chat: Conversation,
-    historyIndex: number,
-    messageIndex: number
-  ) => Promise<void>
-  _settleResume: (
-    chat: Conversation,
-    historyItem: ChatMessage,
-    controller: AbortController,
-    undo: ToolCallStepSnapshot[],
-    outcome: ResumeOutcome
-  ) => Promise<void>
-  _refetchAfterResume: (
-    chat: Conversation,
-    historyItem: ChatMessage,
-    controller: AbortController,
-    undo: ToolCallStepSnapshot[]
-  ) => Promise<void>
   submitA2uiAction: (
     surfaceId: string,
     actionName: string,
@@ -242,8 +238,15 @@ interface ChatGenerationStoreType {
   _handleGenerationStream: (
     historyItem: ChatMessage,
     reader: ReadableStreamDefaultReader,
-    isWorkflow: boolean
+    isWorkflow: boolean,
+    chatId?: string
   ) => Promise<any>
+  _endedStream: (
+    historyItem: ChatMessage,
+    reader: ReadableStreamDefaultReader,
+    isWorkflow: boolean,
+    state: StreamDrainState
+  ) => any
   _processStreamChunk: (
     historyItem: ChatMessage,
     value: string,
@@ -251,13 +254,29 @@ interface ChatGenerationStoreType {
   ) => Promise<void>
   _handleChunk: (
     historyItem: ChatMessage,
-    value: string
+    value: string,
+    chatId?: string
   ) => Promise<{ finalChunk: any; incompleteChunk: string | null }>
+  _takeLocalFrames: (
+    historyItem: ChatMessage,
+    frames: any[],
+    chatId?: string
+  ) => { fresh: any[]; last: any }
   _classifyTerminalChunk: (
     chunk: StreamChunk
   ) => { isError: false; errorText: null } | { isError: true; errorText: string }
   _applyTrailingThoughts: (historyItem: ChatMessage, value: string, state: StreamDrainState) => void
-  _handleThought: (historyItem: ChatMessage, thought: Partial<Thought>) => void
+  _applyFrames: (historyItem: ChatMessage, frames: any[], source?: FrameOrigin) => any
+  _handleThought: (
+    historyItem: ChatMessage,
+    thought: Partial<Thought>,
+    source?: FrameOrigin
+  ) => void
+  _stampProvenance: (
+    historyItem: ChatMessage,
+    thought: Partial<Thought>,
+    origin?: FrameOrigin
+  ) => void
   _findThought: (thoughts: Thought[], targetId: string) => Thought | null
   _handleGenerationStreamError: (errorObj: any) => string
   _finishThoughts: (historyItem: ChatMessage) => void
@@ -277,9 +296,9 @@ interface ChatGenerationStoreType {
     historyItem: ChatMessage,
     error: any,
     startTime: Date,
-    resume?: ResumeErrorContext
+    chat?: Conversation
   ) => Promise<void>
-  _removeOptimisticTurn: (historyItem: ChatMessage) => void
+  _removeOptimisticTurn: (historyItem: ChatMessage, chat?: Conversation | null) => void
   _dispatchResponse: (
     reader: ReadableStreamDefaultReader | Response,
     historyItem: ChatMessage,
@@ -294,6 +313,7 @@ interface ChatGenerationStoreType {
     startTime: Date
   ) => Promise<void>
   _refreshTurnFiles: (chat: Conversation, historyItem: ChatMessage) => Promise<boolean>
+  _isCleanTerminal: (terminal: any, historyItem: ChatMessage, chat: Conversation) => boolean
   _completeCleanTurn: (chat: Conversation, historyItem: ChatMessage) => Promise<void>
   _handleStreamResponse: (
     reader: ReadableStreamDefaultReader,
@@ -369,6 +389,22 @@ const surfaceTerminalChunkError = (historyItem: ChatMessage, chunk: StreamChunk)
   flagThoughtError(historyItem, errorText)
 }
 
+// The answer of a turn is its last frame's `generated`; that frame's `generated_chunk` of a failed
+// generation is error text, kept after it on its own paragraph. A send stream sets it when it ends;
+// a last frame from the events stream sets it even while a send stream is open
+const setAnswer = (
+  historyItem: ChatMessage,
+  chunk: any,
+  sendStream: Stream | null,
+  source?: FrameOrigin
+): void => {
+  if ((sendStream && !source) || typeof chunk.generated !== 'string' || !chunk.generated) return
+  const errorText = chatGenerationStore._classifyTerminalChunk(chunk).isError
+    ? chunk.generated_chunk
+    : ''
+  historyItem.response = [chunk.generated, errorText].filter(Boolean).join('\n\n')
+}
+
 const dropInProgressThoughts = (historyItem: ChatMessage): void => {
   if (!historyItem.thoughts?.length) return
   historyItem.thoughts = historyItem.thoughts.filter((thought) => !thought.in_progress)
@@ -402,10 +438,106 @@ const freezeWorkflowProgress = (chat: Conversation): boolean => {
 }
 
 // Applies only the thoughts of chunks streamed after the final one
-const applyThoughtChunks = (historyItem: ChatMessage, chunks: any[]): void => {
+const applyThoughtChunks = (
+  historyItem: ChatMessage,
+  chunks: any[],
+  source?: FrameOrigin
+): void => {
   chunks.forEach((chunk) => {
-    if (chunk.thought) chatGenerationStore._handleThought(historyItem, chunk.thought)
+    if (chunk.thought) chatGenerationStore._handleThought(historyItem, chunk.thought, source)
   })
+}
+
+// Children merge by id: a matched child merges recursively, one the frame's origin may not touch
+// stays as it is, and new ones append. A frame without children leaves the list alone
+const mergeChildren = (existingThought: Thought, incoming?: Thought[]): void => {
+  if (!incoming?.length) return
+  const children = existingThought.children ?? []
+  incoming.forEach((child) => {
+    const match = children.find((c) => c.id === child.id)
+    if (!match) children.push(child)
+    else if (!isProtectedFrom(match, child.source)) {
+      if (child.source === 'gateway' && match.source !== 'gateway') takeOverThought(match, child)
+      else mergeThought(match, child)
+    }
+  })
+  existingThought.children = children
+}
+
+// Merges a later frame of the same thought into the one already in the tree
+const mergeThought = (existingThought: Thought, thought: Partial<Thought>): void => {
+  if (existingThought.interrupted) {
+    existingThought.message = thought.message ?? ''
+  } else {
+    existingThought.message += thought.message ?? ''
+  }
+  existingThought.input_text = thought.input_text ?? existingThought.input_text
+  existingThought.metadata = thought.metadata ?? existingThought.metadata
+  existingThought.author_name = thought.author_name ?? existingThought.author_name
+  existingThought.tool_name = thought.tool_name ?? existingThought.tool_name
+  existingThought.author_type = thought.author_type ?? existingThought.author_type
+  existingThought.output_format = thought.output_format ?? existingThought.output_format
+  existingThought.parent_id = thought.parent_id ?? existingThought.parent_id
+  mergeChildren(existingThought, thought.children)
+  existingThought.in_progress = thought.in_progress ?? existingThought.in_progress
+  existingThought.error = thought.error ?? existingThought.error
+  // A denied/expired frame carries aborted alone: the decision closes the wait
+  existingThought.interrupted =
+    thought.interrupted ?? (thought.aborted ? false : existingThought.interrupted)
+  existingThought.aborted = thought.aborted ?? existingThought.aborted
+  existingThought.routing = thought.routing ?? existingThought.routing
+  existingThought.truncated = thought.truncated ?? existingThought.truncated
+}
+
+// Provenance comes from the event, never from the frame: stamps the thought and every child
+const stampSource = (thought: Partial<Thought>, source?: FrameOrigin): void => {
+  if (source) thought.source = source
+  else delete thought.source
+  thought.children?.forEach((child) => stampSource(child, source))
+}
+
+// A gateway frame takes over a thought another source claimed first, keeping its place in the tree
+const takeOverThought = (existingThought: Thought, thought: Partial<Thought>): void => {
+  const target = existingThought as unknown as Record<string, unknown>
+  Object.keys(target).forEach((key) => delete target[key])
+  Object.assign(target, thought)
+}
+
+// An agent frame never alters, nor nests under, a thought the gateway produced
+const isProtectedFrom = (thought: Thought, source?: FrameOrigin): boolean =>
+  thought.source === 'gateway' && source !== 'gateway'
+
+// The thought a new one nests under; a gateway thought is never a parent of an agent one
+const findParentThought = (
+  thoughts: Thought[],
+  thought: Partial<Thought>,
+  source?: FrameOrigin
+): Thought | undefined => {
+  let parent = (thought.parent_id && findThought(thoughts, thought.parent_id)) || undefined
+
+  if (thought.parent_id === 'latest') {
+    parent = thoughts[thoughts.length - 1]
+  }
+
+  return parent && !isProtectedFrom(parent, source) ? parent : undefined
+}
+
+// A step can arrive after a step that names it as parent (a gateway record decided before its
+// setup step was ingested): that early step waits at the top level and moves under its parent here
+const adoptEarlyChildren = (historyItem: ChatMessage, parentId: string): void => {
+  const thoughts = historyItem.thoughts ?? []
+  // The tree's own copy: a store proxy does not see changes to the frame object it was given
+  const parent = findThought(thoughts, parentId)
+  if (!parent) return
+  const earlyIds = new Set(
+    thoughts
+      .filter((t) => t.id !== parent.id && t.parent_id === parent.id)
+      .filter((t) => !isProtectedFrom(parent, t.source))
+      .map((t) => t.id)
+  )
+  if (!earlyIds.size) return
+  parent.children = [...(parent.children ?? []), ...thoughts.filter((t) => earlyIds.has(t.id))]
+  historyItem.thoughts = thoughts.filter((t) => !earlyIds.has(t.id))
 }
 
 const finishThoughts = (historyItem: ChatMessage): void => {
@@ -712,91 +844,35 @@ const buildPendingChatUpdates = (
   return updates
 }
 
-// Tool-call resume error policy before the response headers (spec rule 9). Rows are matched by
-// status and the backend's exact message (codemie tool_call_resume.py:62-68). Unlisted 4xx restore
-// the batch; 5xx and errors without a status refetch the conversation. After the 200 headers the
-// resume path has ended and ordinary stream handling applies.
-export const RESUME_FALLBACK_ERROR_MESSAGE =
-  'The tool call decision could not be applied. Please reload the conversation.'
-export const RESUME_REFETCH_FAILED_MESSAGE =
-  'Failed to reload the conversation. Please choose Allow or Deny again.'
-
-export type ResumeErrorAction = 'refetch' | 'restore'
-
-export const RESUME_ERROR_ACTIONS: {
-  status: number
-  message: string
-  action: ResumeErrorAction
-}[] = [
-  {
-    status: 404,
-    message: 'No pending tool call found for this conversation.',
-    action: 'refetch',
-  },
-  {
-    status: 409,
-    message:
-      'The decisions do not match the tool calls waiting for a decision. Please reload the conversation.',
-    action: 'refetch',
-  },
-  {
-    status: 409,
-    message: 'This tool call is waiting for another assistant of the conversation.',
-    action: 'restore',
-  },
-]
-
-export type ResumeOutcome = { kind: 'error'; error: any } | { kind: 'gate' }
-
-// A non-JSON error body (SyntaxError) counts as "no status": its status says nothing reliable.
-const getResumeErrorStatus = (error: any): number | undefined =>
-  !(error instanceof SyntaxError) && typeof error?.status === 'number' ? error.status : undefined
-
-export const matchResumeErrorAction = (error: any): ResumeErrorAction => {
-  const status = getResumeErrorStatus(error)
-  if (status === undefined || status >= 500) return 'refetch'
-  const message = error?.error?.message
-  const row = RESUME_ERROR_ACTIONS.find((r) => r.status === status && r.message === message)
-  return row?.action ?? 'restore'
+// A new chat's tools and datasource selection are stored under its fresh id whatever the send
+// outcome, and the pending "" slot is released so it cannot leak onto the next placeholder chat.
+const persistNewChatSettings = (
+  chatId: string,
+  dynamicToolsConfig: DynamicToolsConfig | undefined,
+  contextOverride: ContextOverrideItem[] | null | undefined
+): void => {
+  const userId = userStore.user?.userId
+  if (!userId) return
+  saveChatTools(userId, chatId, dynamicToolsConfig ?? DEFAULT_TOOLS_CONFIG)
+  saveChatContextOverride(chatId, userId, contextOverride ?? null)
+  saveChatContextOverride('', userId, null)
 }
 
-// The backend message for a 4xx; the fallback for 5xx, no status or no message.
-const getResumeErrorToast = (error: any): string => {
-  const status = getResumeErrorStatus(error)
-  const message = error?.error?.message
-  if (status === undefined || status >= 500 || typeof message !== 'string' || !message) {
-    return RESUME_FALLBACK_ERROR_MESSAGE
-  }
-  return message
-}
-
-// Toast text (none for Stop or a gate, which show their own UI) and the action per outcome.
-const resolveResumeOutcome = (
-  outcome: ResumeOutcome
-): { toast: string | null; action: ResumeErrorAction } => {
-  if (outcome.kind === 'gate') return { toast: null, action: 'restore' }
-  // An abort before the headers (Stop) arrives here as an AbortError: Stop already toasted.
-  if (isAbortOutcome(outcome)) return { toast: null, action: 'refetch' }
-  return {
-    toast: getResumeErrorToast(outcome.error),
-    action: matchResumeErrorAction(outcome.error),
-  }
-}
-
-// Extra api.stream arguments: a resume turns off the generic "Failed to generate answer" toast.
-const resumeStreamArgs = (resume: ChatRequest['resume']): [StreamOptions] | [] =>
-  resume ? [{ errorToast: false }] : []
-
-const toResumeErrorContext = (
-  resume: ChatRequest['resume'],
+// Creates the not-yet-saved chat and carries over what the user picked on it.
+const createPendingChat = async (
   chat: Conversation,
-  controller: AbortController
-): ResumeErrorContext | undefined => (resume ? { chat, controller, undo: resume.undo } : undefined)
-
-type ResumeErrorContext = {
-  chat: Conversation
-  controller: AbortController
-  undo: ToolCallStepSnapshot[]
+  dynamicToolsConfig: ChatGenerationOptions['dynamicToolsConfig'],
+  contextOverride: ChatGenerationOptions['contextOverride']
+): Promise<void> => {
+  const pendingLlmModel = chat.llmModel
+  const pendingToolCallPolicy = chat.toolCallPolicy
+  await chatsStore.createChat()
+  const newId = chatsStore.currentChat!.id
+  persistNewChatSettings(newId, dynamicToolsConfig, contextOverride)
+  const pendingUpdates = buildPendingChatUpdates(pendingLlmModel, pendingToolCallPolicy)
+  if (Object.keys(pendingUpdates).length) {
+    await chatsStore.updateChat(newId, pendingUpdates)
+  }
 }
 
 // The auth-gate chain: applies today's gate UI when the error is a gate payload.
@@ -841,33 +917,147 @@ const applyAuthGate = (historyItem: ChatMessage, error: any, startTime: Date): b
   return false
 }
 
-// Stop before the response headers, including during the pending-Stop wait.
-const isAbortOutcome = (outcome: ResumeOutcome): boolean =>
-  outcome.kind === 'error' && outcome.error?.name === ABORT_ERROR
+export const NO_PENDING_DECISION_MESSAGE =
+  'This tool call is no longer waiting for a decision. Reload the chat.'
 
-// Restore (spec rule 9): undo the on-send change on every step of the batch, clear the entry's
-// in-progress mark and every local choice, so each waiting step shows its buttons again.
-const restoreResumeSteps = (historyItem: ChatMessage, undo: ToolCallStepSnapshot[]): void => {
-  undo.forEach(({ thought_id, ...fields }) => {
-    const step = findThought(historyItem.thoughts, thought_id)
-    if (step) Object.assign(step, fields)
-  })
-  historyItem.inProgress = false
-  chatGenerationStore.toolCallChoices = {}
+/** `execution_error` code of a decide stream whose resumed turn the backend refused */
+export const RESUME_REFUSED = 'resume_refused'
+
+/** Message of a failed decide request: the thrown body of `api.stream` is the parsed JSON
+ *  (`{ message, details, status }`), so its own `message` is the backend's text. */
+export const decideErrorMessage = (error: any): string | undefined =>
+  error?.parsedError?.message ?? error?.error?.message ?? error?.message ?? error?.detail
+
+/** `details.reason` of a decide refused because a turn still runs in the conversation */
+const TURN_RUNNING = 'turn_running'
+
+/** How long a decide refused with `turn_running` waits before its one retry: right after a pause
+ *  the paused turn may still be releasing the conversation */
+export const DECIDE_RETRY_DELAY_MS = 1_000
+
+const isTurnRunningRefusal = (error: any): boolean =>
+  error?.status === 409 &&
+  (error?.details?.reason ??
+    error?.error?.details?.reason ??
+    error?.parsedError?.details?.reason) === TURN_RUNNING
+
+/** The decide request, tried once more after a short delay when the turn is still running */
+const decideWithRetry = async (
+  chatId: string,
+  itemId: string,
+  action: ToolCallAction,
+  controller: AbortController
+) => {
+  try {
+    return await conversationStreamClient().decide(chatId, itemId, action, controller)
+  } catch (error) {
+    if (!isTurnRunningRefusal(error)) throw error
+    await new Promise((resolve) => {
+      setTimeout(resolve, DECIDE_RETRY_DELAY_MS)
+    })
+    return conversationStreamClient().decide(chatId, itemId, action, controller)
+  }
 }
 
-// A new chat's tools and datasource selection are stored under its fresh id whatever the send
-// outcome, and the pending "" slot is released so it cannot leak onto the next placeholder chat.
-const persistNewChatSettings = (
-  chatId: string,
-  dynamicToolsConfig: DynamicToolsConfig | undefined,
-  contextOverride: ContextOverrideItem[] | null | undefined
-): void => {
-  const userId = userStore.user?.userId
-  if (!userId) return
-  saveChatTools(userId, chatId, dynamicToolsConfig ?? DEFAULT_TOOLS_CONFIG)
-  saveChatContextOverride(chatId, userId, contextOverride ?? null)
-  saveChatContextOverride('', userId, null)
+/** A decide-stream line before the ack: blank or a keep-alive, skipped; else the parsed line, or
+ *  an empty object when it does not parse, which records no decision */
+const parseAckLine = (raw: string): any => {
+  const text = raw.trim()
+  if (!text) return null
+  const line = streamChunkToObject(text).chunkObjects[0]
+  if (!line) return {}
+  const isKeepAlive = !line.context && !line.execution_error && takeSendFrames([line]).length === 0
+  return isKeepAlive ? null : line
+}
+
+/**
+ * Reads a stream up to its first line that is not blank or a keep-alive: that line parsed, the
+ * text after it, whether the stream ended, and a reader that yields that text first and then the
+ * rest of the stream.
+ */
+export const peelFirstLine = async (
+  reader: ReadableStreamDefaultReader<string>
+): Promise<{
+  line: any
+  leftover: string
+  done: boolean
+  reader: ReadableStreamDefaultReader<string>
+}> => {
+  let text = ''
+  let done = false
+  let line: any = null
+  while (line === null) {
+    const newline = text.indexOf('\n')
+    if (newline !== -1) {
+      line = parseAckLine(text.slice(0, newline))
+      text = text.slice(newline + 1)
+    } else if (done) {
+      line = parseAckLine(text)
+      text = ''
+      break
+    } else {
+      // eslint-disable-next-line no-await-in-loop
+      const result = await reader.read()
+      if (result.done) done = true
+      else text += result.value
+    }
+  }
+  let pending = text
+  const prefixed = {
+    read: async () => {
+      if (pending) {
+        const value = pending
+        pending = ''
+        return { done: false, value }
+      }
+      if (done) return { done: true, value: undefined }
+      return reader.read()
+    },
+    cancel: (reason?: unknown) => reader.cancel(reason),
+    releaseLock: () => reader.releaseLock(),
+    closed: reader.closed,
+  } as ReadableStreamDefaultReader<string>
+  return { line, leftover: text, done, reader: prefixed }
+}
+
+/**
+ * The ack of a decide answer. A 2xx answer that is not NDJSON, or a first line that records no
+ * decision, refuses the decision: its error carries the backend's message, or the refusal text of
+ * a failure line.
+ */
+const readDecideAck = async (answer: ReadableStreamDefaultReader<string> | Response) => {
+  if (answer instanceof Response) {
+    const body = await answer.json().catch(() => undefined)
+    throw Object.assign(new Error(DEFAULT_ERROR_MESSAGE), { parsedError: body })
+  }
+  const ack = await peelFirstLine(answer)
+  if (ack.line?.context?.decision && !ack.line.execution_error) return ack
+  throw new Error(
+    chatGenerationStore._classifyTerminalChunk(ack.line ?? {}).errorText || DEFAULT_ERROR_MESSAGE
+  )
+}
+
+/** The waiting step with this id and its entry, newest entry first */
+const findWaitingStep = (
+  chat: Conversation,
+  thoughtId: string
+): {
+  turn: ChatMessage
+  step: Thought
+  waiting: Thought[]
+  historyIndex: number
+  messageIndex: number
+} | null => {
+  for (let historyIndex = chat.history.length - 1; historyIndex >= 0; historyIndex -= 1) {
+    const group = chat.history[historyIndex]
+    for (let messageIndex = group.length - 1; messageIndex >= 0; messageIndex -= 1) {
+      const turn = group[messageIndex]
+      const waiting = collectDecidableSteps(turn.thoughts)
+      const step = waiting.find((candidate) => candidate.id === thoughtId)
+      if (step) return { turn, step, waiting, historyIndex, messageIndex }
+    }
+  }
+  return null
 }
 
 export const chatGenerationStore = proxy<ChatGenerationStoreType>({
@@ -898,18 +1088,12 @@ export const chatGenerationStore = proxy<ChatGenerationStoreType>({
     }
 
     if (chatsStore.isNewChat) {
-      const pendingLlmModel = chat.llmModel
-      const pendingToolCallPolicy = chat.toolCallPolicy
-      await chatsStore.createChat()
-      const newId = chatsStore.currentChat!.id
-      persistNewChatSettings(newId, dynamicToolsConfig, contextOverride)
-      const pendingUpdates = buildPendingChatUpdates(pendingLlmModel, pendingToolCallPolicy)
-      if (Object.keys(pendingUpdates).length) {
-        await chatsStore.updateChat(newId, pendingUpdates)
-      }
+      await createPendingChat(chat, dynamicToolsConfig, contextOverride)
       await chatGenerationStore.createChatGeneration(options)
       return
     }
+
+    clearSendRefusal(chat)
 
     // Validate workflow availability before creating a history item; assistant data comes from chat.
     const assistant = chat.isWorkflow
@@ -1357,7 +1541,17 @@ export const chatGenerationStore = proxy<ChatGenerationStoreType>({
       group.some((msg) => msg.inProgress)
     )
 
-    if (!controller && !isCurrentChatInProgress && !isOpenedChatInProgress && !frozeProgress) return
+    // A turn can run with nothing in flight here (another tab, a session between turns): it still takes a Stop
+    const isSessionStoppable = !!conversationStateStore.get(chatId)?.can_stop
+
+    if (
+      !controller &&
+      !isCurrentChatInProgress &&
+      !isOpenedChatInProgress &&
+      !frozeProgress &&
+      !isSessionStoppable
+    )
+      return
 
     if (controller) {
       controller.abort()
@@ -1376,74 +1570,18 @@ export const chatGenerationStore = proxy<ChatGenerationStoreType>({
 
     toaster.error(GENERATION_CANCELLED_MESSAGE)
 
-    const abortRequest = ref(api.post(`v1/conversations/${chatId}/abort`))
+    // One stop for every conversation: the backend stops whatever runs its turn
+    const abortRequest = ref(conversationStreamClient().stop(chatId))
     chatGenerationStore.abortRequests[chatId] = abortRequest
     abortRequest
       .catch((err) => {
-        console.error('Failed to abort generation on backend:', err)
+        console.error('Failed to stop generation on backend:', err)
       })
       .finally(() => {
         if (chatGenerationStore.abortRequests[chatId] === abortRequest) {
           delete chatGenerationStore.abortRequests[chatId]
         }
       })
-  },
-
-  async reconnectChatStream(chat: Conversation): Promise<void> {
-    if (!chat?.id || chat?.isWorkflow) return
-
-    // Avoid duplicate streams if already reconnecting or generating
-    if (chatGenerationStore.chatAbortControllers[chat.id]) return
-
-    // Find the in-progress message in the last turn
-    const lastGroup = chat.history.at(-1)
-    const inProgressMessage = lastGroup?.find((msg) => msg.inProgress)
-    if (!inProgressMessage) return
-
-    const abortController = ref(new AbortController())
-    chatGenerationStore.chatAbortControllers[chat.id] = abortController
-    const startTime = parseUtcDate(inProgressMessage.createdAt)
-
-    let streamCompleted = false
-
-    try {
-      const reader = await api.stream(
-        `v1/conversations/${chat.id}/stream`,
-        undefined,
-        abortController,
-        'GET'
-      )
-
-      if (reader instanceof Response) {
-        await chatGenerationStore._handleNonStreamResponse(
-          reader,
-          inProgressMessage,
-          chat,
-          startTime
-        )
-        streamCompleted = Boolean(inProgressMessage.response)
-      } else {
-        const streamResult = await chatGenerationStore._handleStreamResponse(
-          reader,
-          inProgressMessage,
-          chat,
-          startTime
-        )
-        streamCompleted = Boolean(
-          streamResult?.last || streamResult?.generated || streamResult?.capturedStreamText
-        )
-      }
-    } catch (error: any) {
-      if (error?.name === ABORT_ERROR) {
-        return
-      }
-      console.error('Error in reconnectChatStream:', error)
-    } finally {
-      delete chatGenerationStore.chatAbortControllers[chat.id]
-      if (!streamCompleted || inProgressMessage.inProgress) {
-        chatsStore.pollIncompleteChat(chat.id, true)
-      }
-    }
   },
 
   /**
@@ -1546,108 +1684,59 @@ export const chatGenerationStore = proxy<ChatGenerationStoreType>({
     return chatGenerationStore._sendRequest(chat, lastHistoryIndex, lastMessageIndex, data)
   },
 
-  // Records a local choice for a waiting step of the last entry; the click that leaves no
-  // undecided step sends the batch (spec rules 3-4).
+  // Decides one waiting step through the conversation's decide endpoint, the same for every
+  // conversation; the choice shows on the step meanwhile. The decision's own NDJSON stream answers:
+  // its first line (the ack) settles the step; when the decision completes the pause, the resumed
+  // turn's lines follow on that stream and render on the paused entry. A refusal clears the choice
+  // and rejects.
   async decideToolCall(thoughtId: string, action: ToolCallAction): Promise<void> {
     const chat = chatsStore.currentChat
     if (!chat) return Promise.resolve()
 
-    const lastHistoryIndex = chat.history.length - 1
-    if (lastHistoryIndex < 0 || !chat.history[lastHistoryIndex]?.length) return Promise.resolve()
-    const lastMessageIndex = chat.history[lastHistoryIndex].length - 1
-    const lastHistoryItem = chat.history[lastHistoryIndex][lastMessageIndex]
-
-    const waiting = collectWaitingSteps(lastHistoryItem.thoughts)
+    const found = findWaitingStep(chat, thoughtId)
     const { toolCallChoices } = chatGenerationStore
-    const isWaiting = waiting.some((step) => step.id === thoughtId)
-    if (!isWaiting || thoughtId in toolCallChoices || !canDecide(lastHistoryItem)) {
+    if (!found || thoughtId in toolCallChoices || !canDecide(found.turn)) {
       return Promise.resolve()
     }
 
     toolCallChoices[thoughtId] = action
-    if (!waiting.every((step) => step.id in toolCallChoices)) return Promise.resolve()
-    return chatGenerationStore._sendToolCallDecisions(chat, lastHistoryIndex, lastMessageIndex)
-  },
-
-  // Sends one batch for every waiting step of the entry. Synchronously, before any wait: the
-  // body and the undo are built from the waiting steps, the choices are cleared and the decided
-  // states are applied, so the steps stop being waiting and a second send cannot happen (rule 4).
-  async _sendToolCallDecisions(chat, historyIndex, messageIndex): Promise<void> {
-    const historyItem = chat.history[historyIndex][messageIndex]
-    const waiting = collectWaitingSteps(historyItem.thoughts)
-    const { toolCallChoices } = chatGenerationStore
-    if (!waiting.length || !waiting.every((step) => step.id in toolCallChoices)) {
-      return Promise.resolve()
-    }
-
-    const decisions: ToolCallDecision[] = waiting.map((step) => ({
-      thought_id: step.id,
-      action: toolCallChoices[step.id],
-    }))
-    const undo: ToolCallStepSnapshot[] = waiting.map((step) => ({
-      thought_id: step.id,
-      aborted: step.aborted ?? false,
-      interrupted: step.interrupted ?? false,
-      in_progress: step.in_progress,
-      message: step.message,
-    }))
-    waiting.forEach((step, index) => {
-      delete toolCallChoices[step.id]
-      Object.assign(step, TOOL_CALL_DECISION_STATES[decisions[index].action])
-    })
-    historyItem.inProgress = true
-    clearAuthPrompts(historyItem)
-
-    const data: ChatRequest = {
-      conversationId: chat.id,
-      resume: { decisions, undo },
-      text: null,
-      contentRaw: '',
-      file_names: [],
-      llmModel: null,
-      history: [],
-      historyIndex: null,
-      mcpServerSingleUsage: false,
-      workflowExecutionId: null,
-      stream: true,
-      topK: 10,
-      systemPrompt: '',
-      backgroundTask: false,
-      metadata: null,
-      toolsConfig: [],
-      outputSchema: null,
-    }
-
-    return chatGenerationStore._sendRequest(chat, historyIndex, messageIndex, data)
-  },
-
-  async _settleResume(chat, historyItem, controller, undo, outcome) {
-    // The abort row refetches only after Stop's /abort settles, so the reload sees the stopped run.
-    if (isAbortOutcome(outcome)) {
-      await chatGenerationStore.abortRequests[chat.id]?.catch(() => undefined)
-    }
-    const { toast, action } = resolveResumeOutcome(outcome)
-    if (toast) toaster.error(toast)
-    if (action === 'restore') {
-      restoreResumeSteps(historyItem, undo)
-    } else {
-      await chatGenerationStore._refetchAfterResume(chat, historyItem, controller, undo)
-    }
-  },
-
-  async _refetchAfterResume(chat, historyItem, controller, undo) {
-    // setOpenChat keeps the local copy while a message is in progress or has an auth prompt.
-    historyItem.inProgress = false
-    clearAuthPrompts(historyItem)
-    if (chatGenerationStore.chatAbortControllers[chat.id] === controller) {
-      delete chatGenerationStore.chatAbortControllers[chat.id]
-    }
-    if (chatsStore.currentChat?.id !== chat.id) return
+    const controller = ref(new AbortController())
     try {
-      await chatsStore.getChat(chat.id)
-    } catch {
-      toaster.error(RESUME_REFETCH_FAILED_MESSAGE)
-      restoreResumeSteps(historyItem, undo)
+      // With no events stream open, the state read opens it for a waiting reply: its decisions follow
+      if (!conversationEventsStore.isAttached(chat.id)) {
+        await conversationEventsStore.refreshState(chat)
+      }
+      let ack: Awaited<ReturnType<typeof peelFirstLine>>
+      try {
+        const item = await waitForDecision(chat.id, found.waiting, found.step)
+        if (!item) throw new Error(NO_PENDING_DECISION_MESSAGE)
+        const answer = await decideWithRetry(chat.id, item.item_id, action, controller)
+        ack = await readDecideAck(answer)
+        settleDecision(chat, ack.line.context.decision)
+      } catch (error) {
+        // Closes a decide stream left open by a refused or unreadable answer
+        controller.abort()
+        delete toolCallChoices[thoughtId]
+        toaster.error([decideErrorMessage(error)].find(Boolean) ?? DEFAULT_ERROR_MESSAGE)
+        throw error
+      }
+      delete toolCallChoices[thoughtId]
+
+      // Ack-only: the pause still waits for other decisions, nothing follows
+      if (ack.done || ack.line.last === true) return Promise.resolve()
+
+      // The decision completed the pause: the resumed turn streams onto the paused entry
+      const entry = found.turn
+      entry.inProgress = true
+      sendEnded.forget(entry)
+      chatGenerationStore.chatAbortControllers[chat.id] = controller
+      await chatGenerationStore._dispatchResponse(ack.reader, entry, chat, new Date())
+      return Promise.resolve()
+    } finally {
+      if (chatGenerationStore.chatAbortControllers[chat.id] === controller) {
+        delete chatGenerationStore.chatAbortControllers[chat.id]
+      }
+      conversationEventsStore.refreshState(chat)
     }
   },
 
@@ -1849,7 +1938,6 @@ export const chatGenerationStore = proxy<ChatGenerationStoreType>({
   ): Promise<void> {
     const historyItem = chat.history[historyIndex][messageIndex]
     const entityId = historyItem.assistantId ?? (chat as any).assistantID
-    const { resume } = data
 
     const { endpoint, requestData, method } = chatGenerationStore._prepareRequestData(
       chat,
@@ -1859,11 +1947,9 @@ export const chatGenerationStore = proxy<ChatGenerationStoreType>({
 
     const abortController = ref(new AbortController())
     const startTime = new Date()
-    const resumeCtx = toResumeErrorContext(resume, chat, abortController)
-    // Saved before the gate chain: no resume outcome may overwrite the paused message's text.
-    const savedResponse = historyItem.response
 
     chatGenerationStore.chatAbortControllers[chat.id] = abortController
+    sendEnded.forget(historyItem)
 
     // Handle file conversion if needed (legacy support) - only for non-workflow chats
     if (!chat.isWorkflow && requestData.file) {
@@ -1874,22 +1960,10 @@ export const chatGenerationStore = proxy<ChatGenerationStoreType>({
     let reader: ReadableStreamDefaultReader | Response
 
     try {
-      if (resume) {
-        // A resume waits for this chat's pending Stop `/abort` (spec rule 4). The abort handle is
-        // registered, so a Stop during the wait cancels the send through the abort row below.
-        await chatGenerationStore.abortRequests[chat.id]?.catch(() => undefined)
-        if (abortController.signal.aborted) {
-          throw Object.assign(new Error('Resume cancelled by Stop'), { name: ABORT_ERROR })
-        }
-      }
-      reader = await api.stream(
-        endpoint,
-        requestData,
-        abortController,
-        method ?? 'POST',
-        ...resumeStreamArgs(resume)
-      )
+      reader = await api.stream(endpoint, requestData, abortController, method ?? 'POST')
     } catch (error: any) {
+      // The send carried the whole turn: one state read settles what the chat shows next
+      conversationEventsStore.refreshState(chat)
       // pendingRename (set synchronously in _updateChatNameIfNeeded, before this
       // request ever started) is only ever cleared by the rename poll — which is
       // kicked off from _handleStreamResponse and never runs on this failure path.
@@ -1897,27 +1971,18 @@ export const chatGenerationStore = proxy<ChatGenerationStoreType>({
       // assistant-name placeholder forever instead of showing the optimistic name.
       chatGenerationStore._clearPendingRenameForFirstMessage(chat, historyIndex, messageIndex)
 
-      if (applyAuthGate(historyItem, error, startTime)) {
-        if (resumeCtx) {
-          // A gate on resume shows today's gate UI but keeps the paused text and the buttons.
-          historyItem.response = savedResponse
-          await chatGenerationStore._settleResume(
-            chat,
-            historyItem,
-            abortController,
-            resumeCtx.undo,
-            { kind: 'gate' }
-          )
-        }
-        return
-      }
+      if (applyAuthGate(historyItem, error, startTime)) return
 
-      await chatGenerationStore._handleRequestError(historyItem, error, startTime, resumeCtx)
+      await chatGenerationStore._handleRequestError(historyItem, error, startTime, chat)
       return
     }
 
-    // After the 200 headers the resume path has ended: the stream is an ordinary turn (rule 9).
-    await chatGenerationStore._dispatchResponse(reader, historyItem, chat, startTime)
+    try {
+      await chatGenerationStore._dispatchResponse(reader, historyItem, chat, startTime)
+    } finally {
+      // The send carried the whole turn, ended, failed or stopped: one state read settles the chat
+      conversationEventsStore.refreshState(chat)
+    }
   },
 
   /** Route the api.stream result to its response handler and guarantee that a failure there
@@ -1929,6 +1994,8 @@ export const chatGenerationStore = proxy<ChatGenerationStoreType>({
    *  make sense for a dispatch-time rejection - routing response-handling errors through them
    *  would change their semantics. */
   async _dispatchResponse(reader, historyItem, chat, startTime) {
+    // The events stream does not rebuild the entry while this stream feeds it
+    sendEnded.feed(historyItem)
     try {
       if (reader instanceof Response) {
         await chatGenerationStore._handleNonStreamResponse(reader, historyItem, chat, startTime)
@@ -1949,28 +2016,20 @@ export const chatGenerationStore = proxy<ChatGenerationStoreType>({
         return
       }
 
-      chatGenerationStore._handleRequestError(historyItem, error, startTime)
+      chatGenerationStore._handleRequestError(historyItem, error, startTime, chat)
+    } finally {
+      sendEnded.unfeed(historyItem)
     }
   },
 
   _prepareRequestData(chat, entityId, data) {
-    if (data.resume) {
-      return {
-        endpoint: `v1/assistants/${entityId}/model/tool-call/resume`,
-        requestData: {
-          conversation_id: data.conversationId,
-          stream: true,
-          decisions: data.resume.decisions,
-        },
-      }
-    }
-
     if (!chat.isWorkflow) {
       return {
-        endpoint: `v1/assistants/${entityId}/model`,
+        // One send for every conversation: the backend picks who handles the addressed assistant
+        endpoint: `v1/conversations/${encodeURIComponent(chat.id)}/messages`,
         // Unconditional capability declaration: without it the backend never
         // hands the agent the A2UI tool for this turn (spec §5).
-        requestData: { ...data, a2uiSupportedCatalogs: [CATALOG_ID] },
+        requestData: { ...data, assistant_id: entityId, a2uiSupportedCatalogs: [CATALOG_ID] },
       }
     }
 
@@ -2002,14 +2061,18 @@ export const chatGenerationStore = proxy<ChatGenerationStoreType>({
     }
   },
 
-  async _handleRequestError(historyItem, error, startTime, resume) {
-    // A tool-call resume never writes the error into the paused message (spec "Resume errors").
-    if (resume) {
-      const { chat, controller, undo } = resume
-      await chatGenerationStore._settleResume(chat, historyItem, controller, undo, {
-        kind: 'error',
-        error,
-      })
+  async _handleRequestError(historyItem, error, startTime, chat) {
+    // A listed refusal leaves nothing of the send behind: no turn, the typed text back in the
+    // prompt and the reason under it.
+    const refusal = sendRefusalText(error)
+    if (refusal && chat) {
+      chatGenerationStore._removeOptimisticTurn(historyItem, chat)
+      sendRefusalStore.byChat[chat.id] = {
+        text: refusal,
+        message: historyItem.request ?? '',
+        messageRaw: historyItem.requestRaw ?? '',
+      }
+      finalizeFailedRequest(historyItem, startTime)
       return
     }
     const errorText = chatGenerationStore._handleGenerationStreamError(error)
@@ -2034,8 +2097,7 @@ export const chatGenerationStore = proxy<ChatGenerationStoreType>({
   /** Remove an optimistically-added turn (by identity) from the current chat, and
    *  drop its group if it becomes empty. Used to roll back a failed A2UI
    *  submission cleanly. */
-  _removeOptimisticTurn(historyItem: ChatMessage): void {
-    const chat = chatsStore.currentChat
+  _removeOptimisticTurn(historyItem: ChatMessage, chat = chatsStore.currentChat): void {
     if (!chat) return
     for (let groupIndex = chat.history.length - 1; groupIndex >= 0; groupIndex -= 1) {
       const messageIndex = chat.history[groupIndex].indexOf(historyItem)
@@ -2094,7 +2156,8 @@ export const chatGenerationStore = proxy<ChatGenerationStoreType>({
     const response = await chatGenerationStore._handleGenerationStream(
       historyItem,
       reader,
-      chat.isWorkflow
+      chat.isWorkflow,
+      chat.id
     )
     // A stopped stream with no text (a pausing run made only of steps) would otherwise keep the
     // stream set and Allow/Deny inactive: this ends the inactive window (spec rule 4).
@@ -2150,12 +2213,22 @@ export const chatGenerationStore = proxy<ChatGenerationStoreType>({
 
     // Only a finished, non-aborted, non-stopped, non-failed turn counts as a completed response.
     // The backend ends failed generations with `last: true` plus `execution_error` or an error thought.
-    const isFailedTurn = Boolean(response?.execution_error || response?.thought?.error)
-    const isCleanCompletion =
-      hasCompletedTurn && !isFailedTurn && !response?.aborted && !historyItem.generationStopped
-    if (isCleanCompletion) chatGenerationStore._completeCleanTurn(chat, historyItem)
+    if (hasCompletedTurn && chatGenerationStore._isCleanTerminal(response, historyItem, chat)) {
+      chatGenerationStore._completeCleanTurn(chat, historyItem)
+    }
 
     return response
+  },
+
+  // A terminal chunk ends the turn cleanly unless it failed (`execution_error` or an error thought),
+  // was aborted, the user stopped the generation, or an assistant turn ended on a pause the user
+  // decides (waiting steps): that turn resumes and finalizes on its own end. A workflow interrupt
+  // still counts as a finished response.
+  _isCleanTerminal(terminal, historyItem, chat) {
+    const isFailedTurn = Boolean(terminal?.execution_error || terminal?.thought?.error)
+    const isPausedOnUser =
+      !chat.isWorkflow && collectDecidableSteps(historyItem.thoughts).length > 0
+    return !isFailedTurn && !terminal?.aborted && !historyItem.generationStopped && !isPausedOnUser
   },
 
   // A clean finish with nothing to show is an empty-answer failure (EPMCDME-17345), not a response.
@@ -2197,10 +2270,12 @@ export const chatGenerationStore = proxy<ChatGenerationStoreType>({
   async _handleGenerationStream(
     historyItem: ChatMessage,
     reader: ReadableStreamDefaultReader,
-    isWorkflow: boolean
+    isWorkflow: boolean,
+    chatId?: string
   ): Promise<any> {
     historyItem.stream = new Stream()
     const state: StreamDrainState = {
+      chatId,
       cachedValue: '',
       response: {},
       receivedFinalChunk: false,
@@ -2244,7 +2319,13 @@ export const chatGenerationStore = proxy<ChatGenerationStoreType>({
     }
 
     chatGenerationStore._clearWaitingNotification(historyItem)
-    return state.response
+    return chatGenerationStore._endedStream(historyItem, reader, isWorkflow, state)
+  },
+
+  // A stopped turn's send stream closes without `last`: it ends the turn as a stop does
+  _endedStream(historyItem, reader, isWorkflow, state) {
+    if (state.receivedFinalChunk || isWorkflow) return state.response
+    return chatGenerationStore._handleGenerationAbort(historyItem, reader, isWorkflow)
   },
 
   async _processStreamChunk(
@@ -2256,13 +2337,16 @@ export const chatGenerationStore = proxy<ChatGenerationStoreType>({
 
     const { finalChunk, incompleteChunk } = await chatGenerationStore._handleChunk(
       historyItem,
-      state.cachedValue + value
+      state.cachedValue + value,
+      state.chatId
     )
 
     chatGenerationStore._clearWaitingNotification(historyItem, state.notificationTimeoutId!)
     state.notificationTimeoutId = chatGenerationStore._scheduleWaitingNotification(historyItem)
 
     if (finalChunk) {
+      // Its turn's later frames on the events stream do not reopen the entry
+      sendEnded.mark(historyItem)
       state.response = finalChunk
       state.receivedFinalChunk = true
       state.cachedValue = incompleteChunk ?? ''
@@ -2283,7 +2367,8 @@ export const chatGenerationStore = proxy<ChatGenerationStoreType>({
   _applyTrailingThoughts(historyItem: ChatMessage, value: string, state: StreamDrainState): void {
     const { chunkObjects, incompleteChunk } = streamChunkToObject(state.cachedValue + value)
     state.cachedValue = incompleteChunk ?? ''
-    applyThoughtChunks(historyItem, chunkObjects)
+    const { fresh } = chatGenerationStore._takeLocalFrames(historyItem, chunkObjects, state.chatId)
+    applyThoughtChunks(historyItem, fresh)
   },
 
   _scheduleWaitingNotification(historyItem: ChatMessage): NodeJS.Timeout {
@@ -2302,20 +2387,54 @@ export const chatGenerationStore = proxy<ChatGenerationStoreType>({
 
   async _handleChunk(
     historyItem: ChatMessage,
-    value: string
+    value: string,
+    chatId?: string
   ): Promise<{ finalChunk: any; incompleteChunk: string | null }> {
     const { chunkObjects, incompleteChunk } = streamChunkToObject(value)
+    const { fresh, last } = chatGenerationStore._takeLocalFrames(historyItem, chunkObjects, chatId)
+    // The same applier as the events stream; send lines carry no origin. The turn ends on its
+    // `last` line even when the events stream applied that frame first.
+    const finalChunk = chatGenerationStore._applyFrames(historyItem, fresh) ?? last
 
-    for (const [index, chunk] of chunkObjects.entries()) {
+    return { finalChunk, incompleteChunk }
+  },
+
+  /**
+   * The send or decide stream's lines to apply to its entry: a line whose `frame_id` the entry
+   * already holds (the events stream brought it first) is skipped, a line without one is applied.
+   * A line's `history_ref` keys the entry in its chat, a keep-alive line's included. `last` is the
+   * turn's end line, read before the skip.
+   */
+  _takeLocalFrames(historyItem, frames, chatId) {
+    const ref = (frames as Array<{ history_ref?: HistoryRef | null } | null>).find(
+      (frame) => frame?.history_ref
+    )?.history_ref
+    const lines = takeSendFrames(frames)
+    if (ref && chatId && !conversationPlacement.keyEntry(chatId, historyItem, ref)) {
+      // The stream still renders on its own entry
+      console.warn('Stream history_ref held by another entry', ref)
+    }
+    return {
+      fresh: appliedFrames.take(historyItem, lines, { requireId: false }),
+      last: lines.find((line) => line.last) ?? null,
+    }
+  },
+
+  /** Apply parsed stream frames to a turn; returns the terminal frame, or null when none is `last`.
+   *  `source` (the events item's origin) tags new thoughts; omitted (the send stream), none is set. */
+  _applyFrames(historyItem: ChatMessage, frames: any[], source?: FrameOrigin): any {
+    for (const [index, chunk] of frames.entries()) {
       if (chunk.a2ui) {
         // A2UI envelopes stream after the turn's text chunks (2-3 per surface);
         // accumulate them in arrival order for the renderer's replay.
         if (!historyItem.a2uiEnvelopes) historyItem.a2uiEnvelopes = []
         historyItem.a2uiEnvelopes.push(chunk.a2ui)
       } else if (chunk.thought) {
-        chatGenerationStore._handleThought(historyItem, chunk.thought)
-      } else {
-        historyItem.stream?.push(chunk.generated_chunk ?? '')
+        chatGenerationStore._handleThought(historyItem, chunk.thought, source)
+      } else if (historyItem.stream) {
+        historyItem.stream.push(chunk.generated_chunk ?? '')
+      } else if (chunk.generated_chunk) {
+        historyItem.response = (historyItem.response ?? '') + chunk.generated_chunk
       }
 
       // Termination is decided by the chunk's `last` flag alone, independently of what the
@@ -2326,6 +2445,8 @@ export const chatGenerationStore = proxy<ChatGenerationStoreType>({
         const capturedStreamText = (streamRef?.stream ?? '') + (streamRef?.streamBuffer ?? '')
         historyItem.stream?.finish()
         historyItem.inProgress = false
+        // The answer is the last frame's `generated` (§7.3)
+        setAnswer(historyItem, chunk, streamRef, source)
 
         // A terminal chunk can report a failed generation (`success: false` and/or an
         // `execution_error` code) while still looking like a normal completion. Surface it
@@ -2333,66 +2454,47 @@ export const chatGenerationStore = proxy<ChatGenerationStoreType>({
         surfaceTerminalChunkError(historyItem, chunk as StreamChunk)
 
         // Past the final chunk only the thoughts of further waiting steps apply (spec rule 1)
-        applyThoughtChunks(historyItem, chunkObjects.slice(index + 1))
-        return {
-          finalChunk: capturedStreamText ? { ...chunk, capturedStreamText } : chunk,
-          incompleteChunk,
-        }
+        applyThoughtChunks(historyItem, frames.slice(index + 1), source)
+        return capturedStreamText ? { ...chunk, capturedStreamText } : chunk
       }
     }
 
-    return { finalChunk: null, incompleteChunk }
+    return null
   },
 
   /** Classify the terminal chunk by the backend's `success` × `execution_error` outcome matrix.
    *  A missing `success` is not a failure (hedged/A2A responses omit it); an `execution_error`
    *  code is a failure on its own (AIToolsAgent reports it without flipping `success`).
-   *  The message shown is the backend's short `agent_error.message`, else the generic default.
+   *  The message shown is the backend's short `agent_error.message`, else the generic default;
+   *  a `resume_refused` chunk shows its `error_details.message` first.
    *  `generated` is never used as error text: after partial output it holds the model's own answer. */
   _classifyTerminalChunk(chunk) {
     const executionError = chunk.execution_error ?? ''
     if (chunk.success !== false && executionError === '') {
       return { isError: false, errorText: null }
     }
+    const refusal = executionError === RESUME_REFUSED ? chunk.error_details?.message : undefined
     return {
       isError: true,
-      errorText: chunk.agent_error?.message || DEFAULT_ERROR_MESSAGE,
+      errorText: [refusal, chunk.agent_error?.message].find(Boolean) ?? DEFAULT_ERROR_MESSAGE,
     }
   },
 
-  _handleThought(historyItem: ChatMessage, thought: Partial<Thought>): void {
+  _handleThought(historyItem: ChatMessage, thought: Partial<Thought>, source?: FrameOrigin): void {
     if (!historyItem.thoughts) historyItem.thoughts = []
 
     const existingThought = chatGenerationStore._findThought(historyItem.thoughts, thought.id!)
 
-    if (existingThought) {
-      if (existingThought.interrupted) {
-        existingThought.message = thought.message ?? ''
-      } else {
-        existingThought.message += thought.message ?? ''
-      }
-      existingThought.input_text = thought.input_text ?? existingThought.input_text
-      existingThought.author_name = thought.author_name ?? existingThought.author_name
-      existingThought.tool_name = thought.tool_name ?? existingThought.tool_name
-      existingThought.author_type = thought.author_type ?? existingThought.author_type
-      existingThought.output_format = thought.output_format ?? existingThought.output_format
-      existingThought.parent_id = thought.parent_id ?? existingThought.parent_id
-      existingThought.children = thought.children?.length
-        ? thought.children
-        : existingThought.children
-      existingThought.in_progress = thought.in_progress ?? existingThought.in_progress
-      existingThought.error = thought.error ?? existingThought.error
-      existingThought.interrupted = thought.interrupted ?? existingThought.interrupted
-      existingThought.aborted = thought.aborted ?? existingThought.aborted
-      existingThought.routing = thought.routing ?? existingThought.routing
-      existingThought.truncated = thought.truncated ?? existingThought.truncated
-    } else {
-      let existingParentThought =
-        (thought.parent_id && findThought(historyItem.thoughts, thought.parent_id)) || undefined
+    if (existingThought && isProtectedFrom(existingThought, source)) return
 
-      if (thought.parent_id === 'latest') {
-        existingParentThought = historyItem.thoughts[historyItem.thoughts.length - 1]
-      }
+    stampSource(thought, source)
+
+    if (existingThought && source === 'gateway' && existingThought.source !== 'gateway') {
+      takeOverThought(existingThought, thought)
+    } else if (existingThought) {
+      mergeThought(existingThought, thought)
+    } else {
+      const existingParentThought = findParentThought(historyItem.thoughts, thought, source)
 
       if (existingParentThought) {
         existingParentThought.children = existingParentThought.children ?? []
@@ -2401,6 +2503,22 @@ export const chatGenerationStore = proxy<ChatGenerationStoreType>({
         chatGenerationStore._finishThoughts(historyItem)
         historyItem.thoughts.push(thought as Thought)
       }
+      adoptEarlyChildren(historyItem, thought.id!)
+    }
+  },
+
+  /**
+   * A thought already applied from another stream takes the events origin, its content untouched;
+   * a gateway thought keeps its gateway origin
+   */
+  _stampProvenance(
+    historyItem: ChatMessage,
+    thought: Partial<Thought>,
+    origin?: FrameOrigin
+  ): void {
+    const existing = chatGenerationStore._findThought(historyItem.thoughts ?? [], thought.id!)
+    if (existing && origin && existing.source !== origin && !isProtectedFrom(existing, origin)) {
+      stampSource(existing, origin)
     }
   },
 
