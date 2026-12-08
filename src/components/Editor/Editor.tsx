@@ -114,6 +114,8 @@ const Editor = forwardRef<EditorRef, EditorProps>(
 
     const editorId = useMemo(() => `editor-${crypto.randomUUID().substring(2, 9)}`, [])
     const editorRef = useRef<PrimeReactEditor>(null)
+    const disabledRef = useRef(disabled)
+    disabledRef.current = disabled
     const editorModules = getEditorModules({ editorId, enableMentions: withMentions })
 
     useEffect(() => {
@@ -211,6 +213,11 @@ const Editor = forwardRef<EditorRef, EditorProps>(
           const quill = editorRef.current?.getQuill()
           if (quill) {
             quill.root.innerHTML = DOMPurify.sanitize(value.messageRaw)
+            if (disabledRef.current) {
+              quill.disable()
+            } else {
+              quill.enable()
+            }
             if (autoFocus) focusAtEnd(quill)
             if (ariaLabelledBy) quill.root.setAttribute(ARIA_LABELLEDBY, ariaLabelledBy)
             if (rootId) quill.root.setAttribute('id', rootId)

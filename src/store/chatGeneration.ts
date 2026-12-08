@@ -224,8 +224,8 @@ interface ChatGenerationStoreType {
   ) => void
   _clearPendingRenameForFirstMessage: (
     chat: Conversation,
-    historyIndex: number,
-    messageIndex: number
+    historyIndex?: number,
+    messageIndex?: number
   ) => void
   _pollForRenamedChat: (chatId: string, optimisticName: string, attempt?: number) => void
   _checkRenamedChat: (chatId: string, optimisticName: string, attempt: number) => Promise<void>
@@ -303,7 +303,9 @@ interface ChatGenerationStoreType {
     reader: ReadableStreamDefaultReader | Response,
     historyItem: ChatMessage,
     chat: Conversation,
-    startTime: Date
+    startTime: Date,
+    historyIndex?: number,
+    messageIndex?: number
   ) => Promise<void>
   _finalizeUnusableResponse: (historyItem: ChatMessage, startTime: Date) => void
   _handleNonStreamResponse: (
@@ -572,6 +574,11 @@ const finalizeFailedRequest = (historyItem: ChatMessage, startTime: Date): void 
 
   const endTime = new Date()
   historyItem.processingTime = (endTime.getTime() - startTime.getTime()) / MS_PER_SECOND
+}
+
+const markTurnFailed = (historyItem: ChatMessage): void => {
+  if (historyItem.a2uiAction) return
+  historyItem.status = MessageStatus.Error
 }
 
 // A finished turn with nothing to show is an empty-answer failure (EPMCDME-17345): give it the
@@ -1339,8 +1346,8 @@ export const chatGenerationStore = proxy<ChatGenerationStoreType>({
   // (e.g. the initial request itself failing).
   _clearPendingRenameForFirstMessage(
     chat: Conversation,
-    historyIndex: number,
-    messageIndex: number
+    historyIndex?: number,
+    messageIndex?: number
   ): void {
     const isFirstMessage = historyIndex === 0 && messageIndex === 0
     if (isFirstMessage && !chat.isWorkflow) {
@@ -1460,6 +1467,8 @@ export const chatGenerationStore = proxy<ChatGenerationStoreType>({
 
   async deleteChatMessage(chatId: string, historyIndex: number): Promise<void> {
     await api.delete(`v1/conversations/${chatId}/history/${historyIndex}`)
+    // Otherwise setOpenChat takes the shorter server copy for a lost failed turn and keeps ours.
+    chatsStore.openedChatsHistory.find(({ id }) => id === chatId)?.history.splice(historyIndex, 1)
     const chat = await chatsStore.getChat(chatId)
     chatsStore.updateChatListItem(chat)
   },
@@ -1978,7 +1987,14 @@ export const chatGenerationStore = proxy<ChatGenerationStoreType>({
     }
 
     try {
-      await chatGenerationStore._dispatchResponse(reader, historyItem, chat, startTime)
+      await chatGenerationStore._dispatchResponse(
+        reader,
+        historyItem,
+        chat,
+        startTime,
+        historyIndex,
+        messageIndex
+      )
     } finally {
       // The send carried the whole turn, ended, failed or stopped: one state read settles the chat
       conversationEventsStore.refreshState(chat)
@@ -1993,7 +2009,7 @@ export const chatGenerationStore = proxy<ChatGenerationStoreType>({
    *  _sendRequest: that catch runs the MCP/OAuth/GitLab/Jira/Confluence gate parsers, which only
    *  make sense for a dispatch-time rejection - routing response-handling errors through them
    *  would change their semantics. */
-  async _dispatchResponse(reader, historyItem, chat, startTime) {
+  async _dispatchResponse(reader, historyItem, chat, startTime, historyIndex, messageIndex) {
     // The events stream does not rebuild the entry while this stream feeds it
     sendEnded.feed(historyItem)
     try {
@@ -2016,7 +2032,18 @@ export const chatGenerationStore = proxy<ChatGenerationStoreType>({
         return
       }
 
-      chatGenerationStore._handleRequestError(historyItem, error, startTime, chat)
+      chatGenerationStore._clearPendingRenameForFirstMessage(chat, historyIndex, messageIndex)
+
+      try {
+        await chatGenerationStore._handleRequestError(historyItem, error, startTime, chat)
+      } catch (secondaryError) {
+        console.error(secondaryError)
+        if (historyItem.a2uiAction) {
+          finalizeFailedRequest(historyItem, startTime)
+        } else {
+          chatGenerationStore._finalizeUnusableResponse(historyItem, startTime)
+        }
+      }
     } finally {
       sendEnded.unfeed(historyItem)
     }
@@ -2092,6 +2119,7 @@ export const chatGenerationStore = proxy<ChatGenerationStoreType>({
     historyItem.loginUrl = error?.error?.login_url ?? error?.login_url
     clearAuthPrompts(historyItem)
     finalizeFailedRequest(historyItem, startTime)
+    markTurnFailed(historyItem)
   },
 
   /** Remove an optimistically-added turn (by identity) from the current chat, and
@@ -2150,6 +2178,7 @@ export const chatGenerationStore = proxy<ChatGenerationStoreType>({
   _finalizeUnusableResponse(historyItem, startTime) {
     historyItem.response = DEFAULT_ERROR_MESSAGE
     finalizeFailedRequest(historyItem, startTime)
+    markTurnFailed(historyItem)
   },
 
   async _handleStreamResponse(reader, historyItem, chat, startTime) {

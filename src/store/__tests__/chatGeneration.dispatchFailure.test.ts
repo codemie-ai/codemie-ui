@@ -15,7 +15,7 @@
 
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
-import type { Conversation, ChatMessage } from '@/types/entity/conversation'
+import { MessageStatus, type Conversation, type ChatMessage } from '@/types/entity/conversation'
 
 const mockStream = vi.fn()
 const mockPost = vi.fn()
@@ -244,5 +244,132 @@ describe('chatGenerationStore._sendRequest response-dispatch failures', () => {
     await expect(chatGenerationStore._sendRequest(chat, 0, 0, {} as any)).rejects.toThrow('aborted')
 
     expect(historyItem.response).toBe('done')
+  })
+
+  describe('EPMCDME-16141 composer recovery', () => {
+    const anyInProgress = (chat: Conversation) => chat.history.flat().some((m) => m.inProgress)
+
+    it('finalizes when read fails after partial chunks', async () => {
+      const historyItem = createHistoryItem()
+      const chat = createChat(historyItem)
+      mockChatsStore.currentChat = chat
+
+      mockStream.mockResolvedValue({
+        read: vi
+          .fn()
+          .mockResolvedValueOnce({ done: false, value: '{"generated_chunk":"par' })
+          .mockRejectedValueOnce(new Error('network error')),
+        cancel: vi.fn(),
+      })
+
+      const { chatGenerationStore } = await import('@/store/chatGeneration')
+      await expect(
+        chatGenerationStore._sendRequest(chat, 0, 0, {} as any)
+      ).resolves.toBeUndefined()
+
+      expect(anyInProgress(chat)).toBe(false)
+      expect(historyItem.stream).toBeNull()
+      expect(historyItem.response).toContain('Oops! Something went wrong')
+    })
+
+    it('finalizes when non-stream JSON parse fails', async () => {
+      const historyItem = createHistoryItem()
+      const chat = createChat(historyItem)
+      mockChatsStore.currentChat = chat
+
+      const response = new Response('{}', { status: 200 })
+      vi.spyOn(response, 'json').mockRejectedValue(new SyntaxError('Unexpected token'))
+      mockStream.mockResolvedValue(response)
+
+      const { chatGenerationStore } = await import('@/store/chatGeneration')
+      await expect(
+        chatGenerationStore._sendRequest(chat, 0, 0, {} as any)
+      ).resolves.toBeUndefined()
+
+      expect(anyInProgress(chat)).toBe(false)
+      expect(historyItem.stream).toBeNull()
+      expect(historyItem.response).toContain('Oops! Something went wrong')
+    })
+
+    it('still finalizes when _handleRequestError throws', async () => {
+      const historyItem = createHistoryItem()
+      const chat = createChat(historyItem)
+      mockChatsStore.currentChat = chat
+
+      mockStream.mockResolvedValue({
+        read: vi.fn().mockRejectedValue(new Error('network error')),
+        cancel: vi.fn(),
+      })
+
+      const { chatGenerationStore } = await import('@/store/chatGeneration')
+      vi.spyOn(chatGenerationStore, '_handleRequestError').mockRejectedValue(new Error('boom'))
+      vi.spyOn(console, 'error').mockImplementation(() => undefined)
+
+      await expect(
+        chatGenerationStore._sendRequest(chat, 0, 0, {} as any)
+      ).resolves.toBeUndefined()
+
+      expect(anyInProgress(chat)).toBe(false)
+      expect(historyItem.stream).toBeNull()
+      expect(historyItem.response).toContain('Oops! Something went wrong')
+      expect(historyItem.status).toBe(MessageStatus.Error)
+    })
+
+    it('clears pendingRename when the first message fails after dispatch', async () => {
+      const historyItem = createHistoryItem()
+      const chat = createChat(historyItem)
+      mockChatsStore.currentChat = chat
+
+      mockStream.mockResolvedValue({
+        read: vi.fn().mockRejectedValue(new Error('network error')),
+        cancel: vi.fn(),
+      })
+
+      const { chatGenerationStore } = await import('@/store/chatGeneration')
+      await chatGenerationStore._sendRequest(chat, 0, 0, {} as any)
+
+      expect(mockChatsStore.updateChatListItem).toHaveBeenCalledWith({
+        id: 'chat-1',
+        pendingRename: false,
+      })
+    })
+
+    it('does not clear pendingRename when a later message fails after dispatch', async () => {
+      const historyItem = createHistoryItem()
+      const chat = createChat(historyItem)
+      chat.history.unshift([createHistoryItem({ inProgress: false, response: 'earlier' })])
+      mockChatsStore.currentChat = chat
+
+      mockStream.mockResolvedValue({
+        read: vi.fn().mockRejectedValue(new Error('network error')),
+        cancel: vi.fn(),
+      })
+
+      const { chatGenerationStore } = await import('@/store/chatGeneration')
+      await chatGenerationStore._sendRequest(chat, 1, 0, {} as any)
+
+      expect(mockChatsStore.updateChatListItem).not.toHaveBeenCalled()
+    })
+
+    it('rethrows abort without error path', async () => {
+      const historyItem = createHistoryItem()
+      const chat = createChat(historyItem, true)
+      mockChatsStore.currentChat = chat
+
+      mockStream.mockResolvedValue(
+        new Response(JSON.stringify({ generated: 'done' }), { status: 200 })
+      )
+      mockChatsStore.getChat.mockImplementation(() => {
+        throw Object.assign(new Error('aborted'), { name: 'AbortError' })
+      })
+
+      const { chatGenerationStore } = await import('@/store/chatGeneration')
+      const spy = vi.spyOn(chatGenerationStore, '_handleRequestError')
+
+      await expect(chatGenerationStore._sendRequest(chat, 0, 0, {} as any)).rejects.toThrow(
+        'aborted'
+      )
+      expect(spy).not.toHaveBeenCalled()
+    })
   })
 })

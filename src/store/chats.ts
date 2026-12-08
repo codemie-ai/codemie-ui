@@ -692,7 +692,17 @@ export const chatsStore = proxy<ChatsStoreType>({
     const existingChat = chatsStore.openedChatsHistory.find((chat) => chat.id === newChat.id)
     const hasMessagesInProgress = isChatPending(existingChat)
 
+    const lastTurn = existingChat?.history[existingChat.history.length - 1]
+    const keepsFailedLocalTurn =
+      !!existingChat &&
+      !existingChat.isWorkflow &&
+      !!lastTurn?.some((message: any) => message.status === MessageStatus.Error) &&
+      newChat.history.length < existingChat.history.length
+
     if (hasMessagesInProgress) {
+      chatsStore.currentChat = existingChat!
+    } else if (keepsFailedLocalTurn) {
+      Object.assign(existingChat, { ...newChat, history: existingChat!.history })
       chatsStore.currentChat = existingChat!
     } else if (existingChat) {
       Object.assign(existingChat, newChat)
@@ -895,6 +905,8 @@ export const chatsStore = proxy<ChatsStoreType>({
   clearChatHistory: async (chatID) => {
     await api.delete(`v1/conversations/${chatID}/history`).then((response) => response.json())
     workflowExecutionsStore.removeExecutionsByConversationId(chatID)
+    // Otherwise setOpenChat keeps a failed last turn that the user has just cleared.
+    chatsStore.openedChatsHistory.find(({ id }) => id === chatID)?.history.splice(0)
     const chat = await chatsStore.getChat(chatID)
     chatsStore.updateChatListItem(chat)
   },

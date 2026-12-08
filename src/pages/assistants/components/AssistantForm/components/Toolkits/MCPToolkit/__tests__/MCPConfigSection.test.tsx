@@ -108,11 +108,7 @@ describe('MCPConfigSection', () => {
 
   it('shows the seeded configJson read-only for a catalog reference', () => {
     render(
-      <Wrapper
-        hasCatalogReference
-        isCatalogRef
-        configJson={'{"command":"catalog-command"}'}
-      />
+      <Wrapper hasCatalogReference isCatalogRef configJson={'{"command":"catalog-command"}'} />
     )
     const textarea = screen.getByRole<HTMLTextAreaElement>('textbox', {
       name: /Configuration \(JSON format\)/i,
@@ -133,8 +129,6 @@ describe('MCPConfigSection', () => {
     unmount()
 
     render(<Wrapper hasCatalogReference useCustomConfig configJson={'{"command":"typed"}'} />)
-    expect(
-      screen.getByRole('textbox', { name: /Configuration \(JSON format\)/i })
-    ).toBeEnabled()
+    expect(screen.getByRole('textbox', { name: /Configuration \(JSON format\)/i })).toBeEnabled()
   })
 })

@@ -170,7 +170,7 @@ describe('chatGenerationStore.retryChatTurn', () => {
 describe('chatGenerationStore._handleNonStreamResponse status', () => {
   const startTime = new Date()
 
-  it('does not mark an HTTP error as an empty-answer Error turn', async () => {
+  it('marks an HTTP error as a failed turn that can be retried', async () => {
     const item = createHistoryItem()
     const { chatGenerationStore } = await import('@/store/chatGeneration')
 
@@ -181,10 +181,10 @@ describe('chatGenerationStore._handleNonStreamResponse status', () => {
       startTime
     )
 
-    expect(item.status).toBeUndefined()
+    expect(item.status).toBe(MessageStatus.Error)
     expect(item.response).toBe('Oops! Something went wrong')
     expect(item.inProgress).toBe(false)
-    expect(isEmptyAnswerTurn(item)).toBe(false)
+    expect(isEmptyAnswerTurn(item)).toBe(true)
   })
 
   it('marks an empty successful body as Error', async () => {
@@ -203,7 +203,7 @@ describe('chatGenerationStore._handleNonStreamResponse status', () => {
     expect(item.inProgress).toBe(false)
   })
 
-  it('does not mark a body without text but with thoughts as Error', async () => {
+  it('marks a body without text but with thoughts as failed', async () => {
     const item = createHistoryItem({
       thoughts: [{ id: 't1' }] as unknown as ChatMessage['thoughts'],
     })
@@ -216,7 +216,7 @@ describe('chatGenerationStore._handleNonStreamResponse status', () => {
       startTime
     )
 
-    expect(item.status).toBeUndefined()
+    expect(item.status).toBe(MessageStatus.Error)
   })
 })
 

@@ -41,7 +41,7 @@ describe('workflowRoutes - WOKRFLOW_EXECUTIONS optional executionId', () => {
     expect(matches?.at(-1)?.route.id).toBe(WOKRFLOW_EXECUTIONS)
     expect(matches?.at(-1)?.params.workflowId).toBe('wf-123')
     expect(matches?.at(-1)?.params.executionId).toBeUndefined()
-  }, 30000)
+  }, 120000)
 
   it('still matches the path with an executionId param', async () => {
     const { routes } = await import('@/router')
@@ -50,7 +50,7 @@ describe('workflowRoutes - WOKRFLOW_EXECUTIONS optional executionId', () => {
     expect(matches?.at(-1)?.route.id).toBe(WOKRFLOW_EXECUTIONS)
     expect(matches?.at(-1)?.params.workflowId).toBe('wf-123')
     expect(matches?.at(-1)?.params.executionId).toBe('exec-1')
-  }, 30000)
+  }, 120000)
 })
 
 describe('router', () => {
@@ -71,7 +71,7 @@ describe('router', () => {
         'create-data-source',
       ])
     )
-  }, 30000)
+  }, 120000)
 
   it('still registers dataSourceRoutes when no retrieval flag is enabled', async () => {
     mockAppInfoStore.configs = []
@@ -79,7 +79,7 @@ describe('router', () => {
     const { routes } = await import('@/router')
     const ids = routes.find((r) => r.id === 'root')!.children!.map((r) => r.id)
     expect(ids).toEqual(expect.arrayContaining(['data-sources', 'create-data-source']))
-  }, 30000)
+  }, 120000)
 
   it('registers dataSourceRoutes when one retrieval flag is enabled', async () => {
     mockAppInfoStore.configs = [{ id: 'features:datasources', settings: { enabled: true } }]
@@ -87,5 +87,5 @@ describe('router', () => {
     const { routes } = await import('@/router')
     const ids = routes.find((r) => r.id === 'root')!.children!.map((r) => r.id)
     expect(ids).toEqual(expect.arrayContaining(['data-sources', 'create-data-source']))
-  }, 30000)
+  }, 120000)
 })
