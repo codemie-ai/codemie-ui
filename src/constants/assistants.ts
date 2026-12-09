@@ -91,8 +91,6 @@ export const TOOLKITS = {
   FileSystem: 'FileSystem',
   QualityAssurance: 'Quality Assurance',
   ITServiceManagement: 'IT Service Management',
-  CodeAnalysis: 'CodeAnalysisToolkit',
-  CodeExploration: 'CodeExplorationToolkit',
 
   MCP: 'MCP',
 } as const

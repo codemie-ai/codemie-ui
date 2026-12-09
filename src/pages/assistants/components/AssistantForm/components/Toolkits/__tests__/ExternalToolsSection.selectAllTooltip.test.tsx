@@ -16,7 +16,6 @@
 import { cleanup, render, screen } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
-import { TOOLKITS } from '@/constants/assistants'
 import { assistantsStore } from '@/store'
 import type { AssistantToolkit, Tool } from '@/types/entity/assistant'
 
@@ -68,13 +67,13 @@ const renderSection = () =>
     />
   )
 
-describe('ExternalToolsSection — Select all tooltip for the hidden toolkits', () => {
+describe('ExternalToolsSection — Select all tooltip', () => {
   beforeEach(() => {
     assistantsStore.getAssistantToolkits = vi.fn().mockResolvedValue(undefined)
   })
   afterEach(cleanup)
 
-  it.each([TOOLKITS.CodeAnalysis, TOOLKITS.CodeExploration])(
+  it.each(['CodeAnalysisToolkit', 'CodeExplorationToolkit', 'SharePointToolkit'])(
     'does not show the Select all tooltip for %s',
     async (id) => {
       assistantsStore.availableToolkits = [makeToolkit(id)]

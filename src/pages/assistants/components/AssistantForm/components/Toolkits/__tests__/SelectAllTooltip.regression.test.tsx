@@ -16,7 +16,6 @@
 import { cleanup, render, screen } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
-import { TOOLKITS } from '@/constants/assistants'
 import { assistantsStore } from '@/store'
 import type { AssistantToolkit, Tool } from '@/types/entity/assistant'
 
@@ -62,13 +61,13 @@ const makeToolkit = (id: string, isExternal: boolean): AssistantToolkit =>
 const selectAllTooltipShown = () =>
   document.querySelector(`[data-tooltip-content="${SELECT_ALL_TIP}"]`) !== null
 
-describe('Select all tooltip — toolkits that keep it', () => {
+describe('Select all tooltip — removed from every tools section', () => {
   beforeEach(() => {
     assistantsStore.getAssistantToolkits = vi.fn().mockResolvedValue(undefined)
   })
   afterEach(cleanup)
 
-  it('keeps the tooltip for an external toolkit with another id', async () => {
+  it('has no tooltip for an external toolkit, keeping the label', async () => {
     assistantsStore.availableToolkits = [makeToolkit('SharePointToolkit', true)]
 
     render(
@@ -81,10 +80,11 @@ describe('Select all tooltip — toolkits that keep it', () => {
     )
 
     expect(await screen.findByRole('checkbox', { name: /Select all/i })).toBeInTheDocument()
-    expect(selectAllTooltipShown()).toBe(true)
+    expect(screen.getByText('Select all')).toBeInTheDocument()
+    expect(selectAllTooltipShown()).toBe(false)
   })
 
-  it('keeps the tooltip for an internal CodeAnalysisToolkit rendered through AvailableToolsSection', () => {
+  it('has no tooltip for an internal CodeAnalysisToolkit rendered through AvailableToolsSection', () => {
     const toolkitRenderProps = {
       settings: {},
       selectedToolkits: [],
@@ -101,7 +101,7 @@ describe('Select all tooltip — toolkits that keep it', () => {
 
     render(
       <AvailableToolsSection
-        internalToolkits={[makeToolkit(TOOLKITS.CodeAnalysis, false)]}
+        internalToolkits={[makeToolkit('CodeAnalysisToolkit', false)]}
         toolkitRenderProps={toolkitRenderProps}
         singleToolSelection={false}
         defaultOpen
@@ -109,11 +109,11 @@ describe('Select all tooltip — toolkits that keep it', () => {
     )
 
     expect(screen.getByRole('checkbox', { name: /Select all/i })).toBeInTheDocument()
-    expect(selectAllTooltipShown()).toBe(true)
+    expect(selectAllTooltipShown()).toBe(false)
   })
 
   it('keeps the Select all checkbox disabled under Smart Tools for CodeAnalysisToolkit', async () => {
-    assistantsStore.availableToolkits = [makeToolkit(TOOLKITS.CodeAnalysis, true)]
+    assistantsStore.availableToolkits = [makeToolkit('CodeAnalysisToolkit', true)]
 
     render(
       <ExternalToolsSection

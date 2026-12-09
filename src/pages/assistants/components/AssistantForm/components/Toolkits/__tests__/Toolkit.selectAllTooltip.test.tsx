@@ -39,7 +39,7 @@ const toolkit = {
   is_external: false,
 } as unknown as AssistantToolkit
 
-const renderToolkit = (hideSelectAllTooltip?: boolean, toggleAllTools = vi.fn()) =>
+const renderToolkit = (toggleAllTools = vi.fn()) =>
   render(
     <Toolkit
       toolkit={toolkit}
@@ -50,33 +50,24 @@ const renderToolkit = (hideSelectAllTooltip?: boolean, toggleAllTools = vi.fn())
       updateToolSetting={vi.fn()}
       updateToolkitSetting={vi.fn()}
       onAddSettingClick={vi.fn()}
-      hideSelectAllTooltip={hideSelectAllTooltip}
     />
   )
 
 const selectAllTooltipTrigger = () =>
   document.querySelector(`[data-tooltip-content="${SELECT_ALL_TIP}"]`)
 
-describe('Toolkit — Select all tooltip', () => {
+describe('Toolkit — Select all checkbox', () => {
   afterEach(cleanup)
 
-  it('shows the Select all tooltip when hideSelectAllTooltip is unset', () => {
+  it('renders no Select all tooltip', () => {
     renderToolkit()
 
-    expect(selectAllTooltipTrigger()).not.toBeNull()
-  })
-
-  it('shows the Select all tooltip when hideSelectAllTooltip is false', () => {
-    renderToolkit(false)
-
-    expect(selectAllTooltipTrigger()).not.toBeNull()
-  })
-
-  it('hides the Select all tooltip when hideSelectAllTooltip is true, keeping the checkbox working', async () => {
-    const toggleAllTools = vi.fn()
-    renderToolkit(true, toggleAllTools)
-
     expect(selectAllTooltipTrigger()).toBeNull()
+  })
+
+  it('keeps the Select all label and toggle working without a tooltip', async () => {
+    const toggleAllTools = vi.fn()
+    renderToolkit(toggleAllTools)
 
     const selectAll = screen.getByRole('checkbox', { name: /Select all/i })
     await userEvent.click(selectAll)

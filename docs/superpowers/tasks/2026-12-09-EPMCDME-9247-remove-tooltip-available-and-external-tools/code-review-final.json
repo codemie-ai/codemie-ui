@@ -1,0 +1,14 @@
+{
+  "decision": "approve",
+  "rationale": "Only the edge-case lens ran (compact profile); it returned zero findings. No story or spec existed, so acceptance did not run and confidence is low. Triage grep found no dangling references to the removed constants, hideSelectAllTooltip or the allowlist, and standards were not audited (standards_expected false). Nothing deferred or dismissed; no fix pack written.",
+  "confidence": "low",
+  "risk_flags": [],
+  "business_review": [],
+  "standards_review": [
+    { "kind": "commit-format", "status": "na", "notes": "Standards audit not expected for this profile; not checked." },
+    { "kind": "code-quality", "status": "na", "notes": "Standards audit not expected for this profile; not checked." },
+    { "kind": "security", "status": "na", "notes": "Standards audit not expected for this profile; not checked." }
+  ],
+  "findings": [],
+  "deferred": []
+}
