@@ -35,7 +35,6 @@ const notAssignedCard = (category: BudgetCategory): BudgetCardData => ({
   overrideCount: 0,
   zeroLimitMemberCount: 0,
   memberCount: null,
-  allocatedMemberBudgetTotal: null,
   unassignedSpend: null,
 })
 
@@ -61,7 +60,6 @@ const toCardData = (category: BudgetCategory, row?: LinkedProjectBudget): Budget
     overrideCount: 0,
     zeroLimitMemberCount: 0,
     memberCount: budget.member_count,
-    allocatedMemberBudgetTotal: budget.allocated_member_budget_total,
     unassignedSpend: null,
   }
 }

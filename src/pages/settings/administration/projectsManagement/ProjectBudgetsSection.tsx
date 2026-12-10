@@ -61,7 +61,6 @@ export interface BudgetCardData {
   remaining: number | null
   overrideCount: number
   memberCount: number | null
-  allocatedMemberBudgetTotal: number | null
   /** Equal-share members whose enforced limit is $0.00, so they cannot spend. */
   zeroLimitMemberCount: number
   /** Spend left behind by a budget that was later removed or redistributed. */
@@ -76,10 +75,7 @@ const zeroLimitWarningMessage = (category: BudgetCategory, count: number): strin
   } a $0.00 limit and cannot spend. Increase the budget or turn off Enforce member spend limits.`
 
 const MemberAllocationSummary: FC<{ data: BudgetCardData }> = ({ data }) => (
-  <span>
-    {data.memberCount ?? 0} members · {formatCurrency(data.allocatedMemberBudgetTotal ?? 0)}{' '}
-    allocated
-  </span>
+  <span>{data.memberCount ?? 0} members</span>
 )
 
 const OverridesSummary: FC<{ data: BudgetCardData; projectName: string }> = ({
@@ -197,7 +193,7 @@ const budgetTableColumns: ColumnDefinition[] = [
     headClassNames: 'w-[10%]',
   },
   {
-    label: 'Member allocation',
+    label: 'Members',
     key: 'memberAllocation',
     type: DefinitionTypes.Custom,
     headClassNames: 'w-[18%]',
@@ -486,8 +482,6 @@ const ProjectBudgetsSection: FC<ProjectBudgetsSectionProps> = ({
         budget?.member_allocations.filter((allocation) => allocation.allocation_mode === 'fixed')
           .length ?? 0,
       memberCount: scope?.member_count ?? budget?.member_count ?? null,
-      allocatedMemberBudgetTotal:
-        scope?.allocated_member_budget_total ?? budget?.allocated_member_budget_total ?? null,
       zeroLimitMemberCount: scope?.zero_limit_member_count ?? budget?.zero_limit_member_count ?? 0,
       unassignedSpend,
     }

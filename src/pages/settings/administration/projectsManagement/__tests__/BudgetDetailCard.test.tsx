@@ -39,7 +39,6 @@ const assignedData = {
   overrideCount: 2,
   zeroLimitMemberCount: 0,
   memberCount: 3,
-  allocatedMemberBudgetTotal: 90,
   unassignedSpend: null,
 }
 
