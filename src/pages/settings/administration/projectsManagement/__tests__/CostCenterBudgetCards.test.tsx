@@ -127,10 +127,21 @@ describe('CostCenterBudgetCards', () => {
     expect(container.textContent).not.toMatch(/\$0/)
   })
 
-  it('does not present partial spend as a whole figure', () => {
+  it('shows partial spend, as the project budget page and the rollup do', () => {
     const row = {
       ...assignedRow,
+      spend_partial: true,
       budgets: [{ ...assignedRow.budgets[0], spend_partial: true }],
+    }
+    render(<CostCenterBudgetCards status="ready" projectName="alpha" row={row as any} />)
+
+    expect(screen.getAllByText(/^\$40(\.00)?$/)).toHaveLength(1)
+  })
+
+  it('does not show spend reported unavailable', () => {
+    const row = {
+      ...assignedRow,
+      budgets: [{ ...assignedRow.budgets[0], spend_unavailable: true }],
     }
     render(<CostCenterBudgetCards status="ready" projectName="alpha" row={row as any} />)
 

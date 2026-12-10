@@ -45,7 +45,11 @@ export interface CostCenterBudgetSummary {
   budgets: CostCenterAssignedBudgetSummary[]
 }
 
-/** Spend flags mean the figure is unknown or incomplete: show "-", never the number as if whole. */
+/**
+ * `spend_unavailable` means no figure exists: show "-". `spend_partial` means the figure is real but
+ * may miss spend not attributed to any project (always the case where the backend has no identity
+ * floor): show it, as the project's own budget page and the cost center rollup do.
+ */
 interface SpendQualification {
   spend_unavailable?: boolean
   spend_partial?: boolean
@@ -66,8 +70,7 @@ export interface LinkedProjectBudget
 export const hasUnknownSpend = (item: {
   current_spending: number | null
   spend_unavailable?: boolean
-  spend_partial?: boolean
-}): boolean => item.current_spending == null || !!item.spend_unavailable || !!item.spend_partial
+}): boolean => item.current_spending == null || !!item.spend_unavailable
 
 export interface CostCenterListItem {
   id: string

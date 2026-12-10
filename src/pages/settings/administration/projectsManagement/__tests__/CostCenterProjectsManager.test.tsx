@@ -398,15 +398,19 @@ describe('CostCenterProjectsManager budget columns', () => {
     expect(screen.queryByText('40%')).not.toBeInTheDocument()
   })
 
-  it('shows "-" instead of spend when spend is unknown or partial', async () => {
+  it('shows partial spend, and "-" only when spend is unknown', async () => {
     getCostCenterProjectBudgets.mockResolvedValue([
-      { ...assigned, spend_partial: true },
+      {
+        ...assigned,
+        spend_partial: true,
+        budgets: assigned.budgets.map((budget) => ({ ...budget, spend_partial: true })),
+      },
       { ...assigned, project_name: 'team-2', current_spending: null },
     ])
     renderManager()
 
     await waitFor(() =>
-      expect(screen.getByTestId('budgets-team-1')).toHaveTextContent('- / $100.00')
+      expect(screen.getByTestId('budgets-team-1')).toHaveTextContent('$40.00 / $100.00')
     )
     expect(screen.getByTestId('budgets-team-2')).toHaveTextContent('- / $100.00')
   })
