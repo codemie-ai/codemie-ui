@@ -1,5 +1,126 @@
 [
   {
+    "version": "2.75.0",
+    "date": "2026-12-10",
+    "sections": [
+      {
+        "code": "highlights",
+        "items": [
+          {
+            "title": "Download hosted-app versions from the UI",
+            "description": "Users can download a selected hosted-application version directly from CodeMie.",
+            "issues": [
+              { "key": "EPMCDME-17228", "type": "STORY", "link": "https://jiraeu.epam.com/browse/EPMCDME-17228" }
+            ]
+          },
+          {
+            "title": "Set a default project during bulk user assignment",
+            "description": "Project administrators can choose the default project while adding users in bulk.",
+            "issues": [
+              { "key": "EPMCDME-15767", "type": "STORY", "link": "https://jiraeu.epam.com/browse/EPMCDME-15767" }
+            ]
+          },
+          {
+            "title": "View per-project cost-center spending and budgets",
+            "description": "Cost Center Detail now provides a per-project spend and budget list.",
+            "issues": [
+              { "key": "EPMCDME-15624", "type": "STORY", "link": "https://jiraeu.epam.com/browse/EPMCDME-15624" }
+            ]
+          }
+        ]
+      },
+      {
+        "code": "features",
+        "items": [
+          {
+            "title": "Budget allocation and override improvements",
+            "description": "Consolidated the \"Use project allocation\" option into a single action in the Budget Override popup, and service accounts assigned to budgeted projects are no longer charged to a personal budget.",
+            "issues": [
+              { "key": "EPMCDME-17067", "type": "TASK", "link": "https://jiraeu.epam.com/browse/EPMCDME-17067" },
+              { "key": "EPMCDME-18517", "type": "STORY", "link": "https://jiraeu.epam.com/browse/EPMCDME-18517" }
+            ]
+          },
+          {
+            "title": "Technical improvements",
+            "description": "Dependency updates, CI/CD pipeline cleanup, developer tooling and test coverage improvements across the platform.",
+            "issues": []
+          },
+          {
+            "title": "Security and dependency maintenance",
+            "description": "Applied non-sensitive dependency and security remediation across platform components.",
+            "issues": []
+          }
+        ]
+      },
+      {
+        "code": "fixes",
+        "items": [
+          {
+            "title": "Knowledge-base search relevance",
+            "description": "Improved Confluence knowledge-base search so long pages and header matches are returned within top results.",
+            "issues": [
+              { "key": "EPMCDME-18122", "type": "BUG", "link": "https://jiraeu.epam.com/browse/EPMCDME-18122" }
+            ]
+          },
+          {
+            "title": "Project management display and analytics",
+            "description": "Fixed clipped project user-count badges and corrected the default analytics time range for projects without an assigned budget.",
+            "issues": [
+              { "key": "EPMCDME-17864", "type": "BUG", "link": "https://jiraeu.epam.com/browse/EPMCDME-17864" },
+              { "key": "EPMCDME-16642", "type": "BUG", "link": "https://jiraeu.epam.com/browse/EPMCDME-16642" }
+            ]
+          },
+          {
+            "title": "Assistant tools and model integrations",
+            "description": "Preserved provider-declared parameter descriptions and enums, restored MCP tool arguments for Expertise Search, fixed Claude prompt-cache checkpoint reuse, and addressed missing DeepSeek prompt variables.",
+            "issues": [
+              { "key": "EPMCDME-17763", "type": "BUG", "link": "https://jiraeu.epam.com/browse/EPMCDME-17763" },
+              { "key": "EPMCDME-15972", "type": "BUG", "link": "https://jiraeu.epam.com/browse/EPMCDME-15972" },
+              { "key": "EPMCDME-16827", "type": "BUG", "link": "https://jiraeu.epam.com/browse/EPMCDME-16827" },
+              { "key": "EPMCDME-7785", "type": "BUG", "link": "https://jiraeu.epam.com/browse/EPMCDME-7785" }
+            ]
+          },
+          {
+            "title": "Shared assistants in personal-project filter",
+            "description": "The personal-project filter of the assistant list now includes shared assistants regardless of email address casing.",
+            "issues": [
+              { "key": "EPMCDME-18531", "type": "TASK", "link": "https://jiraeu.epam.com/browse/EPMCDME-18531" }
+            ]
+          },
+          {
+            "title": "Workflow execution with empty lists",
+            "description": "Workflow iterators now continue to subsequent nodes when processing an empty list.",
+            "issues": [
+              { "key": "EPMCDME-11724", "type": "BUG", "link": "https://jiraeu.epam.com/browse/EPMCDME-11724" }
+            ]
+          },
+          {
+            "title": "Chat and assistant UI refinements",
+            "description": "Fixed Safari chat composer recovery after streaming errors and removed duplicated \"Select all\" tooltips from assistant configuration pages.",
+            "issues": [
+              { "key": "EPMCDME-16141", "type": "BUG", "link": "https://jiraeu.epam.com/browse/EPMCDME-16141" },
+              { "key": "EPMCDME-9247", "type": "BUG", "link": "https://jiraeu.epam.com/browse/EPMCDME-9247" }
+            ]
+          },
+          {
+            "title": "Activity metadata ordering",
+            "description": "Category options returned by activity-event metadata are now sorted alphabetically.",
+            "issues": [
+              { "key": "EPMCDME-17803", "type": "BUG", "link": "https://jiraeu.epam.com/browse/EPMCDME-17803" }
+            ]
+          },
+          {
+            "title": "LLM cache-cost reporting",
+            "description": "Langfuse now displays cache costs when LLM caching is enabled through the `cache_disabled` API parameter.",
+            "issues": [
+              { "key": "EPMCDME-10541", "type": "BUG", "link": "https://jiraeu.epam.com/browse/EPMCDME-10541" }
+            ]
+          }
+        ]
+      }
+    ]
+  },
+  {
     "version": "2.74.0",
     "date": "2026-12-07",
     "sections": [
