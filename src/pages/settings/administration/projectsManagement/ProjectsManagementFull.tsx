@@ -73,6 +73,7 @@ const FEATURE_FLAG_PROJECT_CREATION = 'features:userAbilityToCreateProject'
 const FEATURE_FLAG_COST_CENTERS = 'features:costCenters'
 const COST_CENTER_COLUMN_KEY = 'cost_center_name'
 const BUDGETS_COLUMN_KEY = 'budgets'
+const USERS_COLUMN_KEY = 'users'
 
 const budgetAssignmentFilterOptions = [
   { label: 'All projects', value: 'all' },
@@ -148,16 +149,17 @@ const columnDefinitions: ColumnDefinition[] = [
     label: 'Created',
     type: DefinitionTypes.Date,
     sortable: true,
-    headClassNames: 'w-28',
+    headClassNames: 'w-[10%]',
   },
   {
     key: 'assignments',
     label: 'Assignments',
     type: DefinitionTypes.Custom,
+    headClassNames: 'w-[21%]',
     fullWidthInCard: true,
   },
-  { key: 'users', label: 'Users', type: DefinitionTypes.Custom, headClassNames: 'w-28' },
-  { key: 'actions', label: 'Actions', type: DefinitionTypes.Custom, headClassNames: 'w-20' },
+  { key: USERS_COLUMN_KEY, label: 'Users', type: DefinitionTypes.Custom, headClassNames: 'w-28' },
+  { key: 'actions', label: 'Actions', type: DefinitionTypes.Custom, headClassNames: 'w-[6%]' },
 ]
 
 const ProjectNameCell = ({
@@ -266,11 +268,19 @@ const ProjectsManagementFull: FC = () => {
 
   const effectiveColumnDefinitions = useMemo(
     () =>
-      columnDefinitions.filter(
-        (c) =>
-          (isCostCentersEnabled || c.key !== COST_CENTER_COLUMN_KEY) &&
-          (isBudgetManagementEnabled || c.key !== BUDGETS_COLUMN_KEY)
-      ),
+      columnDefinitions
+        .filter(
+          (c) =>
+            (isCostCentersEnabled || c.key !== COST_CENTER_COLUMN_KEY) &&
+            (isBudgetManagementEnabled || c.key !== BUDGETS_COLUMN_KEY)
+        )
+        // Budgets is the only column without a width. When it is hidden, a fixed-width Users
+        // column would absorb all the spare table width, so Users takes a percentage instead.
+        .map((c) =>
+          !isBudgetManagementEnabled && c.key === USERS_COLUMN_KEY
+            ? { ...c, headClassNames: 'w-[12%]' }
+            : c
+        ),
     [isCostCentersEnabled, isBudgetManagementEnabled]
   )
 

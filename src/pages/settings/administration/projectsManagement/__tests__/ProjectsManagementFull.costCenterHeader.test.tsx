@@ -16,6 +16,7 @@
 import { act, render, screen } from '@testing-library/react'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
+import { useBudgetManagementEnabled } from '@/hooks/useFeatureFlags'
 import { projectsStore } from '@/store/projects'
 import { userStore } from '@/store/user'
 import { getFilters } from '@/utils/filters'
@@ -80,22 +81,35 @@ beforeEach(() => {
   mockGet.mockReset()
   mockGet.mockResolvedValue(mockResponse)
   vi.mocked(getFilters).mockReturnValue({ budget_assignment: 'assigned' } as any)
+  vi.mocked(useBudgetManagementEnabled).mockReturnValue([true, true] as any)
   projectsStore.projects = []
   projectsStore.pagination = { page: 0, perPage: 10, totalPages: 0, totalCount: 0 } as any
   userStore.user = { platform_role: 'admin', isAdmin: true } as any
 })
 
 describe('ProjectsManagementFull cost center header', () => {
-  it('gives Cost center a 10% width, Created a fixed width and leaves Budgets and Assignments unconstrained', async () => {
+  it('keeps the original column widths and gives Users a fixed width when Budgets is shown', async () => {
     await act(async () => {
       render(<ProjectsManagementFull />)
     })
 
     expect(screen.getByRole('columnheader', { name: 'Cost center' })).toHaveClass('w-[10%]')
-    expect(screen.getByRole('columnheader', { name: /Created/ })).toHaveClass('w-28')
-    expect(screen.getByRole('columnheader', { name: 'Budgets' }).className).not.toMatch(/\bw-\[/)
-    expect(screen.getByRole('columnheader', { name: 'Assignments' }).className).not.toMatch(
-      /\bw-\[/
-    )
+    expect(screen.getByRole('columnheader', { name: /Created/ })).toHaveClass('w-[10%]')
+    expect(screen.getByRole('columnheader', { name: 'Assignments' })).toHaveClass('w-[21%]')
+    expect(screen.getByRole('columnheader', { name: 'Users' })).toHaveClass('w-28')
+    expect(screen.getByRole('columnheader', { name: 'Actions' })).toHaveClass('w-[6%]')
+    expect(screen.getByRole('columnheader', { name: 'Budgets' }).className).not.toMatch(/\bw-/)
+  })
+
+  it('gives Users a percentage width when Budgets is hidden', async () => {
+    vi.mocked(useBudgetManagementEnabled).mockReturnValue([false, true] as any)
+
+    await act(async () => {
+      render(<ProjectsManagementFull />)
+    })
+
+    expect(screen.queryByRole('columnheader', { name: 'Budgets' })).not.toBeInTheDocument()
+    expect(screen.getByRole('columnheader', { name: 'Users' })).toHaveClass('w-[12%]')
+    expect(screen.getByRole('columnheader', { name: 'Users' })).not.toHaveClass('w-28')
   })
 })
