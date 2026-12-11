@@ -29,7 +29,7 @@ export const BLOCKED_IMAGE_BADGE_TITLE = 'Image not displayed: domain is not on 
 // rendered <p> — `.markdown … p :not(.code-block)` sets font-size/line-height — and a descendant
 // selector outranks a plain utility class, so the chip would silently render at body-copy size.
 const BLOCKED_IMAGE_BADGE_STYLE =
-  'inline-flex items-center gap-1 align-middle mx-0.5 px-1.5 max-w-full rounded border border-dashed border-border-subtle bg-surface-elevated font-mono !text-xs !leading-5 text-text-info break-all'
+  'inline-flex items-center gap-1 align-middle mx-0.5 px-1.5 max-w-full rounded border border-dashed border-border-subtle bg-surface-elevated font-ui-mono !text-xs !leading-5 text-text-info break-all'
 
 // That same markdown rule also sets `margin-bottom: 0.5rem` on descendants. Left alone it turns the
 // icon's 1em box into a margin box exactly as tall as the flex line, leaving `items-center` nothing

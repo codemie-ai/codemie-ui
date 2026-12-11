@@ -144,13 +144,13 @@ const processingSummaryFields = [
 ]
 
 const styles = {
-  sectionTitle: 'font-bold text-xs leading-none font-mono text-text-primary mb-3',
+  sectionTitle: 'font-bold text-xs leading-none font-ui-mono text-text-primary mb-3',
   textScroll:
     'overflow-y-scroll max-h-36 pt-1 whitespace-pre-wrap break-words text-xs text-text-quaternary',
-  propertyLabel: 'font-mono font-normal text-xs leading-5 text-text-tertiary text-nowrap',
-  propertyValue: 'font-mono font-semibold text-xs leading-5 text-text-primary',
+  propertyLabel: 'font-ui-mono font-normal text-xs leading-5 text-text-tertiary text-nowrap',
+  propertyValue: 'font-ui-mono font-semibold text-xs leading-5 text-text-primary',
   properyTagValue:
-    't-mono font-semibold text-xs leading-5 text-text-primary bg-surface-base-secondary border border-border-specific-panel-outline rounded-lg py-0.5 px-2 text-center',
+    'font-semibold text-xs leading-5 text-text-primary bg-surface-base-secondary border border-border-specific-panel-outline rounded-lg py-0.5 px-2 text-center',
   row: 'flex gap-1 items-center',
   col: 'flex flex-col',
 }
@@ -431,7 +431,7 @@ const DataSourceDetails: React.FC<DataSourceDetailsProps> = ({ dataSource }) => 
             />
           </div>
           <div className="flex flex-col gap-2">
-            <h4 className="text-2xl font-semibold font-mono">
+            <h4 className="text-2xl font-semibold font-ui-mono">
               {dataSource.repo_name || dataSource.full_name || 'N/A'}
             </h4>
             {isSharePointIndex(dataSource) && <DataSourceStatus item={dataSource} inlineError />}
@@ -851,7 +851,7 @@ const DataSourceDetails: React.FC<DataSourceDetailsProps> = ({ dataSource }) => 
                   {isCustomSchedule && (
                     <div className="flex flex-col gap-1">
                       <p className="text-xs text-text-quaternary">Cron expression</p>
-                      <code className="w-fit px-2 py-1.5 flex items-center bg-surface-base-chat rounded-lg border border-border-specific-panel-outline text-xs leading-5 font-mono text-text-primary">
+                      <code className="w-fit px-2 py-1.5 flex items-center bg-surface-base-chat rounded-lg border border-border-specific-panel-outline text-xs leading-5 font-ui-code text-text-primary">
                         {dataSource.cron_expression}
                       </code>
                     </div>

@@ -84,7 +84,7 @@ export const ChipWrapper: React.FC<ChipWrapperProps> = ({
   const name = label?.trim() || templateText || optionText
 
   return (
-    <span className="inline-flex items-center gap-1.5 py-0.5 px-2 h-7 rounded-lg border border-border-structural bg-surface-base-secondary text-text-primary font-geist-mono text-xs leading-6 font-semibold cursor-default">
+    <span className="inline-flex items-center gap-1.5 py-0.5 px-2 h-7 rounded-lg border border-border-structural bg-surface-base-secondary text-text-primary font-body text-xs leading-6 font-semibold cursor-default">
       {content}
       <button
         type="button"

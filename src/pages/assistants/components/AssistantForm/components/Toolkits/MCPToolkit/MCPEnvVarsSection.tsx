@@ -76,7 +76,7 @@ const MCPEnvVarsSection: React.FC<MCPEnvVarsSectionProps> = ({
           />
           <div className="text-xs text-text-quaternary">
             MCP integration setting name:{' '}
-            <span className="font-mono">
+            <span className="font-ui-code">
               {serverConfigName.replace(/[^a-zA-Z0-9]/g, '_')}_env_vars
             </span>
             <br />

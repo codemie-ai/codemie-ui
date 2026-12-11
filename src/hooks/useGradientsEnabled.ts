@@ -13,10 +13,8 @@
 // limitations under the License.
 //
 
-import { useState } from 'react'
-
+import { useBrandGradientsEnabled } from '@/hooks/useBrandGradientsEnabled'
 import { useTheme } from '@/hooks/useTheme'
-import { areBrandGradientsEnabled } from '@/utils/brand'
 
 /**
  * Whether background gradients show. A brand that sets effects.gradients to "none" removes them for
@@ -24,7 +22,7 @@ import { areBrandGradientsEnabled } from '@/utils/brand'
  */
 export const useGradientsEnabled = (): boolean => {
   const { appearance } = useTheme()
-  const [brandGradientsEnabled] = useState(areBrandGradientsEnabled)
+  const brandGradientsEnabled = useBrandGradientsEnabled()
 
   return brandGradientsEnabled && (appearance?.gradients ?? true)
 }

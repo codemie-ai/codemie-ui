@@ -26,7 +26,7 @@ interface IssueLinkProps {
 export const IssueLink: FC<IssueLinkProps> = ({ issue }) => (
   <Link
     url={issue.link}
-    className="!w-auto inline-flex font-geist-mono font-normal text-sm leading-5"
+    className="!w-auto inline-flex font-body font-normal text-sm leading-5"
     tooltip={`${issue.type}: ${issue.key}`}
   >
     {issue.key}

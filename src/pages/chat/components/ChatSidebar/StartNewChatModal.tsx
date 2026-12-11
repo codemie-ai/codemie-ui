@@ -116,7 +116,7 @@ const StartNewChatModal = (props: StartNewChatModalProps) => {
       <span className="text-sm truncate flex-1 min-w-0">{assistant.name}</span>
       <span
         aria-hidden="true"
-        className="h-7 px-2 inline-flex items-center rounded-lg border border-border-primary bg-surface-base-secondary font-mono text-xs font-semibold whitespace-nowrap opacity-0 group-hover:opacity-100 group-focus-visible:opacity-100 transition-opacity"
+        className="h-7 px-2 inline-flex items-center rounded-lg border border-border-primary bg-surface-base-secondary font-ui-mono text-xs font-semibold whitespace-nowrap opacity-0 group-hover:opacity-100 group-focus-visible:opacity-100 transition-opacity"
       >
         New Chat
       </span>

@@ -58,3 +58,19 @@ describe('main.scss --font-family-body-sans custom property', () => {
     expect(decl?.[0]).not.toContain('GeistMono')
   })
 })
+
+describe('main.scss body font', () => {
+  let mainScssContent: string
+
+  beforeAll(() => {
+    mainScssContent = readFileSync(resolve(__dirname, '../main.scss'), 'utf-8')
+  })
+
+  it('reads --font-family-body with GeistMono as the fallback', () => {
+    const bodyRule = mainScssContent.match(
+      /\n\/\/ Generic styles to override default HTML\nbody\s*{[^}]*}/s
+    )
+    expect(bodyRule).not.toBeNull()
+    expect(bodyRule?.[0]).toContain('font-family: var(--font-family-body, "GeistMono", monospace);')
+  })
+})

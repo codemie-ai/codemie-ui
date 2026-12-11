@@ -29,7 +29,7 @@ export const AutoCredentialsSwitch = ({
   <Switch
     disabled={disabled}
     label="Automatic Credentials Lookup"
-    labelClassName="font-geist-mono text-sm text-text-primary whitespace-nowrap max-sm:whitespace-normal"
+    labelClassName="font-body text-sm text-text-primary whitespace-nowrap max-sm:whitespace-normal"
     hint={
       isAutoMode
         ? 'Each user will use their own integration automatically. Recommended for shared assistants.'

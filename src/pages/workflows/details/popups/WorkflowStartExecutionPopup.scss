@@ -17,7 +17,7 @@
   @apply p-0 w-full rounded max-h-[200px] overflow-y-auto;
 
   .ql-editor {
-    @apply transition rounded-lg pr-11 font-geist-mono text-sm;
+    @apply transition rounded-lg pr-11 font-body text-sm;
     @apply border-2 border-border-primary hover:border-border-secondary focus:border-border-secondary;
   }
 

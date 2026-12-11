@@ -13,8 +13,10 @@
 // limitations under the License.
 //
 
-import { renderHook } from '@testing-library/react'
+import { act, renderHook } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+
+import { notifyBrandStylesLoaded } from '@/utils/brand'
 
 import { useGradientsEnabled } from '../useGradientsEnabled'
 
@@ -49,6 +51,31 @@ describe('useGradientsEnabled', () => {
     html.style.setProperty('--brand-gradients', 'none')
 
     expect(renderHook(() => useGradientsEnabled()).result.current).toBe(false)
+  })
+
+  it('turns gradients off when the brand stylesheet loads after the screen opened', () => {
+    const { result } = renderHook(() => useGradientsEnabled())
+    expect(result.current).toBe(true)
+
+    html.style.setProperty('--brand-gradients', 'none')
+    act(() => notifyBrandStylesLoaded())
+
+    expect(result.current).toBe(false)
+  })
+
+  it('does not miss a stylesheet that loads between the first read and the subscription', () => {
+    let first = true
+    const { result } = renderHook(() => {
+      const enabled = useGradientsEnabled()
+      if (first) {
+        first = false
+        html.style.setProperty('--brand-gradients', 'none') // the stylesheet arrives while the screen opens
+      }
+
+      return enabled
+    })
+
+    expect(result.current).toBe(false)
   })
 
   it('lets the brand win over Custom Appearance', () => {

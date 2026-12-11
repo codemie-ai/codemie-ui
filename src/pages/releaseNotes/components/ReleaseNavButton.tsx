@@ -40,11 +40,11 @@ export const ReleaseNavButton: FC<ReleaseNavButtonProps> = ({ release, isSelecte
         isSelected && 'bg-surface-specific-dropdown-hover'
       )}
     >
-      <span className="text-sm font-semibold leading-5 text-text-primary font-geist-mono">
+      <span className="text-sm font-semibold leading-5 text-text-primary font-body">
         {release.version}
       </span>
       {release.date && (
-        <span className="text-xs leading-4 text-text-quaternary font-geist-mono">
+        <span className="text-xs leading-4 text-text-quaternary font-body">
           {formatDateTime(release.date, 'day')}
         </span>
       )}

@@ -41,7 +41,7 @@ const ServerVariables: FC<ServerVariablesProps> = ({ variables }) => {
             className="bg-surface-base-secondary border border-border-structural rounded-lg p-3 flex flex-col gap-2"
           >
             <div className="flex items-center justify-between">
-              <span className="text-xs font-mono font-semibold text-text-primary">
+              <span className="text-xs font-ui-code font-semibold text-text-primary">
                 {variable.name}
               </span>
               {variable.required && <span className="text-xs text-failed-secondary">Required</span>}

@@ -16,18 +16,26 @@
 import { useEffect, useState } from 'react'
 
 import { useTheme } from '@/hooks/useTheme'
-import { getBrandGradientTint } from '@/utils/brand'
+import { getBrandGradientTint, subscribeToBrandStyles } from '@/utils/brand'
 
 /**
  * The brand tint ("r g b") of the glows for the active theme, or null when the brand sets none.
  * The token has a value per theme, so it is read again when the theme changes. A Custom Appearance preset
- * keeps `theme` at "custom" and changes only `isDark`, so both are dependencies.
+ * keeps `theme` at "custom" and changes only `isDark`, so both are dependencies. It is also read again when a
+ * brand stylesheet finishes loading, so a screen that opened before a late stylesheet arrived adopts the tint.
  */
 export const useBrandGradientTint = (): string | null => {
   const { theme, isDark } = useTheme()
   const [tint, setTint] = useState<string | null>(getBrandGradientTint)
 
   useEffect(() => setTint(getBrandGradientTint()), [theme, isDark])
+  useEffect(() => {
+    const refresh = () => setTint(getBrandGradientTint())
+    const unsubscribe = subscribeToBrandStyles(refresh)
+    refresh() // a stylesheet that loaded before the subscription is read here
+
+    return unsubscribe
+  }, [])
 
   return tint
 }

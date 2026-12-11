@@ -77,7 +77,7 @@ const RuntimeError: FC<RuntimeErrorProps> = ({ errorDetails, onGoHome }) => {
                 {isDetailsOpen && (
                   <div className="bg-surface-base-secondary p-4 text-left border-t border-border-secondary">
                     <div className="overflow-auto max-h-64 pr-2 show-scroll">
-                      <pre className="font-geist-mono font-medium text-sm leading-3.5 text-text-main whitespace-pre-wrap break-words m-0">
+                      <pre className="font-code font-medium text-sm leading-3.5 text-text-main whitespace-pre-wrap break-words m-0">
                         {errorDetails}
                       </pre>
                     </div>

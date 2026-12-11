@@ -81,12 +81,12 @@ const ImageDropZone = ({
             onUploadClick()
           }}
           disabled={disabled}
-          className="font-mono text-xs font-semibold h-7 px-2 gap-2 flex-shrink-0 w-32"
+          className="font-ui-mono text-xs font-semibold h-7 px-2 gap-2 flex-shrink-0 w-32"
         >
           Upload logo
         </Button>
         {uploadError && (
-          <p className="font-mono text-xs leading-4 text-failed-secondary">{uploadError}</p>
+          <p className="font-ui-mono text-xs leading-4 text-failed-secondary">{uploadError}</p>
         )}
       </div>
     </div>

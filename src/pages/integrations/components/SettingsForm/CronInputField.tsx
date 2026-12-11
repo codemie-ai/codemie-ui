@@ -84,7 +84,7 @@ const CronInputField: React.FC<CronInputFieldProps> = ({
       />
       {preview && (
         <output className="mt-1 rounded border border-border-primary bg-fill-secondary p-2.5 block">
-          <p className="font-mono text-sm font-semibold text-text-primary">{preview.desc}</p>
+          <p className="font-ui-mono text-sm font-semibold text-text-primary">{preview.desc}</p>
           {preview.nextRun && (
             <p className="mt-0.5 text-xs text-text-secondary">
               {'Next run: '}

@@ -82,7 +82,7 @@ const AceEditor = forwardRef<AceEditorRef, AceEditorProps>(
         value,
         readOnly: readonly,
         fontSize: 14,
-        fontFamily: 'Geist',
+        fontFamily: 'var(--font-family-code-block, GeistMono, monospace)',
         showPrintMargin: false,
         highlightActiveLine: !readonly,
         highlightGutterLine: !readonly,
@@ -191,7 +191,7 @@ const AceEditor = forwardRef<AceEditorRef, AceEditorProps>(
       <div
         ref={containerRef}
         className={cn(
-          'text-sm rounded-xl w-full h-full [&_div]:!font-geist-mono',
+          'text-sm rounded-xl w-full h-full [&_div]:!font-code',
           { 'ace-show-tabs': showInvisibles },
           className
         )}

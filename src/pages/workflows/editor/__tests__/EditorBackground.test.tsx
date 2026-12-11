@@ -15,9 +15,17 @@
 
 import { cleanup, render } from '@testing-library/react'
 import { ReactFlow, ReactFlowProvider } from '@xyflow/react'
-import { afterEach, describe, expect, it } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 import EditorBackground from '../EditorBackground'
+
+const mockUseGradientsEnabled = vi.hoisted(() => vi.fn())
+
+vi.mock('@/hooks/useGradientsEnabled', () => ({ useGradientsEnabled: mockUseGradientsEnabled }))
+
+const mockUseBrandGradientTint = vi.hoisted(() => vi.fn())
+
+vi.mock('@/hooks/useBrandGradientTint', () => ({ useBrandGradientTint: mockUseBrandGradientTint }))
 
 const patternIds = (container: HTMLElement) =>
   [...container.querySelectorAll('svg pattern')].map((el) => el.getAttribute('id'))
@@ -41,6 +49,11 @@ const DualCanvas = ({ editorId, diffId }: { editorId?: string; diffId?: string }
   </>
 )
 
+beforeEach(() => {
+  mockUseGradientsEnabled.mockReturnValue(true)
+  mockUseBrandGradientTint.mockReturnValue(null)
+})
+
 afterEach(cleanup)
 
 describe('EditorBackground', () => {
@@ -62,5 +75,44 @@ describe('EditorBackground', () => {
     expect(ids[0]).not.toBe(ids[1])
     expect(ids.some((id) => id?.includes('workflow-editor'))).toBe(true)
     expect(ids.some((id) => id?.includes('workflow-visual-diff'))).toBe(true)
+  })
+})
+
+describe('EditorBackground gradients', () => {
+  const renderFullscreen = () =>
+    render(
+      <ReactFlowProvider>
+        <ReactFlow>
+          <EditorBackground isFullscreen />
+        </ReactFlow>
+      </ReactFlowProvider>
+    )
+
+  it('shows the corner gradient images in fullscreen when gradients are enabled', () => {
+    mockUseGradientsEnabled.mockReturnValue(true)
+
+    expect(renderFullscreen().container.querySelectorAll('img')).toHaveLength(2)
+  })
+
+  it('shows no gradient image when gradients are disabled', () => {
+    mockUseGradientsEnabled.mockReturnValue(false)
+
+    expect(renderFullscreen().container.querySelectorAll('img')).toHaveLength(0)
+  })
+
+  it('shows the bare images when the brand sets no gradient color', () => {
+    const { container } = renderFullscreen()
+
+    expect(container.querySelectorAll('[data-testid="gradient-tint"]')).toHaveLength(0)
+  })
+
+  it('recolors both images with the brand gradient color', () => {
+    mockUseBrandGradientTint.mockReturnValue('10 20 30')
+
+    const { container } = renderFullscreen()
+    const tints = container.querySelectorAll<HTMLElement>('[data-testid="gradient-tint"]')
+
+    expect(tints).toHaveLength(2)
+    tints.forEach((el) => expect(el.style.backgroundColor).toBe('rgb(10, 20, 30)'))
   })
 })

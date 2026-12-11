@@ -185,7 +185,7 @@ const BudgetModal: FC<BudgetModalProps> = ({ visible, budget, onHide, onSubmit }
         {isEdit && budget?.budget_id && (
           <div>
             <div className="text-xs text-text-quaternary mb-1">Budget ID</div>
-            <div className="text-sm text-text-primary font-mono">{budget.budget_id}</div>
+            <div className="text-sm text-text-primary font-ui-code">{budget.budget_id}</div>
           </div>
         )}
 
@@ -288,7 +288,6 @@ const BudgetModal: FC<BudgetModalProps> = ({ visible, budget, onHide, onSubmit }
             )}
           />
         </div>
-
       </form>
     </Popup>
   )

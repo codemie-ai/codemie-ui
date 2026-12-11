@@ -82,7 +82,7 @@ const TermsAndConditionsPage: FC = () => {
   return (
     <PageLayout limitWidth>
       <article className="terms-document w-full max-w-[760px] mx-auto py-7 font-geist lg:py-9">
-        <header className="terms-document__hero relative overflow-hidden rounded-2xl border border-border-specific-panel-outline bg-surface-base-secondary px-5 py-5 shadow-sm sm:px-6">
+        <header className="terms-document__hero font-ui-sans relative overflow-hidden rounded-2xl border border-border-specific-panel-outline bg-surface-base-secondary px-5 py-5 shadow-sm sm:px-6">
           <div className="terms-document__hero-glow" aria-hidden="true" />
           <p className="relative mb-3 text-xs font-semibold uppercase tracking-[0.18em] text-text-accent-status">
             {getProductName()} Policy
@@ -107,7 +107,7 @@ const TermsAndConditionsPage: FC = () => {
               </article>
             ))
           ) : (
-            <p className="text-sm leading-6 text-text-secondary">
+            <p className="font-ui-sans text-sm leading-6 text-text-secondary">
               Terms and Conditions are currently unavailable. Please try again later.
             </p>
           )}

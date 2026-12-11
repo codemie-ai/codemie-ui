@@ -243,7 +243,7 @@ const MCPServerModal: React.FC<MCPServerModalProps> = (props) => {
                     '{\n  "command": "npx",\n  "args": ["@modelcontextprotocol/server-example"]\n}'
                   }
                   rows={10}
-                  className="font-mono text-xs"
+                  className="font-ui-code text-xs"
                   error={errors.serverConfig?.message}
                 />
               )}

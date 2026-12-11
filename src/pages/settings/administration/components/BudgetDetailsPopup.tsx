@@ -39,7 +39,7 @@ const BudgetDetailsPopup: FC<BudgetDetailsPopupProps> = ({ budget, onHide }) => 
       {budget && (
         <div className="flex flex-col gap-4 pb-4">
           <DetailRow label="Budget ID">
-            <span className="font-mono">{budget.budget_id}</span>
+            <span className="font-ui-code">{budget.budget_id}</span>
           </DetailRow>
           <DetailRow label="Name">{budget.name}</DetailRow>
           <DetailRow label="Description">{displayValue(budget.description)}</DetailRow>

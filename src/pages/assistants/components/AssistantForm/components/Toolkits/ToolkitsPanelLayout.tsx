@@ -56,7 +56,7 @@ const ToolkitsPanelLayout = ({
       leftIcon={<SearchSvg className="w-[18px] h-[18px] text-text-quaternary" />}
       rightIcon={clearButton}
       containerClass="h-8 bg-surface-base-secondary border-border-primary rounded-lg"
-      inputClass="font-geist-mono text-sm text-icon-primary placeholder:text-text-quaternary"
+      inputClass="font-body text-sm text-icon-primary placeholder:text-text-quaternary"
       rootClass={rootClass}
     />
   )

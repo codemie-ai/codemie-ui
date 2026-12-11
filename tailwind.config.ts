@@ -570,8 +570,27 @@ export default {
         60: '60',
       },
       fontFamily: {
-        geist: ['Geist', 'Arial', 'Helvetica', 'sans-serif'],
+        // font-geist follows the prose font of the brand or of the custom appearance. Without one it is Geist.
+        geist: ['var(--font-family-body-sans, Geist, Arial, Helvetica, sans-serif)'],
         'geist-mono': ['GeistMono', 'monospace'],
+        // font-body is the UI text font: the brand or custom appearance font, GeistMono without one.
+        body: ['var(--font-family-body, "GeistMono", monospace)'],
+        // font-ui-sans is for controls that were set in Geist sans. Custom Appearance sets --font-family-ui-sans (Geist sans
+        // for its default option). Without it, the brand body font, and without a brand, Geist.
+        'ui-sans': [
+          'var(--font-family-ui-sans, var(--font-family-body, Geist, Arial, Helvetica, sans-serif))',
+        ],
+        // font-code is for code: the code font of the brand or custom appearance, GeistMono without one.
+        code: ['var(--font-family-code-block, "GeistMono", monospace)'],
+        // font-ui-mono and font-ui-code replace Tailwind's font-mono. Without a brand they keep the stock Tailwind
+        // monospace stack, so an unbranded deployment looks as before. font-ui-mono is UI text and follows the body
+        // font. font-ui-code is code, ids and raw text and follows the code font.
+        'ui-mono': [
+          'var(--font-family-body, ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", "Courier New", monospace)',
+        ],
+        'ui-code': [
+          'var(--font-family-code-block, ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", "Courier New", monospace)',
+        ],
       },
       fontSize: {
         'xs-1': '.625rem',

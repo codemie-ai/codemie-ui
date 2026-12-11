@@ -180,7 +180,7 @@ const ChangeOwnershipModal: FC<ChangeOwnershipModalProps> = ({
       overlayClassName="z-60"
     >
       <form onSubmit={handleSubmit(handleFormSubmit)} className="space-y-4">
-        <p className="font-mono text-sm font-normal leading-[21px] text-text-quaternary mb-4">
+        <p className="font-ui-mono text-sm font-normal leading-[21px] text-text-quaternary mb-4">
           Current owner: {currentOwnerLabel}
         </p>
 

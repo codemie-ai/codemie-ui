@@ -60,7 +60,7 @@ const VersionHistoryDiffView = ({
               >
                 <span
                   className={cn(
-                    'text-xs font-mono text-text-primary leading-4',
+                    'text-xs font-ui-mono text-text-primary leading-4',
                     isActive ? 'font-semibold' : 'font-normal'
                   )}
                 >
@@ -76,7 +76,7 @@ const VersionHistoryDiffView = ({
             )
           })}
         </div>
-        <p className="text-xs font-mono text-text-quaternary">{title}</p>
+        <p className="text-xs font-ui-mono text-text-quaternary">{title}</p>
       </div>
 
       <TextDiffView

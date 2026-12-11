@@ -111,6 +111,7 @@ export type CssVar =
   // font
   | '--font-family-body'
   | '--font-family-body-prose'
+  | '--font-family-ui-sans'
   | '--font-family-code-block'
   // backgroundImage
   | '--backgroundImage-action-accent-btn'

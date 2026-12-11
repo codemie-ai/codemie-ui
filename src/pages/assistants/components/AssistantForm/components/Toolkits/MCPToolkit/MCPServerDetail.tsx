@@ -59,7 +59,7 @@ const MCPServerDetail = ({
     <div className="flex flex-col gap-6 p-6">
       <div className="flex flex-col gap-2">
         <div className="flex items-center justify-between">
-          <span className="font-geist-mono font-normal text-xs leading-none text-text-primary">
+          <span className="font-body font-normal text-xs leading-none text-text-primary">
             Description
           </span>
           {!isUnavailable && (
@@ -81,7 +81,7 @@ const MCPServerDetail = ({
         </div>
         {isUnavailable ? (
           <>
-            <p className="font-geist-mono font-normal text-sm text-text-error pr-10">
+            <p className="font-body font-normal text-sm text-text-error pr-10">
               This MCP server is no longer available. You can safely delete it.
             </p>
             <div>
@@ -93,7 +93,7 @@ const MCPServerDetail = ({
           </>
         ) : (
           server.description && (
-            <p className="font-geist-mono font-normal text-sm text-text-quaternary pr-10">
+            <p className="font-body font-normal text-sm text-text-quaternary pr-10">
               {server.description}
             </p>
           )
@@ -102,14 +102,14 @@ const MCPServerDetail = ({
 
       {!isUnavailable && server.tools && server.tools.length > 0 && (
         <div className="flex flex-col gap-2">
-          <span className="font-geist-mono text-xs text-text-primary">Selected Tools:</span>
+          <span className="font-body text-xs text-text-primary">Selected Tools:</span>
           <p className="text-xs text-text-secondary">{server.tools.join(', ')}</p>
         </div>
       )}
 
       {!isUnavailable && isSelected && (
         <div className="flex flex-col gap-2">
-          <span className="font-geist-mono text-xs text-text-primary">Environment Variables</span>
+          <span className="font-body text-xs text-text-primary">Environment Variables</span>
           <IntegrationSelector
             value={server.settings}
             tooltipPosition="left"

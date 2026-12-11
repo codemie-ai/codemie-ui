@@ -84,7 +84,7 @@ const renderCapabilitiesCell = (item: AdminModel) => (
 const renderCostCell = (item: AdminModel) => (
   <span
     className={cn(
-      'font-geist-mono text-xs whitespace-nowrap',
+      'font-body text-xs whitespace-nowrap',
       item.isPremium ? 'text-aborted-primary' : 'text-text-primary'
     )}
   >

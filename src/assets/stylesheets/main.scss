@@ -59,8 +59,8 @@
 
 :root {
   // Chat prose default when no custom theme is active. Intentionally sans —
-  // distinct from the monospace fallback that Editor.scss's .ql-editor and
-  // _codemie-custom.scss's .codemieCustom body keep on --font-family-body itself.
+  // distinct from the monospace fallback that the body rule below and Editor.scss's .ql-editor
+  // keep on --font-family-body itself.
   // Derives from --font-family-body-prose (customAppearance/rules.ts), not
   // --font-family-body, so chat prose stays sans even when a custom theme's
   // "Default (Geist)" option keeps the rest of the app in GeistMono.
@@ -155,7 +155,9 @@ body,
 
 // Generic styles to override default HTML
 body {
-  font-family: "GeistMono", monospace;
+  // --font-family-body comes from the brand (brand.css) or from the custom appearance (inline style on html).
+  // Without both, the font is GeistMono.
+  font-family: var(--font-family-body, "GeistMono", monospace);
   font-optical-sizing: auto;
   font-style: normal;
   -webkit-font-smoothing: antialiased;

@@ -17,6 +17,7 @@ import { classNames as cn } from 'primereact/utils'
 import { ReactNode } from 'react'
 
 import DetailsGradientSvg from '@/assets/images/details-gradient.svg?react'
+import { useGradientsEnabled } from '@/hooks/useGradientsEnabled'
 
 interface DetailsSidebarProps {
   children: ReactNode
@@ -25,6 +26,8 @@ interface DetailsSidebarProps {
 }
 
 const DetailsSidebar = ({ children, classNames = '', fullWidth = false }: DetailsSidebarProps) => {
+  const gradientsEnabled = useGradientsEnabled()
+
   return (
     <div
       className={cn(
@@ -34,7 +37,9 @@ const DetailsSidebar = ({ children, classNames = '', fullWidth = false }: Detail
       )}
     >
       {/* Decorative glow; on phones it would stick out past the screen edge. */}
-      <DetailsGradientSvg className="absolute -z-10 top-[-60px] left-[-53px] pointer-events-none max-sm:hidden" />
+      {gradientsEnabled && (
+        <DetailsGradientSvg className="absolute -z-10 top-[-60px] left-[-53px] pointer-events-none max-sm:hidden" />
+      )}
       {children}
     </div>
   )

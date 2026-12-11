@@ -115,7 +115,7 @@ const preset: PrimeReactPTOptions['multiselect'] = {
       'text-text-primary',
 
       // Typography
-      'font-geist-mono text-xs leading-6 font-semibold',
+      'font-body text-xs leading-6 font-semibold',
 
       // Misc
       'cursor-default',

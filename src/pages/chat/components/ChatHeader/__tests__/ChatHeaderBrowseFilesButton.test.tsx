@@ -401,7 +401,7 @@ describe('ChatHeaderBrowseFilesButton', () => {
 
     await user.click(screen.getByRole('button', { name: 'Expand' }))
 
-    expect(document.querySelector('span.font-mono')).toHaveTextContent('infra/Dockerfile')
+    expect(document.querySelector('span.font-ui-mono')).toHaveTextContent('infra/Dockerfile')
     expect(screen.getAllByRole('button', { name: /download selected file/i })).toHaveLength(1)
   })
 
@@ -461,7 +461,7 @@ describe('ChatHeaderBrowseFilesButton', () => {
 
       await user.click(screen.getByTestId('workspace-preview-expand'))
 
-      expect(document.querySelector('span.font-mono')).toHaveTextContent('docs/a.md')
+      expect(document.querySelector('span.font-ui-mono')).toHaveTextContent('docs/a.md')
       expect(screen.getAllByTestId('workspace-preview-markdown')).toHaveLength(2)
 
       await user.click(screen.getByRole('button', { name: 'Collapse' }))

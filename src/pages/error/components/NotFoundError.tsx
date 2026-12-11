@@ -31,7 +31,7 @@ const NotFoundError: FC<NotFoundErrorProps> = ({ onGoHome }) => {
         <div className="flex-1 flex items-center justify-center">
           <div className="text-center max-w-2xl mt-[60px]">
             <div className="mb-2">
-              <div className="font-geist-mono text-[128px] font-black leading-none text-text-main">
+              <div className="font-body text-[128px] font-black leading-none text-text-main">
                 404
               </div>
             </div>

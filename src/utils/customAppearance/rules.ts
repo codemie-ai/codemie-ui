@@ -269,6 +269,13 @@ export const RULES: Rule[] = [
       '--font-family-body-prose': FONT_STACKS_PROSE[inputs.fontStack] ?? FONT_STACKS_PROSE.geist,
     }),
   },
+  // Controls that were set in Geist sans (the font-ui-sans class: date picker, Terms heading) keep it for the
+  // "Default (Geist)" option and follow the chosen font for every other option, the same stacks as chat prose.
+  {
+    apply: (inputs) => ({
+      '--font-family-ui-sans': FONT_STACKS_PROSE[inputs.fontStack] ?? FONT_STACKS_PROSE.geist,
+    }),
+  },
   {
     apply: (inputs) => ({
       '--font-family-code-block':

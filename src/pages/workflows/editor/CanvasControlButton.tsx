@@ -37,7 +37,7 @@ const CanvasControlButton: React.FC<CanvasControlButtonProps> = ({
       title={title}
       disabled={disabled}
       className={cn(
-        '!h-8 !w-8 !border-none transition-colors !bg-surface-base-secondary hover:!bg-border-specific-node-border/15',
+        '!h-8 !w-8 !border-none transition-colors !bg-surface-base-secondary !text-icon-primary hover:!bg-border-specific-node-border/15',
         disabled && '!opacity-50 !cursor-not-allowed'
       )}
     >

@@ -852,7 +852,7 @@ const AssistantForm = forwardRef<AssistantFormRef, AssistantFormProps>(
                   render={({ field }) => (
                     <Switch
                       label="Enable image generation"
-                      labelClassName="font-mono text-sm leading-6"
+                      labelClassName="font-ui-mono text-sm leading-6"
                       value={!!field.value}
                       onChange={(e) => {
                         const isEnabled = e.target.checked
@@ -911,7 +911,7 @@ const AssistantForm = forwardRef<AssistantFormRef, AssistantFormProps>(
                   render={({ field }) => (
                     <Switch
                       label="Enable file attachments"
-                      labelClassName="font-mono text-sm leading-6"
+                      labelClassName="font-ui-mono text-sm leading-6"
                       value={field.value !== false}
                       onChange={(e) => {
                         setValue('file_attachment_enabled', e.target.checked, {

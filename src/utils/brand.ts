@@ -155,6 +155,34 @@ const replaceHeadLink = (selector: string, attrs: Record<string, string>) => {
   document.head.appendChild(link)
 }
 
+const brandStyleListeners = new Set<() => void>()
+
+/**
+ * Calls `listener` each time a brand stylesheet finishes loading, so a screen that is already open can read the
+ * brand variables again. This covers a stylesheet that arrives late, for example after a failed first request.
+ * Returns the function that removes the listener.
+ */
+export function subscribeToBrandStyles(listener: () => void): () => void {
+  brandStyleListeners.add(listener)
+
+  return () => {
+    brandStyleListeners.delete(listener)
+  }
+}
+
+/** Tells the listeners of subscribeToBrandStyles that a brand stylesheet has loaded. */
+export function notifyBrandStylesLoaded(): void {
+  brandStyleListeners.forEach((listener) => listener())
+}
+
+/** Watches the brand.css links that are still loading, such as the one in index.html. */
+const watchPendingBrandLinks = (): void => {
+  document.head.querySelectorAll<HTMLLinkElement>('link[rel="stylesheet"]').forEach((link) => {
+    if (link.sheet || !link.getAttribute('href')?.endsWith('brand.css')) return
+    link.addEventListener('load', notifyBrandStylesLoaded, { once: true })
+  })
+}
+
 const GRADIENT_TINT_VAR = '--colors-surface-specific-gradient'
 const RGB_CHANNELS = /^(\d{1,3}) (\d{1,3}) (\d{1,3})$/
 
@@ -196,6 +224,7 @@ export function applyBrandToDocument(): void {
   // index.html ships the neutral title "Loading..." and the routes outside App (sign-in, sign-up,
   // login-success) never call usePageTitle, so set the final title here, also without a brand.
   document.title = brand?.product.name ?? APP_TITLE
+  watchPendingBrandLinks()
   if (!brand) return
 
   const { assets } = brand
@@ -231,5 +260,6 @@ export function applyBrandToDocument(): void {
   const css = document.createElement('link')
   css.rel = 'stylesheet'
   css.href = brandCssUrl()
+  css.addEventListener('load', notifyBrandStylesLoaded, { once: true })
   document.head.appendChild(css)
 }

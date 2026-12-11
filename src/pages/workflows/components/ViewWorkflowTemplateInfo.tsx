@@ -17,6 +17,7 @@ import React, { useMemo } from 'react'
 
 import CodeBlock from '@/components/CodeBlock'
 import InputCopy from '@/components/form/InputCopy'
+import { useGradientsEnabled } from '@/hooks/useGradientsEnabled'
 import { useTheme } from '@/hooks/useTheme'
 import { preprocessYamlConfig, getRootPath } from '@/utils/utils'
 import DetailsGradientSvg from '@/assets/images/details-gradient.svg?raw' // eslint-disable-line
@@ -49,6 +50,7 @@ const ViewWorkflowTemplateInfo: React.FC<ViewWorkflowTemplateInfoProps> = ({ tem
   }, [template.yaml_config])
 
   const gradientSvg = isDark ? DetailsGradientSvg : DetailsGradientLightSvg
+  const gradientsEnabled = useGradientsEnabled()
 
   return (
     <div className="flex flex-row my-3 mt-0 gap-9 max-view-details-bp:flex-col text-sm">
@@ -68,10 +70,12 @@ const ViewWorkflowTemplateInfo: React.FC<ViewWorkflowTemplateInfoProps> = ({ tem
 
       <div className="sticky max-view-details-bp:relative max-view-details-bp:top-0 top-8 h-fit">
         <aside className="min-w-[320px] max-sm:min-w-0 flex flex-col gap-2 bg-surface-base-secondary border-1 border-border-primary rounded-lg p-4 max-view-details-bp:order-1 max-view-details-bp:relative max-view-details-bp:mb-6 max-view-details-bp:w-full relative">
-          <div
-            className="absolute top-[-60px] left-[-53px] z-[-1] max-view-details-bp:hidden"
-            dangerouslySetInnerHTML={{ __html: gradientSvg }}
-          />
+          {gradientsEnabled && (
+            <div
+              className="absolute top-[-60px] left-[-53px] z-[-1] max-view-details-bp:hidden"
+              dangerouslySetInnerHTML={{ __html: gradientSvg }}
+            />
+          )}
 
           <span className="text-text-base uppercase font-semibold">Overview</span>
 

@@ -47,7 +47,7 @@ interface VersionedFieldHistoryTabProps {
 
 const VersionHistoryDiffHint = () => (
   <div className="flex items-center min-w-0 max-w-full px-4 py-2 min-h-8 bg-surface-base-secondary border border-border-structural rounded-md">
-    <p className="font-mono text-xs text-text-secondary leading-4">
+    <p className="font-ui-mono text-xs text-text-secondary leading-4">
       Review the changes below. Lines highlighted in{' '}
       <span className="text-failed-secondary font-semibold">red</span> will be removed, lines in{' '}
       <span className="text-success-primary font-semibold">green</span> will be added.

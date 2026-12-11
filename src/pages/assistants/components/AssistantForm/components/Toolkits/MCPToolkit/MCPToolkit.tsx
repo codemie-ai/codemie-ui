@@ -266,9 +266,7 @@ const MCPToolkit = ({
             onClick={() => setIsDetailModalVisible(true)}
             className="self-center w-52 h-7 px-4 py-1"
           >
-            <span className="font-geist-mono font-semibold text-xs leading-4">
-              Configure MCP Servers
-            </span>
+            <span className="font-body font-semibold text-xs leading-4">Configure MCP Servers</span>
           </Button>
 
           <MCPActionButtons

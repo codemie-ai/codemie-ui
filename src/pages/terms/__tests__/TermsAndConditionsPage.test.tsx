@@ -166,6 +166,23 @@ describe('TermsAndConditionsPage', () => {
     expect(container.querySelectorAll('.terms-document__markdown')).toHaveLength(2)
   })
 
+  it('sets the unavailable message in the body font', () => {
+    mockTermsState.content = ''
+
+    render(<TermsAndConditionsPage />)
+
+    expect(screen.getByText(/Terms and Conditions are currently unavailable/)).toHaveClass(
+      'font-ui-sans'
+    )
+  })
+
+  it('sets the heading block in the body font and the document in the prose font', () => {
+    const { container } = render(<TermsAndConditionsPage />)
+
+    expect(container.querySelector('.terms-document__hero')).toHaveClass('font-ui-sans')
+    expect(container.querySelector('.terms-document')).toHaveClass('font-geist')
+  })
+
   it('renders escaped config Markdown line breaks as Markdown structure', () => {
     mockTermsState.content =
       '# CodeMie SaaS Terms and Conditions\\n\\n## 1. Purpose and Scope\\n\\n- EPAM internal projects;\\n- approved EPAM business activities.\\n\\nRead the [Security page](https://example.test/security).'

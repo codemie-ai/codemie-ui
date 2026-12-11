@@ -33,14 +33,14 @@ const ConnectionTab: React.FC<ConnectionTabProps> = ({ edge, onDeleteConnection,
           <div className="text-xs font-semibold text-text-quaternary text-right uppercase w-8">
             From
           </div>
-          <div className="text-sm text-text-primary font-mono break-all">{edge.source}</div>
+          <div className="text-sm text-text-primary font-ui-code break-all">{edge.source}</div>
         </div>
 
         <div className="flex flex-row items-center gap-2">
           <div className="text-xs font-semibold text-text-quaternary text-right uppercase w-8">
             To
           </div>
-          <div className="text-sm text-text-primary font-mono break-all">{edge.target}</div>
+          <div className="text-sm text-text-primary font-ui-code break-all">{edge.target}</div>
         </div>
       </div>
 

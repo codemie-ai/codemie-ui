@@ -93,7 +93,7 @@ const SystemPromptCurrentTab = forwardRef<TextareaRef, SystemPromptCurrentTabPro
           )}
         >
           {showLabel && (
-            <p className="text-sm font-mono text-text-quaternary">System Instructions</p>
+            <p className="text-sm font-ui-mono text-text-quaternary">System Instructions</p>
           )}
           <div
             className={cn('flex gap-2', isCompactLayout && !isExpanded ? 'flex-wrap' : 'ml-auto')}
@@ -141,7 +141,7 @@ const SystemPromptCurrentTab = forwardRef<TextareaRef, SystemPromptCurrentTabPro
                     type="button"
                     key={variable}
                     onClick={() => handleVariableClick(variable)}
-                    className="cursor-pointer font-mono font-semibold text-xs text-text-primary bg-surface-base-secondary py-0.5 px-2 h-7 rounded-lg hover:bg-surface-base-secondary/50 transition border border-border-primary select-none"
+                    className="cursor-pointer font-ui-mono font-semibold text-xs text-text-primary bg-surface-base-secondary py-0.5 px-2 h-7 rounded-lg hover:bg-surface-base-secondary/50 transition border border-border-primary select-none"
                   >
                     {humanize(variable)}
                   </button>
@@ -153,7 +153,7 @@ const SystemPromptCurrentTab = forwardRef<TextareaRef, SystemPromptCurrentTabPro
                       type="button"
                       key={variable.key}
                       onClick={() => handleVariableClick(variable.key)}
-                      className="cursor-pointer font-mono font-semibold text-xs py-0.5 px-2 h-7 rounded-lg transition border border-border-primary select-none text-in-progress-primary bg-in-progress-tertiary hover:bg-in-progress-tertiary/70"
+                      className="cursor-pointer font-ui-mono font-semibold text-xs py-0.5 px-2 h-7 rounded-lg transition border border-border-primary select-none text-in-progress-primary bg-in-progress-tertiary hover:bg-in-progress-tertiary/70"
                     >
                       {humanize(variable.key)}
                     </button>

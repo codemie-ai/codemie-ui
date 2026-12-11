@@ -46,7 +46,7 @@ describe('BlockedImageBadge', () => {
     const span = container.querySelector('span')!
     // the treatment that separates the badge from the prose it sits in
     expect(span.className).toContain('border-dashed')
-    expect(span.className).toContain('font-mono')
+    expect(span.className).toContain('font-ui-mono')
   })
 
   it('renders a decorative icon that adds no text for screen readers', () => {

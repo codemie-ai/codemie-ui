@@ -132,7 +132,7 @@ const HostedCoverField = ({ application, name, value, onChange, disabled = false
               type="primary"
               size="small"
               onClick={() => input.current?.click()}
-              className="h-7 w-32 shrink-0 gap-2 px-2 font-mono text-xs font-semibold"
+              className="h-7 w-32 shrink-0 gap-2 px-2 font-ui-mono text-xs font-semibold"
             >
               {removable ? 'Replace cover' : 'Upload cover'}
             </Button>
@@ -142,7 +142,7 @@ const HostedCoverField = ({ application, name, value, onChange, disabled = false
                 size="small"
                 onClick={remove}
                 className={cn(
-                  'h-7 w-32 shrink-0 gap-1.5 px-2 font-mono text-xs font-semibold',
+                  'h-7 w-32 shrink-0 gap-1.5 px-2 font-ui-mono text-xs font-semibold',
                   '!border-failed-secondary !text-failed-secondary hover:!bg-failed-secondary/10'
                 )}
               >

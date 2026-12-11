@@ -30,7 +30,7 @@ const ChatConfigHideToolOutputs: FC = () => {
         <h4 className="font-semibold">Tool outputs</h4>
         <Switch
           label="Hide tool outputs"
-          labelClassName="font-mono text-sm leading-6"
+          labelClassName="font-ui-mono text-sm leading-6"
           value={hideToolOutputs}
           onChange={(e) => setHideToolOutputs(e.target.checked)}
         />

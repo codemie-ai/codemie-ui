@@ -174,7 +174,7 @@ const SystemPrompt = forwardRef<TextareaRef, SystemPromptProps>(
       <>
         <div className="flex flex-col gap-2">
           {isEditing && (
-            <label className="text-sm font-mono text-text-quaternary">System Instructions</label>
+            <p className="text-sm font-ui-mono text-text-quaternary">System Instructions</p>
           )}
           <SystemPromptCurrentTab
             {...sharedSystemPromptCurrentTabProps}

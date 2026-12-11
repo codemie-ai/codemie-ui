@@ -54,7 +54,7 @@ const ChatConfigImageGeneration: FC = () => {
         <h4 className="font-semibold">Image generation</h4>
         <Switch
           label="Enable image generation"
-          labelClassName="font-mono text-sm leading-6"
+          labelClassName="font-ui-mono text-sm leading-6"
           value={isEnabled}
           onChange={(e) => handleToggle(e.target.checked)}
         />

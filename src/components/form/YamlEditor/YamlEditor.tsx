@@ -123,7 +123,7 @@ const YamlEditor: React.FC<YamlEditorProps> = ({
       {exampleYaml && !error && (
         <div className="text-xs text-text-quaternary">
           Example:
-          <pre className="mt-1 p-2 bg-surface-base-primary rounded border border-border-structural font-mono">
+          <pre className="mt-1 p-2 bg-surface-base-primary rounded border border-border-structural font-ui-code">
             {exampleYaml}
           </pre>
         </div>

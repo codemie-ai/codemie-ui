@@ -126,6 +126,26 @@ describe('rules', () => {
     })
   })
 
+  describe('font.fontFamilyUiSans', () => {
+    it('stays sans-serif Geist for the default option, so controls set in Geist sans look as before', () => {
+      const result = runRules(inputs({ fontStack: 'geist' }))
+      expect(result['--font-family-ui-sans']).toContain('Geist')
+      expect(result['--font-family-ui-sans']).not.toContain('GeistMono')
+    })
+
+    it('matches the chosen font for the other options', () => {
+      ;(['system', 'sans', 'serif'] as const).forEach((fontStack) => {
+        const result = runRules(inputs({ fontStack }))
+        expect(result['--font-family-ui-sans']).toBe(result['--font-family-body'])
+      })
+    })
+
+    it('falls back to sans-serif Geist for an unknown value', () => {
+      const result = runRules(inputs({ fontStack: 'unknown' as AppearanceInputs['fontStack'] }))
+      expect(result['--font-family-ui-sans']).not.toContain('GeistMono')
+    })
+  })
+
   describe('font.fontFamilyBodyProse', () => {
     it('stays sans-serif Geist for the default geist stack, unlike --font-family-body', () => {
       const result = runRules(inputs({ fontStack: 'geist' }))

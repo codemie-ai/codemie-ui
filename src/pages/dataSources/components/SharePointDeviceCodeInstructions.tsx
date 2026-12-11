@@ -36,7 +36,9 @@ const SharePointDeviceCodeInstructions: FC<Props> = ({ deviceCode }) => (
     </p>
     <p>
       2. Enter the code:{' '}
-      <span className="font-mono font-bold tracking-widest text-base">{deviceCode.userCode}</span>
+      <span className="font-ui-code font-bold tracking-widest text-base">
+        {deviceCode.userCode}
+      </span>
     </p>
     <p className="text-text-tertiary">Waiting for authentication…</p>
   </div>

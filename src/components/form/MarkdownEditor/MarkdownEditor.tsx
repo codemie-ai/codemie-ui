@@ -90,7 +90,10 @@ const CodeBlock = ({ inline, className, children, ...props }: MarkdownComponentP
   ) : (
     <code
       {...props}
-      className={cn('bg-surface-base-secondary px-1.5 py-0.5 rounded text-sm font-mono', className)}
+      className={cn(
+        'bg-surface-base-secondary px-1.5 py-0.5 rounded text-sm font-ui-code',
+        className
+      )}
     >
       {children}
     </code>
@@ -455,7 +458,7 @@ const MarkdownEditor = forwardRef<HTMLDivElement, MarkdownEditorProps>(
                   value={value}
                   onChange={handleChange}
                   rows={rows}
-                  className="w-full min-h-[300px] p-4 bg-surface-base-secondary text-text-primary font-mono text-sm leading-relaxed border-0 outline-none resize-y flex-1 placeholder:text-text-quaternary focus:bg-surface-base-primary"
+                  className="w-full min-h-[300px] p-4 bg-surface-base-secondary text-text-primary font-ui-code text-sm leading-relaxed border-0 outline-none resize-y flex-1 placeholder:text-text-quaternary focus:bg-surface-base-primary"
                   placeholder="Write your markdown here..."
                 />
               </div>
@@ -492,7 +495,7 @@ const MarkdownEditor = forwardRef<HTMLDivElement, MarkdownEditorProps>(
                 ref={fullscreenTextareaRef}
                 value={value}
                 onChange={handleChange}
-                className="w-full h-full p-4 bg-surface-base-secondary text-text-primary font-mono text-sm leading-relaxed border-0 outline-none resize-none placeholder:text-text-quaternary focus:bg-surface-base-primary"
+                className="w-full h-full p-4 bg-surface-base-secondary text-text-primary font-ui-code text-sm leading-relaxed border-0 outline-none resize-none placeholder:text-text-quaternary focus:bg-surface-base-primary"
                 placeholder="Write your markdown here..."
               />
             </div>

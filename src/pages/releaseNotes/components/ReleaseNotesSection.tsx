@@ -23,7 +23,7 @@ interface ReleaseNotesSectionProps {
 }
 
 const SectionHeading: FC<{ code: SectionCode }> = ({ code }) => (
-  <h2 className="text-lg leading-6 font-semibold font-geist-mono text-text-primary">
+  <h2 className="text-lg leading-6 font-semibold font-body text-text-primary">
     {SECTION_LABELS[code]}
   </h2>
 )

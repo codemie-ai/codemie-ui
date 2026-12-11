@@ -244,7 +244,7 @@ const ImportUsersModal: FC<ImportUsersModalProps> = ({ visible, project, onHide,
       onHide={handleClose}
       dismissableMask={false}
       headerContent={
-        <h4 className="font-geist-mono font-semibold text-base leading-none text-text-primary mb-0">
+        <h4 className="font-body font-semibold text-base leading-none text-text-primary mb-0">
           Import Users to project
         </h4>
       }
@@ -254,7 +254,7 @@ const ImportUsersModal: FC<ImportUsersModalProps> = ({ visible, project, onHide,
     >
       {step === IMPORT_STEPS.UPLOAD && (
         <div className="flex flex-col gap-6">
-          <p className="font-geist-mono font-normal text-sm leading-[21px] text-text-quaternary">
+          <p className="font-body font-normal text-sm leading-[21px] text-text-quaternary">
             Upload a CSV file to add multiple users at once. Each row should include user&apos;s
             email and optionally a role.
           </p>
@@ -286,13 +286,13 @@ const ImportUsersModal: FC<ImportUsersModalProps> = ({ visible, project, onHide,
             <InfoWarning
               type={InfoWarningType.ERROR}
               message={validationError}
-              className="font-geist-mono font-normal text-xs leading-none"
+              className="font-body font-normal text-xs leading-none"
             />
           ) : (
             <InfoWarning
               type={InfoWarningType.INFO}
               message={MESSAGES.CSV_FORMAT_HINT}
-              className="font-geist-mono font-normal text-xs leading-none"
+              className="font-body font-normal text-xs leading-none"
             />
           )}
 
@@ -324,7 +324,7 @@ const ImportUsersModal: FC<ImportUsersModalProps> = ({ visible, project, onHide,
             <InfoWarning
               type={InfoWarningType.ERROR}
               message={MESSAGES.CSV_VALIDATION_ERROR}
-              className="font-geist-mono font-normal text-xs leading-none bg-opacity-70 py-4 px-2"
+              className="font-body font-normal text-xs leading-none bg-opacity-70 py-4 px-2"
             />
           )}
           <Table<PreviewRow>

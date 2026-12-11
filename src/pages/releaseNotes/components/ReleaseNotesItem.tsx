@@ -32,13 +32,11 @@ export const ReleaseNotesItem: FC<ReleaseNotesItemProps> = ({ item, isHighlight 
           : 'w-full py-4 border-b border-border-structural flex flex-col gap-1 last:border-b-0'
       }
     >
-      <div className="font-geist-mono font-semibold text-base leading-6 text-text-primary">
+      <div className="font-body font-semibold text-base leading-6 text-text-primary">
         {item.title}
       </div>
       {item.description && (
-        <div className="font-geist-mono text-sm leading-5 text-text-quaternary">
-          {item.description}
-        </div>
+        <div className="font-body text-sm leading-5 text-text-quaternary">{item.description}</div>
       )}
       {(item.issues?.length ?? 0) > 0 && (
         <div className={`${isHighlight ? 'mt-auto' : ''} flex flex-wrap gap-x-4 gap-y-1`}>

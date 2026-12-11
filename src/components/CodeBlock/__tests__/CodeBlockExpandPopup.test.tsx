@@ -18,9 +18,9 @@ import { describe, it, expect } from 'vitest'
 
 import CodeBlockExpandPopup from '../CodeBlockExpandPopup'
 
-// The popup header is the ExpandedYamlShell font-mono span; the inner CodeBlock renders its title in a <p>.
+// The popup header is the ExpandedYamlShell font-ui-mono span; the inner CodeBlock renders its title in a <p>.
 const getPopupHeader = () =>
-  screen.getByRole('dialog').querySelector<HTMLElement>('span.font-mono')!
+  screen.getByRole('dialog').querySelector<HTMLElement>('span.font-ui-mono')!
 
 describe('CodeBlockExpandPopup', () => {
   it('shows the block title in the header for a non-YAML CodeBlock', () => {

@@ -165,7 +165,7 @@ const ReadOnlyModelsCatalogPage: FC = () => {
                   </td>
                   <td className="px-4 py-3 text-text-primary">
                     <div
-                      className="flex items-center font-geist-mono text-xs"
+                      className="flex items-center font-body text-xs"
                       style={{ color: m.isPremium ? '#E6A700' : 'inherit' }}
                     >
                       {formatCost(m.cost)}

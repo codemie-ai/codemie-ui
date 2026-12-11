@@ -64,7 +64,7 @@ const MarkdownPreview: FC<MarkdownPreviewProps> = ({ frontMatter, body, fill }) 
     {frontMatter !== null && (
       <pre
         data-testid="workspace-preview-frontmatter"
-        className="m-0 mb-4 whitespace-pre-wrap break-words border-b border-border-structural pb-4 font-mono text-xs leading-5 text-text-primary"
+        className="m-0 mb-4 whitespace-pre-wrap break-words border-b border-border-structural pb-4 font-ui-code text-xs leading-5 text-text-primary"
       >
         {frontMatter}
       </pre>

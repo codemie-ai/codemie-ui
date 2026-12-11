@@ -30,7 +30,7 @@ const ModelNameCell = ({ model, isDirty }: ModelNameCellProps) => (
         {model.isPremium && <PremiumModelBadge />}
         {model.modelType === 'embedding' && <span className={MODEL_CHIP_CLASS}>Embedding</span>}
       </span>
-      <span className="text-xs text-text-quaternary font-geist-mono">{model.base_name}</span>
+      <span className="text-xs text-text-quaternary font-body">{model.base_name}</span>
     </div>
     {isDirty && (
       <svg

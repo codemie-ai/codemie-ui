@@ -227,7 +227,7 @@ const TextDiffView: React.FC<TextDiffViewProps> = ({
       <div className="grid grid-cols-2 gap-4 min-h-0 flex-1">
         <div
           ref={leftColRef}
-          className={cn('font-mono text-xs relative', columnClassName)}
+          className={cn('font-ui-code text-xs relative', columnClassName)}
           onScroll={handleLeftScroll}
         >
           {showLineNumbers && (
@@ -237,7 +237,7 @@ const TextDiffView: React.FC<TextDiffViewProps> = ({
         </div>
         <div
           ref={rightColRef}
-          className={cn('font-mono text-xs relative', columnClassName)}
+          className={cn('font-ui-code text-xs relative', columnClassName)}
           onScroll={handleRightScroll}
         >
           {showLineNumbers && (

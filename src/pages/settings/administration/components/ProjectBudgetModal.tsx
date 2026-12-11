@@ -224,7 +224,9 @@ const ProjectBudgetModal: FC<ProjectBudgetModalProps> = ({
         {isEdit && (
           <div>
             <div className="text-xs text-text-quaternary mb-1">Budget ID</div>
-            <div className="text-xs text-text-secondary font-mono truncate">{budget.budget_id}</div>
+            <div className="text-xs text-text-secondary font-ui-code truncate">
+              {budget.budget_id}
+            </div>
           </div>
         )}
 

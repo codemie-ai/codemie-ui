@@ -158,7 +158,7 @@ const AssistantSetupSection = ({
                       render={({ field }) => (
                         <Switch
                           label="Shared with project"
-                          labelClassName="font-mono text-sm leading-6"
+                          labelClassName="font-ui-mono text-sm leading-6"
                           value={field.value}
                           onChange={(e) => field.onChange(e.target.checked)}
                           disabled={hasUserSettings}
@@ -184,7 +184,7 @@ const AssistantSetupSection = ({
                       placeholder="Name*"
                       name={field.name}
                       className="w-full"
-                      inputClass="font-mono text-sm leading-6 font-medium"
+                      inputClass="font-ui-mono text-sm leading-6 font-medium"
                       rightIcon={aiGeneratedFieldMarkers.name && <AIFieldSvg />}
                       error={fieldState.error?.message}
                       value={field.value}

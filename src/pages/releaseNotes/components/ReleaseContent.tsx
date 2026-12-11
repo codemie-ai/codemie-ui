@@ -31,14 +31,14 @@ export const ReleaseContent: FC<ReleaseContentProps> = ({ release, isLatest }) =
   <>
     <header className="mb-8">
       <div className="flex items-center gap-2">
-        <h1 className="text-2xl leading-none font-semibold font-geist-mono text-text-primary">
+        <h1 className="text-2xl leading-none font-semibold font-body text-text-primary">
           {release.version}
         </h1>
         {isLatest && <StatusBadge status={StatusEnum.Success} text="Latest" />}
         <CopyReleaseLinkButton version={release.version} scope="header" />
       </div>
       {release.date && (
-        <p className="text-sm text-text-quaternary font-geist-mono mt-2">
+        <p className="text-sm text-text-quaternary font-body mt-2">
           {formatDateTime(release.date, 'day')}
         </p>
       )}

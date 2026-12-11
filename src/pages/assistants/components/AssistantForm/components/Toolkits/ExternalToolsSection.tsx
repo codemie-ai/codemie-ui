@@ -183,7 +183,7 @@ const ExternalToolsSection = ({
         }
         description={
           <div className="ml-12">
-            <p className="font-geist-mono text-xs leading-normal text-text-tertiary">
+            <p className="font-body text-xs leading-normal text-text-tertiary">
               These toolkits are provided by third-party vendors.
             </p>
           </div>
@@ -210,7 +210,7 @@ const ExternalToolsSection = ({
               onClick={() => setIsModalVisible(true)}
               className="self-center w-[212px] h-7 px-4 py-1"
             >
-              <span className="font-geist-mono font-semibold text-xs leading-4">
+              <span className="font-body font-semibold text-xs leading-4">
                 Configure External Tools
               </span>
             </Button>

@@ -108,7 +108,7 @@ const MCPConfigSection: React.FC<MCPConfigSectionProps> = ({
               id="json-config"
               label="Configuration (JSON format)"
               rows={10}
-              className={cn('font-mono', isReadOnly && 'opacity-75')}
+              className={cn('font-ui-code', isReadOnly && 'opacity-75')}
               hint={MCP_CONFIG_SAMPLE}
               placeholder={
                 isReadOnly && catalogConfigLoading

@@ -30,6 +30,7 @@ vi.mock('@/utils/brand', () => ({
   getBrandLogoSrc: vi.fn(() => null),
   getBrandGradientTint: vi.fn(() => null),
   areBrandGradientsEnabled: vi.fn(() => true),
+  subscribeToBrandStyles: vi.fn(() => () => {}),
 }))
 
 const VENDOR = /codemie|epam|ai\/run/i

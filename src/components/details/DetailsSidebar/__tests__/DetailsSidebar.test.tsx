@@ -14,11 +14,19 @@
 //
 
 import { render, screen } from '@testing-library/react'
-import { describe, it, expect } from 'vitest'
+import { beforeEach, describe, it, expect, vi } from 'vitest'
 
 import DetailsSidebar from '../DetailsSidebar'
 
+const mockUseGradientsEnabled = vi.hoisted(() => vi.fn())
+
+vi.mock('@/hooks/useGradientsEnabled', () => ({ useGradientsEnabled: mockUseGradientsEnabled }))
+
 describe('DetailsSidebar', () => {
+  beforeEach(() => {
+    mockUseGradientsEnabled.mockReturnValue(true)
+  })
+
   it('renders its children', () => {
     const childContent = 'Child element'
 
@@ -29,5 +37,19 @@ describe('DetailsSidebar', () => {
     )
 
     expect(screen.getByText(childContent)).toBeInTheDocument()
+  })
+
+  it('draws the decorative glow when gradients are enabled', () => {
+    const { container } = render(<DetailsSidebar>content</DetailsSidebar>)
+
+    expect(container.querySelector('svg')).toBeInTheDocument()
+  })
+
+  it('draws no glow when gradients are disabled', () => {
+    mockUseGradientsEnabled.mockReturnValue(false)
+
+    const { container } = render(<DetailsSidebar>content</DetailsSidebar>)
+
+    expect(container.querySelector('svg')).not.toBeInTheDocument()
   })
 })

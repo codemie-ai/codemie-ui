@@ -41,7 +41,7 @@ const MCPServerInfo = ({ server, catalogEntry }: MCPServerInfoProps) => {
       <div className="flex-1 min-w-0">
         <h2
           ref={labelRef}
-          className="font-geist-mono font-medium text-base text-text-primary truncate"
+          className="font-body font-medium text-base text-text-primary truncate"
           data-tooltip-id={isTruncated ? 'react-tooltip' : undefined}
           data-tooltip-content={isTruncated ? server.name : undefined}
         >

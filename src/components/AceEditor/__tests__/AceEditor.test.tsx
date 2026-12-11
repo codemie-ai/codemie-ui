@@ -139,3 +139,20 @@ describe('AceEditor completers', () => {
     expect(mockEditor.setOptions).not.toHaveBeenCalled()
   })
 })
+
+describe('AceEditor code font', () => {
+  beforeEach(() => {
+    vi.clearAllMocks()
+  })
+
+  it('reads the code font of the brand, with GeistMono as the fallback', () => {
+    render(<AceEditor value="" />)
+
+    expect(mockAceEdit).toHaveBeenCalledWith(
+      expect.anything(),
+      expect.objectContaining({
+        fontFamily: 'var(--font-family-code-block, GeistMono, monospace)',
+      })
+    )
+  })
+})

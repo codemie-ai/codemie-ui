@@ -165,7 +165,7 @@ const AssignProjectToCostCenterPopup: FC<AssignProjectToCostCenterPopupProps> = 
       withBorderBottom={false}
     >
       <form onSubmit={handleSubmit(onSubmit)} className="space-y-4">
-        <p className="font-mono text-sm font-normal leading-[21px] text-text-quaternary">
+        <p className="font-ui-mono text-sm font-normal leading-[21px] text-text-quaternary">
           Search by project name and select one or more unassigned projects to link to this cost
           center.
         </p>

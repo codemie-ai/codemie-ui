@@ -145,56 +145,54 @@ const AddUserModal: FC<AddUserModalProps> = ({ visible, onHide, onSubmit }) => {
   }
 
   return (
-    <>
-      <Popup
-        visible={visible}
-        onHide={handleModalHide}
-        header="Add User to Project"
-        onSubmit={handleSubmit(handleFormSubmit)}
-        submitText="Add"
-        submitDisabled={isSubmitting || !selectedUserId}
-        cancelText="Cancel"
-        limitWidth
-        withBorderBottom={false}
-        overlayClassName="z-60"
-      >
-        <form onSubmit={handleSubmit(handleFormSubmit)} className="space-y-4">
-          <p className="font-mono text-sm font-normal leading-[21px] text-text-quaternary mb-4">
-            Invite a teammate to this project.
-          </p>
+    <Popup
+      visible={visible}
+      onHide={handleModalHide}
+      header="Add User to Project"
+      onSubmit={handleSubmit(handleFormSubmit)}
+      submitText="Add"
+      submitDisabled={isSubmitting || !selectedUserId}
+      cancelText="Cancel"
+      limitWidth
+      withBorderBottom={false}
+      overlayClassName="z-60"
+    >
+      <form onSubmit={handleSubmit(handleFormSubmit)} className="space-y-4">
+        <p className="font-ui-mono text-sm font-normal leading-[21px] text-text-quaternary mb-4">
+          Invite a teammate to this project.
+        </p>
 
-          <MultiSelect
-            id="userIdentifier"
-            name="userIdentifier"
-            value={selectedUserId}
-            onChange={(e) => handleUserChange(e.target.value)}
-            options={userOptions}
-            label="User"
-            placeholder="Click to search..."
-            filterPlaceholder="Search for user"
-            onFilter={handleUserSearch}
-            singleValue={true}
-            loading={isLoadingUsers}
-            error={userIdError}
-            size="medium"
+        <MultiSelect
+          id="userIdentifier"
+          name="userIdentifier"
+          value={selectedUserId}
+          onChange={(e) => handleUserChange(e.target.value)}
+          options={userOptions}
+          label="User"
+          placeholder="Click to search..."
+          filterPlaceholder="Search for user"
+          onFilter={handleUserSearch}
+          singleValue={true}
+          loading={isLoadingUsers}
+          error={userIdError}
+          size="medium"
+        />
+
+        <div className="!mt-6">
+          <Select
+            id="role"
+            name="role"
+            value={role}
+            onChange={(e) => setRole(e.value)}
+            options={ROLE_OPTIONS}
+            label="Role"
           />
-
-          <div className="!mt-6">
-            <Select
-              id="role"
-              name="role"
-              value={role}
-              onChange={(e) => setRole(e.value)}
-              options={ROLE_OPTIONS}
-              label="Role"
-            />
-            <p className="font-mono text-xs font-normal leading-none text-text-tertiary mt-2">
-              Project Admin allows managing project settings & team access.
-            </p>
-          </div>
-        </form>
-      </Popup>
-    </>
+          <p className="font-ui-mono text-xs font-normal leading-none text-text-tertiary mt-2">
+            Project Admin allows managing project settings & team access.
+          </p>
+        </div>
+      </form>
+    </Popup>
   )
 }
 

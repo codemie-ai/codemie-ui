@@ -22,6 +22,7 @@ import CodeBlock from '@/components/CodeBlock'
 import InputCopy from '@/components/form/InputCopy'
 import GuardrailAssignmentsDetails from '@/components/guardrails/GuardrailAssignmentsDetails/GuardrailAssignmentsDetails'
 import ZoomableImage from '@/components/ZoomableImage'
+import { useGradientsEnabled } from '@/hooks/useGradientsEnabled'
 import { useTheme } from '@/hooks/useTheme'
 import { WORKFLOW_TAB } from '@/pages/workflows/constants'
 import WorkflowNodeEditor from '@/pages/workflows/editor/WorkflowEditor'
@@ -53,6 +54,7 @@ const ViewWorkflowConfiguration: React.FC<ViewWorkflowConfigurationProps> = ({ w
     [workflow.id]
   )
   const gradientSvg = isDark ? DetailsGradientSvg : DetailsGradientLightSvg
+  const gradientsEnabled = useGradientsEnabled()
 
   const { configs } = useSnapshot(appInfoStore)
   const visualEditorEnabled = isVisualEditorEnabled(configs as ConfigItem[])
@@ -100,10 +102,12 @@ const ViewWorkflowConfiguration: React.FC<ViewWorkflowConfigurationProps> = ({ w
 
       <div className="sticky max-view-details-bp:relative top-8 h-fit">
         <aside className="flex flex-col relative gap-6 p-4 text-xs bg-surface-base-secondary border border-border-structural rounded-lg min-w-[320px] max-w-[320px] max-view-details-bp:order-1 max-view-details-bp:relative max-view-details-bp:mb-6 max-view-details-bp:w-full">
-          <div
-            className="absolute top-[-60px] left-[-53px] z-[-1] max-view-details-bp:hidden"
-            dangerouslySetInnerHTML={{ __html: gradientSvg }}
-          />
+          {gradientsEnabled && (
+            <div
+              className="absolute top-[-60px] left-[-53px] z-[-1] max-view-details-bp:hidden"
+              dangerouslySetInnerHTML={{ __html: gradientSvg }}
+            />
+          )}
 
           <div className="flex flex-col gap-2">
             <span className="uppercase font-semibold">OVERVIEW</span>

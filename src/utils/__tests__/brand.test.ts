@@ -26,7 +26,9 @@ import {
   getBrandGradientTint,
   getBrandLogoSrc,
   getProductName,
+  notifyBrandStylesLoaded,
   resetBrandErrorLog,
+  subscribeToBrandStyles,
 } from '../brand'
 
 const setEnv = (env: Record<string, unknown> | undefined) => {
@@ -321,5 +323,59 @@ describe('getProductName', () => {
   it('returns the brand product name when set', () => {
     setEnv({ BRAND: { product: { name: 'Acme', shortName: 'AC' }, assets: {} } })
     expect(getProductName()).toBe('Acme')
+  })
+})
+
+describe('subscribeToBrandStyles', () => {
+  beforeEach(() => {
+    document.head.innerHTML = ''
+  })
+
+  it('calls the listener when a brand stylesheet loads, and not after it is removed', () => {
+    const listener = vi.fn()
+    const unsubscribe = subscribeToBrandStyles(listener)
+
+    notifyBrandStylesLoaded()
+    expect(listener).toHaveBeenCalledTimes(1)
+
+    unsubscribe()
+    notifyBrandStylesLoaded()
+    expect(listener).toHaveBeenCalledTimes(1)
+  })
+
+  it('notifies when the brand.css link that applyBrandToDocument adds finishes loading', () => {
+    const listener = vi.fn()
+    const unsubscribe = subscribeToBrandStyles(listener)
+    setEnv({ BRAND: fullBrand })
+
+    applyBrandToDocument()
+    document.head.querySelector('link[href="/brand.css"]')!.dispatchEvent(new Event('load'))
+
+    expect(listener).toHaveBeenCalledTimes(1)
+    unsubscribe()
+  })
+
+  it('notifies when the brand.css link of index.html is still loading and finishes later', () => {
+    const listener = vi.fn()
+    const unsubscribe = subscribeToBrandStyles(listener)
+    document.head.innerHTML = '<link rel="stylesheet" href="/brand.css" id="first" />'
+
+    applyBrandToDocument()
+    document.getElementById('first')!.dispatchEvent(new Event('load'))
+
+    expect(listener).toHaveBeenCalledTimes(1)
+    unsubscribe()
+  })
+
+  it('does not watch other stylesheets', () => {
+    const listener = vi.fn()
+    const unsubscribe = subscribeToBrandStyles(listener)
+    document.head.innerHTML = '<link rel="stylesheet" href="/assets/app.css" id="other" />'
+
+    applyBrandToDocument()
+    document.getElementById('other')!.dispatchEvent(new Event('load'))
+
+    expect(listener).not.toHaveBeenCalled()
+    unsubscribe()
   })
 })

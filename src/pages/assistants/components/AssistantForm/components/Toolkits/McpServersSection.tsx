@@ -62,7 +62,7 @@ const McpServersSection = ({
         }
         description={
           <div className="ml-12">
-            <p className="font-geist-mono text-xs leading-normal text-text-tertiary">
+            <p className="font-body text-xs leading-normal text-text-tertiary">
               Model Context Protocol servers provide additional capabilities.
             </p>
           </div>

@@ -64,7 +64,7 @@ const ImagePreview = ({
             type="primary"
             size="small"
             onClick={onUploadClick}
-            className="font-mono text-xs font-semibold h-7 px-2 gap-2 flex-shrink-0 w-32"
+            className="font-ui-mono text-xs font-semibold h-7 px-2 gap-2 flex-shrink-0 w-32"
           >
             Upload logo
           </Button>
@@ -74,14 +74,14 @@ const ImagePreview = ({
             variant="secondary"
             size="small"
             onClick={onRemoveClick}
-            className="font-mono text-xs font-semibold h-7 px-2 gap-1.5 flex-shrink-0 !border-failed-secondary !text-failed-secondary hover:!bg-failed-secondary/10 w-32"
+            className="font-ui-mono text-xs font-semibold h-7 px-2 gap-1.5 flex-shrink-0 !border-failed-secondary !text-failed-secondary hover:!bg-failed-secondary/10 w-32"
           >
             <ActionDeleteSvg className="w-[18px] h-[18px] shrink-0" />
             Delete logo
           </Button>
         </div>
         {uploadError && (
-          <p className="font-mono text-xs leading-4 text-failed-secondary">{uploadError}</p>
+          <p className="font-ui-mono text-xs leading-4 text-failed-secondary">{uploadError}</p>
         )}
       </div>
     )}

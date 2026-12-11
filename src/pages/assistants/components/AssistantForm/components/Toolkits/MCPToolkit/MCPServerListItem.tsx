@@ -73,7 +73,7 @@ const MCPServerListItem = ({
           !
         </div>
         <div className="flex-1 min-w-0">
-          <span className="font-geist-mono font-medium text-base text-text-error truncate block">
+          <span className="font-body font-medium text-base text-text-error truncate block">
             {server.name || 'UNAVAILABLE'}
           </span>
         </div>

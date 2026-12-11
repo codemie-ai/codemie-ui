@@ -79,7 +79,7 @@ export const SystemPromptExpandedModal = ({
       headerContent={
         <div className="flex flex-col w-full gap-4 py-1">
           <div className="flex items-center justify-between">
-            <span className="text-sm font-semibold font-mono text-text-primary">
+            <span className="text-sm font-semibold font-ui-mono text-text-primary">
               System Instructions
             </span>
             <div className="flex gap-4">
@@ -113,7 +113,7 @@ export const SystemPromptExpandedModal = ({
                   >
                     <span
                       className={cn(
-                        'text-xs font-mono text-text-primary leading-4',
+                        'text-xs font-ui-mono text-text-primary leading-4',
                         isActive ? 'font-semibold' : 'font-normal'
                       )}
                     >

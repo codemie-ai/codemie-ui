@@ -236,7 +236,7 @@ const DatePicker = forwardRef<ReactDatePicker, DatePickerProps>(
               displayedMonthRef.current = props.date
               return <CustomHeader {...props} />
             }}
-            calendarClassName="!bg-surface-base-primary !border !border-border-specific-panel-outline !rounded-lg !shadow-lg !p-4 !font-geist"
+            calendarClassName="!bg-surface-base-primary !border !border-border-specific-panel-outline !rounded-lg !shadow-lg !p-4 !font-ui-sans"
             wrapperClassName="w-full"
             popperClassName="!z-[60] -mt-1"
             popperPlacement="bottom-end"

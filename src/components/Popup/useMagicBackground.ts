@@ -13,11 +13,11 @@
 // limitations under the License.
 //
 
-import { CSSProperties, useState } from 'react'
+import { CSSProperties } from 'react'
 
 import gradientModal from '@/assets/images/gradient-modal.png'
+import { useBrandGradientsEnabled } from '@/hooks/useBrandGradientsEnabled'
 import { useBrandGradientTint } from '@/hooks/useBrandGradientTint'
-import { areBrandGradientsEnabled } from '@/utils/brand'
 
 const GLOW_TINT_CLASSES = [
   'relative isolate',
@@ -41,7 +41,7 @@ interface MagicBackground {
  * was never part of that setting, so a deployment without a brand looks as it did before.
  */
 export const useMagicBackground = (isMagic: boolean): MagicBackground => {
-  const [brandGradientsEnabled] = useState(areBrandGradientsEnabled)
+  const brandGradientsEnabled = useBrandGradientsEnabled()
   const tint = useBrandGradientTint()
 
   if (!isMagic || !brandGradientsEnabled) return {}

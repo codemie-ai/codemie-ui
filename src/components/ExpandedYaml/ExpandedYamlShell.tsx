@@ -43,7 +43,7 @@ const ExpandedYamlShell = ({
     bodyClassName="!pt-2"
     headerContent={
       <div className="flex w-full items-center justify-between py-1">
-        <span className="text-sm font-semibold font-mono text-text-primary">{label}</span>
+        <span className="text-sm font-semibold font-ui-mono text-text-primary">{label}</span>
         <Button variant={ButtonType.SECONDARY} onClick={onCollapse}>
           <CollapseSvg />
           Collapse

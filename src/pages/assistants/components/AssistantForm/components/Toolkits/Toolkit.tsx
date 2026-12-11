@@ -322,7 +322,7 @@ const Toolkit = ({
                         : 'gap-2'
                     )}
                   >
-                    <span className="font-geist-mono text-xs text-text-tertiary">Integrations</span>
+                    <span className="font-body text-xs text-text-tertiary">Integrations</span>
                     <IntegrationSelector
                       value={selectedToolkit.settings}
                       tooltipPosition="left"

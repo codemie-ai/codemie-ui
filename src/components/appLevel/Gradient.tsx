@@ -13,51 +13,14 @@
 // limitations under the License.
 //
 
-import { CSSProperties, FC } from 'react'
+import { FC } from 'react'
 
 import GradientDark from '@/assets/images/gradient-light.png'
 import GradientLight from '@/assets/images/gradient.png'
+import GradientImage from '@/components/GradientImage'
 import { useBrandGradientTint } from '@/hooks/useBrandGradientTint'
 import { getSidebarMaxWidthClass } from '@/utils/helpers'
 import { cn } from '@/utils/utils'
-
-const tintStyle = (image: string, tint: string): CSSProperties => ({
-  backgroundColor: `rgb(${tint})`,
-  WebkitMaskImage: `url(${image})`,
-  maskImage: `url(${image})`,
-  WebkitMaskSize: '100% 100%',
-  maskSize: '100% 100%',
-  WebkitMaskRepeat: 'no-repeat',
-  maskRepeat: 'no-repeat',
-})
-
-interface GradientImageProps {
-  src: string
-  minWidth: string
-  themeClass: string
-  tint: string | null
-}
-
-/**
- * One glow image. Without a tint it is the bare image. With a tint the image keeps its place (invisible)
- * and a mask span fills the same box, so the mask has the size of the image and not of the container.
- * The box carries the min width and the theme class, because the image overflows the container.
- */
-const GradientImage: FC<GradientImageProps> = ({ src, minWidth, themeClass, tint }) => {
-  if (!tint) return <img src={src} className={cn(minWidth, themeClass)} alt="" />
-
-  return (
-    <div className={cn('relative w-fit', minWidth, themeClass)}>
-      <img src={src} className={cn('block', minWidth, 'invisible')} alt="" />
-      <span
-        data-testid="gradient-tint"
-        aria-hidden="true"
-        className="absolute inset-0"
-        style={tintStyle(src, tint)}
-      />
-    </div>
-  )
-}
 
 /**
  * The glow behind the side panels. A brand can recolour it with the token surface.specific.gradient:

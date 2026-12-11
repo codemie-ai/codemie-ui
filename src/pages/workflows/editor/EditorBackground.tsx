@@ -17,27 +17,39 @@ import { Background } from '@xyflow/react'
 
 import gradientLight from '@/assets/images/gradient-light.png'
 import gradientDark from '@/assets/images/gradient.png'
+import GradientImage from '@/components/GradientImage'
+import { useBrandGradientTint } from '@/hooks/useBrandGradientTint'
+import { useGradientsEnabled } from '@/hooks/useGradientsEnabled'
+
+const GLOW_POSITION = 'absolute bottom-0 left-[-100px] pointer-events-none select-none'
 
 interface EditorBackgroundProps {
   isFullscreen: boolean
 }
 
 const EditorBackground = ({ isFullscreen }: EditorBackgroundProps) => {
+  const gradientsEnabled = useGradientsEnabled()
+  const tint = useBrandGradientTint()
+
   return (
     <>
       <Background className="!bg-surface-base-primary" />
 
-      {isFullscreen && (
+      {isFullscreen && gradientsEnabled && (
         <>
-          <img
+          <GradientImage
             src={gradientDark}
-            className="absolute bottom-0 left-[-100px] min-w-[450px] codemieLight:hidden pointer-events-none select-none"
-            alt=""
+            minWidth="min-w-[450px]"
+            themeClass="codemieLight:hidden"
+            tint={tint}
+            className={GLOW_POSITION}
           />
-          <img
+          <GradientImage
             src={gradientLight}
-            className="absolute bottom-0 left-[-100px] min-w-[450px] codemieDark:hidden pointer-events-none select-none"
-            alt=""
+            minWidth="min-w-[450px]"
+            themeClass="codemieDark:hidden"
+            tint={tint}
+            className={GLOW_POSITION}
           />
         </>
       )}

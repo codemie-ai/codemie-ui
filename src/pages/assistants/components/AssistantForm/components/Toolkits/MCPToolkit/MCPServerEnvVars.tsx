@@ -69,7 +69,7 @@ const MCPServerEnvVars: React.FC<MCPServerEnvVarsProps> = ({
                 <label className="text-sm font-medium text-text-quaternary">
                   Key{envVar.required && '*'}:
                 </label>
-                <div className="px-3 py-2 bg-surface-elevated border border-border-structural rounded-lg text-sm text-text-quaternary font-mono max-sm:break-all">
+                <div className="px-3 py-2 bg-surface-elevated border border-border-structural rounded-lg text-sm text-text-quaternary font-ui-code max-sm:break-all">
                   {envVar.name}
                 </div>
               </div>
@@ -85,7 +85,7 @@ const MCPServerEnvVars: React.FC<MCPServerEnvVarsProps> = ({
                   onChange={(e) => handleChange(envVar.name, e.target.value)}
                   placeholder={envVar.description}
                   error={errors[envVar.name]}
-                  className="font-mono"
+                  className="font-ui-code"
                 />
               </div>
             </div>
