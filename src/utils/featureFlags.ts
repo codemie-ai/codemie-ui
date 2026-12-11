@@ -54,6 +54,11 @@ export const isMcpEnabled = (): boolean => {
   return isFeatureEnabled(FEATURE_FLAGS.MCP_CONNECT)
 }
 
+/** CodeMinions: coding agents that run in a sandbox, switched per project by an admin. */
+export const isCodeMinionsEnabled = (): boolean => {
+  return isFeatureEnabled(FEATURE_FLAGS.CODEMINIONS)
+}
+
 export const isCostCentersEnabled = (): boolean => {
   return isFeatureEnabled(FEATURE_FLAGS.COST_CENTERS)
 }

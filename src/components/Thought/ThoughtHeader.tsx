@@ -17,13 +17,31 @@ import { FC, ReactNode } from 'react'
 
 import AssistantSvg from '@/assets/icons/assistant-alt.svg?react'
 import ChevronRightSvg from '@/assets/icons/chevron-right.svg?react'
+import CogSvg from '@/assets/icons/cog.svg?react'
+import PluginSvg from '@/assets/icons/plugin.svg?react'
+import ProtectSvg from '@/assets/icons/protect.svg?react'
+import TerminalSvg from '@/assets/icons/terminal.svg?react'
 import ToolSvg from '@/assets/icons/tool.svg?react'
+import VcsSvg from '@/assets/icons/vcs.svg?react'
 import StatusBadge from '@/components/StatusBadge'
 import StatusIndicator, { StatusEnum, StatusType } from '@/components/StatusIndicator'
 import { Thought, ThoughtAuthorType } from '@/types/entity/conversation'
 import { cn } from '@/utils/utils'
 
 export type ThoughtStatus = { status: StatusType; label: string }
+
+/** What a step is, when its author type does not tell: a CodeMinion's gateway, setup or subagent */
+export type ThoughtIcon = 'gateway' | 'setup' | 'clone' | 'plugins' | 'script' | 'subagent' | 'tool'
+
+const THOUGHT_ICONS = {
+  gateway: ProtectSvg,
+  setup: CogSvg,
+  clone: VcsSvg,
+  plugins: PluginSvg,
+  script: TerminalSvg,
+  subagent: AssistantSvg,
+  tool: ToolSvg,
+}
 
 // Neutral status for steps suspended behind a live pause; only ever applied through an override
 export const WAITING_THOUGHT_STATUS: ThoughtStatus = {
@@ -75,6 +93,8 @@ interface ThoughtHeaderProps {
   thought: Thought
   headerBadge?: ReactNode
   status?: ThoughtStatus
+  /** Overrides the icon the author type picks; shown on an embedded step too */
+  icon?: ThoughtIcon
 }
 
 const ThoughtHeader: FC<ThoughtHeaderProps> = ({
@@ -85,8 +105,10 @@ const ThoughtHeader: FC<ThoughtHeaderProps> = ({
   setIsExpanded,
   headerBadge,
   status,
+  icon,
 }) => {
-  const AuthorIcon = thought.author_type === ThoughtAuthorType.Assistant ? AssistantSvg : ToolSvg
+  const authorIcon = thought.author_type === ThoughtAuthorType.Assistant ? AssistantSvg : ToolSvg
+  const AuthorIcon = icon ? THOUGHT_ICONS[icon] : authorIcon
   const toolName = thought.author_name?.trim() ?? thought.tool_name?.trim() ?? 'Tool'
   const routedModelLabel =
     thought.routing?.routed_model_label || thought.routing?.routed_model || null
@@ -109,12 +131,13 @@ const ThoughtHeader: FC<ThoughtHeaderProps> = ({
         />
       )}
 
-      {!isEmbedded && (
+      {(!isEmbedded || icon) && (
         <div
           aria-hidden="true"
           className="flex items-center justify-center min-w-[1.5rem] w-[1.5rem] h-[1.5rem] rounded"
           data-tooltip-id="react-tooltip"
           data-tooltip-content={thought.author_type}
+          data-icon={icon}
         >
           <AuthorIcon />
         </div>

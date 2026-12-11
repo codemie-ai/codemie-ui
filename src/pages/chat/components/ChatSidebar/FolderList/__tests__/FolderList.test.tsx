@@ -46,7 +46,14 @@ vi.mock('@/hooks/useVueRouter', () => ({
   useVueRouter: () => ({ push: vi.fn() }),
 }))
 
-const STABLE_VALTIO_SNAPSHOT = { chats: [] as never[] }
+const STABLE_VALTIO_SNAPSHOT = {
+  chats: [] as never[],
+  assistants: [] as never[],
+  recentAssistants: [] as never[],
+  pinnedAssistants: [] as never[],
+  chatAssistants: [] as never[],
+  configs: [] as never[],
+}
 vi.mock('valtio', async (importOriginal) => {
   const actual = await importOriginal<typeof import('valtio')>()
   return {

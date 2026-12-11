@@ -29,6 +29,7 @@ import type {
   Thought,
   ThoughtBackend,
 } from '@/types/entity/conversation'
+import { isCodeMinionMessage } from '@/utils/codeminionChat'
 
 export const transformChatBEtoFE = (chatBE: ChatBackend): Conversation => {
   const importSource = isValidImportSourceKind(chatBE.import_source) ? chatBE.import_source : null
@@ -324,3 +325,11 @@ export const resolveHideToolOutputs = (
   )?.hideToolOutputs
   return isActiveAssistantFlagged || storedHideToolOutputs
 }
+
+/** Per-message "hide tool outputs": a CodeMinion message never hides its steps; others follow the chat rule. */
+export const hidesToolOutputs = (
+  chat: Parameters<typeof isCodeMinionMessage>[0] & Parameters<typeof resolveHideToolOutputs>[1],
+  message: Parameters<typeof isCodeMinionMessage>[1],
+  storedHideToolOutputs: boolean
+): boolean =>
+  isCodeMinionMessage(chat, message) ? false : resolveHideToolOutputs(storedHideToolOutputs, chat)

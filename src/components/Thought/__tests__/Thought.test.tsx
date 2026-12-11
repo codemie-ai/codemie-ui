@@ -20,6 +20,7 @@ import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest'
 import Markdown from '@/components/markdown/Markdown'
 import ChatAiMessageActions from '@/pages/chat/components/ChatHistory/ChatAiMessage/ChatAiMessageActions'
 import { ChatMessage, Thought as ThoughtType, ThoughtAuthorType } from '@/types/entity/conversation'
+import { groupGatewayChildren } from '@/utils/gatewayGrouping'
 
 import Thought from '../Thought'
 
@@ -481,5 +482,102 @@ describe('Thought', () => {
     await assertCopiedReply()
     await user.click(screen.getByRole('button', { name: 'Collapse' }))
     await assertCopiedReply()
+  })
+})
+
+describe('gateway host summaries in a setup step', () => {
+  const GITHUB = 'https://github.com/o/r.git/info/refs?service=git-upload-pack'
+  const read = (i: number, withRequest = false): ThoughtType =>
+    ({
+      id: `gw:${i}`,
+      parent_id: 'setup',
+      author_name: 'Gateway ✓',
+      author_type: ThoughtAuthorType.Tool,
+      message: `\`GET ${GITHUB}\``,
+      in_progress: false,
+      metadata: withRequest
+        ? { kind: 'gateway_verified', request: { method: 'GET', url: GITHUB } }
+        : { kind: 'gateway_verified' },
+      source: 'gateway',
+      children: [],
+    } as ThoughtType)
+  const setupStep = (children: ThoughtType[]): ThoughtType =>
+    ({
+      id: 'setup',
+      author_name: 'Setup',
+      author_type: 'System',
+      message: '',
+      in_progress: false,
+      children,
+    } as ThoughtType)
+  const getView = (thought: ThoughtType) =>
+    thought.id === 'setup'
+      ? {
+          forceExpanded: true,
+          groupChildren: (children: ThoughtType[]) => groupGatewayChildren(children, 'setup'),
+        }
+      : {}
+  const summaryButton = () => screen.getByRole('button', { name: /github\.com/ })
+  const mockElementSize = () => {
+    vi.spyOn(HTMLElement.prototype, 'offsetHeight', 'get').mockReturnValue(300)
+    vi.spyOn(HTMLElement.prototype, 'offsetWidth', 'get').mockReturnValue(400)
+  }
+
+  afterEach(() => {
+    vi.restoreAllMocks()
+  })
+
+  it('renders one summary row for six allowed reads of one host, not six rows', () => {
+    const reads = Array.from({ length: 6 }, (_, i) => read(i))
+    const { container } = render(<Thought thought={setupStep(reads)} getView={getView} />)
+
+    expect(summaryButton()).toHaveTextContent('github.com: 6 allowed')
+    expect(container.querySelector('[data-thought-id="gw:0"]')).toBeNull()
+  })
+
+  it('raises the count on a seventh record without remounting the summary, and keeps it expanded', async () => {
+    mockElementSize()
+    const six = Array.from({ length: 6 }, (_, i) => read(i))
+    const { rerender } = render(<Thought thought={setupStep(six)} getView={getView} />)
+    await userEvent.click(summaryButton())
+    const rowsBefore = screen.getByTestId('gateway-host-rows')
+
+    rerender(<Thought thought={setupStep([...six, read(6)])} getView={getView} />)
+
+    expect(summaryButton()).toHaveTextContent('github.com: 7 allowed')
+    expect(summaryButton()).toHaveAttribute('aria-expanded', 'true')
+    expect(screen.getByTestId('gateway-host-rows')).toBe(rowsBefore)
+  })
+
+  it('renders the stored form, without metadata.request, the same as the live one', () => {
+    const live = render(
+      <Thought
+        thought={setupStep(Array.from({ length: 6 }, (_, i) => read(i, true)))}
+        getView={getView}
+      />
+    )
+    const liveHtml = live.container.innerHTML
+    live.unmount()
+
+    const stored = render(
+      <Thought
+        thought={setupStep(Array.from({ length: 6 }, (_, i) => read(i)))}
+        getView={getView}
+      />
+    )
+
+    expect(stored.container.innerHTML).toBe(liveHtml)
+  })
+
+  it('shows only the visible window of a thousand records once the summary is expanded', async () => {
+    mockElementSize()
+    const many = Array.from({ length: 1000 }, (_, i) => read(i))
+    const { container } = render(<Thought thought={setupStep(many)} getView={getView} />)
+
+    await userEvent.click(summaryButton())
+
+    const rendered = container.querySelectorAll('[data-thought-id^="gw:"]').length
+    expect(rendered).toBeGreaterThan(0)
+    expect(rendered).toBeLessThan(60)
   })
 })

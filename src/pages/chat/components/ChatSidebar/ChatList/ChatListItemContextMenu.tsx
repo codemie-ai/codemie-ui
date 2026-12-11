@@ -22,6 +22,7 @@ import PinFilledSvg from '@/assets/icons/pin-filled.svg?react'
 import PinSvg from '@/assets/icons/pin.svg?react'
 import NavigationMore, { type NavigationItem } from '@/components/NavigationMore/NavigationMore'
 import { useVueRouter } from '@/hooks/useVueRouter'
+import { useAssistantEditLookup } from '@/pages/chat/hooks/useAssistantEditable'
 import { type ChatListItem } from '@/types/entity/conversation'
 
 export interface ChatListItemContextMenuProps {
@@ -38,6 +39,7 @@ export interface ChatListItemContextMenuProps {
 
 type BuildMenuItemsParams = Omit<ChatListItemContextMenuProps, 'contextId' | 'onOpenChange'> & {
   editAssistant: (assistantId: string) => void
+  canEditAssistant: (assistantId: string) => boolean
 }
 
 // "Edit assistant" is only unambiguous when the chat talks to exactly one assistant — wherever
@@ -60,6 +62,7 @@ const buildMenuItems = ({
   deleteChat,
   edit,
   editAssistant,
+  canEditAssistant,
 }: BuildMenuItemsParams): NavigationItem[] => {
   const items: NavigationItem[] = [
     {
@@ -87,7 +90,7 @@ const buildMenuItems = ({
   }
   items.push({ title: 'Rename', onClick: edit, icon: <EditSvg className="icon" /> })
   const assistantId = getSingleAssistantId(chat)
-  if (assistantId) {
+  if (assistantId && canEditAssistant(assistantId)) {
     items.push({
       title: 'Edit assistant',
       onClick: () => editAssistant(assistantId),
@@ -114,6 +117,7 @@ const ChatListItemContextMenu: FC<ChatListItemContextMenuProps> = ({
   onOpenChange,
 }) => {
   const router = useVueRouter()
+  const canEditAssistant = useAssistantEditLookup()
 
   return (
     <NavigationMore
@@ -134,6 +138,7 @@ const ChatListItemContextMenu: FC<ChatListItemContextMenuProps> = ({
         edit,
         editAssistant: (assistantId) =>
           router.push({ name: 'edit-assistant', params: { id: assistantId } }),
+        canEditAssistant,
       })}
     />
   )

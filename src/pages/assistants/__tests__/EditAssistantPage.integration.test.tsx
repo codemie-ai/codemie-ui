@@ -17,6 +17,7 @@ import { cleanup, fireEvent, screen, waitFor, within } from '@testing-library/re
 import userEvent from '@testing-library/user-event'
 import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest'
 
+import { FEATURE_FLAGS } from '@/constants/featureFlags'
 import { mockRouterState } from '@/hooks/__mocks__/useVueRouter'
 import { assistantsStore } from '@/store'
 import { appInfoStore } from '@/store/appInfo'
@@ -36,6 +37,7 @@ describe('EditAssistantPage - Integration', () => {
     localStorage.setItem('test-user-id_onboarding-visited-pages', JSON.stringify(['assistants']))
     // ToolsConfiguration fetches toolkits on mount — mock to prevent null crash
     mockAPI('GET', 'v1/assistants/tools', [])
+    mockAPI('GET', 'v1/codeminions/public-host-groups', [])
   })
 
   afterEach(() => {
@@ -482,6 +484,185 @@ describe('EditAssistantPage - Integration', () => {
       await waitFor(() => expect(inputs.temperature).toHaveValue(''))
       expect(inputs.topP).toHaveValue('')
       expect(inputs.limit).toHaveValue('')
+    })
+  })
+  describe('CodeMinion edit', () => {
+    // Setting ids the editor's settings do not contain: the form must keep and send them
+    const loadedCodeminion = {
+      agent: 'claude-code',
+      repositories: [
+        { url: 'https://gitlab.example.com/grp/app.git', branch: 'main', name: 'app', depth: 1 },
+      ],
+      integrations: ['setting-of-the-author', 'setting-deleted'],
+      setup_integrations: ['setting-for-setup'],
+      setup_script: 'npm ci',
+      future_option: { keep: true },
+    }
+
+    const codeminionFixture = (codeminion: object = loadedCodeminion) =>
+      createAssistantFixture({
+        type: 'codeminion',
+        system_prompt: '',
+        llm_model_type: 'claude-sonnet',
+        tool_permissions: { tool_call_policy: 'approve_for_me', allow_override: false },
+        codeminion,
+      })
+
+    const putBody = () => {
+      const call = vi
+        .mocked(globalThis.fetch)
+        .mock.calls.findLast(([, init]) => init?.method === 'PUT')
+      return call ? JSON.parse((call[1] as RequestInit).body as string) : undefined
+    }
+
+    beforeEach(() => {
+      // Model lists cached by earlier tests would reset the stored model to their default
+      appInfoStore.projectLlmModels = {}
+      appInfoStore.llmModels = []
+      // The CodeMinions flag is on: a flag-off CodeMinion has no edit form
+      appInfoStore.configs = [
+        { id: FEATURE_FLAGS.CODEMINIONS, settings: { enabled: true } },
+      ] as typeof appInfoStore.configs
+      appInfoStore.isConfigFetched = true
+    })
+
+    afterEach(() => {
+      appInfoStore.configs = []
+      appInfoStore.isConfigFetched = false
+    })
+
+    const openCodeminion = async (codeminion?: object) => {
+      mockAPI('GET', 'v1/config', [])
+      mockAPI('GET', 'v1/llm_models', [
+        {
+          base_name: 'claude-sonnet',
+          label: 'Claude Sonnet',
+          default: true,
+          provider: 'anthropic',
+        },
+      ])
+      mockAPI('GET', 'v1/assistants/id/asst-123', codeminionFixture(codeminion))
+      renderPage('/assistants/asst-123/edit')
+      await screen.findByRole('group', { name: 'Repositories' })
+    }
+
+    it('codeminion edit shows no Refine with AI button in the header', async () => {
+      await openCodeminion()
+
+      // The instructions are empty, so the only Refine with AI button would be the header's
+      expect(screen.queryByRole('button', { name: /Refine with AI/i })).not.toBeInTheDocument()
+    })
+
+    it('unchanged codeminion edit PUTs loaded codeminion', async () => {
+      mockAPI('PUT', 'v1/assistants/asst-123', { message: 'Updated' })
+      await openCodeminion()
+
+      await userEvent.click(screen.getByRole('button', { name: 'Save' }))
+
+      await waitFor(() => expect(putBody()).toBeDefined())
+      expect(putBody().codeminion).toEqual(loadedCodeminion)
+      expect(putBody().tool_permissions).toMatchObject({ tool_call_policy: 'approve_for_me' })
+      expect(putBody()).toMatchObject({ llm_model_type: 'claude-sonnet', system_prompt: '' })
+      expect(putBody()).not.toHaveProperty('type')
+    })
+
+    it('an untouched stored null setup list is saved as null', async () => {
+      mockAPI('PUT', 'v1/assistants/asst-123', { message: 'Updated' })
+      const stored = { ...loadedCodeminion, setup_integrations: null }
+      await openCodeminion(stored)
+
+      // Shown as the switch for separate setup integrations off, with no setup list
+      expect(screen.getByRole('switch', { name: 'Separate setup integrations' })).not.toBeChecked()
+      expect(
+        screen.queryByRole('group', { name: 'Integrations for setup' })
+      ).not.toBeInTheDocument()
+
+      await userEvent.click(screen.getByRole('button', { name: 'Save' }))
+
+      await waitFor(() => expect(putBody()).toBeDefined())
+      expect(putBody().codeminion).toEqual(stored)
+    })
+
+    const refuseSave = (details: string) =>
+      mockAPI(
+        'PUT',
+        'v1/assistants/asst-123',
+        { error: { message: 'Failed to update assistant', details } },
+        422
+      )
+    const instructionsField = () =>
+      document.querySelector(
+        '[data-onboarding="assistant-system-instructions-field"]'
+      ) as HTMLElement
+
+    it('shows a 422 naming instructions under the field and clears it on edit', async () => {
+      refuseSave('instructions: the value is too long')
+      await openCodeminion()
+
+      await userEvent.click(screen.getByRole('button', { name: 'Save' }))
+
+      expect(
+        await within(instructionsField()).findByText(
+          'Failed to update assistant. instructions: the value is too long'
+        )
+      ).toBeInTheDocument()
+
+      await userEvent.type(within(instructionsField()).getByRole('textbox'), 'Be brief.')
+
+      await waitFor(() =>
+        expect(
+          within(instructionsField()).queryByText(/instructions: the value is too long/)
+        ).not.toBeInTheDocument()
+      )
+    })
+
+    it('shows a 422 naming a plugin position as one generic form message', async () => {
+      refuseSave('codeminion.plugins[1].marketplace is not allowed')
+      await openCodeminion()
+
+      await userEvent.click(screen.getByRole('button', { name: 'Save' }))
+
+      expect(
+        await screen.findByText(
+          'The server refused a plugin or repository row. Check the Claude Code plugins and repositories, then save again.'
+        )
+      ).toBeInTheDocument()
+      // Positions shift once blank rows are dropped, so no row is named
+      expect(screen.queryByText(/plugins\[1\]/)).not.toBeInTheDocument()
+    })
+
+    it('keeps unresolvable setting ids on save and shows a 422 as a save error', async () => {
+      mockAPI(
+        'PUT',
+        'v1/assistants/asst-123',
+        {
+          error: {
+            message: 'Failed to update assistant',
+            details: 'Setting setting-deleted is not available',
+          },
+        },
+        422
+      )
+      await openCodeminion()
+      const agentIntegrations = screen.getByRole('group', { name: 'Integrations for the agent' })
+      expect(within(agentIntegrations).getByText('setting-deleted')).toBeInTheDocument()
+
+      await userEvent.click(screen.getByRole('button', { name: 'Save' }))
+
+      await waitFor(() => expect(putBody()).toBeDefined())
+      expect(putBody().codeminion.integrations).toEqual([
+        'setting-of-the-author',
+        'setting-deleted',
+      ])
+      expect(putBody().codeminion.setup_integrations).toEqual(['setting-for-setup'])
+      expect(
+        await screen.findByText(
+          'Failed to update assistant. Setting setting-deleted is not available'
+        )
+      ).toBeInTheDocument()
+      // Nothing was removed from the form to make the save pass
+      expect(within(agentIntegrations).getByText('setting-of-the-author')).toBeInTheDocument()
+      expect(within(agentIntegrations).getByText('setting-deleted')).toBeInTheDocument()
     })
   })
 })

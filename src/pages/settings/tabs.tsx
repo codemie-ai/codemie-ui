@@ -148,7 +148,7 @@ const buildAdministrationChildren = (ctx: AdminChildrenContext): LayoutTab[] => 
 }
 
 export const getNavigationTabs = (
-  isAdmin: boolean,
+  isAdmin: boolean, // admin or maintainer
   awsSupported = false,
   isMaintainer = false,
   isProjectAdmin = false,

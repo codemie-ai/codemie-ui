@@ -34,7 +34,10 @@ import {
 import { buildA2uiDisplayText } from '@/a2ui/utils'
 import { chatGenerationStore } from '@/store/chatGeneration'
 import { chatsStore } from '@/store/chats'
+import { conversationStateStore } from '@/store/conversationState'
 import type { ChatMessage } from '@/types/entity/conversation'
+import { isCodeMinionMessage, openQuestionTarget } from '@/utils/codeminionChat'
+import { awaitsUser } from '@/utils/thoughtTree'
 import toaster from '@/utils/toaster'
 import { cn } from '@/utils/utils'
 
@@ -74,6 +77,7 @@ const ChatA2uiBlock: FC<ChatA2uiBlockProps> = ({
   onSubmitted,
 }) => {
   const { currentChat } = useSnapshot(chatsStore)
+  const { byChat: stateByChat } = useSnapshot(conversationStateStore)
   const { isSharedPage } = useChatContext()
   const envelopes = message.a2uiEnvelopes
 
@@ -103,18 +107,32 @@ const ChatA2uiBlock: FC<ChatA2uiBlockProps> = ({
   const inFlightRef = useRef(false)
   const [isSubmitting, setIsSubmitting] = useState(false)
 
-  const isChatBusy = history.flat().some((item) => item.inProgress)
-  const isAtEdge = indexes.historyIndex === history.length - 1
+  // The card the open CodeMinion question waits on; only its own entry counts as waiting on it
+  const lastGroupIndex = history.length - 1
+  const target = currentChat ? openQuestionTarget(currentChat, stateByChat[currentChat.id]) : null
+  // Ordinary cards and re-answer edits keep the full busy guard (an approval still releases it)
+  const isChatBusy = history.some((group) =>
+    group.some((item) => item.inProgress && !awaitsUser(item))
+  )
+  const isAtEdge = indexes.historyIndex === lastGroupIndex
+  const isTargetEntry =
+    !!target && isAtEdge && indexes.messageIndex === (history[lastGroupIndex]?.length ?? 0) - 1
+  const isCodeMinionCard = !!currentChat && isCodeMinionMessage(currentChat, message)
   // Interactive when nothing is generating or in flight AND either:
   //  - still unanswered and sitting at the live edge (last turn); or
   //  - answered and explicitly unlocked via "Edit" — re-answering then replaces
   //    its turn. An answered surface is otherwise read-only, and an unanswered
   //    one that scrolled behind newer turns (stale) is never interactive.
-  const isSurfaceActive = (surfaceId: string) =>
-    !isSharedPage &&
-    !isChatBusy &&
-    !isSubmitting &&
-    (isFormEditing || (!answers.has(surfaceId) && isAtEdge))
+  // A CodeMinion card waits only while it is the open question's target. The target is the chat's
+  // newest entry and the session waits on the answer, so no turn runs beside it: an earlier
+  // entry still marked in progress is stale and must not hold the form (it is not a busy chat).
+  const isSurfaceActive = (surfaceId: string) => {
+    const isTarget = isTargetEntry && target?.surfaceId === surfaceId
+    const isLiveAnswer = !answers.has(surfaceId) && isAtEdge && (isTarget || !isCodeMinionCard)
+    return (
+      !isSharedPage && (isTarget || !isChatBusy) && !isSubmitting && (isFormEditing || isLiveAnswer)
+    )
+  }
 
   // Valtio snapshot values are tracking proxies all the way down, which neither
   // `structuredClone` nor the A2UI DataModel accept — the JSON round-trip both

@@ -85,6 +85,12 @@ vi.mock('@/utils/entity', () => ({
   canEdit: mockCanEdit,
 }))
 
+const { mockEditable } = vi.hoisted(() => ({ mockEditable: { value: true } }))
+vi.mock('@/pages/chat/hooks/useAssistantEditable', () => ({
+  useIsAssistantEditable: vi.fn(() => mockEditable.value),
+  useAssistantTypeEditLookup: vi.fn(() => () => mockEditable.value),
+}))
+
 vi.mock('@/pages/chat/hooks/useChatContext', () => ({
   useChatContext: vi.fn(() => mockChatContext),
 }))
@@ -174,6 +180,7 @@ describe('ChatConfigAssistantForm', () => {
     mockAssistantsStore.updateAssistant = vi.fn()
     mockAssistantsStore.user = { isAdmin: false, isMaintainer: false }
     mockCanEdit.mockReturnValue(true)
+    mockEditable.value = true
   })
 
   it('shows spinner while loading', () => {
@@ -208,6 +215,19 @@ describe('ChatConfigAssistantForm', () => {
     )
 
     expect(container.firstChild).toBeNull()
+    expect(mockChatContext.closeConfigForm).toHaveBeenCalled()
+  })
+
+  it('closes config form and returns null when the assistant edit form is unavailable', () => {
+    mockChatContext.selectedAssistant = mockAssistant
+    mockEditable.value = false
+
+    const { container } = render(
+      <ChatConfigAssistantForm showNewIntegrationPopup={mockShowNewIntegrationPopup} />
+    )
+
+    expect(container.firstChild).toBeNull()
+    expect(screen.queryByTestId('assistant-form')).not.toBeInTheDocument()
     expect(mockChatContext.closeConfigForm).toHaveBeenCalled()
   })
 

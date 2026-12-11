@@ -577,7 +577,9 @@ describe('chatGenerationStore.decideToolCall', () => {
     expect(toaster.error).toHaveBeenCalledWith('An answer is still running in this conversation')
   })
 
-  it('a resumed stream closing without last ends the turn and reads the state once', async () => {
+  it('a resumed stream closing without last stays kept until the post-decide state read ends it', async () => {
+    // The state seam (applied state) is what ends a kept entry: it is wired by this module
+    await import('@/store/conversationEvents')
     const chat = makeBatchChat()
     setup(chat)
     client.decide.mockResolvedValueOnce(
@@ -705,7 +707,7 @@ describe('chatGenerationStore.decideToolCall', () => {
 
   it('is a no-op while the message streams or is in progress (rule 4)', async () => {
     const chat = makeChat()
-    chat.history[0][0].stream = true as never
+    chat.history[0][0].reading = true
     setup(chat)
 
     await chatGenerationStore.decideToolCall('thought-1', ToolCallAction.ALLOW)

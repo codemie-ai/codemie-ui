@@ -25,6 +25,7 @@ import { Assistant } from '@/types/entity/assistant'
 import { canEdit } from '@/utils/entity'
 import { copyToClipboard, getRootPath } from '@/utils/utils'
 
+import { useIsAssistantEditable } from '../../../hooks/useAssistantEditable'
 import { useChatContext } from '../../../hooks/useChatContext'
 
 interface ChatConfigAssistantCardProps {
@@ -33,6 +34,7 @@ interface ChatConfigAssistantCardProps {
 
 const ChatConfigAssistantCard: FC<ChatConfigAssistantCardProps> = ({ assistant }) => {
   const { openConfigForm } = useChatContext()
+  const isEditable = useIsAssistantEditable(assistant.type)
   const link = `${getRootPath()}/assistants/${assistant.id}`
 
   const renderCopyButton = (label: string, value: string) => (
@@ -78,7 +80,7 @@ const ChatConfigAssistantCard: FC<ChatConfigAssistantCardProps> = ({ assistant }
         </div>
       </div>
 
-      {canEdit(assistant) && (
+      {canEdit(assistant) && isEditable && (
         <Button type="secondary" className="mt-4" onClick={() => openConfigForm(assistant.id)}>
           <ConfigurationSvg /> Configure & Test
         </Button>

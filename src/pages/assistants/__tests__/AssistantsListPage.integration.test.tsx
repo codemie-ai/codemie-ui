@@ -19,6 +19,7 @@ import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest'
 
 import { MARKETPLACE_STATUS } from '@/constants/assistants'
 import { mockRouterState } from '@/hooks/__mocks__/useVueRouter'
+import { appInfoStore } from '@/store/appInfo'
 import { preferencesStore } from '@/store/preferences'
 import { projectDisplayNamesStore } from '@/store/projectDisplayNames'
 import { selectMultiSelectOptions } from '@/test-utils/component-interactions'
@@ -471,6 +472,30 @@ describe('AssistantsListPage - Integration', () => {
       expect(
         screen.queryByRole('button', { name: 'Create Remote Assistant' })
       ).not.toBeInTheDocument()
+    })
+
+    it('Create CodeMinion shows only with features:codeminions', async () => {
+      mockAPI('GET', 'v1/config', [])
+      mockAPI('GET', 'v1/assistants', {
+        data: [],
+        pagination: { page: 0, per_page: 12, pages: 0, total: 0 },
+      })
+
+      const { unmount } = renderPage('/assistants')
+
+      await waitFor(() => {
+        expect(screen.getByRole('button', { name: 'Create Assistant' })).toBeInTheDocument()
+      })
+      expect(screen.queryByRole('button', { name: 'Create CodeMinion' })).not.toBeInTheDocument()
+      unmount()
+
+      // The config loaded once for this test; switch the flag on in the store it went to
+      appInfoStore.configs = [{ id: 'features:codeminions', settings: { enabled: true } }]
+      renderPage('/assistants')
+
+      await user.click(await screen.findByRole('button', { name: 'Create CodeMinion' }))
+
+      expect(mockRouterState.push).toHaveBeenCalledWith({ name: 'new-codeminion' })
     })
   })
 

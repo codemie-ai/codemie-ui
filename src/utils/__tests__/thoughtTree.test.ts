@@ -26,6 +26,7 @@ import { ToolCallAction } from '@/types/chatGeneration'
 import { ChatMessage, Thought } from '@/types/entity/conversation'
 
 import {
+  awaitsUser,
   canDecide,
   collectWaitingSteps,
   findPath,
@@ -82,9 +83,27 @@ describe('thoughtTree', () => {
     expect(nextUndecidedStep([waiting[0]], {}, s5FirstPendingId)).toBeNull()
   })
 
-  it('canDecide is false while streaming or in progress', () => {
+  it('canDecide is false while reading or in progress', () => {
     expect(canDecide(msg())).toBe(true)
-    expect(canDecide(msg({ stream: {} as any }))).toBe(false)
-    expect(canDecide(msg({ inProgress: true }))).toBe(false)
+    expect(canDecide(msg({ reading: true }))).toBe(false)
+    expect(canDecide(msg({ stream: {} as any }))).toBe(true)
+    expect(canDecide(msg({ thoughts: [t('X')], inProgress: true }))).toBe(false)
+  })
+
+  it('awaitsUser while the message has a decidable step or an open question', () => {
+    expect(awaitsUser(msg())).toBe(true)
+    expect(awaitsUser(msg({ thoughts: [t('X')] }))).toBe(false)
+    expect(awaitsUser(msg({ thoughts: [t('X')] }), true)).toBe(true)
+    // An agent (untrusted) step does not make the chat wait on the user
+    expect(awaitsUser(msg({ thoughts: [t('A', { interrupted: true, source: 'agent' })] }))).toBe(
+      false
+    )
+  })
+
+  it('canDecide in a running turn that awaits the user, never with a stream set', () => {
+    expect(canDecide(msg({ inProgress: true }))).toBe(true)
+    expect(canDecide(msg({ thoughts: [t('X')], inProgress: true }), true)).toBe(true)
+    expect(canDecide(msg({ inProgress: true, reading: true }))).toBe(false)
+    expect(canDecide(msg({ thoughts: [t('X')], reading: true }), true)).toBe(false)
   })
 })

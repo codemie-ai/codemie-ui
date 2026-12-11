@@ -26,6 +26,8 @@ import ChatAiMessage from '../ChatAiMessage'
 const { mockChatsStore } = vi.hoisted(() => ({
   mockChatsStore: {
     currentChat: { id: 'chat-1', isWorkflow: false, history: [] as ChatMessage[][] },
+    // One mock store answers every useSnapshot: the conversation state of no chat
+    byChat: {},
   },
 }))
 

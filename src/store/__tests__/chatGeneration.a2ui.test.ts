@@ -243,6 +243,84 @@ describe('submitA2uiAction', () => {
     expect(body.a2uiSupportedCatalogs).toEqual([CATALOG_ID])
   })
 
+  it('sends the answers of a CodeMinion question card as one text, each under its question label', async () => {
+    const version = A2UI_PROTOCOL_VERSION
+    const historyItem = createHistoryItem({
+      role: 'Assistant',
+      inProgress: false,
+      a2uiEnvelopes: [
+        { version, createSurface: { surfaceId: 'q-1', catalogId: CATALOG_ID } },
+        {
+          version,
+          updateComponents: {
+            surfaceId: 'q-1',
+            components: [
+              { id: 'q0', component: 'ChoicePicker', label: 'Repo', value: { path: '/answers/0' } },
+              { id: 'q1', component: 'TextField', label: 'Branch', value: { path: '/answers/1' } },
+            ],
+          },
+        },
+      ] as never,
+    })
+    mockChatsStore.currentChat = {
+      ...createChat(historyItem),
+      assistantData: [{ id: 'assistant-1', type: 'codeminion' }],
+    } as unknown as Conversation
+    mockGetAssistant.mockResolvedValue({ id: 'assistant-1', name: 'Assistant', context: [] })
+    mockStream.mockResolvedValueOnce(createEmptyStreamReader())
+
+    const { chatGenerationStore } = await import('@/store/chatGeneration')
+    await chatGenerationStore.submitA2uiAction(
+      'q-1',
+      'submit',
+      'btn',
+      { answers: [['app'], 'main'] },
+      'Submitted'
+    )
+
+    const body = mockStream.mock.calls[0][1] as Record<string, unknown>
+    expect(body.text).toBe('Repo: app\nBranch: main')
+  })
+
+  it('sends the raw values of a question-shaped form owned by an ordinary assistant', async () => {
+    const version = A2UI_PROTOCOL_VERSION
+    const historyItem = createHistoryItem({
+      role: 'Assistant',
+      inProgress: false,
+      a2uiEnvelopes: [
+        { version, createSurface: { surfaceId: 'q-1', catalogId: CATALOG_ID } },
+        {
+          version,
+          updateComponents: {
+            surfaceId: 'q-1',
+            components: [
+              { id: 'q0', component: 'ChoicePicker', label: 'Repo', value: { path: '/answers/0' } },
+              { id: 'q1', component: 'TextField', label: 'Branch', value: { path: '/answers/1' } },
+            ],
+          },
+        },
+      ] as never,
+    })
+    mockChatsStore.currentChat = {
+      ...createChat(historyItem),
+      assistantData: [{ id: 'assistant-1', type: 'codemie' }],
+    } as unknown as Conversation
+    mockGetAssistant.mockResolvedValue({ id: 'assistant-1', name: 'Assistant', context: [] })
+    mockStream.mockResolvedValueOnce(createEmptyStreamReader())
+
+    const { chatGenerationStore } = await import('@/store/chatGeneration')
+    await chatGenerationStore.submitA2uiAction(
+      'q-1',
+      'submit',
+      'btn',
+      { answers: [['app'], 'main'] },
+      'Submitted'
+    )
+
+    const body = mockStream.mock.calls[0][1] as Record<string, unknown>
+    expect(body.text).toBe('Submitted')
+  })
+
   it('attributes the turn to the assistant that owns the surface, not the tail', async () => {
     const owner = createHistoryItem({
       role: 'Assistant',

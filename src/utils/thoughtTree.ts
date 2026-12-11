@@ -57,5 +57,12 @@ export function nextUndecidedStep(
   return rotated.find((step) => step.id !== afterId && !(step.id in choices)) ?? null
 }
 
-// Allow/Deny are inactive only while this tab reads a live stream of the answer (spec rule 4).
-export const canDecide = (message: ChatMessage) => !message.stream && !message.inProgress
+// The message waits on the user: it has a step the user decides, or it is the chat's latest entry
+// while a question of the session is open (`openQuestion`, from the conversation state)
+export const awaitsUser = (message: ChatMessage, openQuestion = false): boolean =>
+  collectDecidableSteps(message.thoughts ?? []).length > 0 || openQuestion
+
+// Allow/Deny are inactive only while this tab reads a live stream of the answer (`reading`) (spec rule 4); a
+// running turn that waits on the user takes a decision.
+export const canDecide = (message: ChatMessage, openQuestion = false): boolean =>
+  !message.reading && (!message.inProgress || awaitsUser(message, openQuestion))

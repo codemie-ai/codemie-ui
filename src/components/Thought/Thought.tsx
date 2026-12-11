@@ -13,13 +13,16 @@
 // limitations under the License.
 //
 
-import { ReactNode, useState, useImperativeHandle, forwardRef } from 'react'
+import { ReactNode, useState, useImperativeHandle, forwardRef, useMemo } from 'react'
 
+import Markdown from '@/components/markdown/Markdown'
 import TextBlock from '@/components/markdown/TextBlock'
 import { Thought as ThoughtType } from '@/types/entity/conversation'
+import { GatewayChildRow, isGatewaySummary } from '@/utils/gatewayGrouping'
 import { cn } from '@/utils/utils'
 
-import ThoughtHeader, { ThoughtStatus } from './ThoughtHeader'
+import GatewayHostSummary from './GatewayHostSummary'
+import ThoughtHeader, { ThoughtIcon, ThoughtStatus } from './ThoughtHeader'
 import ThoughtMessage from './ThoughtMessage'
 
 export interface ThoughtView {
@@ -27,7 +30,31 @@ export interface ThoughtView {
   hidden?: boolean
   footer?: ReactNode
   status?: ThoughtStatus
+  /** Shown in place of `input_text`, in the header and the body */
+  inputText?: string
+  /** Shown in the body's Input in place of the text: what a gateway approval asks to allow */
+  inputNode?: ReactNode
+  /** Marks a record CodeMie verified (a gateway thought) */
+  verified?: boolean
+  /** Shown in place of `author_name` */
+  title?: string
+  /** Shown as the result in place of `message` */
+  message?: string
+  icon?: ThoughtIcon
+  /** Folds a long result as a long tool output folds (a setup log) */
+  collapsible?: boolean
+  /** Shown as plain text in its place, with no row: an agent's text between its steps */
+  asText?: boolean
+  /** The published files an `asText` reply may link to; a turn file outside it renders as text */
+  listedArtifactIds?: ReadonlySet<string>
+  /** The body reads Input, then the nested steps, then Result; an empty Result is left out */
+  callLayout?: boolean
+  /** Replaces the nested steps by the rows to show, e.g. one summary per host of allowed reads */
+  groupChildren?: (children: ThoughtType[]) => GatewayChildRow[]
 }
+
+// The row's shield icon already marks a gateway record; the details say it in words
+const VERIFIED_TEXT = 'Verified by the gateway'
 
 interface ThoughtProps {
   thought: ThoughtType
@@ -53,20 +80,62 @@ const Thought = forwardRef<ThoughtRef, ThoughtProps>(
 
     const isInProgress = thought.in_progress
     const view = getView?.(thought)
+    const groupChildren = view?.groupChildren
+    const childRows = useMemo(
+      () => groupChildren?.(thought.children ?? []),
+      [groupChildren, thought.children]
+    )
     const showContent = !!view?.forceExpanded || isExpanded || isInProgress
 
     if (view?.hidden) return null
+    if (view?.asText)
+      return (
+        <div className="text-sm px-1" data-thought-id={thought.id}>
+          <Markdown content={thought.message ?? ''} listedArtifactIds={view.listedArtifactIds} />
+        </div>
+      )
+
+    const shown = {
+      ...thought,
+      ...(view?.inputText !== undefined && { input_text: view.inputText }),
+      ...(view?.title !== undefined && { author_name: view.title }),
+      ...(view?.message !== undefined && { message: view.message }),
+    }
+
+    const renderChild = (child: ThoughtType) => (
+      <Thought isEmbedded key={child.id} thought={child} getView={getView} />
+    )
+    const children = !!thought.children?.length && (
+      <div className="flex flex-col gap-2">
+        {(childRows ?? thought.children).map((row) =>
+          isGatewaySummary(row) ? (
+            <GatewayHostSummary key={row.key} summary={row} renderRow={renderChild} />
+          ) : (
+            renderChild(row)
+          )
+        )}
+      </div>
+    )
+    const input = shown.input_text && (
+      <div className="flex flex-col gap-2 text-sm">
+        <div className="text-text-quaternary font-medium">Input:</div>
+        <div className="bg-surface-base-secondary p-3 rounded-lg border break-words">
+          {view?.inputNode ?? <TextBlock text={shown.input_text} />}
+        </div>
+      </div>
+    )
 
     return (
       <div className="flex flex-col" data-thought-id={thought.id}>
         <ThoughtHeader
-          thought={thought}
+          thought={shown}
           isExpanded={isExpanded || !!view?.forceExpanded}
           isEmbedded={isEmbedded}
           isInProgress={isInProgress}
           setIsExpanded={setIsExpanded}
           headerBadge={headerBadge}
           status={view?.status}
+          icon={view?.icon}
         />
 
         {showContent && (
@@ -77,27 +146,18 @@ const Thought = forwardRef<ThoughtRef, ThoughtProps>(
               isEmbedded && 'bg-surface-base-secondary'
             )}
           >
-            {!!thought.children?.length && (
-              <div className="flex flex-col gap-2">
-                {thought.children.map((thought) => (
-                  <Thought isEmbedded key={thought.id} thought={thought} getView={getView} />
-                ))}
-              </div>
-            )}
+            {!view?.callLayout && children}
+            {input}
+            {view?.callLayout && children}
 
-            {thought.input_text && (
+            {(!view?.callLayout || !!shown.message) && (
               <div className="flex flex-col gap-2 text-sm">
-                <div className="text-text-quaternary font-medium">Input:</div>
-                <div className="bg-surface-base-secondary p-3 rounded-lg border break-words">
-                  <TextBlock text={thought.input_text} />
-                </div>
+                <div className="text-text-quaternary font-medium">Result:</div>
+                <ThoughtMessage thought={shown} collapsible={view?.collapsible} />
               </div>
             )}
 
-            <div className="flex flex-col gap-2 text-sm">
-              <div className="text-text-quaternary font-medium">Result:</div>
-              <ThoughtMessage thought={thought} />
-            </div>
+            {view?.verified && <div className="text-xs text-text-quaternary">{VERIFIED_TEXT}</div>}
 
             {view?.footer}
           </div>

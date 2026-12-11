@@ -28,44 +28,31 @@ import { FEATURE_FLAGS } from '@/constants/featureFlags'
 import { useBudgetManagementEnabled, useFeatureFlag } from '@/hooks/useFeatureFlags'
 import { costCentersStore } from '@/store/costCenters'
 import { userStore } from '@/store/user'
-import { ChargebackAttribution, Project, ProjectType } from '@/types/entity/project'
+import { Project, ProjectType } from '@/types/entity/project'
 import { ProjectDetail } from '@/types/entity/projectManagement'
 import { FilterOption } from '@/types/filters'
 import { isUserProjectAdmin } from '@/utils/user'
 
+import { CodeMinionsField, usePendingSwitchSubmit } from './components/CodeMinionsField'
 import EnforceMemberSpendLimitsField from './components/EnforceMemberSpendLimitsField'
 import EnforcementConfirmation from './components/EnforcementConfirmation'
 import { useEnforcementConfirmation } from './hooks/useEnforcementConfirmation'
-import { buildProjectPayload, toFormValues } from './projectPayload'
+import {
+  buildProjectPayload,
+  ProjectFormData,
+  ProjectModalFormValues,
+  toFormValues,
+} from './projectPayload'
 
 interface ProjectModalProps {
   visible: boolean
   project?: Project | ProjectDetail | null
   onHide: () => void
-  onSubmit: (data: ProjectFormData) => Promise<void>
+  /** Resolves false when the save did not complete and the modal must stay as it is */
+  onSubmit: (data: ProjectFormData) => Promise<boolean | void>
 }
 
-export interface ProjectFormData {
-  name?: string
-  display_name?: string | null
-  clear_display_name?: boolean
-  description?: string
-  clear_description?: boolean
-  cost_center_id?: string | null
-  clear_cost_center?: boolean
-  enforce_member_spend_limits?: boolean
-  cli_analytics_enabled?: boolean
-  chargeback_attribution?: ChargebackAttribution
-}
-
-export interface ProjectModalFormValues {
-  name: string
-  display_name: string
-  description: string
-  cost_center_id: string
-  enforce_member_spend_limits: boolean
-  cli_analytics_enabled: boolean
-}
+export type { ProjectFormData, ProjectModalFormValues } from './projectPayload'
 
 const PROJECT_NAME_REGEX = /^[a-z0-9][a-z0-9_-]*$/
 
@@ -91,6 +78,7 @@ const ProjectModal: FC<ProjectModalProps> = ({ visible, project, onHide, onSubmi
     project.project_type !== ProjectType.PERSONAL
   const canWriteCliAnalytics = isAdmin || isMaintainer
   const [isCostCentersEnabled] = useFeatureFlag(FEATURE_FLAGS.COST_CENTERS)
+  const [isCodeMinionsEnabled] = useFeatureFlag(FEATURE_FLAGS.CODEMINIONS)
   const [isBudgetManagementEnabled] = useBudgetManagementEnabled()
   const [costCenterOptions, setCostCenterOptions] = useState<FilterOption[]>([])
 
@@ -98,9 +86,10 @@ const ProjectModal: FC<ProjectModalProps> = ({ visible, project, onHide, onSubmi
     control,
     handleSubmit,
     reset,
+    resetField,
     setValue,
     watch,
-    formState: { errors, isSubmitting, isDirty },
+    formState: { errors, isSubmitting, isDirty, dirtyFields },
   } = useForm<ProjectModalFormValues>({
     resolver: yupResolver(validationSchema) as any,
     defaultValues: toFormValues(),
@@ -116,9 +105,12 @@ const ProjectModal: FC<ProjectModalProps> = ({ visible, project, onHide, onSubmi
     (isMaintainer || isUserProjectAdmin(user, project?.name)) &&
     (isBudgetManagementEnabled || enforceMemberSpendLimits)
 
-  useEffect(() => {
-    if (visible) reset(toFormValues(project))
-  }, [visible, project, reset])
+  const submitSave = usePendingSwitchSubmit({
+    visible,
+    project,
+    form: { reset, setValue, watch, dirtyFields },
+    onSubmit,
+  })
 
   useEffect(() => {
     if (visible && isAdmin && isCostCentersEnabled) {
@@ -143,6 +135,7 @@ const ProjectModal: FC<ProjectModalProps> = ({ visible, project, onHide, onSubmi
       isNameDisabled,
       canChangeCliAnalytics: showCliAnalytics && canWriteCliAnalytics,
       canSendEnforcement: isEdit && storedEnforce !== undefined,
+      codeminionsChanged: !!dirtyFields.codeminions_enabled,
     })
 
   const {
@@ -154,7 +147,7 @@ const ProjectModal: FC<ProjectModalProps> = ({ visible, project, onHide, onSubmi
   } = useEnforcementConfirmation<ProjectFormData>({
     visible,
     project,
-    submit: onSubmit,
+    submit: submitSave,
     onSubmitted: reset,
     onCancelled: () =>
       setValue('enforce_member_spend_limits', !!storedEnforce, { shouldDirty: true }),
@@ -166,8 +159,7 @@ const ProjectModal: FC<ProjectModalProps> = ({ visible, project, onHide, onSubmi
       requestEnforcementConfirmation(payload, data.enforce_member_spend_limits)
       return
     }
-    await onSubmit(payload)
-    reset()
+    if ((await submitSave(payload)) !== false) reset()
   }
 
   const isSubmitDisabled = isSubmitting || isConfirming || (isEdit && !isDirty)
@@ -272,6 +264,14 @@ const ProjectModal: FC<ProjectModalProps> = ({ visible, project, onHide, onSubmi
               )}
             />
           )}
+
+          <CodeMinionsField
+            active={isEdit && isAdmin && isCodeMinionsEnabled}
+            visible={visible}
+            projectName={project?.name}
+            control={control}
+            resetField={resetField}
+          />
 
           {isAdmin && isCostCentersEnabled && (
             <Controller

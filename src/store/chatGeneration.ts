@@ -54,6 +54,9 @@ import {
   saveChatContextOverride,
   saveChatTools,
 } from '@/utils/chatStorageUtils'
+import { buildCodeMinionAnswer, findQuestionHeaders } from '@/utils/codeminionCards'
+import { isCodeMinionMessage } from '@/utils/codeminionChat'
+import { isProcessStep } from '@/utils/codeminionSteps'
 import { ConfluenceConnectRequired, parseConfluenceConnectRequired } from '@/utils/confluenceAuth'
 import { isChatContextualNamingEnabled, isFeatureEnabled } from '@/utils/featureFlags'
 import { GitLabConnectRequired, parseGitLabConnectRequired } from '@/utils/gitlabAuth'
@@ -82,6 +85,7 @@ import { conversationStateStore } from './conversationState'
 import {
   conversationEventsStore,
   conversationStreamClient,
+  keptEntries,
   sendEnded,
   settleDecision,
   takeSendFrames,
@@ -127,6 +131,8 @@ interface StreamDrainState {
   response: any
   receivedFinalChunk: boolean
   notificationTimeoutId: NodeJS.Timeout | null
+  /** When the turn started: a kept entry that settles as a stop is labelled from it */
+  startTime?: Date
 }
 
 interface ChatGenerationStoreType {
@@ -239,7 +245,8 @@ interface ChatGenerationStoreType {
     historyItem: ChatMessage,
     reader: ReadableStreamDefaultReader,
     isWorkflow: boolean,
-    chatId?: string
+    chatId?: string,
+    startTime?: Date
   ) => Promise<any>
   _endedStream: (
     historyItem: ChatMessage,
@@ -267,6 +274,7 @@ interface ChatGenerationStoreType {
   ) => { isError: false; errorText: null } | { isError: true; errorText: string }
   _applyTrailingThoughts: (historyItem: ChatMessage, value: string, state: StreamDrainState) => void
   _applyFrames: (historyItem: ChatMessage, frames: any[], source?: FrameOrigin) => any
+  _clearFrames: (historyItem: ChatMessage) => void
   _handleThought: (
     historyItem: ChatMessage,
     thought: Partial<Thought>,
@@ -280,6 +288,7 @@ interface ChatGenerationStoreType {
   _findThought: (thoughts: Thought[], targetId: string) => Thought | null
   _handleGenerationStreamError: (errorObj: any) => string
   _finishThoughts: (historyItem: ChatMessage) => void
+  _finalizeStoppedTurn: (historyItem: ChatMessage, response: any, processingSeconds: number) => void
   _handleGenerationAbort: (
     historyItem: ChatMessage,
     reader: ReadableStreamDefaultReader,
@@ -349,11 +358,25 @@ const getPromptMessage = (
   messageIndex: number
 ): ChatMessage | null => chat.history[historyIndex]?.[messageIndex] ?? null
 
+/** The text a stream's drained response left on the entry */
+const applyStreamedResponse = (historyItem: ChatMessage, response: any): void => {
+  if (response?.generated) {
+    historyItem.response = response.generated
+    historyItem.debug = response.debug
+  } else if (response?.capturedStreamText) {
+    historyItem.response = response.capturedStreamText
+  }
+}
+
 const getPromptRows = (message: ChatMessage | null): MCPAuthGateServer[] =>
   message?.mcpAuthPromptRows ?? []
 
+// A CodeMinion process step (not its children) outlives the turn: only its own closing frame,
+// or the session stopping, closes it. A turn ending, a new step or a failed turn leave it open
+const staysOpen = (thought: Thought): boolean => isProcessStep(thought) && !!thought.in_progress
+
 const markThoughtDone = (thought: Thought): void => {
-  thought.in_progress = false
+  if (!staysOpen(thought)) thought.in_progress = false
   thought.children?.forEach(markThoughtDone)
 }
 
@@ -370,9 +393,11 @@ const collectInProgressThoughts = (thoughts: Thought[]): Thought[] =>
 // `in_progress`, so this flag survives it. Finished thoughts are never guessed at: the backend
 // flags the failing thought itself (error=true on the thought chunk, merged by _handleThought).
 const flagThoughtError = (historyItem: ChatMessage, errorText: string): void => {
-  collectInProgressThoughts(historyItem.thoughts ?? []).forEach((thought) => {
-    thought.error = errorText
-  })
+  collectInProgressThoughts(historyItem.thoughts ?? [])
+    .filter((thought) => !staysOpen(thought))
+    .forEach((thought) => {
+      thought.error = errorText
+    })
 }
 
 // Surface a terminal chunk that reports a failed generation. Kept out of _handleChunk so the
@@ -475,7 +500,11 @@ const mergeThought = (existingThought: Thought, thought: Partial<Thought>): void
   }
   existingThought.input_text = thought.input_text ?? existingThought.input_text
   existingThought.metadata = thought.metadata ?? existingThought.metadata
-  existingThought.author_name = thought.author_name ?? existingThought.author_name
+  // A process step keeps its first name: a later frame may only say "Tool"
+  existingThought.author_name =
+    isProcessStep(existingThought) && existingThought.author_name
+      ? existingThought.author_name
+      : thought.author_name ?? existingThought.author_name
   existingThought.tool_name = thought.tool_name ?? existingThought.tool_name
   existingThought.author_type = thought.author_type ?? existingThought.author_type
   existingThought.output_format = thought.output_format ?? existingThought.output_format
@@ -540,6 +569,18 @@ const adoptEarlyChildren = (historyItem: ChatMessage, parentId: string): void =>
   if (!earlyIds.size) return
   parent.children = [...(parent.children ?? []), ...thoughts.filter((t) => earlyIds.has(t.id))]
   historyItem.thoughts = thoughts.filter((t) => !earlyIds.has(t.id))
+}
+
+// Closes every open process step of the chat (its session has stopped; one an earlier turn opened
+// too). 'idle' (it sleeps, no reply runs): every open step but a waiting one; a new frame reopens
+export const closeProcessSteps = (chatId: string, scope: 'process' | 'idle' = 'process'): void => {
+  const messages = getOpenedChatById(chatId)?.history.flat() ?? []
+  messages
+    .flatMap((message) => collectInProgressThoughts(message.thoughts ?? []))
+    .filter((thought) => (scope === 'idle' ? !thought.interrupted : staysOpen(thought)))
+    .forEach((thought) => {
+      thought.in_progress = false
+    })
 }
 
 const finishThoughts = (historyItem: ChatMessage): void => {
@@ -1254,6 +1295,7 @@ export const chatGenerationStore = proxy<ChatGenerationStoreType>({
         id: assistant.id,
         name: assistant.name,
         iconUrl: assistant.icon_url,
+        type: assistant.type,
         context: (assistant.context ?? []).map((context) => context.name),
         tools: (assistant.tools ?? []).map((tool) => tool.name),
       },
@@ -1619,6 +1661,13 @@ export const chatGenerationStore = proxy<ChatGenerationStoreType>({
       owningMessage?.assistantId ??
       flat.filter((message) => message.assistantId).at(-1)?.assistantId
 
+    // A CodeMinion question card's answers read as one text, each under its question's label
+    const headers =
+      owningMessage && isCodeMinionMessage(chat, owningMessage)
+        ? findQuestionHeaders(owningMessage.a2uiEnvelopes, surfaceId)
+        : []
+    const message = (headers.length && buildCodeMinionAnswer(headers, dataModel)) || displayText
+
     const a2uiAction: A2uiActionEnvelope = {
       version: A2UI_PROTOCOL_VERSION,
       action: {
@@ -1630,8 +1679,8 @@ export const chatGenerationStore = proxy<ChatGenerationStoreType>({
 
     try {
       await chatGenerationStore.createChatGeneration({
-        message: displayText,
-        messageRaw: displayText,
+        message,
+        messageRaw: message,
         assistantId,
         a2uiAction,
         a2uiDataModel: dataModel,
@@ -2186,7 +2235,8 @@ export const chatGenerationStore = proxy<ChatGenerationStoreType>({
       historyItem,
       reader,
       chat.isWorkflow,
-      chat.id
+      chat.id,
+      startTime
     )
     // A stopped stream with no text (a pausing run made only of steps) would otherwise keep the
     // stream set and Allow/Deny inactive: this ends the inactive window (spec rule 4).
@@ -2198,26 +2248,17 @@ export const chatGenerationStore = proxy<ChatGenerationStoreType>({
       response?.last || response?.generated || response?.capturedStreamText
     )
 
-    // Assigned for every finalized turn, not only for the ones that produced text: an
-    // A2UI-only response has no text but still needs its "Processed in" metadata,
-    // and its terminal chunk carries `last`. A stream that ended without a terminal chunk
-    // (server-side cut, proxy timeout) never finished, so it stays unlabelled.
+    // A2UI-only responses have no text but still need "Processed in", and their terminal chunk
+    // carries `last`. A stream that ended without a terminal chunk (server-side cut, proxy timeout)
+    // never finished, so it stays unlabelled.
     if (hasCompletedTurn) {
-      historyItem.processingTime =
+      chatGenerationStore._finalizeStoppedTurn(
+        historyItem,
+        response,
         serverDuration ?? (endTime.getTime() - startTime.getTime()) / MS_PER_SECOND
-    }
-
-    if (response?.generated) {
-      historyItem.response = response.generated
-      historyItem.debug = response.debug
-    } else if (response?.capturedStreamText) {
-      historyItem.response = response.capturedStreamText
-    }
-
-    if (hasCompletedTurn) {
-      historyItem.inProgress = false
-      historyItem.stream = null
-      chatGenerationStore._finishThoughts(historyItem)
+      )
+    } else {
+      applyStreamedResponse(historyItem, response)
     }
 
     if (chat.isWorkflow) {
@@ -2300,7 +2341,8 @@ export const chatGenerationStore = proxy<ChatGenerationStoreType>({
     historyItem: ChatMessage,
     reader: ReadableStreamDefaultReader,
     isWorkflow: boolean,
-    chatId?: string
+    chatId?: string,
+    startTime?: Date
   ): Promise<any> {
     historyItem.stream = new Stream()
     const state: StreamDrainState = {
@@ -2309,6 +2351,7 @@ export const chatGenerationStore = proxy<ChatGenerationStoreType>({
       response: {},
       receivedFinalChunk: false,
       notificationTimeoutId: null,
+      startTime,
     }
 
     /* eslint-disable no-constant-condition */
@@ -2351,10 +2394,15 @@ export const chatGenerationStore = proxy<ChatGenerationStoreType>({
     return chatGenerationStore._endedStream(historyItem, reader, isWorkflow, state)
   },
 
-  // A stopped turn's send stream closes without `last`: it ends the turn as a stop does
-  _endedStream(historyItem, reader, isWorkflow, state) {
+  // A send or decide stream that closes without `last` is a stop, or a turn that goes on (the rest
+  // comes on `/events`): the entry stays in progress, its empty live buffer does not stand in for the
+  // turn's text, and the chat's state settles it (`keptEntries`)
+  _endedStream(historyItem, _reader, isWorkflow, state) {
     if (state.receivedFinalChunk || isWorkflow) return state.response
-    return chatGenerationStore._handleGenerationAbort(historyItem, reader, isWorkflow)
+    const stream = historyItem.stream as Stream | null
+    if (stream && !stream.getStream() && !stream.streamBuffer) historyItem.stream = null
+    keptEntries.mark(historyItem, state.startTime ?? new Date())
+    return state.response
   },
 
   async _processStreamChunk(
@@ -2438,7 +2486,8 @@ export const chatGenerationStore = proxy<ChatGenerationStoreType>({
     const ref = (frames as Array<{ history_ref?: HistoryRef | null } | null>).find(
       (frame) => frame?.history_ref
     )?.history_ref
-    const lines = takeSendFrames(frames)
+    const lines = takeSendFrames(frames, { withoutGateway: true })
+    sendEnded.noteLine(historyItem)
     if (ref && chatId && !conversationPlacement.keyEntry(chatId, historyItem, ref)) {
       // The stream still renders on its own entry
       console.warn('Stream history_ref held by another entry', ref)
@@ -2447,6 +2496,15 @@ export const chatGenerationStore = proxy<ChatGenerationStoreType>({
       fresh: appliedFrames.take(historyItem, lines, { requireId: false }),
       last: lines.find((line) => line.last) ?? null,
     }
+  },
+
+  /** Empty what `_applyFrames` built, before the frames are applied again from the turn's start.
+   *  The inverse of _applyFrames: keep the two lists equal. */
+  _clearFrames(historyItem: ChatMessage): void {
+    historyItem.response = ''
+    historyItem.thoughts = []
+    historyItem.a2uiEnvelopes = []
+    historyItem.stream?.clear()
   },
 
   /** Apply parsed stream frames to a turn; returns the terminal frame, or null when none is `last`.
@@ -2590,6 +2648,15 @@ export const chatGenerationStore = proxy<ChatGenerationStoreType>({
     finishThoughts(historyItem)
   },
 
+  // The one end of a turn that is over: the stream path and a kept entry that settles as a stop
+  _finalizeStoppedTurn(historyItem: ChatMessage, response: any, processingSeconds: number): void {
+    historyItem.processingTime = processingSeconds
+    applyStreamedResponse(historyItem, response)
+    historyItem.inProgress = false
+    historyItem.stream = null
+    chatGenerationStore._finishThoughts(historyItem)
+  },
+
   _handleGenerationAbort(
     historyItem: ChatMessage,
     _reader: ReadableStreamDefaultReader,
@@ -2610,4 +2677,18 @@ export const chatGenerationStore = proxy<ChatGenerationStoreType>({
       aborted: true,
     }
   },
+})
+
+// A kept entry (its send or decide stream ended without `last`) that the chat's state says is over
+// ends as a stop does, labelled with the time since its turn started
+keptEntries.onSettle((entry, startTime) => {
+  // A rebuilt entry's replayed text can still sit in the stream buffer, not yet drained
+  const streamRef = entry.stream as Stream | null
+  const capturedText = (streamRef?.stream ?? '') + (streamRef?.streamBuffer ?? '')
+  const ended = chatGenerationStore._handleGenerationAbort(entry, null as never, false)
+  chatGenerationStore._finalizeStoppedTurn(
+    entry,
+    { ...ended, generated: entry.response ? undefined : capturedText || ended.generated },
+    (Date.now() - startTime.getTime()) / MS_PER_SECOND
+  )
 })

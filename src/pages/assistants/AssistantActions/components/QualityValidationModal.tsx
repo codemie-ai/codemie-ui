@@ -21,6 +21,7 @@ import Popup from '@/components/Popup'
 import Spinner from '@/components/Spinner'
 import { ButtonType } from '@/constants'
 import { useVueRouter } from '@/hooks/useVueRouter'
+import { useIsAssistantEditable } from '@/pages/chat/hooks/useAssistantEditable'
 import {
   REASON_MAX_LENGTH,
   REASON_MIN_LENGTH,
@@ -53,6 +54,7 @@ const QualityValidationModal: React.FC<QualityValidationModalProps> = ({
   onPublishAnyway,
 }) => {
   const router = useVueRouter()
+  const isEditable = useIsAssistantEditable(assistant.type)
   const [publishing, setPublishing] = useState(false)
   const [showReason, setShowReason] = useState(false)
   const [reason, setReason] = useState('')
@@ -119,9 +121,11 @@ const QualityValidationModal: React.FC<QualityValidationModalProps> = ({
           Confirm Publish Anyway
         </Button>
       )}
-      <Button variant={ButtonType.PRIMARY} onClick={handleManualEdit} disabled={publishing}>
-        Manual Edit
-      </Button>
+      {isEditable && (
+        <Button variant={ButtonType.PRIMARY} onClick={handleManualEdit} disabled={publishing}>
+          Manual Edit
+        </Button>
+      )}
     </div>
   )
 

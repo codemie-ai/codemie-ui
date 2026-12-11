@@ -18,6 +18,7 @@ import { useEffect, useRef, forwardRef, useImperativeHandle } from 'react'
 
 import 'ace-builds/src-noconflict/mode-yaml'
 import 'ace-builds/src-noconflict/mode-json'
+import 'ace-builds/src-noconflict/mode-sh'
 import 'ace-builds/src-noconflict/theme-tomorrow_night'
 import 'ace-builds/src-noconflict/theme-tomorrow'
 import 'ace-builds/src-noconflict/ext-language_tools'

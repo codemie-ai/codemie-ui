@@ -37,6 +37,8 @@ import ChatHeaderBrowseFilesButton from './ChatHeaderBrowseFilesButton'
 import ChatHeaderClearButton from './ChatHeaderClearButton'
 import ChatHeaderDownloadConversationButton from './ChatHeaderDownloadConversationButton/ChatHeaderDownloadConversationButton'
 import ChatHeaderShareButton from './ChatHeaderShareButton/ChatHeaderShareButton'
+import CodeMinionStatusBadge from './CodeMinionStatusBadge'
+import CodeMinionStopButton from './CodeMinionStopButton'
 import { useChatContext } from '../../hooks/useChatContext'
 
 const ChatHeader: FC = () => {
@@ -146,6 +148,14 @@ const ChatHeader: FC = () => {
           className="flex gap-2 ml-auto shrink-0 max-lg:shrink max-lg:min-w-0 max-lg:overflow-x-auto"
           data-onboarding="chat-header-actions"
         >
+          {/* The conversation state of the chat's events stream, for CodeMinion chats only */}
+          {assistantFeatures.sessionStatus && (
+            <>
+              <CodeMinionStatusBadge chatId={currentChat.id} />
+              <CodeMinionStopButton chatId={currentChat.id} />
+            </>
+          )}
+
           {hasAssistant && !isNewChat && (
             <Button
               type="secondary"
@@ -171,12 +181,16 @@ const ChatHeader: FC = () => {
                       'Output tokens used': data.total_output_tokens ?? 0,
                       // Dropped the "(approx)" hedge: this figure is now LiteLLM's own recorded
                       // cost, not a locally re-priced estimate.
-                      // An absent or flagged total renders as absent, never as `$0` - see
-                      // `formatMoneySpent`.
-                      'Money spent': formatMoneySpent(data.total_money_spent, {
-                        pending: data.money_spent_pending,
-                        unavailable: data.money_spent_unavailable,
-                      }),
+                      // An absent or unavailable total renders as absent, never as `$0`; a
+                      // pending one shows what is already recorded, marked awaiting final cost.
+                      'Money spent': formatMoneySpent(
+                        data.total_money_spent,
+                        {
+                          pending: data.money_spent_pending,
+                          unavailable: data.money_spent_unavailable,
+                        },
+                        { showPendingAmount: assistantFeatures.sessionStatus }
+                      ),
                     }
                     const classifierCost = data.total_classifier_cost_usd
                     if (classifierCost) {

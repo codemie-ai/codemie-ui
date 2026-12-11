@@ -15,9 +15,11 @@
 
 import { render, screen } from '@testing-library/react'
 import { ReactNode } from 'react'
-import { describe, expect, it, vi, beforeEach } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
+import { AssistantType } from '@/constants/assistants'
 import { TRUNCATION_TOOLTIP_PREFIX } from '@/constants/workflows'
+import { conversationStateStore } from '@/store/conversationState'
 import { ChatMessage, Thought as ThoughtType, ThoughtAuthorType } from '@/types/entity/conversation'
 
 import ChatAiMessage from '../ChatAiMessage'
@@ -96,12 +98,12 @@ vi.mock('@/components/Thought/Thought', () => ({
   }: {
     thought: ThoughtType
     headerBadge?: ReactNode
-    getView?: (thought: ThoughtType) => { hidden?: boolean; footer?: ReactNode }
+    getView?: (thought: ThoughtType) => { hidden?: boolean; footer?: ReactNode; asText?: boolean }
   }) => {
     const view = getView?.(thought)
     if (view?.hidden) return null
     return (
-      <div data-testid="thought">
+      <div data-testid="thought" data-as-text={view?.asText ? 'true' : undefined}>
         {thought.author_name}
         {headerBadge}
         {view?.footer}
@@ -612,5 +614,101 @@ describe('ChatAiMessage — thought truncation indicator', () => {
     )
 
     expect(screen.getAllByTestId('truncation-warning-icon')).toHaveLength(1)
+  })
+})
+
+describe('ChatAiMessage step view of the message, not of the chat (AC7)', () => {
+  const agentText: ThoughtType = {
+    id: 'agent:text:1',
+    author_name: 'Agent',
+    author_type: ThoughtAuthorType.Tool,
+    message: 'Looking at the repo',
+    in_progress: false,
+  }
+
+  beforeEach(() => {
+    Object.assign(mockChatsStore.currentChat, {
+      history: [],
+      assistantData: [
+        { id: 'cm-1', name: 'Minion', type: AssistantType.CODEMINION },
+        { id: 'a-1', name: 'Assistant', type: AssistantType.CODEMIE },
+      ],
+    })
+  })
+
+  afterEach(() => {
+    delete (mockChatsStore.currentChat as { assistantData?: unknown }).assistantData
+  })
+
+  it("shows a CodeMinion message's agent text in place, with no tool row", () => {
+    renderMessage(createMockMessage({ assistantId: 'cm-1', thoughts: [{ ...agentText }] }))
+
+    expect(screen.getByTestId('thought')).toHaveAttribute('data-as-text', 'true')
+  })
+
+  it("shows an ordinary assistant's message in the same chat with the default step view", () => {
+    renderMessage(createMockMessage({ assistantId: 'a-1', thoughts: [{ ...agentText }] }))
+
+    expect(screen.getByTestId('thought')).not.toHaveAttribute('data-as-text')
+  })
+})
+
+describe('ChatAiMessage while a CodeMinion question waits on the user', () => {
+  const questionCard = [
+    {
+      version: 'v0.9.1',
+      updateComponents: {
+        surfaceId: 'q1',
+        components: [
+          { id: 'q0', component: 'TextField', label: 'Repo', value: { path: '/answers/0' } },
+        ],
+      },
+    },
+    { version: 'v0.9.1', createSurface: { surfaceId: 'q1', catalogId: 'basic' } },
+  ] as unknown as ChatMessage['a2uiEnvelopes']
+  const openState = {
+    reply: 'waiting',
+    can_stop: true,
+    input: 'answer',
+    sources: {
+      codeminion: { reply: 'waiting', can_stop: true, input: 'answer', status: 'running' },
+    },
+  }
+
+  beforeEach(() => {
+    Object.assign(mockChatsStore.currentChat, {
+      assistantData: [{ id: 'cm-1', name: 'Minion', type: AssistantType.CODEMINION }],
+    })
+  })
+
+  afterEach(() => {
+    delete (mockChatsStore.currentChat as { assistantData?: unknown }).assistantData
+    mockChatsStore.currentChat.history = []
+    conversationStateStore.byChat = {}
+  })
+
+  const open = (message: ChatMessage) => {
+    mockChatsStore.currentChat.history = [[message]]
+    renderMessage(message)
+  }
+
+  it('hides the Thinking loader on the entry holding the open question', () => {
+    conversationStateStore.byChat = { 'chat-1': openState } as never
+    open(createMockMessage({ assistantId: 'cm-1', inProgress: true, a2uiEnvelopes: questionCard }))
+
+    expect(screen.queryByTestId('thinking-loader')).not.toBeInTheDocument()
+  })
+
+  it('keeps the Thinking loader while no question is open', () => {
+    conversationStateStore.byChat = {
+      'chat-1': {
+        ...openState,
+        input: 'message',
+        sources: { codeminion: { ...openState.sources.codeminion, input: 'message' } },
+      },
+    } as never
+    open(createMockMessage({ assistantId: 'cm-1', inProgress: true, a2uiEnvelopes: questionCard }))
+
+    expect(screen.getByTestId('thinking-loader')).toBeInTheDocument()
   })
 })

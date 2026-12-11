@@ -25,6 +25,12 @@ vi.hoisted(() => vi.resetModules())
 
 const mockOpenConfigForm = vi.fn()
 
+const { mockEditable } = vi.hoisted(() => ({ mockEditable: { value: true } }))
+vi.mock('@/pages/chat/hooks/useAssistantEditable', () => ({
+  useIsAssistantEditable: vi.fn(() => mockEditable.value),
+  useAssistantTypeEditLookup: vi.fn(() => () => mockEditable.value),
+}))
+
 vi.mock('@/utils/utils', () => ({
   cn: (...args: any[]) => args.filter(Boolean).join(' '),
   copyToClipboard: vi.fn(),
@@ -67,6 +73,7 @@ describe('ChatConfigAssistantCard', () => {
     user = userEvent.setup()
     vi.clearAllMocks()
     mockOpenConfigForm.mockClear()
+    mockEditable.value = true
   })
 
   it('renders assistant name correctly', () => {
@@ -131,6 +138,12 @@ describe('ChatConfigAssistantCard', () => {
 
   it('does not render Configure & Test button when canEdit is false', () => {
     render(<ChatConfigAssistantCard assistant={mockAssistantNoEdit} />)
+    expect(screen.queryByText('Configure & Test')).not.toBeInTheDocument()
+  })
+
+  it('does not render Configure & Test button when the assistant edit form is unavailable', () => {
+    mockEditable.value = false
+    render(<ChatConfigAssistantCard assistant={mockAssistant} />)
     expect(screen.queryByText('Configure & Test')).not.toBeInTheDocument()
   })
 

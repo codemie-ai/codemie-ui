@@ -294,6 +294,22 @@ describe('ChatConfiguration', () => {
       expect(screen.queryByText('Hide tool outputs')).not.toBeInTheDocument()
     })
 
+    it('shows the toggle in a chat with a CodeMinion and a tools assistant', () => {
+      renderWith(
+        [
+          { id: 'a', name: 'A', type: 'codemie', hideToolOutputs: false },
+          { id: 'm', name: 'M', type: 'codeminion', hideToolOutputs: false },
+        ],
+        ['a', 'm']
+      )
+      expect(screen.getByText('Hide tool outputs')).toBeInTheDocument()
+    })
+
+    it('hides the toggle in a chat with only a CodeMinion', () => {
+      renderWith([{ id: 'm', name: 'M', type: 'codeminion', hideToolOutputs: false }], ['m'])
+      expect(screen.queryByText('Hide tool outputs')).not.toBeInTheDocument()
+    })
+
     it('shows the toggle when assistantIds is empty', () => {
       renderWith([{ id: 'a', name: 'A', hideToolOutputs: true }], [])
       expect(screen.getByText('Hide tool outputs')).toBeInTheDocument()

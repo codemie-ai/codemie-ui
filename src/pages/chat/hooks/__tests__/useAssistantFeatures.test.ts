@@ -14,16 +14,26 @@
 //
 
 import { renderHook } from '@testing-library/react'
-import { describe, it, expect } from 'vitest'
+import { beforeEach, describe, it, expect } from 'vitest'
 
 import { AssistantType } from '@/constants/assistants'
+import { FEATURE_FLAGS } from '@/constants/featureFlags'
+import { appInfoStore } from '@/store/appInfo'
 import { AssistantData } from '@/types/entity/conversation'
 
 import {
   getAssistantFeatures,
   messageFeatures,
   useAssistantFeatures,
+  useCodeMinionsEnabled,
+  withCodeMinionsFlag,
 } from '../useAssistantFeatures'
+
+const setCodeMinionsFlag = (enabled: boolean) => {
+  appInfoStore.configs = [
+    { id: FEATURE_FLAGS.CODEMINIONS, settings: { enabled } },
+  ] as typeof appInfoStore.configs
+}
 
 const ALL_ENABLED = {
   fileAttachment: true,
@@ -33,7 +43,15 @@ const ALL_ENABLED = {
   usageDetails: true,
   workspace: true,
   clone: true,
+  imageGeneration: true,
   messageHistory: true,
+  publish: true,
+  aiGeneration: true,
+  assistantConfig: true,
+  codeminionConfig: false,
+  sessionStatus: false,
+  edit: true,
+  startChat: true,
 }
 
 const AGENTCORE_FEATURES = {
@@ -44,7 +62,15 @@ const AGENTCORE_FEATURES = {
   usageDetails: false,
   workspace: false,
   clone: false,
+  imageGeneration: false,
   messageHistory: true,
+  publish: true,
+  aiGeneration: true,
+  assistantConfig: true,
+  codeminionConfig: false,
+  sessionStatus: false,
+  edit: true,
+  startChat: true,
 }
 
 const makeAssistant = (id: string, type: string): AssistantData => ({ id, name: id, type })
@@ -135,6 +161,38 @@ describe('useAssistantFeatures', () => {
 })
 
 describe('getAssistantFeatures', () => {
+  it('turns off exactly the assistant-only features for codeminion', () => {
+    expect(getAssistantFeatures(AssistantType.CODEMINION)).toEqual({
+      ...ALL_ENABLED,
+      skills: false,
+      tools: false,
+      clone: false,
+      publish: false,
+      imageGeneration: false,
+      fileAttachment: false,
+      modelSelector: false,
+      messageHistory: false,
+      aiGeneration: false,
+      assistantConfig: false,
+      codeminionConfig: true,
+      sessionStatus: true,
+      edit: true,
+      startChat: true,
+    })
+  })
+
+  it('keeps usageDetails and workspace enabled for codeminion', () => {
+    const features = getAssistantFeatures(AssistantType.CODEMINION)
+    expect(features.usageDetails).toBe(true)
+    expect(features.workspace).toBe(true)
+  })
+
+  it('keeps imageGeneration disabled for BEDROCK_AGENTCORE_RUNTIME', () => {
+    expect(getAssistantFeatures(AssistantType.BEDROCK_AGENTCORE_RUNTIME).imageGeneration).toBe(
+      false
+    )
+  })
+
   it('returns defaults for an unknown type', () => {
     expect(getAssistantFeatures('some_unknown_type')).toEqual(ALL_ENABLED)
   })
@@ -143,6 +201,144 @@ describe('getAssistantFeatures', () => {
     expect(getAssistantFeatures(AssistantType.BEDROCK_AGENTCORE_RUNTIME)).toEqual(
       AGENTCORE_FEATURES
     )
+  })
+})
+
+describe('useAssistantFeatures with codeminion', () => {
+  beforeEach(() => setCodeMinionsFlag(true))
+  it('enables codeminionConfig when every assistant is a codeminion', () => {
+    const { result } = renderHook(() =>
+      useAssistantFeatures([makeAssistant('c1', AssistantType.CODEMINION)])
+    )
+    expect(result.current.codeminionConfig).toBe(true)
+    expect(result.current.messageHistory).toBe(false)
+  })
+
+  it('keeps codeminionConfig off when a regular assistant is mixed in', () => {
+    const { result } = renderHook(() =>
+      useAssistantFeatures([
+        makeAssistant('c1', AssistantType.CODEMINION),
+        makeAssistant('a1', AssistantType.CODEMIE),
+      ])
+    )
+    expect(result.current.codeminionConfig).toBe(false)
+  })
+
+  it('turns sessionStatus on when any assistant of the chat enables it', () => {
+    const { result } = renderHook(() =>
+      useAssistantFeatures([
+        makeAssistant('a1', AssistantType.CODEMIE),
+        makeAssistant('c1', AssistantType.CODEMINION),
+      ])
+    )
+    expect(result.current.sessionStatus).toBe(true)
+  })
+
+  it('keeps sessionStatus off in a chat of ordinary assistants only', () => {
+    const { result } = renderHook(() =>
+      useAssistantFeatures([
+        makeAssistant('a1', AssistantType.CODEMIE),
+        makeAssistant('a2', AssistantType.CODEMIE),
+      ])
+    )
+    expect(result.current.sessionStatus).toBe(false)
+  })
+})
+
+describe('withCodeMinionsFlag', () => {
+  const codeminion = () => getAssistantFeatures(AssistantType.CODEMINION)
+
+  it('clears codeminionConfig, sessionStatus and edit of a CodeMinion when the flag is off', () => {
+    const features = withCodeMinionsFlag(codeminion(), AssistantType.CODEMINION, false)
+    expect(features).toEqual({
+      ...codeminion(),
+      codeminionConfig: false,
+      sessionStatus: false,
+      edit: false,
+      startChat: false,
+    })
+  })
+
+  it('keeps a CodeMinion unchanged when the flag is on', () => {
+    expect(withCodeMinionsFlag(codeminion(), AssistantType.CODEMINION, true)).toEqual(codeminion())
+  })
+
+  it('leaves an ordinary assistant unchanged when the flag is off', () => {
+    const features = getAssistantFeatures(AssistantType.CODEMIE)
+    expect(withCodeMinionsFlag(features, AssistantType.CODEMIE, false)).toEqual(features)
+  })
+
+  it('does not turn the ordinary sections on for a CodeMinion with the flag off', () => {
+    const features = withCodeMinionsFlag(codeminion(), AssistantType.CODEMINION, false)
+    expect(features.assistantConfig).toBe(false)
+  })
+})
+
+describe('useCodeMinionsEnabled and the flag in useAssistantFeatures', () => {
+  it('reads the CodeMinions feature flag from the app configs', () => {
+    setCodeMinionsFlag(false)
+    expect(renderHook(() => useCodeMinionsEnabled()).result.current).toBe(false)
+    setCodeMinionsFlag(true)
+    expect(renderHook(() => useCodeMinionsEnabled()).result.current).toBe(true)
+  })
+
+  it('withdraws the CodeMinion session and config features when the flag is off', () => {
+    setCodeMinionsFlag(false)
+    const { result } = renderHook(() =>
+      useAssistantFeatures([makeAssistant('c1', AssistantType.CODEMINION)])
+    )
+    expect(result.current.codeminionConfig).toBe(false)
+    expect(result.current.sessionStatus).toBe(false)
+    expect(result.current.edit).toBe(false)
+  })
+
+  it('keeps the view keys of a CodeMinion message when the flag is off', () => {
+    setCodeMinionsFlag(false)
+    const features = messageFeatures(
+      { assistantData: [makeAssistant('cm1', AssistantType.CODEMINION)] },
+      { assistantId: 'cm1' }
+    )
+    expect(features.stepView).toBe('codeminion')
+    expect(features.historyRefKind).toBe('codeminion')
+  })
+})
+
+describe('messageFeatures with codeminion', () => {
+  const chat = {
+    assistantData: [
+      makeAssistant('a1', AssistantType.CODEMIE),
+      makeAssistant('cm1', AssistantType.CODEMINION),
+    ],
+  }
+
+  it('resolves messageHistory per message by its assistant in a mixed chat', () => {
+    expect(messageFeatures(chat, { assistantId: 'a1' }).messageHistory).toBe(true)
+    expect(messageFeatures(chat, { assistantId: 'cm1' }).messageHistory).toBe(false)
+  })
+
+  it('applies the CodeMinion overrides for the per-message keys', () => {
+    const codeminion = messageFeatures(chat, { assistantId: 'cm1' })
+    expect(codeminion.stepView).toBe('codeminion')
+    expect(codeminion.historyRefKind).toBe('codeminion')
+    expect(codeminion.sessionStatus).toBe(true)
+
+    const ordinary = messageFeatures(chat, { assistantId: 'a1' })
+    expect(ordinary.stepView).toBe('default')
+    expect(ordinary.historyRefKind).toBe('assistant')
+    expect(ordinary.sessionStatus).toBe(false)
+  })
+
+  it('takes the view keys from a CodeMinion-only chat when the message has no known assistant', () => {
+    const cmChat = { assistantData: [makeAssistant('cm1', AssistantType.CODEMINION)] }
+    const features = messageFeatures(cmChat, {})
+    expect(features.stepView).toBe('codeminion')
+    expect(features.historyRefKind).toBe('codeminion')
+  })
+
+  it('keeps the view keys out of the chat-wide features', () => {
+    const { result } = renderHook(() => useAssistantFeatures(chat.assistantData))
+    expect(result.current).not.toHaveProperty('stepView')
+    expect(result.current).not.toHaveProperty('historyRefKind')
   })
 })
 
@@ -177,6 +373,7 @@ describe('messageFeatures', () => {
     expect(messageFeatures(ordinaryChat, { assistantId: 'zzz' })).toEqual({
       ...ALL_ENABLED,
       historyRefKind: 'assistant',
+      stepView: 'default',
     })
     expect(messageFeatures(undefined, {}).messageHistory).toBe(true)
   })

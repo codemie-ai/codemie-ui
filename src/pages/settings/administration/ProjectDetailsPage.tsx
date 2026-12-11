@@ -33,6 +33,7 @@ import SettingsLayout from '@/pages/settings/components/SettingsLayout'
 import { projectBudgetsStore } from '@/store/projectBudgets'
 import { projectDisplayNamesStore } from '@/store/projectDisplayNames'
 import { projectsStore } from '@/store/projects'
+import { saveProjectWithCodeMinions } from '@/store/saveProjectWithCodeMinions'
 import { userStore } from '@/store/user'
 import { ProjectType } from '@/types/entity/project'
 import { ProjectBudget } from '@/types/entity/projectBudget'
@@ -184,21 +185,19 @@ const ProjectDetailsPage = () => {
     })
   }, [project?.cost_center_id, router])
 
-  const handleSaveProject = async (payload: ProjectFormData) => {
-    if (!project) return
+  const handleSaveProject = async (payload: ProjectFormData): Promise<boolean | void> => {
+    if (!project) return false
 
     try {
-      const updatedProject = await projectsStore.updateProject(project.name, {
-        name: payload.name,
-        display_name: payload.display_name,
-        clear_display_name: payload.clear_display_name,
-        description: payload.description,
-        cost_center_id: payload.cost_center_id,
-        clear_cost_center: payload.clear_cost_center,
-        enforce_member_spend_limits: payload.enforce_member_spend_limits,
-        cli_analytics_enabled: payload.cli_analytics_enabled,
-        chargeback_attribution: payload.chargeback_attribution,
-      })
+      const { ok, savedProject: updatedProject } = await saveProjectWithCodeMinions(
+        project.name,
+        payload
+      )
+      if (!ok) {
+        // Saved under the new name: the modal stays open and a retry targets that name
+        setProject((current) => current && { ...current, name: updatedProject.name })
+        return false
+      }
       toaster.info(`Project ${updatedProject.name} updated successfully`)
       setIsEditPopupVisible(false)
 
@@ -214,6 +213,7 @@ const ProjectDetailsPage = () => {
       } else {
         await loadProject().catch((error) => console.error('Failed to reload project', error))
       }
+      return true
     } catch (error: any) {
       const errorMessage =
         error?.parsedError?.message || error?.message || 'Failed to update project'

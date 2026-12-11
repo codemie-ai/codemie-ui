@@ -87,7 +87,8 @@ interface UserStoreType {
       is_active?: boolean | null
     }
   }) => Promise<GetUsersResponse>
-  getUserById: (userId: string) => Promise<UserListItem>
+  /** `silent` skips the failure toast; the error is rethrown either way */
+  getUserById: (userId: string, options?: { silent?: boolean }) => Promise<UserListItem>
   createUser: (payload: UserCreatePayload) => Promise<UserListItem>
   deactivateUser: (userId: string) => Promise<{ message: string }>
   reactivateUser: (userId: string) => Promise<UserListItem>
@@ -479,14 +480,14 @@ export const userStore = proxy<UserStoreType>({
       })
   },
 
-  getUserById(userId) {
+  getUserById(userId, { silent = false } = {}) {
     return api
       .get(`v1/admin/users/${userId}`, { skipErrorHandling: true })
       .then((response) => response.json())
       .then((data) => data)
       .catch((error) => {
         console.error('Failed to fetch user:', error)
-        toaster.error('Failed to fetch user')
+        if (!silent) toaster.error('Failed to fetch user')
         throw error
       })
   },

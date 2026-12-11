@@ -51,7 +51,7 @@ vi.mock('@/components/Tooltip', () => ({
 
 vi.mock('@/constants/assistants', async (importOriginal) => ({
   ...(await importOriginal<typeof import('@/constants/assistants')>()),
-  AssistantType: {},
+  AssistantType: { CODEMINION: 'codeminion' },
   ASSISTANT_DESCRIPTION_LIMIT: 100,
   ASSISTANT_NAME_LIMIT: 50,
 }))
@@ -509,5 +509,13 @@ describe('AssistantCard', () => {
       expect(button).toHaveClass('min-w-0')
       expect(button).toHaveClass('px-1.5')
     }
+  })
+
+  it('codeminion card shows CodeMinion label', () => {
+    const codeminion = { ...mockAssistant, type: 'codeminion' } as Assistant
+
+    render(<AssistantCard assistant={codeminion} onViewAssistant={() => {}} />)
+
+    expect(screen.getByText('CodeMinion')).toBeInTheDocument()
   })
 })

@@ -74,6 +74,12 @@ vi.mock('@/store/chats', () => ({
   chatsStore: mockChatsStore,
 }))
 
+const { mockEditable } = vi.hoisted(() => ({ mockEditable: { value: true } }))
+vi.mock('../../../hooks/useAssistantEditable', () => ({
+  useAssistantTypeEditLookup: vi.fn(() => () => mockEditable.value),
+  useAssistantTypeStartChatLookup: vi.fn(() => () => true),
+}))
+
 vi.mock('@/utils/entity', () => ({
   canEdit: vi.fn((entity) => entity.canEdit !== false),
 }))
@@ -194,6 +200,7 @@ describe('ChatSidebarAssistants', () => {
   beforeEach(() => {
     user = userEvent.setup()
     vi.clearAllMocks()
+    mockEditable.value = true
     mockAssistantsStore.recentAssistants = []
     mockAssistantsStore.getRecentAssistants = vi.fn()
     mockAssistantsStore.deleteRecentAssistant = vi.fn()
@@ -309,6 +316,15 @@ describe('ChatSidebarAssistants', () => {
     expect(screen.queryByTestId('menu-item-edit-assistant')).not.toBeInTheDocument()
     expect(screen.getByTestId('menu-item-new-chat')).toBeInTheDocument()
     expect(screen.getByTestId('menu-item-remove-from-recent-assistants')).toBeInTheDocument()
+  })
+
+  it('does not show Edit menu item when the assistant edit form is unavailable', () => {
+    mockEditable.value = false
+    mockAssistantsStore.recentAssistants = [mockAssistants[0]]
+    render(<ChatSidebarAssistants />)
+
+    expect(screen.queryByTestId('menu-item-edit-assistant')).not.toBeInTheDocument()
+    expect(screen.getByTestId('menu-item-new-chat')).toBeInTheDocument()
   })
 
   it('does not show Edit menu item for A2A type assistants', () => {

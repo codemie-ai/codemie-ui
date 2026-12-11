@@ -79,6 +79,11 @@ vi.mock('../../../hooks/useAssistantFeatures', () => ({
     modelSelector: false,
     tools: false,
     skills: false,
+    imageGeneration: false,
+    publish: true,
+    aiGeneration: true,
+    assistantConfig: true,
+    codeminionConfig: false,
     messageHistory: true,
   }),
 }))

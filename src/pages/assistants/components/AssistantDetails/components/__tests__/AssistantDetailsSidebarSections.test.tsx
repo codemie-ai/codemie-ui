@@ -17,6 +17,7 @@ import { fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { describe, it, expect, vi, beforeEach } from 'vitest'
 
 import { FEATURE_FLAGS } from '@/constants/featureFlags'
+import { appInfoStore } from '@/store/appInfo'
 import { userStore } from '@/store/user'
 import { Assistant, EffortLevel } from '@/types/entity/assistant'
 import { User } from '@/types/entity/user'
@@ -51,7 +52,7 @@ vi.mock('valtio', () => ({
 }))
 
 vi.mock('@/store/appInfo', () => ({
-  appInfoStore: { findLLMLabel: () => null },
+  appInfoStore: { findLLMLabel: () => null, configs: [] as unknown[] },
 }))
 
 vi.mock('@/store/mcp', () => ({
@@ -68,6 +69,10 @@ vi.mock('@/pages/assistants/components/ToolkitsViewList', () => ({
 
 vi.mock('@/components/guardrails/GuardrailAssignmentsDetails/GuardrailAssignmentsDetails', () => ({
   default: () => null,
+}))
+
+vi.mock('../CodeMinionDetails', () => ({
+  CodeMinionSidebarSections: () => <div>CodeMinion sidebar sections</div>,
 }))
 
 vi.mock('../RequestHedgingDetails', () => ({ default: () => null }))
@@ -291,5 +296,23 @@ describe('AssistantDetailsSidebarSections — Smart Tools state', () => {
       />
     )
     expect(screen.queryByText('Smart Tools:')).toBeNull()
+  })
+})
+
+describe('AssistantDetailsSidebarSections — CodeMinions feature flag', () => {
+  const minion = { ...assistant, type: 'codeminion' } as Assistant
+
+  it('shows the CodeMinion sections and not the ordinary ones when the flag is on', () => {
+    appInfoStore.configs = [{ id: FEATURE_FLAGS.CODEMINIONS, settings: { enabled: true } }]
+    render(<AssistantDetailsSidebarSections assistant={minion} />)
+    expect(screen.getByText('CodeMinion sidebar sections')).toBeInTheDocument()
+    expect(screen.queryByText('TOOLS & CAPABILITIES')).toBeNull()
+  })
+
+  it('shows neither the CodeMinion sections nor the ordinary ones when the flag is off', () => {
+    appInfoStore.configs = []
+    render(<AssistantDetailsSidebarSections assistant={minion} />)
+    expect(screen.queryByText('CodeMinion sidebar sections')).toBeNull()
+    expect(screen.queryByText('TOOLS & CAPABILITIES')).toBeNull()
   })
 })

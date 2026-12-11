@@ -16,6 +16,8 @@
 import { cleanup, render, screen } from '@testing-library/react'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 
+import { Setting } from '@/types/entity/setting'
+
 import { IntegrationSelectDropdown } from '../IntegrationSelectDropdown'
 
 const ADD_BUTTON = /add user integration/i
@@ -89,5 +91,25 @@ describe('IntegrationSelectDropdown — disabled prop', () => {
     )
     expect(screen.getByRole('button', { name: /add user integration/i })).toBeInTheDocument()
     expect(screen.queryByRole('combobox')).not.toBeInTheDocument()
+  })
+})
+
+describe('IntegrationSelectDropdown — ariaLabel prop', () => {
+  afterEach(cleanup)
+
+  it("forwards ariaLabel as the select's accessible name", () => {
+    render(
+      <IntegrationSelectDropdown
+        isAutoMode={false}
+        value={null}
+        settingsDefinitions={[
+          { id: 's1', alias: 'one', setting_type: 'user' } as unknown as Setting,
+        ]}
+        ariaLabel="Repository 1 integration"
+        onChange={noop}
+        onAddSettingClick={noop}
+      />
+    )
+    expect(screen.getAllByLabelText('Repository 1 integration')).toHaveLength(1)
   })
 })

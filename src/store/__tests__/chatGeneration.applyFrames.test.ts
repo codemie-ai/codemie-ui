@@ -18,6 +18,8 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
 import type { ChatMessage, Conversation, Thought } from '@/types/entity/conversation'
 import type { ConversationFrame } from '@/types/entity/conversationStream'
 
+import setupFixture from './fixtures/codeminionSetupFrames.json'
+
 const mockStream = vi.fn()
 const mockPost = vi.fn()
 const mockPut = vi.fn()
@@ -419,6 +421,187 @@ describe('chatGenerationStore._applyFrames', () => {
 
     expect(turn.inProgress).toBe(false)
   })
+
+  it('keeps the first author_name of a process step when an update only says "Tool"', async () => {
+    const store = await getStore()
+    const turn = createTurn()
+
+    store._applyFrames(
+      turn,
+      [thoughtFrame({ id: 'agent:process:x', author_name: 'Read' })],
+      'agent'
+    )
+    store._applyFrames(
+      turn,
+      [thoughtFrame({ id: 'agent:process:x', author_name: 'Tool' })],
+      'agent'
+    )
+
+    expect(turn.thoughts![0].author_name).toBe('Read')
+  })
+
+  describe('agent:process:* steps', () => {
+    const openProcess = (turn: ChatMessage, store: Awaited<ReturnType<typeof getStore>>) =>
+      store._applyFrames(
+        turn,
+        [
+          thoughtFrame({ id: 'agent:process:x', author_name: 'CodeMinion' }),
+          thoughtFrame({ id: 'agent:process:x:text:2', parent_id: 'agent:process:x' }),
+        ],
+        'agent'
+      )
+    const process = (turn: ChatMessage) => turn.thoughts!.find((t) => t.id === 'agent:process:x')!
+
+    it('stays in progress after a last frame while its text child closes', async () => {
+      const store = await getStore()
+      const turn = createTurn()
+      openProcess(turn, store)
+
+      store._applyFrames(
+        turn,
+        [{ thought: null, generated_chunk: '', generated: 'done', last: true }],
+        'agent'
+      )
+      store._finishThoughts(turn)
+
+      expect(process(turn).in_progress).toBe(true)
+      expect(process(turn).children![0].in_progress).toBe(false)
+    })
+
+    it('stays in progress when a new top-level thought arrives', async () => {
+      const store = await getStore()
+      const turn = createTurn()
+      openProcess(turn, store)
+
+      store._applyFrames(turn, [thoughtFrame({ id: 'other' })], 'agent')
+
+      expect(process(turn).in_progress).toBe(true)
+      expect(process(turn).children![0].in_progress).toBe(false)
+    })
+
+    it('is not marked failed by a failed terminal frame', async () => {
+      const store = await getStore()
+      const turn = createTurn()
+      openProcess(turn, store)
+
+      store._applyFrames(
+        turn,
+        [{ thought: null, generated_chunk: '', generated: null, last: true, success: false }],
+        'agent'
+      )
+
+      expect(process(turn).error).toBe(false)
+      expect(process(turn).children![0].error).toBe('Oops! Something went wrong')
+    })
+
+    it('closes on its own closing frame', async () => {
+      const store = await getStore()
+      const turn = createTurn()
+      openProcess(turn, store)
+
+      store._applyFrames(
+        turn,
+        [thoughtFrame({ id: 'agent:process:x', in_progress: false })],
+        'agent'
+      )
+
+      expect(process(turn).in_progress).toBe(false)
+    })
+
+    describe('closeProcessSteps for a sleeping session', () => {
+      const open = async () => {
+        const mod = await import('@/store/chatGeneration')
+        const turn = createTurn()
+        mod.chatGenerationStore._applyFrames(
+          turn,
+          [
+            thoughtFrame({ id: 'agent:sub:thinking', author_name: 'Thinking' }),
+            thoughtFrame({
+              id: 'agent:call-1',
+              interrupted: true,
+              parent_id: 'agent:sub:thinking',
+            }),
+          ],
+          'agent'
+        )
+        mockChatsStore.currentChat = { id: 'c1', history: [[turn]] } as unknown as Conversation
+        return { mod, turn }
+      }
+      const byId = (turn: ChatMessage, id: string) => turn.thoughts!.find((t) => t.id === id)!
+
+      it('closes the open steps but leaves a waiting one, and a new frame opens a step again', async () => {
+        const { mod, turn } = await open()
+
+        mod.closeProcessSteps('c1', 'idle')
+
+        expect(byId(turn, 'agent:sub:thinking').in_progress).toBe(false)
+        expect(byId(turn, 'agent:sub:thinking').children![0].in_progress).toBe(true)
+
+        mod.chatGenerationStore._applyFrames(
+          turn,
+          [thoughtFrame({ id: 'agent:sub:thinking', author_name: 'Thinking' })],
+          'agent'
+        )
+        mockChatsStore.currentChat = null
+        expect(byId(turn, 'agent:sub:thinking').in_progress).toBe(true)
+      })
+
+      it('leaves a plain step alone when only process steps are asked for', async () => {
+        const { mod, turn } = await open()
+
+        mod.closeProcessSteps('c1')
+        mockChatsStore.currentChat = null
+
+        expect(byId(turn, 'agent:sub:thinking').in_progress).toBe(true)
+      })
+    })
+
+    it('closeProcessSteps closes every open process step of the chat', async () => {
+      const mod = await import('@/store/chatGeneration')
+      const store = mod.chatGenerationStore
+      const turn = createTurn()
+      openProcess(turn, store)
+      mockChatsStore.currentChat = { id: 'c1', history: [[turn]] } as unknown as Conversation
+
+      mod.closeProcessSteps('c1')
+      mockChatsStore.currentChat = null
+
+      expect(process(turn).in_progress).toBe(false)
+    })
+  })
+
+  // The backend's own cases: what its fold makes of a page, the stream must make too
+  describe.each(setupFixture.setup_cases)(
+    'the backend setup case $name',
+    ({ frames, expected }) => {
+      const flatten = (thoughts: Thought[]): Thought[] =>
+        thoughts.flatMap((t) => [t, ...flatten(t.children ?? [])])
+
+      it('folds into the thoughts the backend expects, each under its parent', async () => {
+        const store = await getStore()
+        const turn = createTurn()
+        // The store keeps the frame objects it is given: each run folds its own copy
+        ;(structuredClone(frames) as unknown as ConversationFrame[]).forEach((frame) =>
+          store._applyFrames(
+            turn,
+            [frame],
+            frame.thought?.id.startsWith('gw:') ? 'gateway' : 'platform'
+          )
+        )
+
+        const shown = flatten(turn.thoughts ?? [])
+        // The backend lists them in arrival order, the stream as a tree: the same set, the same parents
+        expect(shown.map((t) => t.id).sort()).toEqual(expected.thoughts.map((t) => t.id).sort())
+        expected.thoughts.forEach((want) => {
+          const got = shown.find((t) => t.id === want.id)!
+          expect(got).toMatchObject(want)
+          const parent = want.parent_id ? shown.find((t) => t.id === want.parent_id) : undefined
+          if (parent) expect(parent.children!.map((c) => c.id)).toContain(want.id)
+          else expect(turn.thoughts!.map((t) => t.id)).toContain(want.id)
+        })
+      })
+    }
+  )
 })
 
 describe('chatGenerationStore._applyTrailingThoughts', () => {

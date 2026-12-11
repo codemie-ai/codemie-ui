@@ -25,7 +25,8 @@ import Pagination from '@/components/Pagination'
 import Sidebar from '@/components/Sidebar'
 import { AssistantTab, ButtonSize } from '@/constants'
 import { ASSISTANT_INDEX_SCOPES } from '@/constants/assistants'
-import { NEW_ASSISTANT, NEW_REMOTE_ASSISTANT } from '@/constants/routes'
+import { FEATURE_FLAGS } from '@/constants/featureFlags'
+import { NEW_ASSISTANT, NEW_CODEMINION, NEW_REMOTE_ASSISTANT } from '@/constants/routes'
 import { useMcpFilterValidation } from '@/hooks/useMcpFilterValidation'
 import { useSidebarOffsetClass } from '@/hooks/useSidebarOffsetClass'
 import { useVueRouter, useVueRoute } from '@/hooks/useVueRouter'
@@ -112,7 +113,12 @@ const AssistantsListPage = ({ tab }: AssistantsListPageProps) => {
     router.push({ name: NEW_REMOTE_ASSISTANT })
   }, [router])
 
+  const handleCreateCodeMinion = React.useCallback(async () => {
+    router.push({ name: NEW_CODEMINION })
+  }, [router])
+
   const isRemoteAssistantEnabled = isConfigItemEnabled(appInfo.configs, 'remoteAssistant')
+  const isCodeMinionEnabled = isConfigItemEnabled(appInfo.configs, FEATURE_FLAGS.CODEMINIONS)
 
   const headerActions = React.useMemo(
     () => (
@@ -149,9 +155,29 @@ const AssistantsListPage = ({ tab }: AssistantsListPageProps) => {
             </span>
           </Button>
         )}
+        {isCodeMinionEnabled && (
+          <Button
+            type="secondary"
+            size={ButtonSize.MEDIUM}
+            onClick={handleCreateCodeMinion}
+            aria-label="Create CodeMinion"
+          >
+            <PlusIcon />
+            <span>
+              <span className="max-sm:hidden">Create </span>
+              {'CodeMinion'}
+            </span>
+          </Button>
+        )}
       </div>
     ),
-    [handleCreateAssistant, handleCreateRemoteAssistant, isRemoteAssistantEnabled]
+    [
+      handleCreateAssistant,
+      handleCreateRemoteAssistant,
+      handleCreateCodeMinion,
+      isRemoteAssistantEnabled,
+      isCodeMinionEnabled,
+    ]
   )
 
   const reloadAssistants = () => {

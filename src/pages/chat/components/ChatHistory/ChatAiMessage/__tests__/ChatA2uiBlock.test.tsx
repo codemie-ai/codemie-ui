@@ -15,7 +15,7 @@
 
 import { act, render, screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
-import { describe, expect, it, vi, beforeEach } from 'vitest'
+import { afterEach, describe, expect, it, vi, beforeEach } from 'vitest'
 
 import { A2UI_PROTOCOL_VERSION, CATALOG_ID } from '@/a2ui/config'
 import type { A2uiEnvelope } from '@/a2ui/types'
@@ -32,15 +32,36 @@ const { mockSubmitA2uiAction, mockChatsStore } = vi.hoisted(() => ({
       id: 'chat-1',
       isWorkflow: false,
       history: [] as ChatMessage[][],
+      assistantData: [] as { id: string; type: string }[],
     },
   },
 }))
 
+const { mockConversationStateStore } = vi.hoisted(() => ({
+  mockConversationStateStore: { byChat: {} as Record<string, unknown> },
+}))
+
 vi.mock('valtio', () => ({
   proxy: (obj: unknown) => obj,
-  useSnapshot: vi.fn(() => mockChatsStore),
+  useSnapshot: vi.fn((store: unknown) =>
+    store === mockConversationStateStore ? mockConversationStateStore : mockChatsStore
+  ),
   subscribe: vi.fn(),
 }))
+
+vi.mock('@/store/conversationState', () => ({
+  conversationStateStore: mockConversationStateStore,
+}))
+
+// The conversation state while a CodeMinion question waits on the user's answer
+const OPEN_QUESTION_STATE = {
+  reply: 'waiting',
+  can_stop: true,
+  input: 'answer',
+  sources: {
+    codeminion: { reply: 'waiting', can_stop: true, input: 'answer', status: 'running' },
+  },
+}
 
 vi.mock('@/store/chatGeneration', () => ({
   chatGenerationStore: {
@@ -316,6 +337,7 @@ describe('ChatA2uiBlock', () => {
     vi.clearAllMocks()
     mockSubmitA2uiAction.mockReset()
     mockChatsStore.currentChat.history = []
+    mockConversationStateStore.byChat = {}
   })
 
   it('renders the surface for a message with a2ui envelopes', () => {
@@ -350,6 +372,17 @@ describe('ChatA2uiBlock', () => {
     const message = createMessage({ a2uiEnvelopes: textSurfaceEnvelopes() })
     const busy = createMessage({ role: 'Assistant', request: 'other', inProgress: true })
     mockChatsStore.currentChat.history = [[message, busy]]
+    renderBlock(message)
+
+    await user.click(screen.getByRole('button', { name: 'Approve' }))
+
+    expect(mockSubmitA2uiAction).not.toHaveBeenCalled()
+  })
+
+  it('keeps a running question card locked while no question is open', async () => {
+    const user = userEvent.setup()
+    const message = createMessage({ a2uiEnvelopes: textSurfaceEnvelopes(), inProgress: true })
+    mockChatsStore.currentChat.history = [[message]]
     renderBlock(message)
 
     await user.click(screen.getByRole('button', { name: 'Approve' }))
@@ -679,6 +712,134 @@ describe('ChatA2uiBlock', () => {
     mockChatsStore.currentChat.history = [[message]]
     const { container } = renderBlock(message)
     expect(container.querySelector('[data-testid="a2ui-block"]')).toBeNull()
+  })
+})
+
+/** A CodeMinion question card: its input binds `/answers/0`, its button submits the answer */
+const questionCardEnvelopes = (surfaceId: string, buttonText = 'Answer'): A2uiEnvelope[] => [
+  { version: A2UI_PROTOCOL_VERSION, createSurface: { surfaceId, catalogId: CATALOG_ID } },
+  {
+    version: A2UI_PROTOCOL_VERSION,
+    updateComponents: {
+      surfaceId,
+      components: [
+        { id: 'root', component: 'Column', children: ['q0', 'answer'] },
+        { id: 'q0', component: 'TextField', label: 'Repo', value: { path: '/answers/0' } },
+        {
+          id: 'answer',
+          component: 'Button',
+          child: 'answerLabel',
+          action: { event: { name: 'answer' } },
+        },
+        { id: 'answerLabel', component: 'Text', text: buttonText },
+      ],
+    },
+  },
+]
+
+describe('ChatA2uiBlock open question target', () => {
+  const codeMinionMessage = (overrides: Partial<ChatMessage> = {}): ChatMessage =>
+    createMessage({
+      assistantId: 'cm',
+      assistant: { id: 'cm', name: 'Minion' },
+      ...overrides,
+    })
+
+  beforeEach(() => {
+    vi.clearAllMocks()
+    mockSubmitA2uiAction.mockReset()
+    mockConversationStateStore.byChat = {}
+    mockChatsStore.currentChat.assistantData = [
+      { id: 'cm', type: 'codeminion' },
+      { id: 'assistant-1', type: 'codemie' },
+    ]
+  })
+
+  afterEach(() => {
+    mockChatsStore.currentChat.history = []
+    mockChatsStore.currentChat.assistantData = []
+  })
+
+  it('submits the question card while its own turn waits on an open question', async () => {
+    const user = userEvent.setup()
+    const message = codeMinionMessage({
+      a2uiEnvelopes: questionCardEnvelopes('q'),
+      inProgress: true,
+    })
+    mockChatsStore.currentChat.history = [[message]]
+    mockConversationStateStore.byChat['chat-1'] = OPEN_QUESTION_STATE
+    renderBlock(message)
+
+    await user.click(screen.getByRole('button', { name: 'Answer' }))
+
+    expect(mockSubmitA2uiAction).toHaveBeenCalledTimes(1)
+  })
+
+  it('disables an unanswered CodeMinion card once the question is no longer open', () => {
+    const message = codeMinionMessage({ a2uiEnvelopes: questionCardEnvelopes('q') })
+    mockChatsStore.currentChat.history = [[message]]
+    renderBlock(message)
+
+    expect(screen.getByTestId('a2ui-surface-fieldset')).toBeDisabled()
+  })
+
+  it('keeps an unrelated ordinary card in the busy chat disabled while a question is open', () => {
+    const ordinary = createMessage({ a2uiEnvelopes: textSurfaceEnvelopes('s1') })
+    const question = codeMinionMessage({
+      a2uiEnvelopes: questionCardEnvelopes('q'),
+      inProgress: true,
+    })
+    mockChatsStore.currentChat.history = [[ordinary, question]]
+    mockConversationStateStore.byChat['chat-1'] = OPEN_QUESTION_STATE
+    renderBlock(ordinary)
+
+    expect(screen.getByTestId('a2ui-surface-fieldset')).toBeDisabled()
+  })
+
+  it('keeps a historical re-answer edit behind the busy guard while a question is open', async () => {
+    const user = userEvent.setup()
+    const historical = createMessage({ a2uiEnvelopes: textSurfaceEnvelopes('s1') })
+    const question = codeMinionMessage({
+      a2uiEnvelopes: questionCardEnvelopes('q'),
+      inProgress: true,
+    })
+    mockChatsStore.currentChat.history = [[historical], [createAnswerTurn('s1')], [question]]
+    mockConversationStateStore.byChat['chat-1'] = OPEN_QUESTION_STATE
+    renderBlock(historical, { isFormEditing: true })
+
+    await user.click(screen.getByRole('button', { name: 'Approve' }))
+
+    expect(screen.getByTestId('a2ui-surface-fieldset')).toBeDisabled()
+    expect(mockSubmitA2uiAction).not.toHaveBeenCalled()
+  })
+
+  it('enables only the latest question card of the newest CodeMinion entry', () => {
+    const earlier = codeMinionMessage({ a2uiEnvelopes: questionCardEnvelopes('q0', 'Earlier') })
+    const newest = codeMinionMessage({
+      a2uiEnvelopes: [
+        ...questionCardEnvelopes('q1', 'First'),
+        ...questionCardEnvelopes('q2', 'Latest'),
+      ],
+      inProgress: true,
+    })
+    mockChatsStore.currentChat.history = [[earlier, newest]]
+    mockConversationStateStore.byChat['chat-1'] = OPEN_QUESTION_STATE
+
+    const { unmount } = render(
+      <ChatA2uiBlock
+        message={newest}
+        indexes={{ historyIndex: 0, messageIndex: 1 }}
+        isFormEditing={false}
+        onSubmitted={() => undefined}
+      />
+    )
+    const [first, latest] = screen.getAllByTestId('a2ui-surface-fieldset')
+    expect(first).toBeDisabled()
+    expect(latest).not.toBeDisabled()
+    unmount()
+
+    renderBlock(earlier)
+    expect(screen.getByTestId('a2ui-surface-fieldset')).toBeDisabled()
   })
 })
 

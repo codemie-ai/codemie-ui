@@ -1652,4 +1652,137 @@ describe('AssistantDetailsPage - Integration', () => {
       })
     })
   })
+
+  describe('CodeMinion', () => {
+    const codeminionFixture = (codeminion: object, policy: string) =>
+      createAssistantFixture({
+        type: 'codeminion',
+        system_prompt: '',
+        llm_model_type: 'claude-sonnet',
+        tool_permissions: { tool_call_policy: policy, allow_override: false },
+        // Stored lists the CodeMinion does not use: the page must not show them
+        toolkits: [
+          {
+            toolkit: 'jira',
+            label: 'Jira',
+            settings_config: false,
+            is_external: false,
+            tools: [{ name: 'jira_get_issue', label: 'Get Issue', settings_config: false }],
+          },
+        ],
+        context: [{ name: 'stale-datasource', context_type: 'code' }],
+        codeminion: {
+          agent: 'claude-code',
+          repositories: [{ url: 'https://gitlab.example.com/grp/app.git', branch: 'main' }],
+          integrations: ['setting-git', 'setting-gone'],
+          setup_integrations: null,
+          setup_script: 'npm ci',
+          ...codeminion,
+        },
+      })
+
+    const CODEMINIONS_ON = [{ id: 'features:codeminions', settings: { enabled: true } }]
+
+    const mockDetails = (
+      codeminion: object = {},
+      policy = 'auto_approve',
+      config: object[] = CODEMINIONS_ON
+    ) => {
+      mockAPI('GET', 'v1/config', config)
+      mockAPI('GET', 'v1/assistants/id/asst-123', codeminionFixture(codeminion, policy))
+      mockAPI('GET', 'v1/user/reactions', { items: [] })
+      mockAPI('GET', 'v1/settings/user/available', [
+        {
+          id: 'setting-git',
+          alias: 'My GitLab',
+          credential_type: 'Git',
+          project_name: 'test-proj',
+          setting_type: 'user',
+        },
+      ])
+    }
+
+    const openDetails = async (codeminion: object = {}, policy = 'auto_approve') => {
+      mockDetails(codeminion, policy)
+      renderPage('/assistants/asst-123')
+      return screen.findByRole('region', { name: 'CodeMinion' })
+    }
+
+    it('codeminion details show the CodeMinion block, no toolkits/context', async () => {
+      const block = await openDetails()
+
+      expect(within(block).getByText('Claude Code')).toBeInTheDocument()
+      expect(
+        within(block).getByText('https://gitlab.example.com/grp/app.git · main')
+      ).toBeInTheDocument()
+      expect(within(block).getByText("Same as the agent's integrations")).toBeInTheDocument()
+      expect(block.querySelector('code')?.textContent).toContain('npm ci')
+
+      // Integrations and permissions sit in the sidebar, as the assistant's configuration does
+      expect(screen.getByText('INTEGRATIONS')).toBeInTheDocument()
+      expect(await screen.findByText('My GitLab · Git')).toBeInTheDocument()
+      expect(await screen.findByText('setting-gone · not available to you')).toBeInTheDocument()
+      expect(within(block).queryByText('My GitLab · Git')).not.toBeInTheDocument()
+      expect(screen.getByText('APPROVAL OF OUTGOING REQUESTS')).toBeInTheDocument()
+      expect(screen.getByText('Auto')).toBeInTheDocument()
+
+      expect(screen.queryByText('TOOLS & CAPABILITIES')).not.toBeInTheDocument()
+      expect(screen.queryByText('Additional datasource context')).not.toBeInTheDocument()
+      expect(screen.queryByText('stale-datasource')).not.toBeInTheDocument()
+    })
+
+    it('codeminion details region is absent when the CodeMinions flag is off', async () => {
+      mockDetails({}, 'auto_approve', [])
+      renderPage('/assistants/asst-123')
+
+      await screen.findAllByText('Test Assistant')
+      expect(screen.queryByRole('region', { name: 'CodeMinion' })).not.toBeInTheDocument()
+    })
+
+    it('codeminion actions menu offers no Publish to Marketplace', async () => {
+      await openDetails()
+
+      await user.click(await screen.findByRole('button', { name: /^More options( |$)/ }))
+
+      await waitFor(() => {
+        expect(screen.getAllByRole('menuitem').length).toBeGreaterThan(0)
+      })
+      expect(
+        screen.queryByRole('menuitem', { name: 'Publish to Marketplace' })
+      ).not.toBeInTheDocument()
+    })
+
+    it('codeminion details list the Claude Code plugins', async () => {
+      const block = await openDetails({
+        plugins: [
+          { marketplace: 'https://git.example.com/grp/skills.git', plugin: 'sdlc-factory' },
+        ],
+      })
+
+      expect(within(block).getByText('Claude Code plugins')).toBeInTheDocument()
+      expect(
+        within(block).getByText('https://git.example.com/grp/skills.git · sdlc-factory')
+      ).toBeInTheDocument()
+    })
+
+    it('codeminion details show a stored approve_for_me as Guarded', async () => {
+      await openDetails({}, 'approve_for_me')
+
+      expect(screen.getByText('Guarded')).toBeInTheDocument()
+    })
+
+    it('codeminion details show no repositories without an error', async () => {
+      const block = await openDetails({ repositories: [] })
+
+      expect(within(block).getByText('Repositories')).toBeInTheDocument()
+      expect(within(block).queryByRole('alert')).not.toBeInTheDocument()
+    })
+
+    it('empty setup integrations read as setup without credentials', async () => {
+      const block = await openDetails({ setup_integrations: [], setup_script: null })
+
+      expect(within(block).getByText('None, setup runs without credentials')).toBeInTheDocument()
+      expect(within(block).getByText('No setup script')).toBeInTheDocument()
+    })
+  })
 })

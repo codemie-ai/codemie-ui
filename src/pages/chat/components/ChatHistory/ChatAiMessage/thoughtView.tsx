@@ -27,6 +27,8 @@ import { ToolCallAction } from '@/types/chatGeneration'
 import { ChatMessage, Thought } from '@/types/entity/conversation'
 import { canDecide, collectDecidableSteps, findPath, nextUndecidedStep } from '@/utils/thoughtTree'
 
+import { applyCodeMinionView } from './thoughtView.codeminion'
+
 interface ThoughtViewOptions {
   message: ChatMessage
   hideToolOutputs: boolean
@@ -35,6 +37,15 @@ interface ThoughtViewOptions {
   canShowDecision: boolean
   // Local Allow/Deny choices per waiting step id, before the batch is sent
   choices: Record<string, ToolCallAction>
+  // How the message's own assistant shows its steps (messageFeatures(chat, message).stepView)
+  stepView?: string
+  // The message is the chat's latest entry while a CodeMinion question is open
+  openQuestion?: boolean
+}
+
+// The step views beside the default one, keyed by messageFeatures' stepView
+const STEP_VIEWS: Record<string, (view: ThoughtView, thought: Thought) => void> = {
+  codeminion: applyCodeMinionView,
 }
 
 // Labels for a locally chosen step before the send: a view override, so the workflow drawer and
@@ -130,9 +141,12 @@ export const createThoughtView = ({
   hideToolOutputs,
   canShowDecision,
   choices,
+  stepView,
+  openQuestion = false,
 }: ThoughtViewOptions): ((thought: Thought) => ThoughtView) => {
   const { thoughts } = message
   const waiting = collectDecidableSteps(thoughts)
+  const applyStepView = stepView ? STEP_VIEWS[stepView] : undefined
 
   // Every waiting step keeps its ancestor chain visible and Waiting
   const waitingIds = new Set(waiting.map((step) => step.id))
@@ -147,8 +161,8 @@ export const createThoughtView = ({
   // A sent step's chain stays open and not Success while the step runs; then normal statuses apply
   const runningAncestorIds = message.inProgress ? collectRunningAncestorIds(thoughts) : new Set()
 
-  // One decision per click, the same for every source: the store sends it and shows a refusal,
-  // the buttons are released on it; the view scrolls on
+  // One decision per click, the same for an assistant's tool call and a CodeMinion approval: the
+  // store sends it and shows a refusal, the buttons are released on it; the view scrolls on
   const decideHandler = (step: Thought, action: ToolCallAction): Promise<boolean> => {
     const next = nextUndecidedStep(waiting, choices, step.id)
     const pending = chatGenerationStore.decideToolCall(step.id, action).then(
@@ -168,13 +182,19 @@ export const createThoughtView = ({
     if (isOnWaitingPath || runningAncestorIds.has(thought.id)) view.forceExpanded = true
     if (hideToolOutputs) view.hidden = !isOnWaitingPath
 
+    applyStepView?.(view, thought)
+
     const choice = waitingIds.has(thought.id) ? choices[thought.id] : undefined
     if (canShowDecision && waitingIds.has(thought.id)) {
       if (choice) {
         view.status = CHOSEN_THOUGHT_STATUS[choice]
       } else {
         view.footer = (
-          <DecisionButtons step={thought} disabled={!canDecide(message)} onDecide={decideHandler} />
+          <DecisionButtons
+            step={thought}
+            disabled={!canDecide(message, openQuestion)}
+            onDecide={decideHandler}
+          />
         )
       }
     }

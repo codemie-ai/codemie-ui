@@ -24,6 +24,7 @@ import {
   getChatBEMessageIndex,
   transformChatHistoryFEtoBE,
   resolveHideToolOutputs,
+  hidesToolOutputs,
 } from '@/utils/chatHelpers'
 
 vi.mock('@/constants', () => ({ ROLE_ASSISTANT: 'assistant', ROLE_USER: 'user' }))
@@ -937,6 +938,28 @@ describe('resolveHideToolOutputs', () => {
   it('falls back to the stored value without a chat', () => {
     expect(resolveHideToolOutputs(true, null)).toBe(true)
     expect(resolveHideToolOutputs(false, undefined)).toBe(false)
+  })
+})
+
+describe('hidesToolOutputs', () => {
+  const mixedChat = {
+    assistantIds: ['bot', 'minion'],
+    assistantData: [
+      { id: 'bot', type: 'codemie', hideToolOutputs: false },
+      { id: 'minion', type: 'codeminion', hideToolOutputs: false },
+    ],
+  }
+
+  it('never hides the thoughts of a CodeMinion message, even when the stored value is on', () => {
+    expect(hidesToolOutputs(mixedChat as any, { assistantId: 'minion' }, true)).toBe(false)
+  })
+
+  it('hides the thoughts of a regular assistant message when the stored value is on', () => {
+    expect(hidesToolOutputs(mixedChat as any, { assistantId: 'bot' }, true)).toBe(true)
+  })
+
+  it('keeps the stored value off for a regular assistant message', () => {
+    expect(hidesToolOutputs(mixedChat as any, { assistantId: 'bot' }, false)).toBe(false)
   })
 })
 

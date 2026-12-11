@@ -144,14 +144,18 @@ describe('ChatAiMessage nested tool confirmation', () => {
     expect(screen.getByRole('button', { name: /allow/i })).toBeEnabled()
   })
 
-  it.each([
-    ['stream set', { stream: { getStream: () => '' } as any }],
-    ['inProgress', { inProgress: true }],
-  ])('disables the buttons while this tab reads a live stream (%s) (AC12)', (_name, msg) => {
-    renderMessage(batchMessage(msg))
+  it('disables the buttons while this tab reads a live stream (AC12)', () => {
+    renderMessage(batchMessage({ reading: true }))
     expect(allowButtons()).toHaveLength(2)
     allowButtons().forEach((button) => expect(button).toBeDisabled())
     denyButtons().forEach((button) => expect(button).toBeDisabled())
+  })
+
+  it('keeps the buttons active on a running turn that waits on the user', () => {
+    renderMessage(batchMessage({ inProgress: true }))
+    expect(allowButtons()).toHaveLength(2)
+    allowButtons().forEach((button) => expect(button).toBeEnabled())
+    denyButtons().forEach((button) => expect(button).toBeEnabled())
   })
 
   it('shows Allowed without buttons on a chosen step and keeps the buttons on the other (AC2)', () => {

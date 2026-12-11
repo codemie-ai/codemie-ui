@@ -35,6 +35,9 @@ interface PolicyOption {
   Icon: FC<{ className?: string }>
 }
 
+/** Per-value replacements for the default option subtitles */
+export type ToolCallPolicySubtitles = Partial<Record<ToolCallPolicy, string>>
+
 const POLICY_OPTIONS: PolicyOption[] = [
   {
     value: ToolCallPolicy.ASK_FOR_APPROVAL,
@@ -56,6 +59,19 @@ const POLICY_OPTIONS: PolicyOption[] = [
   },
 ]
 
+/** The label the dropdown shows for a policy, for read-only views */
+export const getToolCallPolicyLabel = (value: string): string | undefined =>
+  POLICY_OPTIONS.find((o) => o.value === value)?.label
+
+/** The one-line explanation the dropdown shows for a policy */
+export const getToolCallPolicySubtitle = (
+  value: string,
+  subtitles?: ToolCallPolicySubtitles
+): string | undefined => {
+  const option = POLICY_OPTIONS.find((o) => o.value === value)
+  return option && (subtitles?.[option.value] ?? option.subtitle)
+}
+
 export enum ToolCallPolicyDropdownVariant {
   DEFAULT = 'default',
   TOOLBAR = 'toolbar',
@@ -68,6 +84,10 @@ interface ToolCallPolicyDropdownProps {
   disabled?: boolean
   className?: string
   variant?: ToolCallPolicyDropdownVariant
+  /** Overrides the subtitle shown for the given values */
+  subtitles?: ToolCallPolicySubtitles
+  /** The selector's accessible name, when no visible label is linked to it */
+  ariaLabel?: string
 }
 
 const ToolCallPolicyDropdown: FC<ToolCallPolicyDropdownProps> = ({
@@ -77,6 +97,8 @@ const ToolCallPolicyDropdown: FC<ToolCallPolicyDropdownProps> = ({
   disabled = false,
   className,
   variant = ToolCallPolicyDropdownVariant.DEFAULT,
+  subtitles,
+  ariaLabel,
 }) => {
   const isToolbar = variant === ToolCallPolicyDropdownVariant.TOOLBAR
   const isNonDefault = value !== ToolCallPolicy.AUTO_APPROVE
@@ -113,7 +135,8 @@ const ToolCallPolicyDropdown: FC<ToolCallPolicyDropdownProps> = ({
   }
 
   const itemTemplate = (option: PolicyOption) => {
-    const { Icon, label, subtitle } = option
+    const { Icon, label, value: optionValue } = option
+    const subtitle = getToolCallPolicySubtitle(optionValue, subtitles)
     return (
       <div className="flex items-center gap-2 px-2.5 py-2">
         <Icon className="w-4 h-4 shrink-0" />
@@ -133,6 +156,7 @@ const ToolCallPolicyDropdown: FC<ToolCallPolicyDropdownProps> = ({
         optionValue="value"
         onChange={(e: DropdownChangeEvent) => onChange(e.value as ToolCallPolicy)}
         onBlur={onBlur}
+        ariaLabel={ariaLabel}
         disabled={disabled}
         valueTemplate={valueTemplate}
         itemTemplate={itemTemplate}
@@ -148,6 +172,7 @@ const ToolCallPolicyDropdown: FC<ToolCallPolicyDropdownProps> = ({
           item: { className: 'focus-visible:ring-0 !p-0 rounded-md cursor-pointer' },
           input: {
             className: cn('text-xs', inputClassName),
+            'aria-label': ariaLabel,
           },
           trigger: { className: cn(isToolbar ? '!text-inherit' : '!text-text-primary') },
         }}

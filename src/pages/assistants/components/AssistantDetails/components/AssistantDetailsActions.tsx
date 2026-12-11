@@ -29,6 +29,10 @@ import { AssistantType, AssistantReaction } from '@/constants/assistants'
 import { useIsAssistantFavorited, useIsAssistantPinned } from '@/hooks/useAssistantPreferenceFlags'
 import { useFavoritesEnabled, usePinnedAssistantsEnabled } from '@/hooks/useFeatureFlags'
 import { useVueRouter } from '@/hooks/useVueRouter'
+import {
+  useCanStartAssistantChat,
+  useIsAssistantEditable,
+} from '@/pages/chat/hooks/useAssistantEditable'
 import { assistantsStore } from '@/store'
 import { favoritesStore } from '@/store/favorites'
 import { Assistant } from '@/types/entity/assistant'
@@ -64,7 +68,9 @@ const AssistantDetailsActions = ({
   const isReactionsVisible = !isTemplate && assistant?.is_global
 
   const isRemoteAssistant = assistant.type === AssistantType.A2A
-  const canEditAssistant = canEdit(assistant)
+  const isEditable = useIsAssistantEditable(assistant.type)
+  const canEditAssistant = canEdit(assistant) && isEditable
+  const canStartChat = useCanStartAssistantChat(assistant.type)
 
   const handleEdit = () => {
     if (isRemoteAssistant) {
@@ -131,9 +137,11 @@ const AssistantDetailsActions = ({
                 <EditSvg /> Edit
               </Button>
             )}
-            <Button type="primary" size="medium" onClick={() => createChat(assistant)}>
-              <ChatSvg /> Chat Now
-            </Button>
+            {canStartChat && (
+              <Button type="primary" size="medium" onClick={() => createChat(assistant)}>
+                <ChatSvg /> Chat Now
+              </Button>
+            )}
           </>
         )}
 

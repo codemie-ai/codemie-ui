@@ -29,6 +29,8 @@ export interface IntegrationSelectDropdownProps {
   addButtonLabel?: string
   label?: string
   placeholder?: string
+  /** Accessible name for the select when there is no visible label */
+  ariaLabel?: string
   className?: string
   selectClassName?: string
   buttonClassName?: string
@@ -38,6 +40,8 @@ export interface IntegrationSelectDropdownProps {
   onAddSettingClick: () => void
   error?: string
   disabled?: boolean
+  /** Shows the clear icon; defaults to `!disabled` */
+  clearable?: boolean
 }
 
 export const IntegrationSelectDropdown = ({
@@ -47,6 +51,7 @@ export const IntegrationSelectDropdown = ({
   addButtonLabel,
   label,
   placeholder,
+  ariaLabel,
   optionTruncateThreshold = 16,
   className,
   selectClassName,
@@ -56,6 +61,7 @@ export const IntegrationSelectDropdown = ({
   onAddSettingClick,
   error,
   disabled,
+  clearable = !disabled,
 }: IntegrationSelectDropdownProps) => {
   const settingsDefinitions = settingsDefinitionsProp ?? []
   const selectRef = useRef<Dropdown>(null)
@@ -95,13 +101,14 @@ export const IntegrationSelectDropdown = ({
   return (
     <div className={className}>
       <Select
-        showClear={!disabled}
+        showClear={clearable}
         ref={selectRef}
         tooltipPosition={tooltipPosition}
         value={settingsDefinitions.find((o) => o.id === value?.id)?.id}
         options={selectOptions}
         optionTruncateThreshold={optionTruncateThreshold}
         label={label}
+        ariaLabel={ariaLabel}
         placeholder={placeholder ?? 'Select integration'}
         rootClassName={cn('w-full max-w-[300px]', selectClassName)}
         panelClassName={'max-w-[300px]'}

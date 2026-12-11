@@ -22,6 +22,7 @@ import PlusSvg from '@/assets/icons/plus.svg?react'
 import AvatarGroup from '@/components/Avatar/AvatarGroup'
 import NavigationMore from '@/components/NavigationMore/NavigationMore'
 import { useVueRouter } from '@/hooks/useVueRouter'
+import { useAssistantEditLookup } from '@/pages/chat/hooks/useAssistantEditable'
 import { useAvatarStores } from '@/pages/chat/hooks/useChatItemAvatar'
 import { chatsStore } from '@/store/chats'
 import { ChatListDensity } from '@/store/chatViewSettings'
@@ -57,6 +58,7 @@ const FocusedAggregateRow: FC<FocusedAggregateRowProps> = ({
   onNewChat,
 }) => {
   const avatarStores = useAvatarStores()
+  const canEditAssistant = useAssistantEditLookup()
   const router = useVueRouter()
   const [isAssistantDeletePopupVisible, setIsAssistantDeletePopupVisible] = useState(false)
   const [isAddChatsPopupVisible, setIsAddChatsPopupVisible] = useState(false)
@@ -92,14 +94,18 @@ const FocusedAggregateRow: FC<FocusedAggregateRowProps> = ({
           // onSelect()
           // },
           // },
-          {
-            title: 'Edit assistant',
-            icon: <EditSvg className="icon" />,
-            onClick: (e: React.MouseEvent) => {
-              e.stopPropagation()
-              router.push({ name: 'edit-assistant', params: { id: aggregate.id } })
-            },
-          },
+          ...(canEditAssistant(aggregate.id)
+            ? [
+                {
+                  title: 'Edit assistant',
+                  icon: <EditSvg className="icon" />,
+                  onClick: (e: React.MouseEvent) => {
+                    e.stopPropagation()
+                    router.push({ name: 'edit-assistant', params: { id: aggregate.id } })
+                  },
+                },
+              ]
+            : []),
           {
             title: 'Delete...',
             icon: <DeleteSvg className="icon" />,

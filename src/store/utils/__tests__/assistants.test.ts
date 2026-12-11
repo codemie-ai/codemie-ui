@@ -16,8 +16,14 @@
 import { describe, expect, it } from 'vitest'
 
 import { AssistantType } from '@/constants/assistants'
-import { extractHeadroomFieldErrors, transformAssistantToCreateDTO } from '@/store/utils/assistants'
+import {
+  extractHeadroomFieldErrors,
+  mergeCodeminion,
+  toCodeminionFormValue,
+  transformAssistantToCreateDTO,
+} from '@/store/utils/assistants'
 import { Assistant, ContextType, HeadroomConfig, HedgingConfig } from '@/types/entity/assistant'
+import { CodeMinionConfig } from '@/types/entity/codeminion'
 
 const baseAssistant: Partial<Assistant> = {
   name: 'Test Assistant',
@@ -402,5 +408,209 @@ describe('transformAssistantToCreateDTO — Smart Tools flag', () => {
 
     expect(on.smart_tool_selection_enabled).toBe(true)
     expect(off.smart_tool_selection_enabled).toBe(false)
+  })
+})
+
+describe('codeminion mapping', () => {
+  const loaded = {
+    agent: 'claude-code',
+    repositories: [
+      { url: 'https://gitlab.example.com/grp/app.git', branch: 'main', name: 'app', extra: 1 },
+      { url: 'https://gitlab.example.com/grp/lib.git' },
+    ],
+    integrations: ['git-1', 'jira-unresolved'],
+    setup_integrations: ['git-1'],
+    setup_script: 'npm ci',
+    future_key: { a: 1 },
+  } as unknown as CodeMinionConfig
+
+  it('forwards codeminion and tool_permissions and omits type for a codeminion assistant', () => {
+    const dto = transformAssistantToCreateDTO({
+      ...baseAssistant,
+      type: AssistantType.CODEMINION,
+      codeminion: loaded,
+      tool_permissions: { tool_call_policy: 'auto_approve' },
+    } as Assistant)
+
+    expect(dto.codeminion).toEqual(loaded)
+    expect(dto.tool_permissions).toEqual({ tool_call_policy: 'auto_approve' })
+    expect('type' in dto).toBe(false)
+  })
+
+  it('still forwards type for other assistant types', () => {
+    const dto = transformAssistantToCreateDTO(baseAssistant as Assistant)
+    expect(dto.type).toBe(AssistantType.CODEMIE)
+  })
+
+  it('toCodeminionFormValue(undefined) returns defaults with no repository rows', () => {
+    expect(toCodeminionFormValue(undefined)).toEqual({
+      agent: 'claude-code',
+      repositories: [],
+      integrations: [],
+      // A new CodeMinion's setup uses the agent's integrations
+      setup_integrations: null,
+      setup_script: '',
+      plugins: [],
+      public_hosts: { setup: [], work: [] },
+    })
+  })
+
+  describe('public_hosts', () => {
+    it('toCodeminionFormValue defaults public_hosts to empty phases', () => {
+      expect(toCodeminionFormValue(loaded).public_hosts).toEqual({ setup: [], work: [] })
+    })
+
+    it('mergeCodeminion sends only setup and work when non-empty', () => {
+      const shown = {
+        ...toCodeminionFormValue(loaded),
+        public_hosts: { setup: ['npm'], work: [] },
+      }
+      expect(mergeCodeminion(loaded, shown).public_hosts).toEqual({ setup: ['npm'], work: [] })
+    })
+
+    it('mergeCodeminion omits public_hosts when empty and not stored', () => {
+      expect('public_hosts' in mergeCodeminion(loaded, toCodeminionFormValue(loaded))).toBe(false)
+    })
+
+    it('mergeCodeminion sends empty lists when already stored', () => {
+      const stored = { ...loaded, public_hosts: { setup: ['npm'], work: ['pypi'] } }
+      const shown = {
+        ...toCodeminionFormValue(stored),
+        public_hosts: { setup: [], work: [] },
+      }
+      expect(mergeCodeminion(stored, shown).public_hosts).toEqual({ setup: [], work: [] })
+    })
+
+    it('copies stored lists and drops unknown phase keys on save', () => {
+      const stored = {
+        ...loaded,
+        public_hosts: { setup: ['npm'], work: ['pypi'], extra: ['x'] },
+      } as unknown as CodeMinionConfig
+      const shown = toCodeminionFormValue(stored)
+      expect(shown.public_hosts).toEqual({ setup: ['npm'], work: ['pypi'] })
+      expect(mergeCodeminion(stored, shown).public_hosts).toEqual({
+        setup: ['npm'],
+        work: ['pypi'],
+      })
+    })
+  })
+
+  describe('plugins', () => {
+    const withPlugins = {
+      ...loaded,
+      plugins: [
+        { marketplace: 'https://git.example.com/grp/skills.git', plugin: 'one', pinned: 'v1' },
+        { marketplace: 'https://git.example.com/grp/skills.git', plugin: 'two' },
+      ],
+    } as unknown as CodeMinionConfig
+
+    it('loads stored plugins and round-trips them unchanged', () => {
+      // A loaded row is marked saved so clearing its fields cannot silently delete it
+      expect(toCodeminionFormValue(withPlugins).plugins).toEqual(
+        withPlugins.plugins?.map((row) => ({ ...row, saved: true }))
+      )
+      expect(mergeCodeminion(withPlugins, toCodeminionFormValue(withPlugins))).toEqual(withPlugins)
+    })
+
+    it('a removed row does not reappear and a kept row keeps its unknown keys', () => {
+      const shown = toCodeminionFormValue(withPlugins)
+      shown.plugins = shown.plugins.slice(0, 1)
+      expect(mergeCodeminion(withPlugins, shown).plugins).toEqual([
+        { marketplace: 'https://git.example.com/grp/skills.git', plugin: 'one', pinned: 'v1' },
+      ])
+      expect(mergeCodeminion(withPlugins, { ...shown, plugins: [] }).plugins).toEqual([])
+    })
+
+    it('keeps a blank saved row and strips the saved marker before sending', () => {
+      const merged = mergeCodeminion(withPlugins, {
+        ...toCodeminionFormValue(withPlugins),
+        plugins: [{ marketplace: '', plugin: '', saved: true }],
+      })
+      expect(merged.plugins).toEqual([{ marketplace: '', plugin: '' }])
+      expect(mergeCodeminion(withPlugins, toCodeminionFormValue(withPlugins)).plugins).toEqual(
+        withPlugins.plugins
+      )
+    })
+
+    it('drops rows with a blank marketplace or plugin on save', () => {
+      const merged = mergeCodeminion(undefined, {
+        ...toCodeminionFormValue(undefined),
+        plugins: [
+          { marketplace: 'https://git.example.com/grp/skills.git', plugin: 'one' },
+          { marketplace: '  ', plugin: 'two' },
+          { marketplace: 'https://git.example.com/grp/skills.git', plugin: '' },
+        ],
+      })
+      expect(merged.plugins).toEqual([
+        { marketplace: 'https://git.example.com/grp/skills.git', plugin: 'one' },
+      ])
+    })
+  })
+
+  it('merge round-trip returns the loaded object unchanged when nothing changed', () => {
+    expect(mergeCodeminion(loaded, toCodeminionFormValue(loaded))).toEqual(loaded)
+  })
+
+  it('keeps the extra fields the submitted repository row carries', () => {
+    const shown = toCodeminionFormValue(loaded)
+    const row = { ...shown.repositories[0], branch: 'dev', extra: 2 }
+    shown.repositories = [row]
+    const merged = mergeCodeminion(loaded, shown)
+    expect(merged.repositories).toEqual([
+      { url: loaded.repositories[0].url, name: 'app', branch: 'dev', extra: 2 },
+    ])
+    // unknown keys follow the row, even when its url is edited
+    shown.repositories = [{ ...row, url: 'https://git.example.com/grp/other.git' }]
+    expect(mergeCodeminion(loaded, shown).repositories).toEqual([
+      { url: 'https://git.example.com/grp/other.git', name: 'app', branch: 'dev', extra: 2 },
+    ])
+  })
+
+  it('does not restore branch or name of a repository re-added with the same url', () => {
+    const shown = toCodeminionFormValue(loaded)
+    shown.repositories = [{ url: loaded.repositories[0].url }]
+    const merged = mergeCodeminion(loaded, shown)
+    expect(merged.repositories).toEqual([{ url: loaded.repositories[0].url }])
+  })
+
+  it('drops a removed row and a removed integration id but keeps unresolved ones', () => {
+    const shown = toCodeminionFormValue(loaded)
+    shown.repositories = shown.repositories.slice(1)
+    shown.integrations = ['jira-unresolved']
+    const merged = mergeCodeminion(loaded, shown)
+    expect(merged.repositories).toEqual([loaded.repositories[1]])
+    expect(merged.integrations).toEqual(['jira-unresolved'])
+    expect((merged as any).future_key).toEqual({ a: 1 })
+  })
+
+  it('sends null for an empty script and a switched-off setup toggle, [] for on-but-empty', () => {
+    const shown = toCodeminionFormValue(loaded)
+    expect(mergeCodeminion(loaded, { ...shown, setup_script: '' }).setup_script).toBeNull()
+    expect(
+      mergeCodeminion(loaded, { ...shown, setup_integrations: null }).setup_integrations
+    ).toBeNull()
+    expect(
+      mergeCodeminion(loaded, { ...shown, setup_integrations: [] }).setup_integrations
+    ).toEqual([])
+  })
+
+  it('builds a config from nothing when there is no loaded object', () => {
+    const merged = mergeCodeminion(undefined, {
+      ...toCodeminionFormValue(undefined),
+      repositories: [{ url: 'https://h/x.git', branch: '' }],
+    })
+    expect(merged).toEqual({
+      agent: 'claude-code',
+      repositories: [{ url: 'https://h/x.git' }],
+      integrations: [],
+      setup_integrations: null,
+      setup_script: null,
+    })
+  })
+
+  it('loads a stored null setup list as null', () => {
+    expect(
+      toCodeminionFormValue({ ...loaded, setup_integrations: null }).setup_integrations
+    ).toBeNull()
   })
 })

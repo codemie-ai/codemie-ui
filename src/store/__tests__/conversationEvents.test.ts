@@ -19,15 +19,22 @@ import { AssistantType } from '@/constants/assistants'
 import { chatGenerationStore } from '@/store/chatGeneration'
 import { conversationEventsStore } from '@/store/conversationEvents'
 import { appliedFrames } from '@/store/conversationPlacement'
-import { pendingDecisionsStore, sendEnded, waitForDecision } from '@/store/conversationStream'
+import {
+  keptEntries,
+  pendingDecisionsStore,
+  sendEnded,
+  waitForDecision,
+} from '@/store/conversationStream'
 import { responseReadyStore } from '@/store/responseReady'
 import { DeadlineError } from '@/store/utils/deadline'
 import type { ChatMessage, Conversation, HistoryRef, Thought } from '@/types/entity/conversation'
 import type { PendingDecision } from '@/types/entity/conversationStream'
 import api from '@/utils/api'
-import { collectDecidableSteps } from '@/utils/thoughtTree'
+import Stream from '@/utils/stream'
+import { awaitsUser, collectDecidableSteps } from '@/utils/thoughtTree'
 import toaster from '@/utils/toaster'
 
+import { minionDecision } from './fixtures/codeminionFeed'
 import {
   conversationState,
   createEventsClient,
@@ -261,6 +268,58 @@ describe('conversation events routed by concern', () => {
 
       expect(target.response).toBe('SB')
       sendEnded.unfeed(target)
+    })
+
+    describe('a kept entry the events feed replays', () => {
+      const keptWithStream = (frameFields: { frame_id?: string }) => {
+        vi.useFakeTimers()
+        const stream = new Stream()
+        stream.start()
+        stream.push('Hi')
+        vi.advanceTimersByTime(100)
+        const target = entry({ entryKey: key('req-1'), inProgress: true, stream })
+        const chat = openChat([[target]])
+        keptEntries.mark(target, new Date())
+        appliedFrames.take(target, [frame({ generated_chunk: 'Hi', ...frameFields })], {
+          requireId: false,
+        })
+        conversationEventsStore.attach(chat)
+        return { target, stream }
+      }
+
+      afterEach(() => {
+        vi.useRealTimers()
+      })
+
+      it("shows a kept entry's reply once when the events feed replays it with the same frame ids", () => {
+        const { target, stream } = keptWithStream({ frame_id: 'k-1' })
+
+        dispatch(turnFrames(key('req-1'), 1, [frame({ generated_chunk: 'Hi', frame_id: 'k-1' })]))
+        vi.advanceTimersByTime(200)
+
+        expect(stream.getStream()).toBe('Hi')
+        keptEntries.settle({ history: [[target]] } as unknown as Conversation)
+      })
+
+      it('rebuilds a kept entry with an id-less ledger and shows the replayed text once', () => {
+        const { target, stream } = keptWithStream({})
+
+        dispatch(turnFrames(key('req-1'), 1, [frame({ generated_chunk: 'Hi', frame_id: 'k-1' })]))
+        vi.advanceTimersByTime(200)
+
+        expect(stream.getStream()).toBe('Hi')
+        keptEntries.settle({ history: [[target]] } as unknown as Conversation)
+      })
+
+      it('keeps the full replayed text when a rebuilt kept entry settles as stopped', () => {
+        const { target } = keptWithStream({})
+
+        dispatch(turnFrames(key('req-1'), 1, [frame({ generated_chunk: 'Hi', frame_id: 'k-1' })]))
+        keptEntries.settle({ history: [[target]] } as unknown as Conversation)
+
+        expect(target.response).toBe('Hi')
+        expect(target.inProgress).toBe(false)
+      })
     })
 
     it('rebuilds a fed entry that received a line without frame_id', () => {
@@ -872,6 +931,212 @@ describe('conversation events routed by concern', () => {
       )
 
       expect(toaster.error).toHaveBeenCalledWith('Server down')
+    })
+  })
+})
+
+describe('CodeMinion conversation events', () => {
+  const MINION_ID = 'cm-1'
+  const minionKey = (ref: string) => key(ref, 'codeminion')
+
+  // A chat mixing an assistant and a CodeMinion: both share one feed and one stream
+  const openMixedChat = (history: ChatMessage[][]): Conversation => {
+    const chat = openChat(history)
+    chat.assistantIds = [ASSISTANT_ID, MINION_ID]
+    chat.assistantData = [
+      { id: ASSISTANT_ID, name: 'Assistant', type: AssistantType.CODEMIE },
+      { id: MINION_ID, name: 'Minion', type: AssistantType.CODEMINION },
+    ] as Conversation['assistantData']
+    return chat
+  }
+
+  const minionEntry = (ref: string, fields: Partial<ChatMessage> = {}) =>
+    entry({ assistantId: MINION_ID, entryKey: minionKey(ref), ...fields })
+
+  beforeEach(() => {
+    vi.clearAllMocks()
+    vi.mocked(api.get).mockReset()
+    client = createEventsClient()
+    conversationEventsStore.setClient(client)
+    chatGenerationStore.toolCallChoices = {}
+  })
+
+  afterEach(() => {
+    conversationEventsStore.detach(CHAT_ID)
+  })
+
+  it("renders a CodeMinion's frames through the same path: its answer is generated, its steps stamped agent (AC4)", () => {
+    const target = minionEntry('turn-1')
+    openMixedChat([[target]])
+
+    dispatch(
+      turnFrames(
+        minionKey('turn-1'),
+        3,
+        [
+          frame({ thought: thought('agent:text:0', { message: 'Looking', author_type: 'Agent' }) }),
+          frame({ last: true, generated: 'Fixed it.' }),
+        ],
+        'agent'
+      )
+    )
+
+    expect(target.response).toBe('Fixed it.')
+    expect(target.thoughts?.[0]).toMatchObject({ id: 'agent:text:0', source: 'agent' })
+  })
+
+  describe('process steps of a session that ended or goes on', () => {
+    const source = (overrides: object) => ({
+      reply: 'idle',
+      can_stop: false,
+      input: null,
+      status: null,
+      ...overrides,
+    })
+    const openSteps = () => {
+      const earlier = minionEntry('turn-1', {
+        thoughts: [{ ...thought('agent:process:p1'), in_progress: true } as Thought],
+      })
+      const later = minionEntry('turn-2', {
+        thoughts: [{ ...thought('agent:process:p2'), in_progress: true } as Thought],
+      })
+      openMixedChat([[earlier], [later]])
+      return [earlier, later]
+    }
+
+    it("an ended session (can_stop false, idle, no stop phase) closes every turn's process steps (AC5)", () => {
+      const [earlier, later] = openSteps()
+
+      dispatch(
+        conversationState('idle', {
+          can_stop: false,
+          input: 'continue',
+          sources: { codeminion: source({ status: 'stopped' }) },
+        })
+      )
+
+      expect(earlier.thoughts?.[0].in_progress).toBe(false)
+      expect(later.thoughts?.[0].in_progress).toBe(false)
+    })
+
+    it('a closed conversation closes them whatever can_stop says', () => {
+      const [earlier] = openSteps()
+
+      dispatch(conversationState('idle', { can_stop: true, input: 'closed' }))
+
+      expect(earlier.thoughts?.[0].in_progress).toBe(false)
+    })
+
+    it('a session idle between turns with can_stop true keeps them open', () => {
+      const [earlier, later] = openSteps()
+
+      dispatch(
+        conversationState('idle', {
+          can_stop: true,
+          sources: { codeminion: source({ can_stop: true, status: 'working' }) },
+        })
+      )
+
+      expect(earlier.thoughts?.[0].in_progress).toBe(true)
+      expect(later.thoughts?.[0].in_progress).toBe(true)
+    })
+
+    it('a stopping session keeps them open', () => {
+      const [earlier] = openSteps()
+
+      dispatch(
+        conversationState('idle', {
+          can_stop: false,
+          input: 'continue',
+          stop_phase: 'stopping',
+          sources: { codeminion: source({ status: 'stopping', stop_phase: 'stopping' }) },
+        })
+      )
+
+      expect(earlier.thoughts?.[0].in_progress).toBe(true)
+    })
+
+    it('a stop waiting for the current step keeps them open', () => {
+      const [earlier] = openSteps()
+
+      dispatch(
+        conversationState('idle', {
+          can_stop: false,
+          input: 'continue',
+          stop_phase: 'after_step',
+          sources: { codeminion: source({ stop_phase: 'after_step' }) },
+        })
+      )
+
+      expect(earlier.thoughts?.[0].in_progress).toBe(true)
+    })
+
+    it('a source stopping without a merged stop phase does not keep them open', () => {
+      const [earlier] = openSteps()
+
+      dispatch(
+        conversationState('idle', {
+          can_stop: false,
+          input: 'continue',
+          sources: { codeminion: source({ status: 'stopping', detail: { stop_requested: true } }) },
+        })
+      )
+
+      expect(earlier.thoughts?.[0].in_progress).toBe(false)
+    })
+  })
+
+  describe('decision cards', () => {
+    const gatewayApproval = (id: string) =>
+      frame({
+        thought: thought(id, {
+          author_name: 'Git push',
+          interrupted: true,
+          in_progress: false,
+          message: 'Waiting for your decision',
+          metadata: { kind: 'codeminion_approval', approval_id: id },
+        }),
+      })
+
+    it('a gateway approval waits on the user; a denied decision item settles its card and ends the wait', () => {
+      const target = minionEntry('turn-1')
+      openMixedChat([[target]])
+
+      dispatch(turnFrames(minionKey('turn-1'), 1, [gatewayApproval('apr-1')], 'gateway'))
+      expect(awaitsUser(target)).toBe(true)
+
+      dispatch(decisionItem(minionDecision('apr-1', 'denied')))
+
+      expect(target.thoughts?.[0]).toMatchObject({ interrupted: false, aborted: true })
+      expect(awaitsUser(target)).toBe(false)
+    })
+
+    it('an agent frame shaped like an approval does not wait on the user', () => {
+      const target = minionEntry('turn-1')
+      openMixedChat([[target]])
+
+      dispatch(turnFrames(minionKey('turn-1'), 1, [gatewayApproval('agent:fake')], 'agent'))
+
+      expect(awaitsUser(target)).toBe(false)
+    })
+
+    it('stays waiting while another gateway approval is pending', () => {
+      const target = minionEntry('turn-1')
+      openMixedChat([[target]])
+
+      dispatch(
+        turnFrames(
+          minionKey('turn-1'),
+          1,
+          [gatewayApproval('apr-1'), gatewayApproval('apr-2')],
+          'gateway'
+        )
+      )
+      dispatch(decisionItem(minionDecision('apr-1', 'approved')))
+      expect(awaitsUser(target)).toBe(true)
+
+      dispatch(decisionItem(minionDecision('apr-2', 'approved')))
+      expect(awaitsUser(target)).toBe(false)
     })
   })
 })

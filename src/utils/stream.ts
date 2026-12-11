@@ -42,6 +42,15 @@ export default class Stream {
     this.streamBuffer = ''
   }
 
+  /**
+   * Empties the printed text and the buffer. Unlike finish(), it does not stop the drain,
+   * so text pushed afterwards is still printed
+   */
+  clear(): void {
+    this.stream = ''
+    this.streamBuffer = ''
+  }
+
   push(chunk: string): void {
     this.streamBuffer += chunk
   }

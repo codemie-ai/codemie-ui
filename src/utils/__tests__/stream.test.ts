@@ -81,6 +81,24 @@ describe('Stream', () => {
     expect(stream.getStream().endsWith('```')).toBe(true)
   })
 
+  it('clear empties stream and buffer and keeps draining', () => {
+    const stream = new Stream()
+    stream.start()
+    stream.push('Hello')
+    vi.advanceTimersByTime(30)
+    expect(stream.stream).not.toBe('')
+
+    stream.clear()
+    expect(stream.stream).toBe('')
+    expect(stream.streamBuffer).toBe('')
+    expect(stream.isStreaming).toBe(true)
+
+    stream.push('Hi')
+    vi.advanceTimersByTime(100)
+    expect(stream.getStream()).toBe('Hi')
+    stream.finish()
+  })
+
   it('correctly parses multiple ndjson chunks in streamChunkToObject', () => {
     const chunk1 = '{"generated_chunk": "Hello"}{"generated_chunk": " world", "last": true}'
     const result = streamChunkToObject(chunk1)

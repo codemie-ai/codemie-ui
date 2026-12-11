@@ -27,11 +27,14 @@ import { ASSISTANT_DETAILS } from '@/constants/routes'
 import { useNewIntegrationPopup } from '@/hooks/useNewIntegrationPopup'
 import { useVueRouter } from '@/hooks/useVueRouter'
 import { goBackAssistants } from '@/pages/assistants/utils/goBackAssistants'
+import { useIsAssistantEditable } from '@/pages/chat/hooks/useAssistantEditable'
+import { getAssistantFeatures } from '@/pages/chat/hooks/useAssistantFeatures'
 import NewIntegrationPopup from '@/pages/integrations/components/NewIntegrationPopup'
 import { assistantsStore } from '@/store'
 import { appInfoStore } from '@/store/appInfo'
 import { settingsStore } from '@/store/settings'
 import { Assistant } from '@/types/entity/assistant'
+import { notFoundError } from '@/utils/notFoundError'
 import toaster from '@/utils/toaster'
 
 import PublishGateFindingsModal from './AssistantActions/components/PublishGateFindingsModal'
@@ -63,6 +66,7 @@ const EditAssistantPage = () => {
   const formRef = useRef<AssistantFormRef>(null)
   const capturedFormValues = useRef<Record<string, any> | null>(null)
   const [isLoading, setIsLoading] = useState(true)
+  const isEditable = useIsAssistantEditable(assistant?.type)
 
   const handleBack = () => {
     goBackAssistants(ASSISTANT_DETAILS)
@@ -167,6 +171,9 @@ const EditAssistantPage = () => {
     fetchAssistantData()
   }, [id, slug, projectName])
 
+  // Both edit routes land here: a CodeMinion with its flag off has no edit form
+  if (assistant && !isEditable) throw notFoundError()
+
   return (
     <div className="flex h-full">
       <Sidebar title="Assistants" description="Browse and chat with available AI assistants">
@@ -182,13 +189,15 @@ const EditAssistantPage = () => {
         onBack={handleBack}
         rightContent={
           <div className="flex gap-4">
-            <Button
-              type="magical"
-              disabled={isLoading}
-              onClick={() => formRef.current?.handleRefineWithAI()}
-            >
-              <AIGenerateSVG /> Refine with AI
-            </Button>
+            {getAssistantFeatures(assistant?.type).aiGeneration && (
+              <Button
+                type="magical"
+                disabled={isLoading}
+                onClick={() => formRef.current?.handleRefineWithAI()}
+              >
+                <AIGenerateSVG /> Refine with AI
+              </Button>
+            )}
             <Button type="secondary" onClick={handleBack}>
               Cancel
             </Button>

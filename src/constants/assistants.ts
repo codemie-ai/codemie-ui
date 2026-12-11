@@ -43,6 +43,7 @@ export enum AssistantType {
   REMOTE = 'remote',
   BEDROCK = 'bedrock_agent',
   BEDROCK_AGENTCORE_RUNTIME = 'bedrock_agentcore_runtime',
+  CODEMINION = 'codeminion',
 }
 
 export const ASSISTANT_INDEX_SCOPES = {

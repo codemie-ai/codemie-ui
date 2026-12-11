@@ -36,6 +36,9 @@ interface SystemPromptCurrentTabProps {
   isExpanded?: boolean
   isAIGenerated?: boolean
   showLabel?: boolean
+  showAIGeneration?: boolean
+  /** Marks the field as required in its placeholder */
+  required?: boolean
   value: string
   error?: string
   onBlur: () => void
@@ -53,6 +56,8 @@ const SystemPromptCurrentTab = forwardRef<TextareaRef, SystemPromptCurrentTabPro
       isExpanded,
       isAIGenerated,
       showLabel,
+      showAIGeneration = true,
+      required = true,
       value,
       error,
       onBlur,
@@ -98,10 +103,17 @@ const SystemPromptCurrentTab = forwardRef<TextareaRef, SystemPromptCurrentTabPro
           <div
             className={cn('flex gap-2', isCompactLayout && !isExpanded ? 'flex-wrap' : 'ml-auto')}
           >
-            <Button type="magical" size="medium" className="py-1 gap-2" onClick={onShowGenAIPopup}>
-              <AIGenerateSVG />
-              {value ? 'Refine with AI' : 'Generate with AI'}
-            </Button>
+            {showAIGeneration && (
+              <Button
+                type="magical"
+                size="medium"
+                className="py-1 gap-2"
+                onClick={onShowGenAIPopup}
+              >
+                <AIGenerateSVG />
+                {value ? 'Refine with AI' : 'Generate with AI'}
+              </Button>
+            )}
 
             {onShowVersionHistory && (
               <Button
@@ -179,7 +191,7 @@ const SystemPromptCurrentTab = forwardRef<TextareaRef, SystemPromptCurrentTabPro
               'resize-none min-h-full rounded-none leading-5 !border-0 !p-2',
               error && '!border !border-border-error !rounded-b-lg'
             )}
-            placeholder="System Instructions*"
+            placeholder={required ? 'System Instructions*' : 'System Instructions'}
             onBlur={onBlur}
             onChange={(e) => onPromptChange(e.target.value)}
           >

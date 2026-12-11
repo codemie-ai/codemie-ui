@@ -51,6 +51,21 @@ describe('userStore', () => {
     vi.restoreAllMocks()
   })
 
+  describe('getUserById', () => {
+    it('silent does not toast on failure and still rethrows; default still toasts', async () => {
+      const { userStore } = await import('@/store/user')
+      const toaster = (await import('@/utils/toaster')).default
+      vi.spyOn(console, 'error').mockImplementation(() => {})
+      mockGet.mockRejectedValue(new Error('nope'))
+
+      await expect(userStore.getUserById('u1', { silent: true })).rejects.toThrow('nope')
+      expect(toaster.error).not.toHaveBeenCalled()
+
+      await expect(userStore.getUserById('u1')).rejects.toThrow('nope')
+      expect(toaster.error).toHaveBeenCalledWith('Failed to fetch user')
+    })
+  })
+
   describe('getUserProjects', () => {
     it('returns all projects as ProjectOption objects when adminOnly is false', async () => {
       const { userStore } = await import('@/store/user')

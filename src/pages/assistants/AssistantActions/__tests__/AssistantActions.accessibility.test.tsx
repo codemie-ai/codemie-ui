@@ -17,6 +17,8 @@ import { render, screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { describe, it, expect, vi, beforeEach } from 'vitest'
 
+import { AssistantType } from '@/constants/assistants'
+
 import AssistantActions from '../AssistantActions'
 
 vi.mock('@/hooks/useVueRouter', () => ({ useVueRouter: () => ({ push: vi.fn() }) }))
@@ -36,6 +38,12 @@ vi.mock('@/assets/icons/unpublish.svg?react', () => ({ default: () => <span /> }
 vi.mock('@/assets/icons/share.svg?react', () => ({ default: () => <span /> }))
 vi.mock('@/components/ConfirmationModal', () => ({ default: () => null }))
 vi.mock('@/pages/assistants/components/ShareAssistantPopup', () => ({ default: () => null }))
+
+const { mockCodeMinionsEnabled } = vi.hoisted(() => ({ mockCodeMinionsEnabled: { value: true } }))
+vi.mock('@/pages/chat/hooks/useAssistantFeatures', async (orig) => {
+  const actual = await orig<typeof import('@/pages/chat/hooks/useAssistantFeatures')>()
+  return { ...actual, useCodeMinionsEnabled: () => mockCodeMinionsEnabled.value }
+})
 
 const { mockUserStore } = vi.hoisted(() => ({
   mockUserStore: { user: { userId: 'u1' } as { userId: string } | undefined },
@@ -79,6 +87,32 @@ describe('Share action visibility', () => {
     render(<AssistantActions assistant={makeAssistant({ user_abilities: ['write'] })} />)
     await user.click(screen.getByRole('button', { name: /More options/ }))
     expect(screen.queryByText('Share')).not.toBeInTheDocument()
+  })
+})
+
+describe('Edit action for a CodeMinion', () => {
+  const codeminion = () =>
+    makeAssistant({ type: AssistantType.CODEMINION, user_abilities: ['write'] })
+
+  beforeEach(() => {
+    mockUserStore.user = { userId: 'u1' }
+  })
+
+  it('shows Edit when the CodeMinions flag is on', async () => {
+    mockCodeMinionsEnabled.value = true
+    const user = userEvent.setup()
+    render(<AssistantActions assistant={codeminion()} />)
+    await user.click(screen.getByRole('button', { name: /More options/ }))
+    expect(await screen.findByText('Edit')).toBeInTheDocument()
+  })
+
+  it('hides Edit when the CodeMinions flag is off', async () => {
+    mockCodeMinionsEnabled.value = false
+    const user = userEvent.setup()
+    render(<AssistantActions assistant={codeminion()} />)
+    await user.click(screen.getByRole('button', { name: /More options/ }))
+    expect(await screen.findByText('Share')).toBeInTheDocument()
+    expect(screen.queryByText('Edit')).not.toBeInTheDocument()
   })
 })
 

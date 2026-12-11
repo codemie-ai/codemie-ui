@@ -18,6 +18,7 @@ import userEvent, { UserEvent } from '@testing-library/user-event'
 import { describe, it, expect, vi, beforeEach } from 'vitest'
 
 import { ABSENT_VALUE_MARKER } from '@/constants'
+import { conversationStateStore } from '@/store/conversationState'
 import { Conversation } from '@/types/entity/conversation'
 
 import ChatHeader from '../ChatHeader'
@@ -176,7 +177,86 @@ const mockGroupChatWithMany = {
   ],
 } as unknown as Conversation
 
+const mockCodeMinionChat = {
+  id: 'chat-minion',
+  name: 'CodeMinion Chat',
+  isGroup: false,
+  assistantData: [{ id: 'cm-1', name: 'Minion', type: 'codeminion' }],
+  initialAssistantId: 'cm-1',
+  assistantIds: ['cm-1'],
+} as unknown as Conversation
+
+const mockMixedChat = {
+  id: 'chat-mixed',
+  name: 'Mixed Chat',
+  isGroup: true,
+  assistantData: [
+    { id: 'a-1', name: 'Assistant', type: 'codemie' },
+    { id: 'cm-1', name: 'Minion', type: 'codeminion' },
+  ],
+  initialAssistantId: 'a-1',
+  assistantIds: ['a-1', 'cm-1'],
+} as unknown as Conversation
+
+const FLAG_ON = [{ id: 'features:codeminions', settings: { enabled: true } }] as never[]
+const RUNNING = { reply: 'running', can_stop: true, input: 'message', sources: {} }
+
 describe('ChatHeader', () => {
+  it('shows no CodeMinion status badge in a plain assistant chat', () => {
+    mockChatsStore.currentChat = mockSingleAssistantChat
+
+    render(<ChatHeader />)
+
+    expect(screen.queryByRole('status')).not.toBeInTheDocument()
+  })
+
+  it('shows neither the badge nor the CodeMinion Stop in a running assistant chat', () => {
+    mockChatsStore.currentChat = mockSingleAssistantChat
+    conversationStateStore.apply(mockSingleAssistantChat.id, RUNNING)
+
+    render(<ChatHeader />)
+
+    expect(screen.queryByRole('status')).not.toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: 'Stop' })).not.toBeInTheDocument()
+    delete conversationStateStore.byChat[mockSingleAssistantChat.id]
+  })
+
+  it('shows neither the badge nor the Stop in a running CodeMinion chat when the flag is off', () => {
+    mockAppInfoStore.configs = []
+    mockChatsStore.currentChat = mockCodeMinionChat
+    conversationStateStore.apply(mockCodeMinionChat.id, RUNNING)
+
+    render(<ChatHeader />)
+
+    expect(screen.queryByRole('status')).not.toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: 'Stop' })).not.toBeInTheDocument()
+    delete conversationStateStore.byChat[mockCodeMinionChat.id]
+  })
+
+  it('shows the badge and the CodeMinion Stop in a running CodeMinion chat', () => {
+    mockAppInfoStore.configs = FLAG_ON
+    mockChatsStore.currentChat = mockCodeMinionChat
+    conversationStateStore.apply(mockCodeMinionChat.id, RUNNING)
+
+    render(<ChatHeader />)
+
+    expect(screen.getByRole('status')).toHaveTextContent('Working')
+    expect(screen.getByRole('button', { name: 'Stop' })).toBeInTheDocument()
+    delete conversationStateStore.byChat[mockCodeMinionChat.id]
+  })
+
+  it('shows the badge and the CodeMinion Stop in a running chat mixing an assistant and a CodeMinion', () => {
+    mockAppInfoStore.configs = FLAG_ON
+    mockChatsStore.currentChat = mockMixedChat
+    conversationStateStore.apply(mockMixedChat.id, RUNNING)
+
+    render(<ChatHeader />)
+
+    expect(screen.getByRole('status')).toHaveTextContent('Working')
+    expect(screen.getByRole('button', { name: 'Stop' })).toBeInTheDocument()
+    delete conversationStateStore.byChat[mockMixedChat.id]
+  })
+
   let user: UserEvent
 
   beforeEach(() => {
@@ -407,11 +487,28 @@ describe('ChatHeader', () => {
       expect(screen.queryByText(/approx/)).not.toBeInTheDocument()
     })
 
-    it('marks a pending figure as awaiting final cost', async () => {
+    it('shows the partial figure of a pending total, marked awaiting final cost', async () => {
+      mockAppInfoStore.configs = FLAG_ON
+      mockChatsStore.currentChat = mockCodeMinionChat
       mockChatsStore.getMetrics.mockResolvedValueOnce({
         total_input_tokens: 10,
         total_output_tokens: 20,
-        total_money_spent: 1.5,
+        total_money_spent: 0.12,
+        money_spent_pending: true,
+      })
+      render(<ChatHeader />)
+
+      await user.click(screen.getByLabelText('Usage details'))
+
+      expect(await screen.findByText('$0.1200 (awaiting final cost)')).toBeInTheDocument()
+      expect(screen.queryByText(/final cost unavailable/)).not.toBeInTheDocument()
+    })
+
+    it('withholds the pending amount in an ordinary chat', async () => {
+      mockChatsStore.getMetrics.mockResolvedValueOnce({
+        total_input_tokens: 10,
+        total_output_tokens: 20,
+        total_money_spent: 0.12,
         money_spent_pending: true,
       })
       render(<ChatHeader />)
@@ -421,8 +518,23 @@ describe('ChatHeader', () => {
       expect(
         await screen.findByText(`${ABSENT_VALUE_MARKER} (awaiting final cost)`)
       ).toBeInTheDocument()
-      expect(screen.queryByText(/1\.5000/)).not.toBeInTheDocument()
-      expect(screen.queryByText(/final cost unavailable/)).not.toBeInTheDocument()
+      expect(screen.queryByText(/0\.1200/)).not.toBeInTheDocument()
+    })
+
+    it('marks a pending total with no figure yet as awaiting final cost', async () => {
+      mockChatsStore.getMetrics.mockResolvedValueOnce({
+        total_input_tokens: 10,
+        total_output_tokens: 20,
+        total_money_spent: null,
+        money_spent_pending: true,
+      })
+      render(<ChatHeader />)
+
+      await user.click(screen.getByLabelText('Usage details'))
+
+      expect(
+        await screen.findByText(`${ABSENT_VALUE_MARKER} (awaiting final cost)`)
+      ).toBeInTheDocument()
     })
 
     it('marks an unavailable figure as final cost unavailable, distinct from pending', async () => {

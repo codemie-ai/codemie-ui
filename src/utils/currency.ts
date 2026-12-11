@@ -46,13 +46,17 @@ const formatMoneySpentSuffix = ({
   return ''
 }
 
-/** Flagged (pending/unavailable) money never shows an amount; an absent amount is not zero. */
+/**
+ * Flagged (pending/unavailable) money never shows an amount; an absent amount is not zero.
+ * `showPendingAmount` lets a running total show what is already recorded, still marked pending.
+ */
 export const formatMoneySpent = (
   amount: number | null | undefined,
-  flags: { pending?: boolean | null; unavailable?: boolean | null }
+  flags: { pending?: boolean | null; unavailable?: boolean | null },
+  { showPendingAmount = false }: { showPendingAmount?: boolean } = {}
 ): string => {
   const suffix = formatMoneySpentSuffix(flags)
-  return amount == null || flags.pending || flags.unavailable
-    ? `${ABSENT_VALUE_MARKER}${suffix}`
-    : `$${amount.toFixed(4)}`
+  if (amount == null || flags.unavailable) return `${ABSENT_VALUE_MARKER}${suffix}`
+  if (flags.pending && !showPendingAmount) return `${ABSENT_VALUE_MARKER}${suffix}`
+  return `$${amount.toFixed(4)}${suffix}`
 }

@@ -15,6 +15,13 @@
 
 import { AssistantType } from '@/constants/assistants'
 import { Assistant, CreateAssistantDto } from '@/types/entity/assistant'
+import {
+  CodeMinionAgent,
+  CodeMinionConfig,
+  CodeMinionPublicHosts,
+  CodeMinionPlugin,
+  CodeMinionRepository,
+} from '@/types/entity/codeminion'
 import { withoutDefaultTools } from '@/utils/defaultDatasourceTools'
 
 /**
@@ -94,7 +101,10 @@ export function transformAssistantToCreateDTO(
     mcp_servers: assistant.mcp_servers,
     assistant_ids:
       assistant.nested_assistants?.map((a) => a.id) || assistant.nestedAssistants?.map((a) => a.id),
-    type: assistant.type as AssistantType, // Type casting as the value should match the enum
+    // The backend infers the type from `codeminion`, so a CodeMinion carries no `type`.
+    ...(assistant.type === AssistantType.CODEMINION
+      ? {}
+      : { type: assistant.type as AssistantType }), // Type casting as the value should match the enum
     categories: assistant.categories,
     prompt_variables: assistant.prompt_variables,
     smart_tool_selection_enabled: assistant.smart_tool_selection_enabled,
@@ -112,6 +122,86 @@ export function transformAssistantToCreateDTO(
     // agent_card: assistant.agent_cards
 
     tool_permissions: assistant.tool_permissions ?? undefined,
+    codeminion: assistant.codeminion,
+  }
+}
+
+/** `saved` is form-only: marks a row loaded from the assistant, stripped before sending */
+export type CodeMinionPluginFormRow = CodeMinionPlugin & { saved?: boolean }
+
+/** Form state for the CodeMinion section: ids only, so ids that cannot be resolved survive a save. */
+export interface CodeMinionFormValue {
+  agent: CodeMinionAgent
+  repositories: CodeMinionRepository[]
+  integrations: string[]
+  /** null only for a stored null the author has not touched; any edit makes it a list */
+  setup_integrations: string[] | null
+  /** '' = no script */
+  setup_script: string
+  /** Whole stored rows, so keys this UI does not know survive on a kept row */
+  plugins: CodeMinionPluginFormRow[]
+  /** Public host group ids allowed per phase */
+  public_hosts: CodeMinionPublicHosts
+}
+
+/** A new CodeMinion starts with no repository rows; the form allows 0-20. */
+export function toCodeminionFormValue(cm?: CodeMinionConfig): CodeMinionFormValue {
+  return {
+    agent: cm?.agent ?? 'claude-code',
+    // A stored branch or name may come back as null: the form holds it as absent
+    repositories:
+      cm?.repositories?.map(({ branch, name, ...repo }) => ({
+        ...repo,
+        ...(branch ? { branch } : {}),
+        ...(name ? { name } : {}),
+      })) ?? [],
+    integrations: [...(cm?.integrations ?? [])],
+    // null: setup uses the agent's integrations, a new CodeMinion's default; a list: only those
+    setup_integrations: cm?.setup_integrations ? [...cm.setup_integrations] : null,
+    setup_script: cm?.setup_script ?? '',
+    plugins: cm?.plugins?.map((plugin) => ({ ...plugin, saved: true })) ?? [],
+    public_hosts: {
+      setup: [...(cm?.public_hosts?.setup ?? [])],
+      work: [...(cm?.public_hosts?.work ?? [])],
+    },
+  }
+}
+
+/**
+ * Builds the config to send from the loaded one and what the form shows. Starts from `loaded` so
+ * keys this UI does not know survive; only rows and ids the author removed are dropped.
+ * Repository rows come whole from the form row: nothing is restored from the loaded row with
+ * the same url, so unknown keys follow the row and a re-added url starts clean.
+ */
+export function mergeCodeminion(
+  loaded: CodeMinionConfig | undefined,
+  shown: CodeMinionFormValue
+): CodeMinionConfig {
+  const repositories = shown.repositories.map((row) => {
+    const { branch, name, ...rest } = row
+    return { ...rest, ...(branch ? { branch } : {}), ...(name ? { name } : {}) }
+  })
+
+  // A new row with a blank field is not sent; a saved one is kept (validation blocks it first).
+  // `saved` is form-only and never sent.
+  const plugins = shown.plugins
+    .filter((row) => row.saved || (row.marketplace.trim() && row.plugin.trim()))
+    .map(({ saved: _saved, ...row }) => row)
+
+  // Exactly {setup, work}; sent when either list has ids or the stored config already holds the key
+  const { setup, work } = shown.public_hosts
+  const sendPublicHosts = setup.length > 0 || work.length > 0 || !!loaded?.public_hosts
+
+  return {
+    ...loaded,
+    agent: shown.agent,
+    repositories,
+    integrations: shown.integrations,
+    setup_integrations: shown.setup_integrations,
+    setup_script: shown.setup_script || null,
+    // Replaces the loaded list, so a removed row does not come back; absent stays absent
+    ...(plugins.length || loaded?.plugins ? { plugins } : {}),
+    ...(sendPublicHosts ? { public_hosts: { setup, work } } : {}),
   }
 }
 

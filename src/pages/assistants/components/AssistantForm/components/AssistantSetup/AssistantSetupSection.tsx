@@ -37,11 +37,11 @@ import CategoriesField from './CategoriesField'
 import ConversationStartersField from './ConversationStartersField'
 import DescriptionField from './DescriptionField'
 import LogoUploadPanel from './LogoUploadPanel'
+import ModelSelectorField from './ModelSelectorField'
 import SlugField from './SlugField'
-import { AssistantFormSchema } from '../../AssistantForm'
+import SystemInstructionsField from './SystemInstructionsField'
+import { AssistantFormSchema, SectionVisibility } from '../../AssistantForm'
 import EffortSelect, { EffortWarning } from '../EffortSelect'
-import LLMSelector from '../LLMSelector'
-import SystemPrompt from '../SystemPrompt/SystemPrompt'
 
 interface AssistantSetupSectionProps {
   control: Control<AssistantFormSchema>
@@ -57,6 +57,10 @@ interface AssistantSetupSectionProps {
   promptVariables: AssistantPromptVariable[]
   onNameChange: (newName: string, oldName: string) => void
   isCompactView?: boolean
+  visibility: Pick<
+    SectionVisibility,
+    'assistantFields' | 'modelInline' | 'aiGeneration' | 'codeminion'
+  >
 }
 
 const AssistantSetupSection = ({
@@ -71,10 +75,9 @@ const AssistantSetupSection = ({
   promptVariables,
   onNameChange,
   isCompactView = false,
+  visibility,
 }: AssistantSetupSectionProps) => {
   const selectedModel = useWatch({ control, name: 'llm_model_type' })
-  const projectId = useWatch({ control, name: 'project' }) || undefined
-  const isGlobal = useWatch({ control, name: 'is_global' })
   const temperature = useWatch({ control, name: 'temperature' })
   const effort = useWatch({ control, name: 'effort' })
   const {
@@ -92,14 +95,14 @@ const AssistantSetupSection = ({
     validateField: trigger,
   })
 
-  const handleModelChange = (newModel: string) => {
-    const previousModel = getValues('llm_model_type')
-    if (newModel === previousModel) return
-
-    setValue('llm_model_type', newModel, { shouldDirty: false })
-    // The select fills in the default model when none is set yet; only a real switch clears saved params.
-    if (previousModel) resetModelParams()
-  }
+  const renderModelSelector = () => (
+    <ModelSelectorField
+      control={control}
+      getValues={getValues}
+      setValue={setValue}
+      onModelSwitch={resetModelParams}
+    />
+  )
 
   return (
     <div data-onboarding="assistant-setup-accordion">
@@ -198,19 +201,21 @@ const AssistantSetupSection = ({
 
                 {/* Slug powers the human-readable assistant URL (/{project}/assistants/{slug}).
                   Placed next to Name: it auto-fills from Name until edited manually. */}
-                <Controller
-                  name="slug"
-                  control={control}
-                  render={({ field, fieldState }) => (
-                    <SlugField
-                      value={field.value ?? ''}
-                      onChange={field.onChange}
-                      onBlur={field.onBlur}
-                      error={fieldState.error?.message}
-                      name={field.name}
-                    />
-                  )}
-                />
+                {visibility.assistantFields && (
+                  <Controller
+                    name="slug"
+                    control={control}
+                    render={({ field, fieldState }) => (
+                      <SlugField
+                        value={field.value ?? ''}
+                        onChange={field.onChange}
+                        onBlur={field.onBlur}
+                        error={fieldState.error?.message}
+                        name={field.name}
+                      />
+                    )}
+                  />
+                )}
               </div>
             </div>
 
@@ -230,27 +235,29 @@ const AssistantSetupSection = ({
             />
           </div>
 
-          <div data-onboarding="assistant-conversation-starters-field">
-            <Controller
-              name="conversation_starters"
-              control={control}
-              render={({ field }) => (
-                <ConversationStartersField
-                  value={field.value}
-                  onChange={field.onChange}
-                  error={errors.conversation_starters?.[0]?.message}
-                  isAIGenerated={aiGeneratedFieldMarkers.conversation_starters}
-                  onMarkAsManual={() =>
-                    setAiGeneratedFieldMarkers((prev) => ({
-                      ...prev,
-                      conversation_starters: false,
-                    }))
-                  }
-                  name={field.name}
-                />
-              )}
-            />
-          </div>
+          {visibility.assistantFields && (
+            <div data-onboarding="assistant-conversation-starters-field">
+              <Controller
+                name="conversation_starters"
+                control={control}
+                render={({ field }) => (
+                  <ConversationStartersField
+                    value={field.value}
+                    onChange={field.onChange}
+                    error={errors.conversation_starters?.[0]?.message}
+                    isAIGenerated={aiGeneratedFieldMarkers.conversation_starters}
+                    onMarkAsManual={() =>
+                      setAiGeneratedFieldMarkers((prev) => ({
+                        ...prev,
+                        conversation_starters: false,
+                      }))
+                    }
+                    name={field.name}
+                  />
+                )}
+              />
+            </div>
+          )}
 
           <div data-onboarding="assistant-categories-field">
             <Controller
@@ -266,121 +273,102 @@ const AssistantSetupSection = ({
             />
           </div>
 
-          <div data-onboarding="assistant-system-instructions-field">
-            <Controller
-              name="system_prompt"
+          {/* A CodeMinion's instructions sit with its agent */}
+          {!visibility.codeminion && (
+            <SystemInstructionsField
               control={control}
-              render={({ field, fieldState }) => (
-                <SystemPrompt
-                  isAIGenerated={aiGeneratedFieldMarkers.system_prompt}
-                  setIsAiGenerated={(value) =>
-                    setAiGeneratedFieldMarkers((pr) => ({ ...pr, system_prompt: value }))
-                  }
-                  promptVariables={promptVariables}
-                  onUpdatePromptVariables={(values: AssistantPromptVariable[]) => {
-                    setValue('prompt_variables', values, { shouldValidate: false })
-                  }}
-                  error={fieldState.error?.message}
-                  {...field}
-                />
-              )}
+              setValue={setValue}
+              promptVariables={promptVariables}
+              required
+              showAIGeneration={visibility.aiGeneration}
+              aiGeneratedFieldMarkers={aiGeneratedFieldMarkers}
+              setAiGeneratedFieldMarkers={setAiGeneratedFieldMarkers}
             />
-          </div>
+          )}
 
-          <div data-onboarding="assistant-extra-config-accordion">
-            <Accordion title="Extra configuration" defaultOpen={false}>
-              <div
-                className={cn(
-                  'px-4 pb-4 flex gap-6',
-                  isCompactView ? 'flex-col' : 'flex-row gap-16'
-                )}
-              >
-                <div className={cn('flex flex-col gap-6', !isCompactView && 'w-72')}>
-                  <Controller
-                    name="llm_model_type"
-                    control={control}
-                    render={({ field }) => (
-                      <LLMSelector
-                        label="LLM model"
-                        placeholder="LLM model"
-                        className="w-full"
-                        value={field.value ?? ''}
-                        projectId={isGlobal ? undefined : projectId}
-                        onChange={handleModelChange}
-                      />
-                    )}
-                  />
-                  <Controller
-                    name="tools_tokens_size_limit"
-                    control={control}
-                    render={({ field, fieldState }) => (
-                      <Input
-                        label="Limit Tool Output Tokens"
-                        placeholder="30000"
-                        className="w-full"
-                        error={fieldState.error?.message}
-                        {...field}
-                      />
-                    )}
-                  />
-                </div>
-
-                <div className={cn('flex flex-col gap-6', !isCompactView && 'flex-1')}>
-                  <div className="flex gap-8">
-                    {showTemperature && (
-                      <>
-                        <Controller
-                          name="temperature"
-                          control={control}
-                          render={({ field, fieldState }) => (
-                            <Input
-                              label="Temperature"
-                              placeholder={temperaturePlaceholder}
-                              rootClass="w-24"
-                              error={fieldState.error?.message}
-                              data-testid="assistant-temperature-input"
-                              {...field}
-                            />
-                          )}
+          {visibility.assistantFields && (
+            <div data-onboarding="assistant-extra-config-accordion">
+              <Accordion title="Extra configuration" defaultOpen={false}>
+                <div
+                  className={cn(
+                    'px-4 pb-4 flex gap-6',
+                    isCompactView ? 'flex-col' : 'flex-row gap-16'
+                  )}
+                >
+                  <div className={cn('flex flex-col gap-6', !isCompactView && 'w-72')}>
+                    {!visibility.modelInline && renderModelSelector()}
+                    <Controller
+                      name="tools_tokens_size_limit"
+                      control={control}
+                      render={({ field, fieldState }) => (
+                        <Input
+                          label="Limit Tool Output Tokens"
+                          placeholder="30000"
+                          className="w-full"
+                          error={fieldState.error?.message}
+                          {...field}
                         />
-                        <Controller
-                          name="top_p"
-                          control={control}
-                          render={({ field, fieldState }) => (
-                            <Input
-                              label="Top P"
-                              placeholder="0-1"
-                              rootClass="w-24"
-                              error={fieldState.error?.message}
-                              {...field}
-                            />
-                          )}
-                        />
-                      </>
-                    )}
-                    {effortLevels.length > 0 && (
-                      <Controller
-                        name="effort"
-                        control={control}
-                        render={({ field, fieldState }) => (
-                          <EffortSelect
-                            levels={effortLevels}
-                            value={field.value}
-                            error={fieldState.error?.message}
-                            onChange={(value) => {
-                              field.onChange(value)
-                              clearTemperature()
-                            }}
-                          />
-                        )}
-                      />
-                    )}
+                      )}
+                    />
                   </div>
-                  {showEffortWarning && <EffortWarning />}
+
+                  <div className={cn('flex flex-col gap-6', !isCompactView && 'flex-1')}>
+                    <div className="flex gap-8">
+                      {showTemperature && (
+                        <>
+                          <Controller
+                            name="temperature"
+                            control={control}
+                            render={({ field, fieldState }) => (
+                              <Input
+                                label="Temperature"
+                                placeholder={temperaturePlaceholder}
+                                rootClass="w-24"
+                                error={fieldState.error?.message}
+                                data-testid="assistant-temperature-input"
+                                {...field}
+                              />
+                            )}
+                          />
+                          <Controller
+                            name="top_p"
+                            control={control}
+                            render={({ field, fieldState }) => (
+                              <Input
+                                label="Top P"
+                                placeholder="0-1"
+                                rootClass="w-24"
+                                error={fieldState.error?.message}
+                                {...field}
+                              />
+                            )}
+                          />
+                        </>
+                      )}
+                      {effortLevels.length > 0 && (
+                        <Controller
+                          name="effort"
+                          control={control}
+                          render={({ field, fieldState }) => (
+                            <EffortSelect
+                              levels={effortLevels}
+                              value={field.value}
+                              error={fieldState.error?.message}
+                              onChange={(value) => {
+                                field.onChange(value)
+                                clearTemperature()
+                              }}
+                            />
+                          )}
+                        />
+                      )}
+                    </div>
+                    {showEffortWarning && <EffortWarning />}
+                  </div>
                 </div>
-              </div>
-            </Accordion>
-          </div>
+              </Accordion>
+            </div>
+          )}
         </div>
       </Accordion>
     </div>

@@ -131,8 +131,9 @@ describe('AssistantForm Headroom section - Integration', () => {
     await fillAndSave()
     // The Context accordion stays closed: the section must open itself to reveal the error.
     await user.click(screen.getByRole('button', { name: 'Save' }))
+    // Exact text: the form-level message also carries the reason, as "Validation failed. <details>"
     await waitFor(() =>
-      expect(screen.getByText(/headroom_config\.strategy is not supported/)).toBeInTheDocument()
+      expect(screen.getByText('headroom_config.strategy is not supported')).toBeInTheDocument()
     )
   })
 })

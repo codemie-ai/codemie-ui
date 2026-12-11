@@ -26,6 +26,7 @@ vi.mock('ace-builds', async () => {
 })
 vi.mock('ace-builds/src-noconflict/mode-yaml', () => ({}))
 vi.mock('ace-builds/src-noconflict/mode-json', () => ({}))
+vi.mock('ace-builds/src-noconflict/mode-sh', () => ({}))
 vi.mock('ace-builds/src-noconflict/theme-tomorrow_night', () => ({}))
 vi.mock('ace-builds/src-noconflict/theme-tomorrow', () => ({}))
 vi.mock('ace-builds/src-noconflict/ext-language_tools', () => ({}))

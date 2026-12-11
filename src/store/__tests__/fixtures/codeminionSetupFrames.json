@@ -1,0 +1,587 @@
+{
+  "comment": "Copied from the backend's tests/codemie/service/codeminions/fixtures/live_page_frames.json (setup_cases, backend commit ea105d6706): the frames one /events page projects for a setup run, and the thoughts they fold into.",
+  "setup_cases": [
+    {
+      "name": "full_grouped_run",
+      "comment": "One setup run: a clone with its setup-time gateway record, a named plugin whose name breaks the id rule (h-<hex> id), the script (a phase-less setup.log goes to it) and setup.done. Every child sits under the top 'setup'; the record sits under its clone step.",
+      "frames": [
+        {
+          "thought": {
+            "id": "setup",
+            "author_name": "Setup",
+            "author_type": "System",
+            "message": "",
+            "in_progress": true,
+            "error": false,
+            "parent_id": null
+          }
+        },
+        {
+          "thought": {
+            "id": "setup:clone:app",
+            "author_name": "Clone app",
+            "author_type": "System",
+            "message": "",
+            "input_text": "git clone https://github.com/org/app",
+            "in_progress": true,
+            "error": false,
+            "parent_id": "setup"
+          }
+        },
+        {
+          "thought": {
+            "id": "gw:2",
+            "author_name": "Gateway ✓",
+            "author_type": "Tool",
+            "message": "`GET https://github.com/org/app/info/refs?service=***`",
+            "in_progress": false,
+            "error": false,
+            "parent_id": "setup:clone:app",
+            "metadata": {
+              "kind": "gateway_verified"
+            }
+          }
+        },
+        {
+          "thought": {
+            "id": "setup",
+            "author_name": "Setup",
+            "author_type": "System",
+            "message": "",
+            "in_progress": true,
+            "error": false,
+            "parent_id": null
+          }
+        },
+        {
+          "thought": {
+            "id": "setup:clone:app",
+            "author_name": "Clone app",
+            "author_type": "System",
+            "message": "Cloning into 'app'...\n",
+            "in_progress": true,
+            "error": false,
+            "parent_id": "setup"
+          }
+        },
+        {
+          "thought": {
+            "id": "gw:4",
+            "author_name": "Gateway ✓",
+            "author_type": "Tool",
+            "message": "`POST https://github.com/org/app/git-upload-pack`",
+            "in_progress": false,
+            "error": false,
+            "parent_id": "setup:clone:app",
+            "metadata": {
+              "kind": "gateway_verified"
+            }
+          }
+        },
+        {
+          "thought": {
+            "id": "setup",
+            "author_name": "Setup",
+            "author_type": "System",
+            "message": "",
+            "in_progress": true,
+            "error": false,
+            "parent_id": null
+          }
+        },
+        {
+          "thought": {
+            "id": "setup:clone:app",
+            "author_name": "Clone app",
+            "author_type": "System",
+            "message": "",
+            "in_progress": false,
+            "error": false,
+            "parent_id": "setup"
+          }
+        },
+        {
+          "thought": {
+            "id": "setup",
+            "author_name": "Setup",
+            "author_type": "System",
+            "message": "",
+            "in_progress": true,
+            "error": false,
+            "parent_id": null
+          }
+        },
+        {
+          "thought": {
+            "id": "setup:plugins:h-39f32566131c834e",
+            "author_name": "Plugin lint tools",
+            "author_type": "System",
+            "message": "",
+            "in_progress": true,
+            "error": false,
+            "parent_id": "setup"
+          }
+        },
+        {
+          "thought": {
+            "id": "setup",
+            "author_name": "Setup",
+            "author_type": "System",
+            "message": "",
+            "in_progress": true,
+            "error": false,
+            "parent_id": null
+          }
+        },
+        {
+          "thought": {
+            "id": "setup:plugins:h-39f32566131c834e",
+            "author_name": "Plugin lint tools",
+            "author_type": "System",
+            "message": "installed\n",
+            "in_progress": true,
+            "error": false,
+            "parent_id": "setup"
+          }
+        },
+        {
+          "thought": {
+            "id": "setup",
+            "author_name": "Setup",
+            "author_type": "System",
+            "message": "",
+            "in_progress": true,
+            "error": false,
+            "parent_id": null
+          }
+        },
+        {
+          "thought": {
+            "id": "setup:plugins:h-39f32566131c834e",
+            "author_name": "Plugin lint tools",
+            "author_type": "System",
+            "message": "",
+            "in_progress": false,
+            "error": false,
+            "parent_id": "setup"
+          }
+        },
+        {
+          "thought": {
+            "id": "setup",
+            "author_name": "Setup",
+            "author_type": "System",
+            "message": "",
+            "in_progress": true,
+            "error": false,
+            "parent_id": null
+          }
+        },
+        {
+          "thought": {
+            "id": "setup:script",
+            "author_name": "Setup script",
+            "author_type": "System",
+            "message": "",
+            "input_text": "make setup",
+            "in_progress": true,
+            "error": false,
+            "parent_id": "setup"
+          }
+        },
+        {
+          "thought": {
+            "id": "setup",
+            "author_name": "Setup",
+            "author_type": "System",
+            "message": "",
+            "in_progress": true,
+            "error": false,
+            "parent_id": null
+          }
+        },
+        {
+          "thought": {
+            "id": "setup:script",
+            "author_name": "Setup script",
+            "author_type": "System",
+            "message": "deps ok\n",
+            "in_progress": true,
+            "error": false,
+            "parent_id": "setup"
+          }
+        },
+        {
+          "thought": {
+            "id": "setup",
+            "author_name": "Setup",
+            "author_type": "System",
+            "message": "",
+            "in_progress": true,
+            "error": false,
+            "parent_id": null
+          }
+        },
+        {
+          "thought": {
+            "id": "setup:script",
+            "author_name": "Setup script",
+            "author_type": "System",
+            "message": "",
+            "in_progress": false,
+            "error": false,
+            "parent_id": "setup"
+          }
+        },
+        {
+          "thought": {
+            "id": "setup",
+            "author_name": "Setup",
+            "author_type": "System",
+            "message": "",
+            "in_progress": false,
+            "error": false,
+            "parent_id": null
+          }
+        }
+      ],
+      "expected": {
+        "answer": "",
+        "thoughts": [
+          {
+            "id": "setup",
+            "author_name": "Setup",
+            "message": "",
+            "in_progress": false,
+            "error": false,
+            "parent_id": null
+          },
+          {
+            "id": "setup:clone:app",
+            "author_name": "Clone app",
+            "message": "Cloning into 'app'...\n",
+            "input_text": "git clone https://github.com/org/app",
+            "in_progress": false,
+            "error": false,
+            "parent_id": "setup"
+          },
+          {
+            "id": "gw:2",
+            "author_name": "Gateway ✓",
+            "message": "`GET https://github.com/org/app/info/refs?service=***`",
+            "in_progress": false,
+            "error": false,
+            "parent_id": "setup:clone:app"
+          },
+          {
+            "id": "gw:4",
+            "author_name": "Gateway ✓",
+            "message": "`POST https://github.com/org/app/git-upload-pack`",
+            "in_progress": false,
+            "error": false,
+            "parent_id": "setup:clone:app"
+          },
+          {
+            "id": "setup:plugins:h-39f32566131c834e",
+            "author_name": "Plugin lint tools",
+            "message": "installed\n",
+            "in_progress": false,
+            "error": false,
+            "parent_id": "setup"
+          },
+          {
+            "id": "setup:script",
+            "author_name": "Setup script",
+            "message": "deps ok\n",
+            "input_text": "make setup",
+            "in_progress": false,
+            "error": false,
+            "parent_id": "setup"
+          }
+        ]
+      }
+    },
+    {
+      "name": "gateway_before_its_clone_child",
+      "comment": "A setup-time gateway record stored before its clone step's started: its first frame names a parent not seen yet; the fold resolves parents after the whole turn, so it ends under the clone step.",
+      "frames": [
+        {
+          "thought": {
+            "id": "gw:1",
+            "author_name": "Gateway ✓",
+            "author_type": "Tool",
+            "message": "`GET https://github.com/org/app/info/refs?service=***`",
+            "in_progress": false,
+            "error": false,
+            "parent_id": "setup:clone:app",
+            "metadata": {
+              "kind": "gateway_verified"
+            }
+          }
+        },
+        {
+          "thought": {
+            "id": "setup",
+            "author_name": "Setup",
+            "author_type": "System",
+            "message": "",
+            "in_progress": true,
+            "error": false,
+            "parent_id": null
+          }
+        },
+        {
+          "thought": {
+            "id": "setup:clone:app",
+            "author_name": "Clone app",
+            "author_type": "System",
+            "message": "",
+            "in_progress": true,
+            "error": false,
+            "parent_id": "setup"
+          }
+        },
+        {
+          "thought": {
+            "id": "setup",
+            "author_name": "Setup",
+            "author_type": "System",
+            "message": "",
+            "in_progress": true,
+            "error": false,
+            "parent_id": null
+          }
+        },
+        {
+          "thought": {
+            "id": "setup:clone:app",
+            "author_name": "Clone app",
+            "author_type": "System",
+            "message": "",
+            "in_progress": false,
+            "error": false,
+            "parent_id": "setup"
+          }
+        },
+        {
+          "thought": {
+            "id": "setup",
+            "author_name": "Setup",
+            "author_type": "System",
+            "message": "",
+            "in_progress": false,
+            "error": false,
+            "parent_id": null
+          }
+        }
+      ],
+      "expected": {
+        "answer": "",
+        "thoughts": [
+          {
+            "id": "gw:1",
+            "author_name": "Gateway ✓",
+            "message": "`GET https://github.com/org/app/info/refs?service=***`",
+            "in_progress": false,
+            "error": false,
+            "parent_id": "setup:clone:app"
+          },
+          {
+            "id": "setup",
+            "author_name": "Setup",
+            "message": "",
+            "in_progress": false,
+            "error": false,
+            "parent_id": null
+          },
+          {
+            "id": "setup:clone:app",
+            "author_name": "Clone app",
+            "message": "",
+            "in_progress": false,
+            "error": false,
+            "parent_id": "setup"
+          }
+        ]
+      }
+    },
+    {
+      "name": "top_repeated_with_empty_message",
+      "comment": "The top rides on every setup child event with message '' and in_progress true, so repeating it adds no text; setup.done closes it (failed: error true).",
+      "frames": [
+        {
+          "thought": {
+            "id": "setup",
+            "author_name": "Setup",
+            "author_type": "System",
+            "message": "",
+            "in_progress": true,
+            "error": false,
+            "parent_id": null
+          }
+        },
+        {
+          "thought": {
+            "id": "setup:clone:app",
+            "author_name": "Clone app",
+            "author_type": "System",
+            "message": "",
+            "in_progress": true,
+            "error": false,
+            "parent_id": "setup"
+          }
+        },
+        {
+          "thought": {
+            "id": "setup",
+            "author_name": "Setup",
+            "author_type": "System",
+            "message": "",
+            "in_progress": true,
+            "error": false,
+            "parent_id": null
+          }
+        },
+        {
+          "thought": {
+            "id": "setup:clone:app",
+            "author_name": "Clone app",
+            "author_type": "System",
+            "message": "a\n",
+            "in_progress": true,
+            "error": false,
+            "parent_id": "setup"
+          }
+        },
+        {
+          "thought": {
+            "id": "setup",
+            "author_name": "Setup",
+            "author_type": "System",
+            "message": "",
+            "in_progress": true,
+            "error": false,
+            "parent_id": null
+          }
+        },
+        {
+          "thought": {
+            "id": "setup:clone:app",
+            "author_name": "Clone app",
+            "author_type": "System",
+            "message": "b\n",
+            "in_progress": true,
+            "error": false,
+            "parent_id": "setup"
+          }
+        },
+        {
+          "thought": {
+            "id": "setup",
+            "author_name": "Setup",
+            "author_type": "System",
+            "message": "",
+            "in_progress": true,
+            "error": false,
+            "parent_id": null
+          }
+        },
+        {
+          "thought": {
+            "id": "setup:clone:app",
+            "author_name": "Clone app",
+            "author_type": "System",
+            "message": "",
+            "in_progress": false,
+            "error": false,
+            "parent_id": "setup"
+          }
+        },
+        {
+          "thought": {
+            "id": "setup",
+            "author_name": "Setup",
+            "author_type": "System",
+            "message": "",
+            "in_progress": true,
+            "error": false,
+            "parent_id": null
+          }
+        },
+        {
+          "thought": {
+            "id": "setup:plugins",
+            "author_name": "Plugins",
+            "author_type": "System",
+            "message": "",
+            "in_progress": true,
+            "error": false,
+            "parent_id": "setup"
+          }
+        },
+        {
+          "thought": {
+            "id": "setup",
+            "author_name": "Setup",
+            "author_type": "System",
+            "message": "",
+            "in_progress": true,
+            "error": false,
+            "parent_id": null
+          }
+        },
+        {
+          "thought": {
+            "id": "setup:plugins",
+            "author_name": "Plugins",
+            "author_type": "System",
+            "message": "",
+            "in_progress": false,
+            "error": true,
+            "parent_id": "setup"
+          }
+        },
+        {
+          "thought": {
+            "id": "setup",
+            "author_name": "Setup",
+            "author_type": "System",
+            "message": "",
+            "in_progress": false,
+            "error": true,
+            "parent_id": null
+          }
+        }
+      ],
+      "expected": {
+        "answer": "",
+        "thoughts": [
+          {
+            "id": "setup",
+            "author_name": "Setup",
+            "message": "",
+            "in_progress": false,
+            "error": true,
+            "parent_id": null
+          },
+          {
+            "id": "setup:clone:app",
+            "author_name": "Clone app",
+            "message": "a\nb\n",
+            "in_progress": false,
+            "error": false,
+            "parent_id": "setup"
+          },
+          {
+            "id": "setup:plugins",
+            "author_name": "Plugins",
+            "message": "",
+            "in_progress": false,
+            "error": true,
+            "parent_id": "setup"
+          }
+        ]
+      }
+    }
+  ]
+}

@@ -147,6 +147,10 @@ vi.mock('../components/ChatHistory/ChatHistory', () => ({
   default: () => <div data-testid="chat-history" />,
 }))
 
+vi.mock('../components/CodeMinionNotice', () => ({
+  default: () => <div data-testid="codeminion-notice" />,
+}))
+
 vi.mock('../components/ChatPrompt/ChatPrompt', () => ({
   default: () => <div data-testid="chat-prompt" />,
 }))
@@ -305,6 +309,19 @@ describe('ChatPage', () => {
 
     expect(screen.queryByTestId('chat-history')).not.toBeInTheDocument()
     expect(screen.getByTestId('premium-tip-slot')).toBeInTheDocument()
+  })
+
+  it('mounts the session notice on every chat: it shows only what a session view holds', () => {
+    mockChatsStore.currentChat = {
+      id: 'chat-1',
+      history: [[{ createdAt: '2026-04-29T00:00:00Z' }]],
+      assistantIds: ['assistant-1'],
+      initialAssistantId: 'assistant-1',
+      isWorkflow: false,
+      assistantData: [{ id: 'assistant-1', name: 'A' }],
+    } as unknown as Conversation
+    render(<ChatPage />)
+    expect(screen.getByTestId('codeminion-notice')).toBeInTheDocument()
   })
 
   it('mounts the premium tip slot on a chat with history', () => {

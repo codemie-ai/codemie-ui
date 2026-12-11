@@ -17,10 +17,16 @@ import { useState } from 'react'
 
 import InfoWarning from '@/components/InfoWarning'
 import { InfoWarningType } from '@/constants'
+import {
+  getAssistantFeatures,
+  useCodeMinionsEnabled,
+  withCodeMinionsFlag,
+} from '@/pages/chat/hooks/useAssistantFeatures'
 import { Assistant } from '@/types/entity/assistant'
 import { isUserMappingSupported } from '@/utils/assistants'
 
 import AssistantPromptVariables from './AssistantPromptVariables'
+import CodeMinionDetails from './CodeMinionDetails'
 import ConversationStarters from './ConversationStarters'
 import SystemInstructions from './SystemInstructions'
 import { UserMapping } from './UserMapping/UserMapping'
@@ -47,6 +53,12 @@ const AssistantDetailsMainSections = ({
   workflowId,
 }: AssistantDetailsMainSectionsProps) => {
   const [showUserMappingSection, setShowUserMappingSection] = useState(false)
+  const codeMinionsEnabled = useCodeMinionsEnabled()
+  const { codeminionConfig } = withCodeMinionsFlag(
+    getAssistantFeatures(assistant.type),
+    assistant.type,
+    codeMinionsEnabled
+  )
 
   // Global (marketplace) assistants support the full per-user mapping. Other shared assistants
   // support it too, but only for their non-pinned MCP servers (matches the backend gate: shared
@@ -76,6 +88,8 @@ const AssistantDetailsMainSections = ({
       </div>
       <ConversationStarters items={assistant.conversation_starters} />
       <SystemInstructions text={assistant.system_prompt} />
+
+      {codeminionConfig && <CodeMinionDetails assistant={assistant} />}
 
       {!!assistant.prompt_variables?.length && (
         <AssistantPromptVariables

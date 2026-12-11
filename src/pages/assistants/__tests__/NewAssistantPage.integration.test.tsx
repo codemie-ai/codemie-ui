@@ -125,6 +125,7 @@ describe('NewAssistantPage - Integration', () => {
     localStorage.setItem('test-user-id_onboarding-visited-pages', JSON.stringify(['assistants']))
     // Default mock for tools (ToolsConfiguration fetches on mount)
     mockAPI('GET', 'v1/assistants/tools', [])
+    mockAPI('GET', 'v1/codeminions/public-host-groups', [])
   })
 
   describe('Page Initialization', () => {
@@ -2044,6 +2045,115 @@ describe('NewAssistantPage - Integration', () => {
       expect(
         within(screen.getByRole('dialog')).getByText('Step 1: Configure MCP Server')
       ).toBeInTheDocument()
+    })
+  })
+
+  describe('CodeMinion', () => {
+    const CODEMINION_FLAG_ON = [{ id: 'features:codeminions', settings: { enabled: true } }]
+
+    const postBody = () => {
+      const call = vi
+        .mocked(globalThis.fetch)
+        .mock.calls.findLast(([, init]) => init?.method === 'POST')
+      return call ? JSON.parse((call[1] as RequestInit).body as string) : undefined
+    }
+
+    beforeEach(() => {
+      appInfoStore.projectLlmModels = {}
+      appInfoStore.llmModels = []
+    })
+
+    it('codeminion route POSTs codeminion without type and opens no Generate popup', async () => {
+      // The popup would open on a plain new assistant: prove the CodeMinion route keeps it shut
+      localStorage.setItem('codemie-new-asst-ai-popup', 'true')
+      mockRouterState.currentRoute.value = {
+        path: '/assistants/codeminion/new',
+        name: 'new-codeminion',
+        params: {},
+        query: {},
+        hash: '',
+      }
+      mockAPI('GET', 'v1/config', CODEMINION_FLAG_ON)
+      mockAPI('GET', 'v1/user', userWithProject)
+      mockAPI('GET', 'v1/llm_models', [
+        {
+          base_name: 'claude-sonnet',
+          label: 'Claude Sonnet',
+          default: true,
+          provider: 'anthropic',
+        },
+      ])
+      mockAPI('POST', 'v1/assistants', { id: 'new-id', assistantId: 'new-id' })
+
+      renderPage('/assistants/codeminion/new')
+
+      expect(await screen.findByText('Create CodeMinion')).toBeInTheDocument()
+      await screen.findByRole('group', { name: 'Repositories' })
+      expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
+      // The page header's Generate with AI button (the form keeps its own instructions helper)
+      expect(
+        document.querySelector('[data-onboarding="assistant-generate-ai-btn"]')
+      ).not.toBeInTheDocument()
+
+      await waitFor(() => {
+        expect(screen.getByText('test-project')).toBeInTheDocument()
+      })
+      await user.type(screen.getByPlaceholderText('Name*'), 'My Minion')
+      await user.type(screen.getByPlaceholderText(/description/i), 'Codes for me')
+      // A new CodeMinion starts with no repository rows
+      expect(screen.queryByLabelText('Repository 1 URL')).not.toBeInTheDocument()
+      await user.click(screen.getByRole('button', { name: 'Add repository' }))
+      await user.type(
+        screen.getByLabelText('Repository 1 URL'),
+        'https://gitlab.example.com/grp/app.git'
+      )
+
+      await user.click(screen.getByRole('button', { name: 'Save' }))
+
+      await waitFor(() => expect(postBody()).toBeDefined())
+      expect(postBody().codeminion).toMatchObject({
+        agent: 'claude-code',
+        repositories: [{ url: 'https://gitlab.example.com/grp/app.git' }],
+        // Setup uses the agent's integrations unless the author picks separate ones
+        setup_integrations: null,
+      })
+      expect(postBody()).not.toHaveProperty('type')
+      expect(postBody().tool_permissions).toMatchObject({ tool_call_policy: 'approve_for_me' })
+    })
+
+    it('clone of a codeminion is refused', async () => {
+      mockRouterState.currentRoute.value = {
+        path: '/assistants/assistant-1/clone',
+        name: 'clone-assistant',
+        params: { id: 'assistant-1' },
+        query: {},
+        hash: '',
+      }
+      mockAPI(
+        'GET',
+        'v1/assistants/id/assistant-1',
+        createAssistantFixture({
+          type: 'codeminion',
+          codeminion: {
+            agent: 'claude-code',
+            repositories: [{ url: 'https://gitlab.example.com/grp/app.git' }],
+            integrations: [],
+            setup_integrations: null,
+            setup_script: null,
+          },
+        })
+      )
+
+      renderPage('/assistants/assistant-1/clone')
+
+      await waitFor(() => {
+        expect(toaster.error).toHaveBeenCalledWith('This assistant cannot be cloned')
+      })
+      expect(mockRouterState.replace).toHaveBeenCalledWith({
+        name: 'assistants',
+        query: { tab: 'all' },
+      })
+      expect(screen.queryByRole('group', { name: 'Repositories' })).not.toBeInTheDocument()
     })
   })
 })

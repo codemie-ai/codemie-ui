@@ -40,6 +40,7 @@ import {
   HOSTED_APPLICATIONS_PROJECT,
   HOSTED_APPLICATIONS_SHARED,
   MARKETPLACE_MANAGEMENT_PATH,
+  NEW_CODEMINION,
   VIEW_WORKFLOW,
   WOKRFLOW_EXECUTIONS,
 } from '@/constants/routes'
@@ -192,6 +193,15 @@ const assistantRoutes: RouteObject[] = [
     id: 'new-remote-assistant',
     path: 'assistants/remote/new',
     Component: NewRemoteAssistantPage,
+  },
+  {
+    id: NEW_CODEMINION,
+    path: 'assistants/codeminion/new',
+    element: (
+      <FeatureGuard featureFlags={FEATURE_FLAGS.CODEMINIONS}>
+        <NewAssistantPage />
+      </FeatureGuard>
+    ),
   },
   {
     id: 'new-assistant-from-template',

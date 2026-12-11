@@ -13,8 +13,13 @@
 // limitations under the License.
 //
 
+import { useSnapshot } from 'valtio'
+
 import { AssistantType } from '@/constants/assistants'
+import { FEATURE_FLAGS } from '@/constants/featureFlags'
+import { appInfoStore } from '@/store/appInfo'
 import { AssistantData } from '@/types/entity/conversation'
+import { isConfigItemEnabled } from '@/utils/settings'
 
 export interface AssistantFeatures {
   fileAttachment: boolean
@@ -24,12 +29,24 @@ export interface AssistantFeatures {
   usageDetails: boolean
   workspace: boolean
   clone: boolean
+  imageGeneration: boolean
   /** Edit, Resend and Delete on the assistant's messages */
   messageHistory: boolean
+  publish: boolean
+  aiGeneration: boolean
+  assistantConfig: boolean
+  codeminionConfig: boolean
+  sessionStatus: boolean
+  /** Opening the assistant's edit form */
+  edit: boolean
+  /** Starting a new chat with the assistant */
+  startChat: boolean
 }
 
 /** Per-message keys: they have no chat-wide boolean AND, only `messageFeatures` resolves them. */
 export interface MessageViewFeatures {
+  /** How the message's steps render: `default`, or a source's own view (`codeminion`) */
+  stepView: string
   /** The `history_ref.kind` of the live frames of the message's turns (§11.1) */
   historyRefKind: string
 }
@@ -46,10 +63,19 @@ const DEFAULT_FEATURES: AssistantFeatures = {
   usageDetails: true,
   workspace: true,
   clone: true,
+  imageGeneration: true,
   messageHistory: true,
+  publish: true,
+  aiGeneration: true,
+  assistantConfig: true,
+  codeminionConfig: false,
+  sessionStatus: false,
+  edit: true,
+  startChat: true,
 }
 
 const DEFAULT_VIEW_FEATURES: MessageViewFeatures = {
+  stepView: 'default',
   historyRefKind: 'assistant',
 }
 
@@ -64,33 +90,82 @@ const FEATURE_OVERRIDES: Partial<Record<AssistantType, Partial<FeatureTable>>> =
   [AssistantType.BEDROCK_AGENTCORE_RUNTIME]: {
     fileAttachment: false,
     modelSelector: false,
+    imageGeneration: false,
     skills: false,
     tools: false,
     usageDetails: false,
     workspace: false,
     clone: false,
   },
+  [AssistantType.CODEMINION]: {
+    fileAttachment: false,
+    modelSelector: false,
+    imageGeneration: false,
+    skills: false,
+    tools: false,
+    clone: false,
+    publish: false,
+    messageHistory: false,
+    aiGeneration: false,
+    assistantConfig: false,
+    codeminionConfig: true,
+    sessionStatus: true,
+    stepView: 'codeminion',
+    historyRefKind: 'codeminion',
+  },
 }
 
 export function getAssistantFeatures(type: string | undefined): AssistantFeatures {
   // Per-message view keys live in the same table but are not chat-wide features
   const overrides = { ...FEATURE_OVERRIDES[type as AssistantType] }
+  delete overrides.stepView
   delete overrides.historyRefKind
   return { ...DEFAULT_FEATURES, ...overrides }
 }
 
 function pickViewFeatures(type: string | undefined): MessageViewFeatures {
-  const { historyRefKind } = {
+  const { stepView, historyRefKind } = {
     ...DEFAULT_VIEW_FEATURES,
     ...FEATURE_OVERRIDES[type as AssistantType],
   }
-  return { historyRefKind }
+  return { stepView, historyRefKind }
 }
 
-function resolveFeatures(assistants: readonly AssistantData[]): AssistantFeatures {
-  return assistants.reduce<AssistantFeatures>(
+/**
+ * With the CodeMinions feature flag off a CodeMinion keeps its other features (and its view
+ * keys), but loses the session status, its config sections, the edit form and new chats. `assistantConfig`
+ * stays off, so the ordinary sections never take its place.
+ */
+export function withCodeMinionsFlag(
+  features: AssistantFeatures,
+  type: string | undefined,
+  enabled: boolean
+): AssistantFeatures {
+  if (type !== AssistantType.CODEMINION || enabled) return features
+  return {
+    ...features,
+    codeminionConfig: false,
+    sessionStatus: false,
+    edit: false,
+    startChat: false,
+  }
+}
+
+export function useCodeMinionsEnabled(): boolean {
+  const { configs } = useSnapshot(appInfoStore)
+  return isConfigItemEnabled(configs, FEATURE_FLAGS.CODEMINIONS)
+}
+
+function resolveFeatures(
+  assistants: readonly AssistantData[],
+  codeMinionsEnabled = true
+): AssistantFeatures {
+  const featuresOf = (a: AssistantData) =>
+    withCodeMinionsFlag(getAssistantFeatures(a.type), a.type, codeMinionsEnabled)
+
+  const features = assistants.reduce<AssistantFeatures>(
     (acc, assistant) => {
-      const own = getAssistantFeatures(assistant.type)
+      const own = featuresOf(assistant)
       return {
         fileAttachment:
           acc.fileAttachment && own.fileAttachment && assistant.fileAttachmentEnabled !== false,
@@ -100,15 +175,36 @@ function resolveFeatures(assistants: readonly AssistantData[]): AssistantFeature
         usageDetails: acc.usageDetails && own.usageDetails,
         workspace: acc.workspace && own.workspace,
         clone: acc.clone && own.clone,
+        imageGeneration: acc.imageGeneration && own.imageGeneration,
         messageHistory: acc.messageHistory && own.messageHistory,
+        publish: acc.publish && own.publish,
+        aiGeneration: acc.aiGeneration && own.aiGeneration,
+        assistantConfig: acc.assistantConfig && own.assistantConfig,
+        codeminionConfig: acc.codeminionConfig,
+        sessionStatus: acc.sessionStatus,
+        edit: acc.edit && own.edit,
+        startChat: acc.startChat && own.startChat,
       }
     },
     { ...DEFAULT_FEATURES }
   )
+
+  // Opt-in keys: codeminionConfig only when every assistant enables it. sessionStatus when any
+  // does: the chat has one conversation_state for every kind (§8.4), so a chat mixing an
+  // assistant and a CodeMinion shows the session badge and Stop
+  const everyEnables = (key: 'codeminionConfig') =>
+    assistants.length > 0 && assistants.every((a) => featuresOf(a)[key])
+  const anyEnables = (key: 'sessionStatus') => assistants.some((a) => featuresOf(a)[key])
+
+  return {
+    ...features,
+    codeminionConfig: everyEnables('codeminionConfig'),
+    sessionStatus: anyEnables('sessionStatus'),
+  }
 }
 
 export function useAssistantFeatures(assistants: readonly AssistantData[]): AssistantFeatures {
-  return resolveFeatures(assistants)
+  return resolveFeatures(assistants, useCodeMinionsEnabled())
 }
 
 interface ChatWithAssistants {
@@ -133,6 +229,7 @@ export function messageFeatures(
   const view = { ...DEFAULT_VIEW_FEATURES }
   if (assistants.length > 0) {
     const kinds = assistants.map((a) => pickViewFeatures(a.type))
+    if (kinds.every((k) => k.stepView === kinds[0].stepView)) view.stepView = kinds[0].stepView
     if (kinds.every((k) => k.historyRefKind === kinds[0].historyRefKind))
       view.historyRefKind = kinds[0].historyRefKind
   }

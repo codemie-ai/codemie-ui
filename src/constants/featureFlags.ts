@@ -27,6 +27,7 @@ export const FEATURE_FLAGS = {
   REQUEST_HEDGING: 'features:requestHedging',
   HEADROOM: 'features:headroom',
   TEAMS_BOT_INTEGRATION: 'features:teamsBotIntegration',
+  CODEMINIONS: 'features:codeminions',
   WORKFLOW_AI: 'features:workflowAI',
   CHAT_CONTEXTUAL_NAMING: 'features:chatContextualNaming',
   VENDOR_INTEGRATION_AWS: 'vendorIntegrationAWS',

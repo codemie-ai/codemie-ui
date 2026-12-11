@@ -17,6 +17,7 @@ export const CHATS = 'chats'
 
 export const NEW_ASSISTANT = 'new-assistant'
 export const NEW_REMOTE_ASSISTANT = 'new-remote-assistant'
+export const NEW_CODEMINION = 'new-codeminion'
 export const ASSISTANTS_DEFAULT = 'assistants'
 export const ASSISTANTS_PROJECT = 'assistants-project'
 export const ASSISTANTS_TEMPLATES = 'assistants-templates'

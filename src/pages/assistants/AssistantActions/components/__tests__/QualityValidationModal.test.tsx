@@ -14,8 +14,11 @@
 //
 
 import { render, screen, fireEvent, waitFor } from '@testing-library/react'
-import { describe, it, expect, vi } from 'vitest'
+import { describe, it, expect, vi, afterEach } from 'vitest'
 
+import { AssistantType } from '@/constants/assistants'
+import { FEATURE_FLAGS } from '@/constants/featureFlags'
+import { appInfoStore } from '@/store/appInfo'
 import { Assistant, QualityValidation } from '@/types/entity/assistant'
 
 import QualityValidationModal from '../QualityValidationModal'
@@ -108,5 +111,29 @@ describe('QualityValidationModal — Publish Anyway', () => {
         )
       )
     })
+  })
+})
+
+describe('QualityValidationModal — CodeMinion edit entry', () => {
+  const codeminion = { id: 'a-1', type: AssistantType.CODEMINION } as Assistant
+
+  afterEach(() => {
+    appInfoStore.configs = []
+  })
+
+  it('hides Manual Edit for a CodeMinion when the CodeMinions flag is off', () => {
+    appInfoStore.configs = []
+    renderModal({ assistant: codeminion })
+
+    expect(screen.queryByRole('button', { name: 'Manual Edit' })).not.toBeInTheDocument()
+  })
+
+  it('shows Manual Edit for a CodeMinion when the CodeMinions flag is on', () => {
+    appInfoStore.configs = [
+      { id: FEATURE_FLAGS.CODEMINIONS, settings: { enabled: true } },
+    ] as typeof appInfoStore.configs
+    renderModal({ assistant: codeminion })
+
+    expect(screen.getByRole('button', { name: 'Manual Edit' })).toBeInTheDocument()
   })
 })

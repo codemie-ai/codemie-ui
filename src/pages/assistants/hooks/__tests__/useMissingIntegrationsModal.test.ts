@@ -47,13 +47,14 @@ describe('useMissingIntegrationsModal — modal save paths', () => {
     onSubmit.mockResolvedValueOnce({
       error: 'Failed<br> details',
       message: 'Failed. details',
+      status: 422,
     })
 
     await act(async () => {
       await hook.result.current.handleSkipValidation()
     })
 
-    expect(onError).toHaveBeenCalledWith('Failed<br> details', 'Failed. details')
+    expect(onError).toHaveBeenCalledWith('Failed<br> details', 'Failed. details', 422)
     expect(onSuccess).not.toHaveBeenCalled()
   })
 
@@ -63,13 +64,14 @@ describe('useMissingIntegrationsModal — modal save paths', () => {
     onSubmit.mockResolvedValueOnce({
       error: 'Failed<br> details',
       message: 'Failed. details',
+      status: 422,
     })
 
     await act(async () => {
       await hook.result.current.handleSaveWithValidation({})
     })
 
-    expect(onError).toHaveBeenCalledWith('Failed<br> details', 'Failed. details')
+    expect(onError).toHaveBeenCalledWith('Failed<br> details', 'Failed. details', 422)
     expect(onSuccess).not.toHaveBeenCalled()
   })
 

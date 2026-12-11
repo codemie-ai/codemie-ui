@@ -28,6 +28,11 @@ import { FEATURE_FLAGS } from '@/constants/featureFlags'
 import { useFeatureFlag, useRequestHedgingEnabled } from '@/hooks/useFeatureFlags'
 import { useProjectDisplayNames } from '@/hooks/useProjectDisplayNames'
 import ToolkitsViewList from '@/pages/assistants/components/ToolkitsViewList'
+import {
+  getAssistantFeatures,
+  useCodeMinionsEnabled,
+  withCodeMinionsFlag,
+} from '@/pages/chat/hooks/useAssistantFeatures'
 import { appInfoStore } from '@/store/appInfo'
 import { assistantsStore } from '@/store/assistants'
 import { mcpStore } from '@/store/mcp'
@@ -46,6 +51,7 @@ import { isOwner, isProjectMember } from '@/utils/entity'
 import { isNumberValue } from '@/utils/helpers'
 import { getSharedValue, getToolkitFromMcpServers, getRootPath } from '@/utils/utils'
 
+import { CodeMinionSidebarSections } from './CodeMinionDetails'
 import RequestHedgingDetails from './RequestHedgingDetails'
 import SidebarSharedWith from './sidebar_details/SidebarSharedWith'
 import SidebarSubassistants from './sidebar_details/SidebarSubassistants'
@@ -85,6 +91,13 @@ const AssistantDetailsSidebarSections = ({
   const { availableToolkits } = useSnapshot(assistantsStore)
   const [isRequestHedgingEnabled] = useRequestHedgingEnabled()
   const [isSmartToolSelectionAvailable] = useFeatureFlag(FEATURE_FLAGS.SMART_TOOL_SELECTION)
+  // Toolkits and datasource context are assistant configuration a CodeMinion does not use
+  const codeMinionsEnabled = useCodeMinionsEnabled()
+  const { assistantConfig, codeminionConfig } = withCodeMinionsFlag(
+    getAssistantFeatures(assistant.type),
+    assistant.type,
+    codeMinionsEnabled
+  )
 
   useEffect(() => {
     if (!assistantsStore.availableToolkits.length) assistantsStore.getAssistantToolkits()
@@ -307,11 +320,13 @@ const AssistantDetailsSidebarSections = ({
           </div>
         )}
 
-        <SidebarTags
-          label="Additional datasource context"
-          noItemsMessage="No datasources chosen"
-          items={contextItems}
-        />
+        {assistantConfig && (
+          <SidebarTags
+            label="Additional datasource context"
+            noItemsMessage="No datasources chosen"
+            items={contextItems}
+          />
+        )}
       </DetailsSidebarSection>
 
       {assistant.skills && assistant.skills.length > 0 && (
@@ -326,19 +341,24 @@ const AssistantDetailsSidebarSections = ({
         </DetailsSidebarSection>
       )}
 
-      <DetailsSidebarSection headline="TOOLS & CAPABILITIES">
-        {isSmartToolSelectionAvailable && (
-          <DetailsProperty
-            label="Smart Tools"
-            value={assistant.smart_tool_selection_enabled ? 'ON' : 'OFF'}
+      {/* A CodeMinion's integrations and permissions sit where an assistant's tools do */}
+      {codeminionConfig && <CodeMinionSidebarSections assistant={assistant} />}
+
+      {assistantConfig && (
+        <DetailsSidebarSection headline="TOOLS & CAPABILITIES">
+          {isSmartToolSelectionAvailable && (
+            <DetailsProperty
+              label="Smart Tools"
+              value={assistant.smart_tool_selection_enabled ? 'ON' : 'OFF'}
+            />
+          )}
+          <ToolkitsViewList toolkits={sortToolkitsByOrder(toolkits, TOOLKIT_ORDER_KEYS)} />
+          <SidebarSubassistants
+            assistants={assistant.nested_assistants}
+            onAssistantClick={onSubassistantClick}
           />
-        )}
-        <ToolkitsViewList toolkits={sortToolkitsByOrder(toolkits, TOOLKIT_ORDER_KEYS)} />
-        <SidebarSubassistants
-          assistants={assistant.nested_assistants}
-          onAssistantClick={onSubassistantClick}
-        />
-      </DetailsSidebarSection>
+        </DetailsSidebarSection>
+      )}
 
       {(sharedWith.failed || sharedWith.users.length > 0) && (
         <DetailsSidebarSection headline="SHARED WITH" itemsWrapperClassName="gap-2 -mt-2">

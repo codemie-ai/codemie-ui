@@ -53,6 +53,8 @@ export enum MessageAuthor {
 export enum ThoughtAuthorType {
   Tool = 'Tool',
   Assistant = 'Agent',
+  // A coding agent's text between its tool calls, shown as text in its place
+  Text = 'Text',
 }
 
 export enum WorkflowOutputFormat {
@@ -81,6 +83,8 @@ export interface ChatAssistant {
   id: string
   name: string
   iconUrl?: string
+  /** The assistant's type as the send resolved it */
+  type?: string
   context?: string[]
   tools?: string[]
   conversationStarters?: string[]
@@ -166,6 +170,7 @@ export interface Stream {
   isStreaming: boolean
   start(): void
   finish(): void
+  clear(): void
   push(chunk: string): void
   getStream(): string
 }
@@ -207,6 +212,8 @@ export interface ChatMessage {
   entryKey?: HistoryRef | null
   messageIndex?: number
   stream?: Stream | null
+  /** Observable: a send or decide stream is being read into the entry now (set by `sendEnded`) */
+  reading?: boolean
   mcpAuthPromptRows?: MCPAuthGateServer[] | null
   gitlabAuthPrompt?: GitLabConnectRequired | null
   jiraAuthPrompt?: JiraConnectRequired | null

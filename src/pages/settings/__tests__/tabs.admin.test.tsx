@@ -66,4 +66,8 @@ describe('getNavigationTabs — admin role Budget Management visibility', () => 
     flags.budget = false
     expect(await adminChildIds()).not.toContain('budgets_management')
   })
+
+  it('admin has no CodeMinions tab, even with the feature flag on', async () => {
+    expect(await adminChildIds()).not.toContain('codeminions_enablement')
+  })
 })

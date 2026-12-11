@@ -19,7 +19,8 @@ interface UseEnforcementConfirmationOptions<T> {
   visible: boolean
   /** Pending confirmation is dropped whenever this or `visible` changes. */
   project: unknown
-  submit: (payload: T) => Promise<void>
+  /** Resolves false when the save did not complete; the form then keeps its values. */
+  submit: (payload: T) => Promise<boolean | void>
   /** Called after a confirmed submit succeeds (form reset). */
   onSubmitted: () => void
   /** Called when the confirmation is cancelled (restore the switch). */
@@ -56,8 +57,7 @@ export const useEnforcementConfirmation = <T>({
     inFlight.current = true
     setIsConfirming(true)
     try {
-      await submit(pending.payload)
-      onSubmitted()
+      if ((await submit(pending.payload)) !== false) onSubmitted()
     } finally {
       inFlight.current = false
       setIsConfirming(false)

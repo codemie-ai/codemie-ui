@@ -150,6 +150,30 @@ describe('chatGenerationStore send refusals', () => {
     expect(mockToasterError).not.toHaveBeenCalled()
   })
 
+  it('removes the optimistic turn, keeps the typed text and shows the inline message for other_codeminion', async () => {
+    const { historyItem, chat } = setup(true)
+    const { conversationEventsStore } = await import('@/store/conversationStream')
+    vi.spyOn(conversationEventsStore, 'refreshState').mockResolvedValue()
+    mockStream.mockRejectedValue({
+      status: 422,
+      error: { message: 'Refused', details: { reason: 'other_codeminion' }, help: null },
+    })
+
+    const { chatGenerationStore } = await import('@/store/chatGeneration')
+    const { sendRefusalStore } = await import('@/store/sendRefusal')
+    await chatGenerationStore._sendRequest(chat, 1, 0, {} as any)
+
+    expect(chat.history).toHaveLength(1)
+    expect(chat.history.flat()).not.toContain(historyItem)
+    expect(historyItem.inProgress).toBe(false)
+    expect(sendRefusalStore.byChat['chat-1']).toEqual({
+      text: 'This chat already has a CodeMinion. A chat can hold only one CodeMinion; start a new chat to talk to another one.',
+      message: 'Hi there',
+      messageRaw: 'Hi <b>there</b>',
+    })
+    expect(mockToasterError).not.toHaveBeenCalled()
+  })
+
   it('removes the turn from the chat it was sent in after the user switched chats', async () => {
     const { historyItem, chat } = setup()
     mockChatsStore.currentChat = createChat(createHistoryItem(), false)

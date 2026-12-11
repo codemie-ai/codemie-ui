@@ -26,24 +26,6 @@ vi.mock('@/store/chats', async () => {
   return { chatsStore: proxy({ currentChat: null as unknown }) }
 })
 
-// No assistant kind turns message history off yet: a stand-in kind does, through the features table
-vi.mock('@/pages/chat/hooks/useAssistantFeatures', async (importOriginal) => {
-  const actual = await importOriginal<typeof import('@/pages/chat/hooks/useAssistantFeatures')>()
-  type Chat = Parameters<typeof actual.messageFeatures>[0]
-  return {
-    ...actual,
-    messageFeatures: (chat: Chat, message: { assistantId?: string }) => {
-      const features = actual.messageFeatures(chat, message)
-      const assistants = chat?.assistantData ?? []
-      const own = assistants.find((a) => a.id === message.assistantId)
-      const noHistory = own
-        ? own.type === 'no_history'
-        : assistants.some((a) => a.type === 'no_history')
-      return noHistory ? { ...features, messageHistory: false } : features
-    },
-  }
-})
-
 vi.mock('@/store/chatGeneration', () => ({
   chatGenerationStore: { deleteChatMessage: vi.fn() },
 }))
@@ -75,8 +57,8 @@ describe('ChatUserMessageActions', () => {
     ;(chatsStore as { currentChat: unknown }).currentChat = null
   })
 
-  it('hides Edit, Resend and Delete message in a chat whose assistant kind has no message history', () => {
-    setAssistantType('no_history')
+  it('hides Edit, Resend and Delete message in a CodeMinion chat', () => {
+    setAssistantType('codeminion')
     renderActions()
 
     expect(screen.getByRole('button', { name: 'Copy message' })).toBeInTheDocument()
@@ -100,7 +82,7 @@ describe('ChatUserMessageActions', () => {
       isWorkflow: false,
       assistantData: [
         { id: 'a-1', type: 'codemie' },
-        { id: 'nh-1', type: 'no_history' },
+        { id: 'cm-1', type: 'codeminion' },
       ],
     }
     const { unmount } = renderActions({ assistantId: 'a-1' })
@@ -109,7 +91,7 @@ describe('ChatUserMessageActions', () => {
     expect(screen.getByRole('button', { name: 'Delete message' })).toBeInTheDocument()
     unmount()
 
-    renderActions({ assistantId: 'nh-1' })
+    renderActions({ assistantId: 'cm-1' })
     expect(screen.queryByRole('button', { name: 'Edit message' })).toBeNull()
     expect(screen.queryByRole('button', { name: 'Resend message' })).toBeNull()
     expect(screen.queryByRole('button', { name: 'Delete message' })).toBeNull()

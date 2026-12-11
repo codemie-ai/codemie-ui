@@ -16,9 +16,12 @@
 import { useDismiss } from '@floating-ui/react'
 import { render, screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
-import { describe, it, expect, vi, beforeEach } from 'vitest'
+import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest'
 
+import { FEATURE_FLAGS } from '@/constants/featureFlags'
 import { mockRouter } from '@/hooks/__mocks__/useVueRouter'
+import { appInfoStore } from '@/store/appInfo'
+import { assistantsStore } from '@/store/assistants'
 import { chatsStore } from '@/store/chats'
 import { ChatListItem as ChatListItemType } from '@/types/entity/conversation'
 
@@ -272,6 +275,41 @@ describe('ChatListItem', () => {
     expect(mockRouter.push).toHaveBeenCalledWith({
       name: 'edit-assistant',
       params: { id: 'assistant-1' },
+    })
+  })
+
+  describe('with a CodeMinion', () => {
+    const codeminionChat = {
+      ...mockChat,
+      initialAssistantId: 'codeminion-1',
+      assistantIds: ['codeminion-1'],
+    }
+
+    beforeEach(() => {
+      assistantsStore.chatAssistants = [
+        { id: 'codeminion-1', name: 'Minion', type: 'codeminion' },
+      ] as typeof assistantsStore.chatAssistants
+    })
+
+    afterEach(() => {
+      assistantsStore.chatAssistants = []
+      appInfoStore.configs = []
+    })
+
+    it('does not offer "Edit assistant" when the CodeMinions flag is off', () => {
+      appInfoStore.configs = []
+      render(<ChatListItem chat={codeminionChat} actions={mockActions} />)
+
+      expect(screen.queryByTestId('menu-item-edit-assistant')).not.toBeInTheDocument()
+    })
+
+    it('offers "Edit assistant" when the CodeMinions flag is on', () => {
+      appInfoStore.configs = [
+        { id: FEATURE_FLAGS.CODEMINIONS, settings: { enabled: true } },
+      ] as typeof appInfoStore.configs
+      render(<ChatListItem chat={codeminionChat} actions={mockActions} />)
+
+      expect(screen.getByTestId('menu-item-edit-assistant')).toBeInTheDocument()
     })
   })
 

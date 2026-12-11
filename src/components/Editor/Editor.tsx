@@ -41,6 +41,8 @@ export interface EditorValue {
 export interface EditorRef {
   focus: () => void
   getContent: () => ChatEditorDelta
+  /** Puts a value into the editor even while it has focus, which a `value` change does not do */
+  setContent: (messageRaw: string) => void
 }
 
 const focusAtEnd = (quill: any) => {
@@ -194,6 +196,12 @@ const Editor = forwardRef<EditorRef, EditorProps>(
         }
       },
       getContent: () => editorRef.current?.getQuill().editor.delta,
+      setContent: (messageRaw: string) => {
+        const quill = editorRef.current?.getQuill?.()
+        if (!quill) return
+        quill.root.innerHTML = DOMPurify.sanitize(messageRaw)
+        if (quill.hasFocus?.()) focusAtEnd(quill)
+      },
     }))
 
     return (

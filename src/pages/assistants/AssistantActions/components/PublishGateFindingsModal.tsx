@@ -22,6 +22,7 @@ import { ButtonType } from '@/constants'
 import { MARKETPLACE_STATUS } from '@/constants/assistants'
 import { useVueRouter } from '@/hooks/useVueRouter'
 import { getAssistantEditRoute } from '@/pages/assistants/utils/getAssistantLink'
+import { useIsAssistantEditable } from '@/pages/chat/hooks/useAssistantEditable'
 import { userStore } from '@/store'
 import { Assistant, QualityValidation } from '@/types/entity/assistant'
 import type { MarketplaceStatus } from '@/types/generated/marketplaceManagement'
@@ -149,6 +150,7 @@ const PublishGateFindingsModal: React.FC<PublishGateFindingsModalProps> = ({
   statusBannerOverride,
 }) => {
   const router = useVueRouter()
+  const isEditable = useIsAssistantEditable(assistant.type)
   const { user } = useSnapshot(userStore)
   const canForcePublish = Boolean(onForcePublish) && Boolean(user?.isAdmin || user?.isMaintainer)
   // Show the live-edit two-action footer when the assistant is currently live
@@ -249,14 +251,16 @@ const PublishGateFindingsModal: React.FC<PublishGateFindingsModalProps> = ({
           </Button>
         </>
       ) : (
-        <Button
-          variant={ButtonType.PRIMARY}
-          onClick={handleEdit}
-          disabled={isBusy}
-          data-testid="publish-gate-edit"
-        >
-          Edit assistant
-        </Button>
+        isEditable && (
+          <Button
+            variant={ButtonType.PRIMARY}
+            onClick={handleEdit}
+            disabled={isBusy}
+            data-testid="publish-gate-edit"
+          >
+            Edit assistant
+          </Button>
+        )
       )}
       {canPublishAnyway && (
         <Button

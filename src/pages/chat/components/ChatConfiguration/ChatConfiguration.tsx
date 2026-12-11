@@ -17,6 +17,7 @@ import { FC, useRef, useEffect } from 'react'
 import { useSnapshot } from 'valtio'
 
 import CrossSvg from '@/assets/icons/cross.svg?react'
+import { AssistantType } from '@/constants/assistants'
 import { useFocusOnVisible } from '@/hooks/useFocusOnVisible'
 import { useIsMobileLayout } from '@/hooks/useIsMobileLayout'
 import { useAssistantFeatures } from '@/pages/chat/hooks/useAssistantFeatures'
@@ -40,6 +41,14 @@ const ChatConfiguration: FC<ChatConfigurationProps> = ({ showNewIntegrationPopup
   const { currentChat } = useSnapshot(chatsStore)
   const isMobileLayout = useIsMobileLayout()
   const assistantFeatures = useAssistantFeatures(currentChat?.assistantData ?? [])
+  // The switch governs the tools assistants only: CodeMinions never take part in its AND rule
+  const chatAssistants = currentChat?.assistantData ?? []
+  const toolsAssistants = chatAssistants.filter(
+    (assistant) => assistant.type !== AssistantType.CODEMINION
+  )
+  const toolsFeatures = useAssistantFeatures(toolsAssistants)
+  const hasCodeMinion = toolsAssistants.length < chatAssistants.length
+  const showHideToolOutputs = toolsFeatures.tools && (!hasCodeMinion || toolsAssistants.length > 0)
   // Only the active assistant (first in assistantIds) decides whether tool outputs are hidden.
   const activeAssistantId = currentChat?.assistantIds?.[0]
   const isToolOutputHidden = !!(currentChat?.assistantData ?? []).find(
@@ -86,14 +95,15 @@ const ChatConfiguration: FC<ChatConfigurationProps> = ({ showNewIntegrationPopup
             <div className="py-7 px-4 overflow-y-auto">
               {(assistantFeatures.modelSelector ||
                 assistantFeatures.skills ||
-                assistantFeatures.tools) && (
+                assistantFeatures.imageGeneration ||
+                showHideToolOutputs) && (
                 <>
                   <h3 className="font-semibold mb-3">General</h3>
                   {assistantFeatures.modelSelector && <ChatConfigLlmSelector />}
                   {assistantFeatures.skills && <ChatConfigSkillsSelector />}
                   <ChatConfigContextSelector />
-                  {assistantFeatures.modelSelector && <ChatConfigImageGeneration />}
-                  {assistantFeatures.tools && !isToolOutputHidden && <ChatConfigHideToolOutputs />}
+                  {assistantFeatures.imageGeneration && <ChatConfigImageGeneration />}
+                  {showHideToolOutputs && !isToolOutputHidden && <ChatConfigHideToolOutputs />}
                 </>
               )}
               <ChatConfigAssistants />

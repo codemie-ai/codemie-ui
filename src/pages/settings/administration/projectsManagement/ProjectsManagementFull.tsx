@@ -41,7 +41,6 @@ import NameLinkCell from '@/pages/settings/administration/components/NameLinkCel
 import ChangeOwnershipModal from '@/pages/settings/administration/components/projectsManagement/ChangeOwnershipModal'
 import SettingsLayout from '@/pages/settings/components/SettingsLayout'
 import { appInfoStore } from '@/store/appInfo'
-import { projectDisplayNamesStore } from '@/store/projectDisplayNames'
 import { projectsStore } from '@/store/projects'
 import { userStore } from '@/store/user'
 import { BudgetCategoryFilter, BUDGET_CATEGORY_OPTIONS } from '@/types/entity/budget'
@@ -59,6 +58,7 @@ import { useProjectsFilters } from './hooks/useProjectsFilters'
 import ProjectModal, { ProjectFormData } from './ProjectModal'
 import ProjectResourceCounters from './ProjectResourceCounters'
 import ResourceCounterBadge from './ResourceCounterBadge'
+import { submitProjectForm } from './submitProjectForm'
 
 const ERROR_MESSAGES = {
   DELETE_NO_COUNT_DATA: 'Cannot delete project: assignment count data unavailable',
@@ -526,30 +526,16 @@ const ProjectsManagementFull: FC = () => {
   }, [deletingProject])
 
   const handleModalSubmit = useCallback(
-    async (data: ProjectFormData) => {
-      const isEdit = !!editingProject
-
-      try {
-        if (isEdit) {
-          const updatedProject = await projectsStore.updateProject(editingProject.name, data)
-          toaster.info(`Project ${updatedProject.name} updated successfully`)
-          projectDisplayNamesStore.invalidate(editingProject.name)
-          await userStore.getCurrentUser()
-        } else {
-          await projectsStore.createProject(data)
-          toaster.info('Project created successfully')
-          await userStore.getCurrentUser()
-        }
-        handleModalClose()
+    async (data: ProjectFormData): Promise<boolean | void> => {
+      const outcome = await submitProjectForm(editingProject, data)
+      if (outcome.status === 'partial') {
+        setEditingProject(outcome.savedProject)
         refreshProjects()
-      } catch (error: any) {
-        console.error(isEdit ? 'Failed to update project:' : 'Failed to create project:', error)
-        const errorMessage =
-          error?.parsedError?.message ||
-          error?.message ||
-          (isEdit ? 'Failed to update project' : 'Failed to create project')
-        toaster.error(errorMessage)
       }
+      if (outcome.status !== 'saved') return false
+      handleModalClose()
+      refreshProjects()
+      return true
     },
     [editingProject, handleModalClose, refreshProjects]
   )

@@ -179,4 +179,17 @@ describe('useEnforcementConfirmation', () => {
 
     expect(result.current.pending).toBeNull()
   })
+  it('does not call onSubmitted when the submit resolves false', async () => {
+    const submit = vi.fn().mockResolvedValue(false)
+    const { result, onSubmitted } = setup({ submit })
+
+    act(() => result.current.request({ value: 'a' }, true))
+    await act(async () => {
+      await result.current.confirm()
+    })
+
+    expect(submit).toHaveBeenCalledWith({ value: 'a' })
+    expect(onSubmitted).not.toHaveBeenCalled()
+    expect(result.current.pending).toBeNull()
+  })
 })

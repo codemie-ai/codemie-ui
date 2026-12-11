@@ -20,6 +20,7 @@ import EditSvg from '@/assets/icons/edit.svg?react'
 import Plus from '@/assets/icons/plus.svg?react'
 import { NavigationItem } from '@/components/NavigationMore/NavigationMore'
 import { useVueRouter } from '@/hooks/useVueRouter'
+import { useAssistantEditLookup } from '@/pages/chat/hooks/useAssistantEditable'
 import { chatsStore } from '@/store/chats'
 import { ChatListItem } from '@/types/entity/conversation'
 
@@ -42,6 +43,7 @@ export const useFolderListActions = ({
   onOpenAssistantHistory,
 }: UseFolderListActionsParams) => {
   const router = useVueRouter()
+  const canEditAssistant = useAssistantEditLookup()
   const [selectedFolder, setSelectedFolder] = useState<string>()
   const [addChatsFolder, setAddChatsFolder] = useState<string>()
   const [isDeleteFolderPopupVisible, setIsDeleteFolderPopupVisible] = useState(false)
@@ -78,14 +80,18 @@ export const useFolderListActions = ({
           // onOpenAssistantHistory?.(assistantId)
           // },
           // },
-          {
-            title: 'Edit assistant',
-            icon: <EditSvg />,
-            onClick: (event) => {
-              event.stopPropagation()
-              router.push({ name: 'edit-assistant', params: { id: assistantId } })
-            },
-          },
+          ...(canEditAssistant(assistantId)
+            ? [
+                {
+                  title: 'Edit assistant',
+                  icon: <EditSvg />,
+                  onClick: (event: React.MouseEvent) => {
+                    event.stopPropagation()
+                    router.push({ name: 'edit-assistant', params: { id: assistantId } })
+                  },
+                },
+              ]
+            : []),
           {
             title: 'Delete...',
             icon: <ArchiveSvg />,
@@ -147,7 +153,7 @@ export const useFolderListActions = ({
         },
       ]
     },
-    [folderLabels, foldersToChatsMap, onOpenAssistantHistory, router]
+    [folderLabels, foldersToChatsMap, onOpenAssistantHistory, router, canEditAssistant]
   )
 
   return {

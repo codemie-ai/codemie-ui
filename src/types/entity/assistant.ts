@@ -20,6 +20,7 @@ import type { MarketplaceStatus } from '@/types/generated/marketplaceManagement'
 
 import { EntityGuardrailAssignment } from './guardrail'
 
+import type { CodeMinionConfig } from './codeminion'
 import type { MCPServerDetails } from './mcp'
 import type { Setting } from './setting'
 import type { Skill } from './skill'
@@ -203,6 +204,9 @@ export interface Assistant {
   enabled_builtin_subagents?: string[]
 
   tool_permissions?: { tool_call_policy?: string; allow_override?: boolean }
+
+  // CodeMinion configuration (assistants of type `codeminion`)
+  codeminion?: CodeMinionConfig
 
   // Marketplace review fields
   marketplace_status?: MarketplaceStatus | null
@@ -476,6 +480,8 @@ export interface AssistantCreateResponse extends AssistantValidationResponse {
   id?: string
   error?: string
   fieldErrors?: Record<string, string>
+  /** HTTP status of a refused create or update */
+  status?: number
 }
 
 // Tool details for creating/updating assistants
@@ -545,6 +551,7 @@ export interface CreateAssistantDto {
   enabled_builtin_subagents?: string[]
 
   tool_permissions?: { tool_call_policy?: string; allow_override?: boolean }
+  codeminion?: CodeMinionConfig
 }
 
 // Tool schema types

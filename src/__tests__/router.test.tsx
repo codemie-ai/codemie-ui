@@ -16,6 +16,7 @@
 import { matchRoutes } from 'react-router'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
+import { FEATURE_FLAGS } from '@/constants/featureFlags'
 import { WOKRFLOW_EXECUTIONS } from '@/constants/routes'
 
 const mockAppInfoStore = vi.hoisted(() => ({
@@ -87,5 +88,34 @@ describe('router', () => {
     const { routes } = await import('@/router')
     const ids = routes.find((r) => r.id === 'root')!.children!.map((r) => r.id)
     expect(ids).toEqual(expect.arrayContaining(['data-sources', 'create-data-source']))
+  }, 120000)
+
+  it('guards the new CodeMinion route with features:codeminions', async () => {
+    // Integration tests bypass FeatureGuard globally, so the route wiring is pinned here
+    const { routes } = await import('@/router')
+    const { FeatureGuard } = await import('@/components/FeatureGuard')
+    type AppRoute = (typeof routes)[number]
+    const findRoute = (list: AppRoute[], id: string): AppRoute | undefined =>
+      list.reduce<AppRoute | undefined>(
+        (found, r) => found ?? (r.id === id ? r : findRoute(r.children ?? [], id)),
+        undefined
+      )
+    const route = findRoute(routes, 'new-codeminion')
+    const element = route?.element as { type: unknown; props: { featureFlags: unknown } }
+
+    expect(route?.path).toBe('assistants/codeminion/new')
+    expect(element.type).toBe(FeatureGuard)
+    expect(element.props.featureFlags).toBe(FEATURE_FLAGS.CODEMINIONS)
+  }, 120000)
+
+  it('no longer serves a CodeMinions enablement admin route: the switch lives in the project modal', async () => {
+    const { routes } = await import('@/router')
+    type AppRoute = (typeof routes)[number]
+    const findPath = (list: AppRoute[], path: string): AppRoute | undefined =>
+      list.reduce<AppRoute | undefined>(
+        (found, r) => found ?? (r.path === path ? r : findPath(r.children ?? [], path)),
+        undefined
+      )
+    expect(findPath(routes, '/settings/administration/codeminions')).toBeUndefined()
   }, 120000)
 })

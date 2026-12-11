@@ -18,14 +18,20 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import {
   conversationEventsStore,
   createConversationStreamClient,
+  decisionStepState,
   isLive,
   sendEnded,
+  stopPhase,
   type ConversationEventHandlers,
   type ConversationStreamClient,
 } from '@/store/conversationStream'
 import { ToolCallAction } from '@/types/chatGeneration'
 import type { ChatMessage, Conversation } from '@/types/entity/conversation'
-import type { ConversationEvent, TurnFramesItem } from '@/types/entity/conversationStream'
+import type {
+  ConversationEvent,
+  PendingDecision,
+  TurnFramesItem,
+} from '@/types/entity/conversationStream'
 import api from '@/utils/api'
 
 vi.mock('@/utils/api', async (importOriginal) => {
@@ -101,6 +107,41 @@ const stateItem = (reply: string) =>
     type: 'conversation_state',
     state: { reply, can_stop: reply === 'running', input: '', sources: {} },
   } as ConversationEvent)
+
+/** A session between turns: idle, with the session still stoppable or not (merged fields only) */
+const minionIdle = (canStop: boolean) =>
+  ({
+    type: 'conversation_state',
+    state: {
+      reply: 'idle',
+      can_stop: canStop,
+      input: 'message',
+      sources: { other: { reply: 'idle', can_stop: false, input: null, status: null } },
+    },
+  } as ConversationEvent)
+
+/** A stopping session: no reply live, `can_stop` false, the merged stop phase set */
+const stoppingState = (stop_phase: string = 'stopping') =>
+  ({
+    type: 'conversation_state',
+    state: {
+      reply: 'idle',
+      can_stop: false,
+      input: 'continue',
+      stop_phase,
+      sources: {
+        any: { reply: 'idle', can_stop: false, input: null, status: 'stopping', stop_phase },
+      },
+    },
+  } as ConversationEvent)
+
+const decision = (kind: string, state: PendingDecision['state']): PendingDecision => ({
+  item_id: 'item-1',
+  requested_by: { kind, id: 'src-1', name: 'Source' },
+  card: { pending_tool_call_id: 'call-1', tool_name: 'tool', tool_args: {} },
+  state,
+  updated_at: '2026-12-08T00:00:00Z',
+})
 
 /** The generated text of every frame the handlers received, in order */
 const appliedText = (handlers: ReturnType<typeof createHandlers>) =>
@@ -211,6 +252,41 @@ describe('isLive', () => {
 
   it('is not live without a state', () => {
     expect(isLive()).toBe(false)
+  })
+})
+
+describe('stopPhase', () => {
+  const state = (stop_phase: unknown, sources: Record<string, object> = {}) =>
+    ({ reply: 'idle', can_stop: false, input: 'continue', stop_phase, sources } as never)
+  const source = (overrides: object) => ({
+    reply: 'idle',
+    can_stop: false,
+    input: null,
+    status: null,
+    ...overrides,
+  })
+
+  it('is none without a state or a merged stop phase', () => {
+    expect(stopPhase(undefined)).toBeNull()
+    expect(stopPhase(state(null))).toBeNull()
+    expect(stopPhase(state(undefined))).toBeNull()
+  })
+
+  it('reads the merged stop phase the backend sends', () => {
+    expect(stopPhase(state('stopping'))).toBe('stopping')
+    expect(stopPhase(state('after_step'))).toBe('after_step')
+  })
+
+  it('reads no source: a stopping status or the private detail key is not a stop phase', () => {
+    const sources = {
+      a: source({ status: 'stopping', stop_phase: 'stopping' }),
+      b: source({ detail: { stop_requested: true } }),
+    }
+    expect(stopPhase(state(null, sources))).toBeNull()
+  })
+
+  it('treats an unknown value as none', () => {
+    expect(stopPhase(state('later'))).toBeNull()
   })
 })
 
@@ -433,6 +509,106 @@ describe('conversationEventsStore', () => {
     await vi.waitFor(() => expect(handlers.reload).toHaveBeenCalledWith(chat))
     expect(attachedDuringReload).toBe(false)
     expect(client.events).toHaveBeenCalledTimes(1)
+  })
+})
+
+describe('decisionStepState', () => {
+  it('reads an approved CodeMinion approval as Allowed: its call runs in the sandbox', () => {
+    expect(decisionStepState(decision('codeminion', 'approved'))).toEqual({
+      aborted: false,
+      interrupted: false,
+      in_progress: false,
+      message: 'Allowed',
+    })
+  })
+
+  it('keeps the assistant approval state for an assistant approval', () => {
+    expect(decisionStepState(decision('assistant', 'approved'))?.message).not.toBe('Allowed')
+  })
+})
+
+describe('a CodeMinion session between turns', () => {
+  let client: ReturnType<typeof createClient>
+  let handlers: ReturnType<typeof createHandlers>
+
+  beforeEach(() => {
+    vi.spyOn(console, 'error').mockImplementation(() => undefined)
+    client = createClient()
+    handlers = createHandlers()
+    conversationEventsStore.setClient(client)
+    conversationEventsStore.setHandlers(handlers)
+  })
+
+  afterEach(() => {
+    conversationEventsStore.detach(CHAT_ID)
+    vi.restoreAllMocks()
+  })
+
+  it('attaches on a state read while the session can still be stopped', async () => {
+    client.state.mockResolvedValue(minionIdle(true))
+
+    await conversationEventsStore._readState(chat)
+
+    expect(conversationEventsStore.isAttached(CHAT_ID)).toBe(true)
+  })
+
+  it('stays attached when an idle state of a stoppable session comes on the stream', () => {
+    conversationEventsStore.attach(chat)
+
+    conversationEventsStore._dispatch(CHAT_ID, minionIdle(true))
+
+    expect(conversationEventsStore.isAttached(CHAT_ID)).toBe(true)
+  })
+
+  it('stays attached while the merged stop phase is stopping, though can_stop is already false', () => {
+    conversationEventsStore.attach(chat)
+
+    conversationEventsStore._dispatch(CHAT_ID, stoppingState())
+
+    expect(conversationEventsStore.isAttached(CHAT_ID)).toBe(true)
+  })
+
+  it('stays attached while a stop waits for the current step', () => {
+    conversationEventsStore.attach(chat)
+
+    conversationEventsStore._dispatch(CHAT_ID, stoppingState('after_step'))
+
+    expect(conversationEventsStore.isAttached(CHAT_ID)).toBe(true)
+  })
+
+  it('detaches when only a source says stopping and the merged state has no stop phase', () => {
+    conversationEventsStore.attach(chat)
+
+    conversationEventsStore._dispatch(CHAT_ID, {
+      type: 'conversation_state',
+      state: {
+        reply: 'idle',
+        can_stop: false,
+        input: 'continue',
+        stop_phase: null,
+        sources: {
+          any: {
+            reply: 'idle',
+            can_stop: false,
+            input: null,
+            status: 'stopping',
+            detail: { stop_requested: true },
+          },
+        },
+      },
+    } as ConversationEvent)
+
+    expect(conversationEventsStore.isAttached(CHAT_ID)).toBe(false)
+  })
+
+  it('detaches as for any chat once the session can no longer be stopped', async () => {
+    conversationEventsStore.attach(chat)
+    conversationEventsStore._dispatch(CHAT_ID, minionIdle(false))
+    expect(conversationEventsStore.isAttached(CHAT_ID)).toBe(false)
+
+    client.state.mockResolvedValue(minionIdle(false))
+    await conversationEventsStore._readState(chat)
+    expect(conversationEventsStore.isAttached(CHAT_ID)).toBe(false)
   })
 })
 

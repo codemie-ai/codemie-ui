@@ -20,23 +20,48 @@ import type {
   TurnFramesItem,
 } from '@/types/entity/conversationStream'
 import { DEFAULT_ERROR_MESSAGE } from '@/utils/api'
+import { codeminionLifecycle, isQuestionOpen } from '@/utils/codeminionChat'
 import { collectDecidableSteps } from '@/utils/thoughtTree'
 import toaster from '@/utils/toaster'
 
-import { chatGenerationStore } from './chatGeneration'
+import { chatGenerationStore, closeProcessSteps } from './chatGeneration'
 import { chatsStore } from './chats'
 import { appliedFrames, conversationPlacement } from './conversationPlacement'
 import { conversationStateStore } from './conversationState'
-import { conversationEventsStore, sendEnded, settleDecision } from './conversationStream'
+import {
+  conversationEventsStore,
+  isLive,
+  keptEntries,
+  sendEnded,
+  settleDecision,
+  stopPhase,
+} from './conversationStream'
 import { DeadlineError } from './utils/deadline'
 
 /**
+ * The conversation takes no more turns, or its session ended: nothing can stop it, no reply runs
+ * and no stop is under way. A session idle between turns can still be stopped, so it is not ended.
+ */
+const isEnded = (state: ConversationState): boolean =>
+  state.input === 'closed' || (!state.can_stop && !isLive(state) && !stopPhase(state))
+
+/**
+ * Nothing is in progress until new frames come: the session sleeps and no reply runs, or the
+ * session waits on the user's answer to an open question (its reply is live, but it works on nothing)
+ */
+const isAtRest = (state: ConversationState): boolean =>
+  (codeminionLifecycle(state)?.kind === 'sleeping' && !isLive(state)) || isQuestionOpen(state)
+
+/**
  * The chat's new state. Seam: a source that reacts to its own slice (`state.sources.<name>`) plugs
- * in here.
+ * in here. An ended conversation or session closes the process steps left open.
  */
 const applyConversationState = (chat: Conversation, state: ConversationState) => {
   conversationStateStore.apply(chat.id, state)
   conversationPlacement.onState(chat.id, state)
+  if (isEnded(state)) closeProcessSteps(chat.id)
+  else if (isAtRest(state)) closeProcessSteps(chat.id, 'idle')
+  if (!isLive(state)) keptEntries.settle(chat)
 }
 
 /** Entries the current listen of each chat has applied frames to */
@@ -60,21 +85,22 @@ const trustedWaiting = (entry: ChatMessage): Thought[] => collectDecidableSteps(
 const isOpenTurn = (entry: ChatMessage): boolean =>
   !!entry.inProgress || trustedWaiting(entry).length > 0
 
-/** The entry's frames are about to be applied again from the turn's start */
+/** The entry's frames are about to be applied again from the turn's start: empties what they built */
 const clearEntry = (entry: ChatMessage) => {
-  entry.response = ''
-  entry.thoughts = []
-  entry.a2uiEnvelopes = []
+  chatGenerationStore._clearFrames(entry)
   appliedFrames.forget(entry)
 }
 
 /**
- * A send or decide stream in this tab feeds the entry with frame_ids: the replay is not applied
- * over it, only its new frames are. An entry that received a line without frame_id, or holds no
- * frame_id yet (its content came from the history, not from frames), is rebuilt.
+ * A send or decide stream in this tab feeds the entry with frame_ids, or fed it and ended without
+ * `last` (a kept entry): the replay is not applied over it, only its new frames are. An entry that
+ * received a line without frame_id, or holds no frame_id yet (its content came from the history,
+ * not from frames), is rebuilt.
  */
 const isFedWithIds = (entry: ChatMessage): boolean =>
-  sendEnded.isFed(entry) && appliedFrames.hasAny(entry) && !appliedFrames.sawIdless(entry)
+  (sendEnded.isFed(entry) || keptEntries.has(entry)) &&
+  appliedFrames.hasAny(entry) &&
+  !appliedFrames.sawIdless(entry)
 
 /** The entry is live until its `last` frame, unless this tab's send stream already ended its turn */
 const setLive = (entry: ChatMessage) => {
@@ -158,7 +184,7 @@ const applyToEntry = (
  * this listen sees an entry:
  * - one the history loaded is rebuilt from its frames when it is the open turn (no cursor: the
  *   stream replays it from its start) and goes live, unless a send or decide stream in this tab
- *   feeds it with frame_ids: then it only goes live; an earlier, finished entry only merges a late
+ *   feeds it with frame_ids, or fed it and was kept: then it only goes live; an earlier, finished entry only merges a late
  *   frame, keeping its content and staying finished;
  * - one a refresh appended (a turn another tab started) is rebuilt from its frames, which repeat
  *   the content it was fetched with, and goes live;

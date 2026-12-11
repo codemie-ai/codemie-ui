@@ -127,4 +127,24 @@ describe('getNavigationTabs — auditor role', () => {
       expect(childIds).not.toContain('cost_centers_management')
     })
   })
+
+  it('auditor and maintainer lists have no CodeMinions entry', async () => {
+    vi.resetModules()
+    vi.doMock('@/utils/featureFlags', () => ({
+      isBudgetManagementEnabled: () => true,
+      isUserManagementEnabled: () => true,
+      isMcpEnabled: () => false,
+      isCostCentersEnabled: () => false,
+      isTeamsEnabled: () => false,
+      isMarketplaceManagementEnabled: () => true,
+    }))
+    const { getNavigationTabs } = await import('@/pages/settings/tabs')
+    const childIds = (...args: [boolean, boolean, boolean, boolean, boolean]) =>
+      getNavigationTabs(...args)
+        .find((t) => t.id === 'administration')
+        ?.children?.map((c) => c.id) ?? []
+
+    expect(childIds(false, false, false, false, true)).not.toContain('codeminions_enablement')
+    expect(childIds(false, false, true, false, false)).not.toContain('codeminions_enablement')
+  })
 })

@@ -31,6 +31,8 @@ import { AssistantFormContext } from '../../AssistantForm'
 
 interface SystemPromptProps {
   isAIGenerated?: boolean
+  showAIGeneration?: boolean
+  required?: boolean
   promptVariables: AssistantPromptVariable[]
   onUpdatePromptVariables: (variables: AssistantPromptVariable[]) => void
   value: string
@@ -48,6 +50,8 @@ const SystemPrompt = forwardRef<TextareaRef, SystemPromptProps>(
   (
     {
       isAIGenerated,
+      showAIGeneration,
+      required,
       value,
       error,
       onChange,
@@ -164,6 +168,8 @@ const SystemPrompt = forwardRef<TextareaRef, SystemPromptProps>(
     > = {
       ref,
       value,
+      showAIGeneration,
+      required,
       onBlur,
       onPromptChange: handleUserPromptChange,
       onShowGenAIPopup: handleShowGenAIPopup,

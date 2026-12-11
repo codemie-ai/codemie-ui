@@ -35,6 +35,8 @@ const { mockSubmitA2uiAction, mockChatsStore, mockChatContext, capturedHandler }
     mockSubmitA2uiAction: vi.fn(),
     mockChatsStore: {
       currentChat: { id: 'chat-1', isWorkflow: false, history: [] as ChatMessage[][] },
+      // One mock store answers every useSnapshot: the conversation state of no chat
+      byChat: {},
     },
     mockChatContext: { isSharedPage: false },
     capturedHandler: { current: null as ((event: unknown) => void) | null },

@@ -57,6 +57,8 @@ export const SEND_REFUSALS: Record<string, RefusalText> = {
         )} in a message. Change the message and send it again.`
       : 'This assistant cannot take this message. Change it and send it again.'
   },
+  other_codeminion: () =>
+    'This chat already has a CodeMinion. A chat can hold only one CodeMinion; start a new chat to talk to another one.',
 }
 
 const UNPROCESSABLE_STATUS = 422

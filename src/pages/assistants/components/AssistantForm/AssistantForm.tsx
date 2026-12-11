@@ -15,7 +15,15 @@
 
 import { yupResolver } from '@hookform/resolvers/yup'
 import uniq from 'lodash/uniq'
-import { forwardRef, useCallback, useEffect, useImperativeHandle, useMemo, useState } from 'react'
+import {
+  forwardRef,
+  useCallback,
+  useEffect,
+  useImperativeHandle,
+  useMemo,
+  useRef,
+  useState,
+} from 'react'
 import { Controller, useForm } from 'react-hook-form'
 import { useSnapshot } from 'valtio'
 import * as Yup from 'yup'
@@ -49,8 +57,20 @@ import {
 } from '@/pages/assistants/hooks/useMissingIntegrationsModal'
 import { buildEffortRule } from '@/pages/assistants/utils/effortConstraints'
 import { buildTemperatureRule } from '@/pages/assistants/utils/temperatureConstraints'
+import {
+  AssistantFeatures,
+  getAssistantFeatures,
+  useCodeMinionsEnabled,
+  withCodeMinionsFlag,
+} from '@/pages/chat/hooks/useAssistantFeatures'
 import { assistantsStore, userStore } from '@/store'
 import { providersStore } from '@/store/providers'
+import { settingsStore } from '@/store/settings'
+import {
+  CodeMinionFormValue,
+  mergeCodeminion,
+  toCodeminionFormValue,
+} from '@/store/utils/assistants'
 import {
   Assistant,
   AssistantAIGeneratedFields,
@@ -61,6 +81,7 @@ import {
   AssistantContext,
   ContextType,
 } from '@/types/entity/assistant'
+import { CodeMinionConfig } from '@/types/entity/codeminion'
 import { GuardrailEntity } from '@/types/entity/guardrail'
 import { MCPServerDetails } from '@/types/entity/mcp'
 import { Provider } from '@/types/entity/provider'
@@ -74,9 +95,26 @@ import { compareFormData } from '../../utils/compareFormData'
 import { resolveInitialLlmModelType } from '../../utils/resolveInitialLlmModelType'
 import AssistantSelector from '../AssistantSelector'
 import { AssistantFormContext } from './AssistantFormContext'
+import CodeMinionSection, {
+  MAX_CODEMINION_PLUGINS,
+  MAX_CODEMINION_REPOSITORIES,
+} from './CodeMinion/CodeMinionSection'
+import {
+  classifyIntegrationIds,
+  MAX_CODEMINION_INTEGRATIONS,
+  OUT_OF_PROJECT_MESSAGE,
+} from './CodeMinion/IntegrationsPicker'
+import {
+  CODEMINION_PUBLIC_HOSTS_ERROR,
+  MAX_CODEMINION_PUBLIC_HOSTS,
+  PUBLIC_HOSTS_SETUP_MAX_MESSAGE,
+  PUBLIC_HOSTS_WORK_MAX_MESSAGE,
+} from './CodeMinion/publicHostGroups'
 import LLMSelector from './components/LLMSelector'
 import RefineAssistantModal from '../RefineAssistantModal/RefineAssistantModal'
 import { AssistantSetupSection } from './components/AssistantSetup'
+import ModelSelectorField from './components/AssistantSetup/ModelSelectorField'
+import SystemInstructionsField from './components/AssistantSetup/SystemInstructionsField'
 import { isBackendFileUrl } from './components/AssistantSetup/utils/getFileNameFromUrl'
 import ContextSelector from './components/ContextSelector'
 import HeadroomConfigField, { DEFAULT_HEADROOM_CONFIG } from './components/HeadroomConfig'
@@ -111,6 +149,157 @@ const systemPromptVariablesValidator = (value, { parent, createError }) => {
   return true
 }
 
+// A CodeMinion save refusal the form can point at, matched by the field path the backend names
+const CODEMINION_ROW_ERROR_RE = /\bcodeminion\.(plugins|repositories)(\[\d+\]|\.\d+)/
+const CODEMINION_PUBLIC_HOSTS_ERROR_RE = /\bcodeminion\.public_hosts/
+const INSTRUCTIONS_ERROR_RE = /\b(system_prompt|instructions)\s*:/
+const HTTP_UNPROCESSABLE = 422
+// Blank rows are dropped before the save, so the position the backend names may not be the row shown
+export const CODEMINION_ROW_ERROR =
+  'The server refused a plugin or repository row. Check the Claude Code plugins and repositories, then save again.'
+
+// Read from the form context: the CodeMinion rules apply only to a CodeMinion
+const IS_CODEMINION = '$codeminion'
+
+const hasUserInfo = (url: string) => /^https?:\/\/[^/?#]*@/i.test(url)
+
+// Leading "-" would be read as a git option
+const notOption = (label: string) =>
+  Yup.string()
+    .optional()
+    .when(IS_CODEMINION, {
+      is: true,
+      then: (s) =>
+        s.test(
+          'not-option',
+          `${label} must not start with "-"`,
+          (value) => !value?.startsWith('-')
+        ),
+    })
+
+const codeminionRepositorySchema = Yup.object({
+  url: Yup.string()
+    .default('')
+    .when(IS_CODEMINION, {
+      is: true,
+      then: (s) =>
+        s
+          .trim()
+          .required('Repository URL is required')
+          .matches(/^https?:\/\//i, 'Repository URL must start with http:// or https://')
+          .test(
+            'no-user-info',
+            'Repository URL must not contain a user name or password',
+            (value) => !value || !hasUserInfo(value)
+          ),
+    }),
+  branch: notOption('Branch'),
+  name: notOption('Name'),
+})
+
+const integrationIds = (label: string) =>
+  Yup.array()
+    .of(Yup.string().required())
+    .when(IS_CODEMINION, {
+      is: true,
+      then: (s) =>
+        s
+          .max(
+            MAX_CODEMINION_INTEGRATIONS,
+            `At most ${MAX_CODEMINION_INTEGRATIONS} ${label} allowed`
+          )
+          // The ids held by another project, worked out by the form from the loaded settings
+          .test('in-project', OUT_OF_PROJECT_MESSAGE, function check(ids) {
+            const held = this.options.context?.outOfProject as Set<string> | undefined
+            return !held || !ids?.some((id) => held.has(id))
+          }),
+    })
+
+// The backend's rules for a plugin row (CodeMinionPlugin), matched in full
+const PLUGIN_MARKETPLACE_RE = /^https:\/\/[A-Za-z0-9.-]+(:\d+)?\/[A-Za-z0-9._~/-]+$/
+const PLUGIN_NAME_RE = /^[a-z0-9][a-z0-9._-]{0,63}$/
+const pluginRow = (path: string) => Number(/plugins\[(\d+)\]/.exec(path)?.[1] ?? 0) + 1
+
+// A new row with both fields blank is dropped on save; a half-filled row, or a saved row with a
+// blank field, is an error so clearing fields never silently deletes a saved plugin
+const pluginField = (field: string, pattern: RegExp, describe: string) =>
+  Yup.string()
+    .default('')
+    .when(IS_CODEMINION, {
+      is: true,
+      then: (s) =>
+        s.test('plugin-field', function check(value) {
+          const { marketplace, plugin, saved } = this.parent as {
+            marketplace?: string
+            plugin?: string
+            saved?: boolean
+          }
+          const blank = !value?.trim()
+          if (blank && !saved && !marketplace?.trim() && !plugin?.trim()) return true
+          // Names the row and the field, never the value
+          if (blank)
+            return this.createError({
+              message: `Plugin ${pluginRow(this.path)}: ${field} is required`,
+            })
+          return (
+            pattern.test(value) ||
+            this.createError({ message: `Plugin ${pluginRow(this.path)}: ${describe}` })
+          )
+        }),
+    })
+
+const codeminionPluginSchema = Yup.object({
+  marketplace: pluginField(
+    'marketplace',
+    PLUGIN_MARKETPLACE_RE,
+    'the marketplace must be an https URL with a path, without a user name'
+  ),
+  plugin: pluginField(
+    'plugin',
+    PLUGIN_NAME_RE,
+    'the plugin name must use lower-case letters, digits, ".", "_" or "-", at most 64 characters'
+  ),
+})
+
+const publicHostsPhase = (message: string) =>
+  Yup.array()
+    .of(Yup.string().required())
+    .default([])
+    .when(IS_CODEMINION, {
+      is: true,
+      then: (s) => s.max(MAX_CODEMINION_PUBLIC_HOSTS, message),
+    })
+
+const codeminionSchema = Yup.object({
+  agent: Yup.string<CodeMinionFormValue['agent']>().default('claude-code'),
+  repositories: Yup.array()
+    .of(codeminionRepositorySchema)
+    .default([])
+    .when(IS_CODEMINION, {
+      is: true,
+      then: (s) =>
+        s.max(
+          MAX_CODEMINION_REPOSITORIES,
+          `At most ${MAX_CODEMINION_REPOSITORIES} repositories are allowed`
+        ),
+    }),
+  integrations: integrationIds('integrations are').default([]),
+  setup_integrations: integrationIds('setup integrations are').nullable().default(null),
+  setup_script: Yup.string().default(''),
+  plugins: Yup.array()
+    .of(codeminionPluginSchema)
+    .default([])
+    .when(IS_CODEMINION, {
+      is: true,
+      then: (s) =>
+        s.max(MAX_CODEMINION_PLUGINS, `At most ${MAX_CODEMINION_PLUGINS} plugins are allowed`),
+    }),
+  public_hosts: Yup.object({
+    setup: publicHostsPhase(PUBLIC_HOSTS_SETUP_MAX_MESSAGE),
+    work: publicHostsPhase(PUBLIC_HOSTS_WORK_MAX_MESSAGE),
+  }),
+})
+
 const formSchema = Yup.object()
   .shape({
     project: Yup.string().required(),
@@ -119,8 +308,13 @@ const formSchema = Yup.object()
     is_global: Yup.boolean().default(false),
     slug: Yup.string(),
     description: Yup.string().required('Description is required'),
+    // A CodeMinion may run without instructions
     system_prompt: Yup.string()
-      .required('System instructions are required')
+      .default('')
+      .when(IS_CODEMINION, {
+        is: true,
+        otherwise: (s) => s.required('System instructions are required'),
+      })
       .test('format', systemPromptVariablesValidator),
     icon_url: Yup.string()
       .nullable()
@@ -129,7 +323,10 @@ const formSchema = Yup.object()
         if (!value || isBackendFileUrl(value)) return true
         return /^https?:\/\/.+/.test(value)
       }),
-    llm_model_type: Yup.string(),
+    llm_model_type: Yup.string().when(IS_CODEMINION, {
+      is: true,
+      then: (s) => s.required('LLM model is required'),
+    }),
     enable_image_generation: Yup.boolean().default(false),
     image_generation_model: Yup.string().nullable().optional(),
     file_attachment_enabled: Yup.boolean().default(true),
@@ -202,23 +399,49 @@ const formSchema = Yup.object()
     enabled_builtin_subagents: Yup.array().of(Yup.string()).default([]),
     tool_call_policy: Yup.string().default(ToolCallPolicy.AUTO_APPROVE),
     allow_override: Yup.boolean().default(false),
+    codeminion: codeminionSchema,
   })
   .shape(guardrailAssignmentsSchema)
+
+/** Which form sections an assistant type shows; every section of the form reads this one map. */
+export const getSectionVisibility = (features: AssistantFeatures) => ({
+  /** Slug, conversation starters and the Extra configuration accordion */
+  assistantFields: features.assistantConfig,
+  /** The model next to the CodeMinion's agent instead of inside Extra configuration */
+  modelInline: features.codeminionConfig,
+  interactiveFeatures: features.assistantConfig,
+  context: features.assistantConfig,
+  // Chat-side keys turn these off for other types (AgentCore) too; the form hides them only here
+  imageGeneration: features.assistantConfig,
+  fileAttachments: features.assistantConfig,
+  skills: features.assistantConfig,
+  tools: features.assistantConfig,
+  hedging: features.assistantConfig,
+  codeminion: features.codeminionConfig,
+  aiGeneration: features.aiGeneration,
+})
+
+export type SectionVisibility = ReturnType<typeof getSectionVisibility>
 
 export { AssistantFormContext }
 
 export type AssistantFormSchema = Yup.InferType<typeof formSchema>
 
+/** What the form submits: the form values with `codeminion` as the config to store */
+export type AssistantFormValues = Omit<AssistantFormSchema, 'codeminion'> & {
+  codeminion?: CodeMinionConfig
+}
+
 export interface AssistantFormRef {
   submit: () => void
-  getValues: () => AssistantFormSchema
+  getValues: () => AssistantFormValues
   addAIGeneratedFields: (values: AssistantAIGeneratedFields) => void
   handleRefineWithAI: () => void
   unblockTransition: () => void
   /** Open the missing-integrations modal for a validation result obtained outside the form. */
   showMissingIntegrations: (
     validation: NonNullable<SubmitResponse['validation']>,
-    values: AssistantFormSchema
+    values: AssistantFormValues
   ) => void
 }
 
@@ -226,7 +449,7 @@ interface AssistantFormProps {
   isEditing?: boolean
   isChatConfig?: boolean
   assistant?: Assistant
-  onSubmit: (values: AssistantFormSchema, skipValidation?: boolean) => Promise<SubmitResponse>
+  onSubmit: (values: AssistantFormValues, skipValidation?: boolean) => Promise<SubmitResponse>
   onSuccess?: () => void
   onCancel?: () => void
   showNewIntegrationPopup: (project: string, credentialType: string) => void
@@ -243,6 +466,14 @@ const AssistantForm = forwardRef<AssistantFormRef, AssistantFormProps>(
     const isCodemieAssistant = !assistant?.type || assistant.type === AssistantType.CODEMIE
     const { builtinSubagentsCatalog, getBuiltinSubagentsCatalog } = useSnapshot(assistantsStore)
     const toolPermissionsEnabled = isFeatureEnabled(FEATURE_FLAGS.TOOL_PERMISSIONS)
+    const codeMinionsEnabled = useCodeMinionsEnabled()
+    const SECTION_VISIBILITY = getSectionVisibility(
+      withCodeMinionsFlag(
+        getAssistantFeatures(assistant?.type),
+        assistant?.type,
+        codeMinionsEnabled
+      )
+    )
     const [toolkits, setToolkits] = useState<AssistantToolkit[]>(assistant?.toolkits ?? [])
     const [disabledContextTools, setDisabledContextTools] = useState<string[]>(
       assistant?.disabled_context_tools ?? []
@@ -289,6 +520,13 @@ const AssistantForm = forwardRef<AssistantFormRef, AssistantFormProps>(
         .replace(/-+/g, '-')
         .replace(/(?:^-)|(?:-$)/g, '')
 
+    // The schema reads this at validation; the ids held by another project are set below, once the
+    // form values and the loaded settings are known
+    const resolverContext = useRef({
+      codeminion: SECTION_VISIBILITY.codeminion,
+      outOfProject: new Set<string>(),
+    })
+    const [settingsLoaded, setSettingsLoaded] = useState(false)
     const {
       control,
       formState,
@@ -303,6 +541,8 @@ const AssistantForm = forwardRef<AssistantFormRef, AssistantFormProps>(
       mode: 'all',
       // eslint-disable-next-line @typescript-eslint/no-explicit-any
       resolver: yupResolver(formSchema) as any,
+      // The resolver hands this to the schema as its context (`$codeminion`)
+      context: resolverContext.current,
       defaultValues: {
         project: assistant?.project ?? '',
         name: assistant?.name ?? '',
@@ -336,11 +576,33 @@ const AssistantForm = forwardRef<AssistantFormRef, AssistantFormProps>(
         skill_ids: assistant?.skills?.map((s) => s.id) ?? [],
         enabled_builtin_subagents: assistant?.enabled_builtin_subagents ?? [],
         tool_call_policy:
-          assistant?.tool_permissions?.tool_call_policy ?? ToolCallPolicy.AUTO_APPROVE,
+          assistant?.tool_permissions?.tool_call_policy ??
+          (SECTION_VISIBILITY.codeminion
+            ? ToolCallPolicy.APPROVE_FOR_ME
+            : ToolCallPolicy.AUTO_APPROVE),
         allow_override: assistant?.tool_permissions?.allow_override ?? false,
+        codeminion: toCodeminionFormValue(assistant?.codeminion),
       },
     })
     const { errors } = formState
+    // List-level CodeMinion errors have no field of their own to show them
+    // A CodeMinion has no model params fields: a model switch clears what was tuned for the old one
+    const clearModelParams = () => {
+      setValue('temperature', undefined)
+      setValue('top_p', undefined)
+      setValue('effort', undefined)
+    }
+
+    const codeminionListErrors = [
+      errors.codeminion?.repositories?.message ?? errors.codeminion?.repositories?.root?.message,
+      errors.codeminion?.integrations?.message,
+      errors.codeminion?.setup_integrations?.message,
+      errors.codeminion?.plugins?.message ?? errors.codeminion?.plugins?.root?.message,
+      errors.codeminion?.public_hosts?.setup?.message ??
+        errors.codeminion?.public_hosts?.setup?.root?.message,
+      errors.codeminion?.public_hosts?.work?.message ??
+        errors.codeminion?.public_hosts?.work?.root?.message,
+    ].filter((message): message is string => !!message)
 
     const formId = FormIDs.ASSISTANT_FORM
 
@@ -382,13 +644,17 @@ const AssistantForm = forwardRef<AssistantFormRef, AssistantFormProps>(
         top_p: toNumberOrNull(values.top_p),
         effort: toEffortOrNull(values.effort),
         tools_tokens_size_limit: toNumberOrNull(values.tools_tokens_size_limit),
+        // A CodeMinion always has a policy: the section shows it whatever the feature flag says
         tool_permissions:
-          isCodemieAssistant && toolPermissionsEnabled
+          (isCodemieAssistant && toolPermissionsEnabled) || SECTION_VISIBILITY.codeminion
             ? {
                 tool_call_policy: values.tool_call_policy,
                 allow_override: !!values.allow_override,
               }
             : assistant?.tool_permissions,
+        codeminion: SECTION_VISIBILITY.codeminion
+          ? mergeCodeminion(assistant?.codeminion, values.codeminion)
+          : undefined,
       }
     }
 
@@ -405,6 +671,28 @@ const AssistantForm = forwardRef<AssistantFormRef, AssistantFormProps>(
       [] // stable: only wraps the setState setter, which never changes
     )
 
+    /** Toasts a refused save and shows it inline, under the field a CodeMinion refusal names. */
+    const showSaveError = (error: string, message?: string, status?: number) => {
+      const text = message ?? error
+      // Only a validation refusal (422) points at a field; every other refusal keeps the toast
+      const isFieldRefusal = SECTION_VISIBILITY.codeminion && status === HTTP_UNPROCESSABLE
+      if (isFieldRefusal && CODEMINION_ROW_ERROR_RE.test(text)) {
+        setFormSubmitError(CODEMINION_ROW_ERROR)
+        return
+      }
+      if (isFieldRefusal && CODEMINION_PUBLIC_HOSTS_ERROR_RE.test(text)) {
+        setFormSubmitError(CODEMINION_PUBLIC_HOSTS_ERROR)
+        return
+      }
+      if (isFieldRefusal && INSTRUCTIONS_ERROR_RE.test(text)) {
+        // Cleared by the field's own validation on the next edit
+        setError('system_prompt', { type: 'server', message: text })
+        return
+      }
+      toaster.error(error)
+      setFormSubmitError(text)
+    }
+
     const {
       isSubmitting,
       missingIntegrationsState,
@@ -419,9 +707,8 @@ const AssistantForm = forwardRef<AssistantFormRef, AssistantFormProps>(
       unblockTransition,
       onToolkitsUpdate: handleToolkitsChange,
       // The modal's own submit paths bypass handleFormSubmit, so surface their failures here.
-      onError: (error, message) => {
-        toaster.error(error)
-        setFormSubmitError(message ?? error)
+      onError: (error, message, status) => {
+        showSaveError(error, message, status)
         blockTransition()
       },
     })
@@ -470,10 +757,7 @@ const AssistantForm = forwardRef<AssistantFormRef, AssistantFormProps>(
           message: result.fieldErrors['headroom_config.strategy'],
         })
       }
-      if (result?.error) {
-        toaster.error(result.error)
-        setFormSubmitError(result.message ?? result.error)
-      }
+      if (result?.error) showSaveError(result.error, result.message, result.status)
       if (result && !result.success) {
         blockTransition()
       }
@@ -495,6 +779,19 @@ const AssistantForm = forwardRef<AssistantFormRef, AssistantFormProps>(
     }, [toolkits, mcpServers, assistant])
 
     const project = watch('project')
+    const { settings: availableSettings } = useSnapshot(settingsStore)
+    const agentIntegrationIds = watch('codeminion.integrations')
+    const setupIntegrationIds = watch('codeminion.setup_integrations')
+    resolverContext.current.outOfProject = new Set(
+      SECTION_VISIBILITY.codeminion
+        ? classifyIntegrationIds(
+            [...(agentIntegrationIds ?? []), ...(setupIntegrationIds ?? [])],
+            availableSettings,
+            project,
+            settingsLoaded
+          ).outOfProject
+        : []
+    )
     // The backend ignores the stored value unless the platform flag is on, so the form must too.
     const smartToolsEnabled =
       isSmartToolSelectionAvailable && (watch('smart_tool_selection_enabled') ?? false)
@@ -524,6 +821,7 @@ const AssistantForm = forwardRef<AssistantFormRef, AssistantFormProps>(
     )
 
     const addAIGeneratedFields = (fields: AssistantAIGeneratedFields) => {
+      if (!SECTION_VISIBILITY.aiGeneration) return
       setValue('name', fields.name, { shouldValidate: true, shouldDirty: true })
       setValue('slug', getSlugFromName(fields.name), { shouldDirty: true })
       setValue('description', fields.description, { shouldValidate: true, shouldDirty: true })
@@ -604,6 +902,7 @@ const AssistantForm = forwardRef<AssistantFormRef, AssistantFormProps>(
     )
 
     const handleRefineWithAI = () => {
+      if (!SECTION_VISIBILITY.aiGeneration) return
       setShowRefinePromptPopup(true)
     }
 
@@ -701,9 +1000,11 @@ const AssistantForm = forwardRef<AssistantFormRef, AssistantFormProps>(
                 <Button variant="secondary" onClick={handleCancel}>
                   Cancel
                 </Button>
-                <Button variant="magical" onClick={handleRefineWithAI}>
-                  Refine
-                </Button>
+                {SECTION_VISIBILITY.aiGeneration && (
+                  <Button variant="magical" onClick={handleRefineWithAI}>
+                    Refine
+                  </Button>
+                )}
                 <Button onClick={handleFormSubmit}>Save</Button>
               </div>
             </div>
@@ -721,211 +1022,258 @@ const AssistantForm = forwardRef<AssistantFormRef, AssistantFormProps>(
             promptVariables={promptVariables}
             onNameChange={handleNameChange}
             isCompactView={isChatConfig || isMobileLayout}
+            visibility={SECTION_VISIBILITY}
           />
 
-          <InteractiveFeaturesAccordion control={control} />
+          {SECTION_VISIBILITY.codeminion && (
+            <>
+              <CodeMinionSection
+                control={control}
+                project={project}
+                assistantId={isEditing ? assistant?.id : undefined}
+                onSettingsLoaded={() => setSettingsLoaded(true)}
+                // The popup opens for the type of the row it was asked from
+                onAddIntegration={(type) => showNewIntegrationPopup(project, type)}
+                modelField={
+                  <ModelSelectorField
+                    control={control}
+                    getValues={getValues}
+                    setValue={setValue}
+                    onModelSwitch={clearModelParams}
+                  />
+                }
+                instructionsField={
+                  <SystemInstructionsField
+                    control={control}
+                    setValue={setValue}
+                    promptVariables={promptVariables}
+                    // A CodeMinion may run without instructions
+                    required={false}
+                    showAIGeneration={SECTION_VISIBILITY.aiGeneration}
+                    aiGeneratedFieldMarkers={aiGeneratedFieldMarkers}
+                    setAiGeneratedFieldMarkers={setAiGeneratedFieldMarkers}
+                  />
+                }
+              />
+              {codeminionListErrors.map((message) => (
+                <p key={message} role="alert" className="text-xs text-text-error">
+                  {message}
+                </p>
+              ))}
+            </>
+          )}
 
-          <div data-onboarding="assistant-context-datasources-accordion">
-            <Accordion
-              title={isDataSourcesSurfaceEnabled ? 'Context & Data Sources' : 'Context'}
-              description={
-                isDataSourcesSurfaceEnabled
-                  ? 'Connect your assistant to relevant data, documents, or supporting agents.'
-                  : 'Connect your assistant to supporting agents.'
-              }
-              defaultOpen={false}
-              forceOpen={!!errors.headroom_config}
-            >
-              <div className="px-4 pb-4 flex flex-col gap-6">
-                <div data-onboarding="assistant-datasource-context-field">
+          {SECTION_VISIBILITY.interactiveFeatures && (
+            <InteractiveFeaturesAccordion control={control} />
+          )}
+
+          {SECTION_VISIBILITY.context && (
+            <div data-onboarding="assistant-context-datasources-accordion">
+              <Accordion
+                title={isDataSourcesSurfaceEnabled ? 'Context & Data Sources' : 'Context'}
+                description={
+                  isDataSourcesSurfaceEnabled
+                    ? 'Connect your assistant to relevant data, documents, or supporting agents.'
+                    : 'Connect your assistant to supporting agents.'
+                }
+                defaultOpen={false}
+                forceOpen={!!errors.headroom_config}
+              >
+                <div className="px-4 pb-4 flex flex-col gap-6">
+                  <div data-onboarding="assistant-datasource-context-field">
+                    <Controller
+                      name="context"
+                      control={control}
+                      render={({ field }) => (
+                        <ContextSelector
+                          {...field}
+                          isAIGenerated={aiGeneratedFieldMarkers.context}
+                          enlargedLabel
+                          display="chip"
+                        />
+                      )}
+                    />
+                  </div>
+                  <div data-onboarding="assistant-sub-assistants-field">
+                    <div className="flex flex-col gap-4">
+                      <Controller
+                        name="nestedAssistants"
+                        control={control}
+                        render={({ field }) => (
+                          <AssistantSelector
+                            {...field}
+                            project={project}
+                            scope={ASSISTANT_INDEX_SCOPES.PROJECT_WITH_MARKETPLACE}
+                            enlargedLabel
+                            extraOptionsTop={builtinSubagentOptions}
+                            onChange={(next) => {
+                              // Split selection into:
+                              // - regular assistants (nestedAssistants)
+                              // - built-in subagents (enabled_builtin_subagents)
+                              // Important: builtinSubagentOptions may still be loading; in that case,
+                              // preserve the "old approach" by also treating currently enabled ids
+                              // (and any option flagged as built-in) as built-ins.
+                              const builtinIds = new Set([
+                                ...builtinSubagentOptions.map((o) => o.id),
+                                ...(enabledBuiltinSubagents ?? []),
+                              ])
+                              const isBuiltin = (o: any) =>
+                                !!o?.is_builtin_subagent || builtinIds.has(o.id)
+
+                              const selectedBuiltinIds = next.filter(isBuiltin).map((o) => o.id)
+                              const selectedAssistants = next.filter((o) => !isBuiltin(o))
+
+                              field.onChange(selectedAssistants)
+                              setValue('enabled_builtin_subagents', selectedBuiltinIds, {
+                                shouldDirty: true,
+                                shouldValidate: true,
+                              })
+                            }}
+                            value={[
+                              ...(field.value ?? []),
+                              ...(enabledBuiltinSubagents ?? []).map((id) => {
+                                const found = builtinSubagentOptions.find((o) => o.id === id)
+                                return (
+                                  found ?? {
+                                    id,
+                                    name: id,
+                                    iconUrl: '',
+                                    is_builtin_subagent: true,
+                                  }
+                                )
+                              }),
+                            ]}
+                          />
+                        )}
+                      />
+                    </div>
+                  </div>
+                  {isHeadroomEnabled && (
+                    <div className="flex flex-col gap-4">
+                      <div className="text-sm leading-6 text-text-primary">
+                        Context compression (Headroom)
+                      </div>
+                      <Controller
+                        name="headroom_config"
+                        control={control}
+                        render={({ field }) => (
+                          <HeadroomConfigField
+                            value={field.value as HeadroomConfigType | null | undefined}
+                            onChange={(next) => {
+                              clearErrors('headroom_config')
+                              field.onChange(next)
+                            }}
+                            error={(errors.headroom_config as any)?.strategy?.message}
+                          />
+                        )}
+                      />
+                    </div>
+                  )}
+                  <GuardrailAssignmentPanel
+                    project={project}
+                    entityType={GuardrailEntity.ASSISTANT}
+                    isEmbedded={isChatConfig}
+                    control={control}
+                    formState={formState}
+                    trigger={trigger}
+                    getValues={getValues}
+                  />
+                </div>
+              </Accordion>
+            </div>
+          )}
+
+          {SECTION_VISIBILITY.imageGeneration && (
+            <div data-onboarding="assistant-image-generation-accordion">
+              <Accordion
+                title="Image generation"
+                description="Enable optional image generation for this assistant."
+                defaultOpen={false}
+              >
+                <div className="px-4 pb-4 flex flex-col gap-6">
                   <Controller
-                    name="context"
+                    name="enable_image_generation"
                     control={control}
                     render={({ field }) => (
-                      <ContextSelector
-                        {...field}
-                        isAIGenerated={aiGeneratedFieldMarkers.context}
-                        enlargedLabel
-                        display="chip"
+                      <Switch
+                        label="Enable image generation"
+                        labelClassName="font-ui-mono text-sm leading-6"
+                        value={!!field.value}
+                        onChange={(e) => {
+                          const isEnabled = e.target.checked
+                          setValue('enable_image_generation', isEnabled, { shouldDirty: false })
+                          if (!isEnabled) {
+                            setValue('image_generation_model', '', { shouldDirty: false })
+                          }
+                        }}
+                      />
+                    )}
+                  />
+
+                  <Controller
+                    name="enable_image_generation"
+                    control={control}
+                    render={({ field: enableField }) =>
+                      enableField.value ? (
+                        <Controller
+                          name="image_generation_model"
+                          control={control}
+                          render={({ field }) => (
+                            <LLMSelector
+                              label="Image generation model:"
+                              placeholder="Use system default"
+                              className="w-full"
+                              value={field.value ?? ''}
+                              modelType="imageGeneration"
+                              allowEmpty
+                              onChange={(value) =>
+                                setValue('image_generation_model', value, {
+                                  shouldDirty: false,
+                                })
+                              }
+                            />
+                          )}
+                        />
+                      ) : (
+                        <></>
+                      )
+                    }
+                  />
+                </div>
+              </Accordion>
+            </div>
+          )}
+
+          {SECTION_VISIBILITY.fileAttachments && (
+            <div data-onboarding="assistant-file-attachments-accordion">
+              <Accordion
+                title="File attachments"
+                description="Allow users to attach files in chat with this assistant."
+                defaultOpen={false}
+              >
+                <div className="px-4 pb-4 flex flex-col gap-6">
+                  <Controller
+                    name="file_attachment_enabled"
+                    control={control}
+                    render={({ field }) => (
+                      <Switch
+                        label="Enable file attachments"
+                        labelClassName="font-ui-mono text-sm leading-6"
+                        value={field.value !== false}
+                        onChange={(e) => {
+                          setValue('file_attachment_enabled', e.target.checked, {
+                            shouldDirty: false,
+                          })
+                        }}
                       />
                     )}
                   />
                 </div>
-                <div data-onboarding="assistant-sub-assistants-field">
-                  <div className="flex flex-col gap-4">
-                    <Controller
-                      name="nestedAssistants"
-                      control={control}
-                      render={({ field }) => (
-                        <AssistantSelector
-                          {...field}
-                          project={project}
-                          scope={ASSISTANT_INDEX_SCOPES.PROJECT_WITH_MARKETPLACE}
-                          enlargedLabel
-                          extraOptionsTop={builtinSubagentOptions}
-                          onChange={(next) => {
-                            // Split selection into:
-                            // - regular assistants (nestedAssistants)
-                            // - built-in subagents (enabled_builtin_subagents)
-                            // Important: builtinSubagentOptions may still be loading; in that case,
-                            // preserve the "old approach" by also treating currently enabled ids
-                            // (and any option flagged as built-in) as built-ins.
-                            const builtinIds = new Set([
-                              ...builtinSubagentOptions.map((o) => o.id),
-                              ...(enabledBuiltinSubagents ?? []),
-                            ])
-                            const isBuiltin = (o: any) =>
-                              !!o?.is_builtin_subagent || builtinIds.has(o.id)
+              </Accordion>
+            </div>
+          )}
 
-                            const selectedBuiltinIds = next.filter(isBuiltin).map((o) => o.id)
-                            const selectedAssistants = next.filter((o) => !isBuiltin(o))
-
-                            field.onChange(selectedAssistants)
-                            setValue('enabled_builtin_subagents', selectedBuiltinIds, {
-                              shouldDirty: true,
-                              shouldValidate: true,
-                            })
-                          }}
-                          value={[
-                            ...(field.value ?? []),
-                            ...(enabledBuiltinSubagents ?? []).map((id) => {
-                              const found = builtinSubagentOptions.find((o) => o.id === id)
-                              return (
-                                found ?? {
-                                  id,
-                                  name: id,
-                                  iconUrl: '',
-                                  is_builtin_subagent: true,
-                                }
-                              )
-                            }),
-                          ]}
-                        />
-                      )}
-                    />
-                  </div>
-                </div>
-                {isHeadroomEnabled && (
-                  <div className="flex flex-col gap-4">
-                    <div className="text-sm leading-6 text-text-primary">
-                      Context compression (Headroom)
-                    </div>
-                    <Controller
-                      name="headroom_config"
-                      control={control}
-                      render={({ field }) => (
-                        <HeadroomConfigField
-                          value={field.value as HeadroomConfigType | null | undefined}
-                          onChange={(next) => {
-                            clearErrors('headroom_config')
-                            field.onChange(next)
-                          }}
-                          error={(errors.headroom_config as any)?.strategy?.message}
-                        />
-                      )}
-                    />
-                  </div>
-                )}
-                <GuardrailAssignmentPanel
-                  project={project}
-                  entityType={GuardrailEntity.ASSISTANT}
-                  isEmbedded={isChatConfig}
-                  control={control}
-                  formState={formState}
-                  trigger={trigger}
-                  getValues={getValues}
-                />
-              </div>
-            </Accordion>
-          </div>
-
-          <div data-onboarding="assistant-image-generation-accordion">
-            <Accordion
-              title="Image generation"
-              description="Enable optional image generation for this assistant."
-              defaultOpen={false}
-            >
-              <div className="px-4 pb-4 flex flex-col gap-6">
-                <Controller
-                  name="enable_image_generation"
-                  control={control}
-                  render={({ field }) => (
-                    <Switch
-                      label="Enable image generation"
-                      labelClassName="font-ui-mono text-sm leading-6"
-                      value={!!field.value}
-                      onChange={(e) => {
-                        const isEnabled = e.target.checked
-                        setValue('enable_image_generation', isEnabled, { shouldDirty: false })
-                        if (!isEnabled) {
-                          setValue('image_generation_model', '', { shouldDirty: false })
-                        }
-                      }}
-                    />
-                  )}
-                />
-
-                <Controller
-                  name="enable_image_generation"
-                  control={control}
-                  render={({ field: enableField }) =>
-                    enableField.value ? (
-                      <Controller
-                        name="image_generation_model"
-                        control={control}
-                        render={({ field }) => (
-                          <LLMSelector
-                            label="Image generation model:"
-                            placeholder="Use system default"
-                            className="w-full"
-                            value={field.value ?? ''}
-                            modelType="imageGeneration"
-                            allowEmpty
-                            onChange={(value) =>
-                              setValue('image_generation_model', value, {
-                                shouldDirty: false,
-                              })
-                            }
-                          />
-                        )}
-                      />
-                    ) : (
-                      <></>
-                    )
-                  }
-                />
-              </div>
-            </Accordion>
-          </div>
-
-          <div data-onboarding="assistant-file-attachments-accordion">
-            <Accordion
-              title="File attachments"
-              description="Allow users to attach files in chat with this assistant."
-              defaultOpen={false}
-            >
-              <div className="px-4 pb-4 flex flex-col gap-6">
-                <Controller
-                  name="file_attachment_enabled"
-                  control={control}
-                  render={({ field }) => (
-                    <Switch
-                      label="Enable file attachments"
-                      labelClassName="font-ui-mono text-sm leading-6"
-                      value={field.value !== false}
-                      onChange={(e) => {
-                        setValue('file_attachment_enabled', e.target.checked, {
-                          shouldDirty: false,
-                        })
-                      }}
-                    />
-                  )}
-                />
-              </div>
-            </Accordion>
-          </div>
-
-          {isSkillsEnabled && (
+          {SECTION_VISIBILITY.skills && isSkillsEnabled && (
             <div data-onboarding="assistant-skills-accordion">
               <Accordion
                 title="Skills"
@@ -975,26 +1323,28 @@ const AssistantForm = forwardRef<AssistantFormRef, AssistantFormProps>(
             />
           )}
 
-          <ToolsConfiguration
-            toolkits={toolkits}
-            smartToolsEnabled={smartToolsEnabled}
-            mcpServers={mcpServers}
-            onToolkitsChange={handleToolkitsChange}
-            onMcpServersChange={handleMcpServersChange}
-            showNewIntegrationPopup={showNewIntegrationPopup}
-            isAIGenerated={aiGeneratedFieldMarkers.toolkits}
-            renderTitleExtra={renderToolsHeaderExtra}
-            renderHint={
-              isGitDatasourceMissing(toolkits, watch('context') as AssistantContext[] | undefined)
-                ? GitDatasourceHint
-                : undefined
-            }
-            context={watch('context') as AssistantContext[]}
-            disabledContextTools={disabledContextTools}
-            onDisabledContextToolsChange={handleDisabledContextToolsChange}
-          />
+          {SECTION_VISIBILITY.tools && (
+            <ToolsConfiguration
+              toolkits={toolkits}
+              smartToolsEnabled={smartToolsEnabled}
+              mcpServers={mcpServers}
+              onToolkitsChange={handleToolkitsChange}
+              onMcpServersChange={handleMcpServersChange}
+              showNewIntegrationPopup={showNewIntegrationPopup}
+              isAIGenerated={aiGeneratedFieldMarkers.toolkits}
+              renderTitleExtra={renderToolsHeaderExtra}
+              renderHint={
+                isGitDatasourceMissing(toolkits, watch('context') as AssistantContext[] | undefined)
+                  ? GitDatasourceHint
+                  : undefined
+              }
+              context={watch('context') as AssistantContext[]}
+              disabledContextTools={disabledContextTools}
+              onDisabledContextToolsChange={handleDisabledContextToolsChange}
+            />
+          )}
 
-          {isRequestHedgingEnabled && (
+          {SECTION_VISIBILITY.hedging && isRequestHedgingEnabled && (
             <div>
               <Accordion
                 title="Request Hedging"

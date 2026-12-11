@@ -152,6 +152,11 @@ const ALL_FEATURES = {
   usageDetails: true,
   workspace: true,
   clone: true,
+  imageGeneration: true,
+  publish: true,
+  aiGeneration: true,
+  assistantConfig: true,
+  codeminionConfig: false,
   messageHistory: true,
 }
 

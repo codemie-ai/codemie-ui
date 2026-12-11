@@ -46,6 +46,7 @@ import {
   AssistantBadgeStatus,
   getAssistantBadgeStatus,
 } from '@/pages/assistants/components/AssistantStatusBadge'
+import { useCanStartAssistantChat } from '@/pages/chat/hooks/useAssistantEditable'
 import { assistantsStore } from '@/store/assistants'
 import { chatsStore } from '@/store/chats'
 import { favoritesStore } from '@/store/favorites'
@@ -138,6 +139,8 @@ const AssistantCard: React.FC<AssistantCardProps> = ({
     }
   }
 
+  const canStartChat = useCanStartAssistantChat(assistant.type)
+
   const handleChatClick = React.useCallback(
     async (e: React.MouseEvent) => {
       e.stopPropagation()
@@ -203,16 +206,18 @@ const AssistantCard: React.FC<AssistantCardProps> = ({
             <PlusSvg className="text-text-accent" />
           </Button>
         ) : (
-          <Button
-            variant="action"
-            onClick={handleChatClick}
-            size="medium"
-            className={classNames(tooltipClass, 'shrink-0')}
-            data-pr-tooltip="Start chat"
-            aria-label={`Start chat with ${assistant.name}`}
-          >
-            <ChatSvg className="text-text-accent" />
-          </Button>
+          canStartChat && (
+            <Button
+              variant="action"
+              onClick={handleChatClick}
+              size="medium"
+              className={classNames(tooltipClass, 'shrink-0')}
+              data-pr-tooltip="Start chat"
+              aria-label={`Start chat with ${assistant.name}`}
+            >
+              <ChatSvg className="text-text-accent" />
+            </Button>
+          )
         )}
         {isGlobal && (
           <div className="flex h-full pl-4 gap-1 items-center justify-center">
@@ -319,6 +324,10 @@ const AssistantCard: React.FC<AssistantCardProps> = ({
 
     if (assistant.type === AssistantType.BEDROCK) {
       return 'AWS'
+    }
+
+    if (assistant.type === AssistantType.CODEMINION) {
+      return 'CodeMinion'
     }
 
     return ''

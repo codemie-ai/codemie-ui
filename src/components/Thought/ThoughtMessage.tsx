@@ -72,11 +72,14 @@ const parseItem = (item: string) => {
 
 interface ThoughtMessageProps {
   thought: Thought
+  /** Folds a long message as a long tool output folds (a setup log) */
+  collapsible?: boolean
 }
 
-const ThoughtMessage: FC<ThoughtMessageProps> = ({ thought }) => {
+const ThoughtMessage: FC<ThoughtMessageProps> = ({ thought, collapsible }) => {
   const { configs } = useSnapshot(appInfoStore)
   const isToolResult =
+    collapsible ||
     thought.author_type === ThoughtAuthorType.Tool ||
     (thought.author_type == null && !!thought.tool_name?.trim())
 

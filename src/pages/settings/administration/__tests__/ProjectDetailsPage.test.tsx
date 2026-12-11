@@ -19,6 +19,7 @@ import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest'
 
 import { FEATURE_FLAGS } from '@/constants/featureFlags'
 import ProjectDetailsPage from '@/pages/settings/administration/ProjectDetailsPage'
+import { save as saveCodeMinions } from '@/store/codeminionsAdmin'
 import { projectDisplayNamesStore } from '@/store/projectDisplayNames'
 import { projectsStore } from '@/store/projects'
 import { userStore } from '@/store/user'
@@ -139,6 +140,8 @@ const mockProject: ProjectDetail = {
   enforce_member_spend_limits: true,
   members: [],
 }
+
+vi.mock('@/store/codeminionsAdmin', () => ({ save: vi.fn().mockResolvedValue(true) }))
 
 describe('ProjectDetailsPage', () => {
   beforeEach(() => {
@@ -455,6 +458,30 @@ describe('ProjectDetailsPage', () => {
     })
 
     expect(toaster.info).toHaveBeenCalledWith(expect.stringContaining('Test Project'))
+  })
+  it('keeps the edit modal open on the renamed project when the switch save fails', async () => {
+    const { default: toaster } = await import('@/utils/toaster')
+    vi.mocked(saveCodeMinions).mockResolvedValue(false)
+    projectsStore.updateProject = vi
+      .fn()
+      .mockResolvedValue({ ...mockProject, name: 'Renamed Project' })
+
+    render(<ProjectDetailsPage />)
+    await waitFor(() => {
+      expect(projectModalMock).toHaveBeenCalled()
+    })
+
+    const { onSubmit } = projectModalMock.mock.calls.at(-1)![0]
+    const outcome = await act(async () =>
+      onSubmit({ name: 'Renamed Project', codeminions_enabled: true })
+    )
+
+    expect(outcome).toBe(false)
+    expect(saveCodeMinions).toHaveBeenCalledWith('Renamed Project', true)
+    expect(toaster.info).not.toHaveBeenCalledWith(expect.stringContaining('updated successfully'))
+    expect(projectDisplayNamesStore.invalidate).not.toHaveBeenCalled()
+    const lastProps = projectModalMock.mock.calls.at(-1)![0]
+    expect(lastProps.project.name).toBe('Renamed Project')
   })
 })
 

@@ -14,9 +14,12 @@
 //
 
 import { fireEvent, render, screen, waitFor } from '@testing-library/react'
-import { describe, it, expect, vi, beforeEach } from 'vitest'
+import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest'
 
+import { FEATURE_FLAGS } from '@/constants/featureFlags'
 import { mockRouter } from '@/hooks/__mocks__/useVueRouter'
+import { appInfoStore } from '@/store/appInfo'
+import { assistantsStore } from '@/store/assistants'
 import { chatsStore } from '@/store/chats'
 import { ChatListDensity } from '@/store/chatViewSettings'
 import { ChatListItem } from '@/types/entity/conversation'
@@ -151,5 +154,41 @@ describe('FocusedAggregateRow — workflow-associated folder menu (EPMCDME-15012
     renderAggregate(aggregate)
 
     expect(screen.queryByTestId('navigation-more')).not.toBeInTheDocument()
+  })
+})
+
+describe('FocusedAggregateRow — CodeMinion assistant menu', () => {
+  const aggregate: FocusedChatSidebarAggregate = {
+    id: 'codeminion-1',
+    name: 'Minion',
+    chats: [createChat({ isWorkflow: false, initialWorkflowId: null })],
+    kind: 'assistant',
+  }
+
+  beforeEach(() => {
+    assistantsStore.chatAssistants = [
+      { id: 'codeminion-1', name: 'Minion', type: 'codeminion' },
+    ] as typeof assistantsStore.chatAssistants
+  })
+
+  afterEach(() => {
+    assistantsStore.chatAssistants = []
+    appInfoStore.configs = []
+  })
+
+  it('has no Edit assistant when the CodeMinions flag is off', () => {
+    appInfoStore.configs = []
+    renderAggregate(aggregate)
+
+    expect(screen.queryByRole('button', { name: 'Edit assistant' })).not.toBeInTheDocument()
+  })
+
+  it('has Edit assistant when the CodeMinions flag is on', () => {
+    appInfoStore.configs = [
+      { id: FEATURE_FLAGS.CODEMINIONS, settings: { enabled: true } },
+    ] as typeof appInfoStore.configs
+    renderAggregate(aggregate)
+
+    expect(screen.getByRole('button', { name: 'Edit assistant' })).toBeInTheDocument()
   })
 })

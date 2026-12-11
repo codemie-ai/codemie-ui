@@ -816,6 +816,7 @@ export const assistantsStore = proxy<AssistantsStoreType>({
         return {
           error: message,
           message,
+          status: error?.status,
           assistantId: null,
           ...(fieldErrors ? { fieldErrors } : {}),
         }
@@ -829,6 +830,7 @@ export const assistantsStore = proxy<AssistantsStoreType>({
           [message, !fieldErrors && typeof details === 'string' ? details : null]
             .filter(Boolean)
             .join('. ') || 'Failed to create assistant',
+        status: error?.status,
         assistantId: null,
         ...(fieldErrors ? { fieldErrors } : {}),
       }
@@ -948,7 +950,7 @@ export const assistantsStore = proxy<AssistantsStoreType>({
       const parsedError = error?.parsedError
       if (!parsedError) {
         const message = error?.message ?? 'Failed to update assistant'
-        return { error: message, message, assistantId: null }
+        return { error: message, message, status: error?.status, assistantId: null }
       }
       // The backend wraps most update failures as a generic message with the reason in `details`.
       const { message, details } = parsedError
@@ -957,6 +959,7 @@ export const assistantsStore = proxy<AssistantsStoreType>({
         // `error` feeds the toast (sanitized HTML); `message` is plain text for the inline form error.
         error: formatErrorMessage({ error: parsedError }),
         message: typeof details === 'string' && details ? `${message}. ${details}` : message,
+        status: error.status,
         assistantId: null,
         ...(fieldErrors ? { fieldErrors } : {}),
       }

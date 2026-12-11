@@ -13,10 +13,33 @@
 // limitations under the License.
 //
 
-import type { Project } from '@/types/entity/project'
+import type { ChargebackAttribution, Project } from '@/types/entity/project'
 import type { ProjectDetail } from '@/types/entity/projectManagement'
 
-import type { ProjectFormData, ProjectModalFormValues } from './ProjectModal'
+export interface ProjectFormData {
+  name?: string
+  display_name?: string | null
+  clear_display_name?: boolean
+  description?: string
+  clear_description?: boolean
+  cost_center_id?: string | null
+  clear_cost_center?: boolean
+  enforce_member_spend_limits?: boolean
+  cli_analytics_enabled?: boolean
+  chargeback_attribution?: ChargebackAttribution
+  /** Sent only when the admin changed the switch */
+  codeminions_enabled?: boolean
+}
+
+export interface ProjectModalFormValues {
+  name: string
+  display_name: string
+  description: string
+  cost_center_id: string
+  enforce_member_spend_limits: boolean
+  cli_analytics_enabled: boolean
+  codeminions_enabled?: boolean
+}
 
 interface PayloadContext {
   project?: Project | ProjectDetail | null
@@ -25,11 +48,19 @@ interface PayloadContext {
   canChangeCliAnalytics: boolean
   /** The stored enforcement value is known, so the form value may be sent. */
   canSendEnforcement: boolean
+  /** The CodeMinions switch differs from the value loaded for this project. */
+  codeminionsChanged?: boolean
 }
 
 export const buildProjectPayload = (
   data: ProjectModalFormValues,
-  { project, isNameDisabled, canChangeCliAnalytics, canSendEnforcement }: PayloadContext
+  {
+    project,
+    isNameDisabled,
+    canChangeCliAnalytics,
+    canSendEnforcement,
+    codeminionsChanged,
+  }: PayloadContext
 ): ProjectFormData => {
   const trimmedDisplayName = data.display_name?.trim()
   const trimmedDescription = data.description?.trim()
@@ -53,6 +84,7 @@ export const buildProjectPayload = (
     enforce_member_spend_limits: canSendEnforcement ? data.enforce_member_spend_limits : undefined,
     cli_analytics_enabled: cliAnalyticsChanged ? data.cli_analytics_enabled : undefined,
     chargeback_attribution: needsAttributionReset ? 'project' : undefined,
+    codeminions_enabled: codeminionsChanged ? data.codeminions_enabled : undefined,
   }
 }
 

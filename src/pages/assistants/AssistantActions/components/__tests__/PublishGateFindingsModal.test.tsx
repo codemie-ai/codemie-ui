@@ -14,8 +14,11 @@
 //
 
 import { render, screen, fireEvent } from '@testing-library/react'
-import { describe, it, expect, vi, beforeEach } from 'vitest'
+import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest'
 
+import { AssistantType } from '@/constants/assistants'
+import { FEATURE_FLAGS } from '@/constants/featureFlags'
+import { appInfoStore } from '@/store/appInfo'
 import { Assistant } from '@/types/entity/assistant'
 
 import PublishGateFindingsModal, { type PublishGateError } from '../PublishGateFindingsModal'
@@ -146,6 +149,30 @@ describe('PublishGateFindingsModal — Force-Publish', () => {
 
     expect(screen.getByTestId('publish-gate-edit')).toBeInTheDocument()
     expect(screen.getByTestId('publish-gate-cancel')).toBeInTheDocument()
+  })
+})
+
+describe('PublishGateFindingsModal — CodeMinion edit entry', () => {
+  const codeminion = { id: 'a-1', type: AssistantType.CODEMINION } as Assistant
+
+  afterEach(() => {
+    appInfoStore.configs = []
+  })
+
+  it('hides Edit assistant for a CodeMinion when the CodeMinions flag is off', () => {
+    appInfoStore.configs = []
+    renderModal({ assistant: codeminion })
+
+    expect(screen.queryByTestId('publish-gate-edit')).not.toBeInTheDocument()
+  })
+
+  it('shows Edit assistant for a CodeMinion when the CodeMinions flag is on', () => {
+    appInfoStore.configs = [
+      { id: FEATURE_FLAGS.CODEMINIONS, settings: { enabled: true } },
+    ] as typeof appInfoStore.configs
+    renderModal({ assistant: codeminion })
+
+    expect(screen.getByTestId('publish-gate-edit')).toBeInTheDocument()
   })
 })
 

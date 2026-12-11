@@ -28,24 +28,6 @@ vi.mock('@/store/chats', async () => {
   }
 })
 
-// No assistant kind turns message history off yet: a stand-in kind does, through the features table
-vi.mock('@/pages/chat/hooks/useAssistantFeatures', async (importOriginal) => {
-  const actual = await importOriginal<typeof import('@/pages/chat/hooks/useAssistantFeatures')>()
-  type Chat = Parameters<typeof actual.messageFeatures>[0]
-  return {
-    ...actual,
-    messageFeatures: (chat: Chat, message: { assistantId?: string }) => {
-      const features = actual.messageFeatures(chat, message)
-      const assistants = chat?.assistantData ?? []
-      const own = assistants.find((a) => a.id === message.assistantId)
-      const noHistory = own
-        ? own.type === 'no_history'
-        : assistants.some((a) => a.type === 'no_history')
-      return noHistory ? { ...features, messageHistory: false } : features
-    },
-  }
-})
-
 vi.mock('@/hooks/useVueRouter', () => ({
   useVueRouter: () => ({ resolve: () => ({ href: '#' }) }),
 }))
@@ -82,8 +64,8 @@ describe('ChatAiMessageActions', () => {
     ;(chatsStore as { currentChat: unknown }).currentChat = null
   })
 
-  it('hides Edit message in a chat whose assistant kind has no message history', () => {
-    setAssistantType('no_history')
+  it('hides Edit message in a CodeMinion chat', () => {
+    setAssistantType('codeminion')
     renderActions()
 
     expect(screen.getByRole('button', { name: 'Copy message' })).toBeInTheDocument()
@@ -97,20 +79,20 @@ describe('ChatAiMessageActions', () => {
     expect(screen.getByRole('button', { name: 'Edit message' })).toBeInTheDocument()
   })
 
-  it('resolves Edit message per message in a chat with an assistant and a kind with no message history', () => {
+  it('resolves Edit message per message in a chat with an assistant and a CodeMinion', () => {
     ;(chatsStore as { currentChat: unknown }).currentChat = {
       id: 'chat-1',
       isWorkflow: false,
       assistantData: [
         { id: 'a-1', type: 'codemie' },
-        { id: 'nh-1', type: 'no_history' },
+        { id: 'cm-1', type: 'codeminion' },
       ],
     }
     const { unmount } = renderActions({ assistantId: 'a-1' })
     expect(screen.getByRole('button', { name: 'Edit message' })).toBeInTheDocument()
     unmount()
 
-    renderActions({ assistantId: 'nh-1' })
+    renderActions({ assistantId: 'cm-1' })
     expect(screen.queryByRole('button', { name: 'Edit message' })).toBeNull()
   })
 })

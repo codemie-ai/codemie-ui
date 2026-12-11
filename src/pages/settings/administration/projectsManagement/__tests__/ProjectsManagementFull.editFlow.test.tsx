@@ -17,6 +17,7 @@ import { act, fireEvent, render, screen } from '@testing-library/react'
 import { useSnapshot } from 'valtio'
 import { describe, it, expect, vi, beforeEach } from 'vitest'
 
+import { save as saveCodeMinions } from '@/store/codeminionsAdmin'
 import { projectDisplayNamesStore } from '@/store/projectDisplayNames'
 import { projectsStore } from '@/store/projects'
 import { userStore } from '@/store/user'
@@ -126,6 +127,8 @@ vi.mock('valtio', async (importOriginal) => {
     useSnapshot: vi.fn(),
   }
 })
+
+vi.mock('@/store/codeminionsAdmin', () => ({ save: vi.fn().mockResolvedValue(true) }))
 
 const mockProject = {
   name: 'my-project',
@@ -264,5 +267,70 @@ describe('ProjectsManagementFull — edit save flow', () => {
     })
 
     expect(toaster.info).toHaveBeenCalledWith(`Project ${mockProject.name} updated successfully`)
+  })
+})
+
+describe('ProjectsManagementFull — partial edit save', () => {
+  const renamed = { ...mockProject, name: 'renamed-project' }
+  const payload = {
+    name: 'renamed-project',
+    display_name: 'My Project',
+    description: 'desc',
+    cost_center_id: '',
+    enforce_member_spend_limits: false,
+    codeminions_enabled: true,
+  }
+
+  beforeEach(() => {
+    vi.mocked(useSnapshot).mockImplementation((store) => {
+      if (store === projectsStore) {
+        return {
+          projects: [mockProject],
+          pagination: { page: 1, perPage: 10, total: 1, totalPages: 1 },
+          loading: false,
+        }
+      }
+      if (store === userStore) {
+        return { user: { platform_role: 'admin', isAdmin: true } }
+      }
+      return {}
+    })
+    projectsStore.updateProject = vi.fn().mockResolvedValue(renamed)
+    userStore.getCurrentUser = vi.fn().mockResolvedValue(userStore.user)
+    projectDisplayNamesStore.invalidate = vi.fn()
+    projectModalMock.mockClear()
+    vi.mocked(toaster.info).mockClear()
+    vi.mocked(saveCodeMinions).mockResolvedValue(false)
+  })
+
+  it('keeps the modal open on the renamed project and retries only the switch under the saved name', async () => {
+    render(<ProjectsManagementFull />)
+    await act(async () => {
+      fireEvent.click(screen.getByRole('button', { name: 'Edit' }))
+    })
+
+    const outcome = await act(async () => projectModalMock.mock.calls.at(-1)![0].onSubmit(payload))
+
+    expect(outcome).toBe(false)
+    expect(projectsStore.updateProject).toHaveBeenCalledWith(
+      'my-project',
+      expect.objectContaining({ name: 'renamed-project' })
+    )
+    expect(saveCodeMinions).toHaveBeenCalledWith('renamed-project', true)
+    expect(toaster.info).not.toHaveBeenCalled()
+    expect(projectDisplayNamesStore.invalidate).not.toHaveBeenCalled()
+    const lastProps = projectModalMock.mock.calls.at(-1)![0]
+    expect(lastProps.visible).toBe(true)
+    expect(lastProps.project.name).toBe('renamed-project')
+
+    vi.mocked(saveCodeMinions).mockResolvedValue(true)
+    vi.mocked(projectsStore.updateProject).mockClear()
+    await act(async () => {
+      await projectModalMock.mock.calls.at(-1)![0].onSubmit(payload)
+    })
+
+    // The project write is committed: the same form retries only the switch
+    expect(projectsStore.updateProject).not.toHaveBeenCalled()
+    expect(saveCodeMinions).toHaveBeenLastCalledWith('renamed-project', true)
   })
 })

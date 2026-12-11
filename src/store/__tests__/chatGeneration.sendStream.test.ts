@@ -18,11 +18,18 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { AssistantType } from '@/constants/assistants'
 import { chatGenerationStore } from '@/store/chatGeneration'
 import { conversationEventsStore } from '@/store/conversationEvents'
+import { conversationStateStore } from '@/store/conversationState'
 import type { ChatMessage, Conversation } from '@/types/entity/conversation'
 import api from '@/utils/api'
 import Stream from '@/utils/stream'
 
-import { conversationState, createEventsClient, frame, thought } from './fixtures/conversationFeed'
+import {
+  conversationState,
+  createEventsClient,
+  frame,
+  thought,
+  turnFrames,
+} from './fixtures/conversationFeed'
 
 const mockChatsStore = vi.hoisted(() => ({
   currentChat: null as any,
@@ -58,13 +65,16 @@ const ASSISTANT_ID = 'asst-1'
 let client: ReturnType<typeof createEventsClient>
 
 /** The entry this tab sent: live, its send stream open */
-const sentEntry = (): ChatMessage => {
+const sentEntry = (
+  type: AssistantType = AssistantType.CODEMIE,
+  { chatKnowsAssistant = true } = {}
+): ChatMessage => {
   const message = {
     role: 'User',
     request: 'Go',
     createdAt: '2026-12-03T10:00:00.000Z',
     assistantId: ASSISTANT_ID,
-    assistant: { id: ASSISTANT_ID, name: 'Assistant' },
+    assistant: { id: ASSISTANT_ID, name: 'Assistant', type },
     executionId: null,
     inProgress: true,
     stream: new Stream(),
@@ -73,7 +83,7 @@ const sentEntry = (): ChatMessage => {
     id: CHAT_ID,
     history: [[message]],
     assistantIds: [ASSISTANT_ID],
-    assistantData: [{ id: ASSISTANT_ID, name: 'Assistant', type: AssistantType.CODEMIE }],
+    assistantData: chatKnowsAssistant ? [{ id: ASSISTANT_ID, name: 'Assistant', type }] : [],
   } as unknown as Conversation
   mockChatsStore.currentChat = chat
   mockChatsStore.openedChatsHistory = [chat]
@@ -223,5 +233,244 @@ describe('send stream is the whole turn', () => {
 
     expect(client.state).toHaveBeenCalledTimes(1)
     expect(client.events).not.toHaveBeenCalled()
+  })
+
+  describe.each([
+    ['an assistant', AssistantType.CODEMIE],
+    ['a CodeMinion', AssistantType.CODEMINION],
+  ])('a send stream of %s that ends without last', (_name, type) => {
+    const REF = { kind: type === AssistantType.CODEMINION ? 'codeminion' : 'assistant', ref: 't-1' }
+    const thoughtLine = () => reader([{ ...frame({ thought: thought('t-1') }), history_ref: REF }])
+
+    beforeEach(() => {
+      // The turn goes on: the state read after the send attaches the events listener
+      client.state.mockResolvedValue(conversationState('running'))
+    })
+
+    it('keeps the turn in progress and releases its empty live buffer', async () => {
+      vi.mocked(api.stream).mockResolvedValue(thoughtLine() as never)
+
+      const message = await sendRequest(sentEntry(type))
+      await flush()
+
+      expect(message.inProgress).toBe(true)
+      expect(message.stream).toBeNull()
+      expect(message.thoughts?.[0]).toMatchObject({ id: 't-1' })
+    })
+
+    it('keeps a live buffer that holds text', async () => {
+      vi.mocked(api.stream).mockResolvedValue(
+        reader([{ ...frame({ generated_chunk: 'Wor' }), history_ref: REF }]) as never
+      )
+
+      const message = await sendRequest(sentEntry(type))
+      await flush()
+
+      expect(message.inProgress).toBe(true)
+      expect(streamed(message)).toBe('Wor')
+    })
+
+    it('lets a later events frame go on with the turn', async () => {
+      vi.mocked(api.stream).mockResolvedValue(thoughtLine() as never)
+      const message = await sendRequest(sentEntry(type))
+      await flush()
+      expect(message.inProgress).toBe(true)
+
+      conversationEventsStore.attach(mockChatsStore.currentChat)
+      conversationEventsStore._dispatch(
+        CHAT_ID,
+        turnFrames(REF, 2, [frame({ last: true, generated: 'Done' })], 'agent')
+      )
+
+      expect(message.response).toBe('Done')
+      expect(message.inProgress).toBe(false)
+    })
+
+    it('ends as a stop, labelled with its time, when the first send finds no live state', async () => {
+      client.state.mockResolvedValue(conversationState('idle'))
+      vi.mocked(api.stream).mockResolvedValue(thoughtLine() as never)
+
+      const message = await sendRequest(sentEntry(type, { chatKnowsAssistant: false }))
+      await flush()
+
+      expect(conversationEventsStore.isAttached(CHAT_ID)).toBe(false)
+      expect(message.inProgress).toBe(false)
+      expect(message.processingTime).toBeGreaterThanOrEqual(0)
+    })
+
+    it('ends when the state read fails', async () => {
+      client.state.mockRejectedValue(new Error('offline'))
+      vi.spyOn(console, 'error').mockImplementation(() => undefined)
+      vi.mocked(api.stream).mockResolvedValue(thoughtLine() as never)
+
+      const message = await sendRequest(sentEntry(type))
+      await flush()
+
+      expect(message.inProgress).toBe(false)
+    })
+
+    it('ends when the chat detaches while its last reply is not live', async () => {
+      vi.mocked(api.stream).mockResolvedValue(thoughtLine() as never)
+      const message = await sendRequest(sentEntry(type))
+      await flush()
+      expect(message.inProgress).toBe(true)
+      expect(conversationEventsStore.isAttached(CHAT_ID)).toBe(true)
+
+      conversationStateStore.apply(CHAT_ID, conversationState('idle').state)
+      conversationEventsStore.detach(CHAT_ID)
+
+      expect(message.inProgress).toBe(false)
+    })
+
+    it('stays in progress when the chat detaches while its last reply is live', async () => {
+      vi.mocked(api.stream).mockResolvedValue(thoughtLine() as never)
+      const message = await sendRequest(sentEntry(type))
+      await flush()
+
+      conversationEventsStore.detach(CHAT_ID)
+
+      expect(message.inProgress).toBe(true)
+    })
+
+    it('ends when a later idle state arrives on the events stream (mixed chat)', async () => {
+      vi.mocked(api.stream).mockResolvedValue(thoughtLine() as never)
+      const message = await sendRequest(sentEntry(type))
+      await flush()
+      expect(message.inProgress).toBe(true)
+
+      conversationEventsStore._dispatch(CHAT_ID, conversationState('idle'))
+
+      expect(message.inProgress).toBe(false)
+      expect(message.stream).toBeNull()
+      expect(message.processingTime).toBeGreaterThanOrEqual(0)
+    })
+
+    it('stays in progress through a stopping state with a live reply, ends on the idle one', async () => {
+      vi.mocked(api.stream).mockResolvedValue(thoughtLine() as never)
+      const message = await sendRequest(sentEntry(type))
+      await flush()
+
+      conversationEventsStore._dispatch(
+        CHAT_ID,
+        conversationState('running', {
+          can_stop: false,
+          sources: {
+            assistant: { reply: 'running', can_stop: false, input: null, status: 'stopping' },
+          },
+        })
+      )
+      expect(message.inProgress).toBe(true)
+
+      conversationEventsStore._dispatch(CHAT_ID, conversationState('idle'))
+      expect(message.inProgress).toBe(false)
+    })
+
+    describe('a stopped turn settles in either order', () => {
+      /** A send stream that delivers its first line, then waits for `release` before it closes */
+      const heldReader = (lines: object[]) => {
+        let release!: () => void
+        const gate = new Promise<void>((resolve) => {
+          release = resolve
+        })
+        const queue = lines.map((item) => JSON.stringify(item))
+        return {
+          release,
+          read: vi.fn(async () => {
+            if (queue.length) return { done: false, value: queue.shift() }
+            await gate
+            return { done: true, value: undefined }
+          }),
+          cancel: vi.fn(),
+        }
+      }
+
+      it('settles when the mark arrives before the non-live state', async () => {
+        const held = heldReader([{ ...frame({ thought: thought('t-1') }), history_ref: REF }])
+        vi.mocked(api.stream).mockResolvedValue(held as never)
+        const message = sentEntry(type)
+        const sending = sendRequest(message)
+        await flush()
+        conversationEventsStore.attach(mockChatsStore.currentChat)
+        conversationEventsStore._dispatch(CHAT_ID, conversationState('running'))
+        held.release()
+        await sending
+        await flush()
+        expect(message.inProgress).toBe(true)
+
+        conversationEventsStore._dispatch(CHAT_ID, conversationState('idle'))
+
+        expect(message.inProgress).toBe(false)
+      })
+
+      it('settles at the mark when the non-live state arrived before it', async () => {
+        const held = heldReader([{ ...frame({ thought: thought('t-1') }), history_ref: REF }])
+        vi.mocked(api.stream).mockResolvedValue(held as never)
+        const message = sentEntry(type)
+        const sending = sendRequest(message)
+        await flush()
+        conversationEventsStore.attach(mockChatsStore.currentChat)
+        conversationEventsStore._dispatch(CHAT_ID, conversationState('running'))
+        conversationEventsStore._dispatch(CHAT_ID, conversationState('idle'))
+        expect(message.inProgress).toBe(true)
+
+        held.release()
+        await sending
+        await flush()
+
+        expect(message.inProgress).toBe(false)
+        expect(message.processingTime).toBeGreaterThanOrEqual(0)
+      })
+
+      it('does not count a state read issued before the send that resolves idle after it starts', async () => {
+        let resolveEarly!: (value: unknown) => void
+        client.state.mockReset()
+        client.state
+          .mockImplementationOnce(
+            () =>
+              new Promise((resolve) => {
+                resolveEarly = resolve
+              })
+          )
+          .mockResolvedValue(conversationState('running'))
+        const message = sentEntry(type)
+        const early = conversationEventsStore.refreshState(mockChatsStore.currentChat)
+        const held = heldReader([{ ...frame({ thought: thought('t-1') }), history_ref: REF }])
+        vi.mocked(api.stream).mockResolvedValue(held as never)
+        const sending = sendRequest(message)
+        await flush()
+
+        resolveEarly(conversationState('idle'))
+        await early
+        held.release()
+        await sending
+        await flush()
+
+        expect(message.inProgress).toBe(true)
+      })
+    })
+
+    it('does not end an entry whose last frame arrived on the events stream first', async () => {
+      vi.mocked(api.stream).mockResolvedValue(thoughtLine() as never)
+      const message = await sendRequest(sentEntry(type))
+      await flush()
+      conversationEventsStore._dispatch(
+        CHAT_ID,
+        turnFrames(REF, 2, [frame({ last: true, generated: 'Done' })], 'agent')
+      )
+
+      conversationEventsStore._dispatch(CHAT_ID, conversationState('idle'))
+
+      expect(message.response).toBe('Done')
+    })
+  })
+
+  it('keeps the assistant type of the send on the entry', () => {
+    const entry = chatGenerationStore._createHistoryItem('Go', 'Go', ASSISTANT_ID, null, {
+      id: ASSISTANT_ID,
+      name: 'Minion',
+      type: AssistantType.CODEMINION,
+    } as never)
+
+    expect(entry.assistant.type).toBe(AssistantType.CODEMINION)
   })
 })

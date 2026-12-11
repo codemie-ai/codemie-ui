@@ -14,7 +14,7 @@
 //
 
 import './ChatPrompt.scss'
-import { FC, KeyboardEvent, MouseEvent, useEffect, useRef, useState } from 'react'
+import { FC, KeyboardEvent, MouseEvent, RefObject, useEffect, useRef, useState } from 'react'
 import { useSnapshot } from 'valtio'
 
 import PlaySvg from '@/assets/icons/play.svg?react'
@@ -36,7 +36,9 @@ import { useAssistantFeatures } from '@/pages/chat/hooks/useAssistantFeatures'
 import type { MentionSignal } from '@/pages/chat/hooks/useChatConfiguration'
 import { useChatContext } from '@/pages/chat/hooks/useChatContext'
 import { useChatPromptDraft } from '@/pages/chat/hooks/useChatPromptDraft'
+import { useCodeMinionPrompt } from '@/pages/chat/hooks/useCodeMinionPrompt'
 import { useFilePaste } from '@/pages/chat/hooks/useFilePaste'
+import { useIsReplyRunning } from '@/pages/chat/hooks/useIsReplyRunning'
 import { usePremiumModelTip } from '@/pages/chat/hooks/usePremiumModelTip'
 import { useToolPermissions } from '@/pages/chat/hooks/useToolPermissions'
 import {
@@ -47,10 +49,9 @@ import { assistantsStore, userStore } from '@/store'
 import { appInfoStore } from '@/store/appInfo'
 import { chatGenerationStore } from '@/store/chatGeneration'
 import { chatsStore } from '@/store/chats'
-import { conversationStateStore } from '@/store/conversationState'
-import { conversationConnectionStore } from '@/store/conversationStream'
 import { responseReadyStore } from '@/store/responseReady'
 import { sendRefusalStore } from '@/store/sendRefusal'
+import type { CodeMinionPromptMode } from '@/utils/codeminionChat'
 import { collectDecidableSteps } from '@/utils/thoughtTree'
 import toaster from '@/utils/toaster'
 import { cn } from '@/utils/utils'
@@ -125,34 +126,36 @@ const resolveFileHandler = (
 type PromptValue = { message: string; messageRaw: string }
 
 /** The refusal of the chat's last send, if any. It gives the typed text back to the prompt, unless
- *  the user has started something else. */
+ *  the user has started something else. The editor still has focus from the send, and a focused
+ *  Quill editor ignores a value change: the text is written into the editor as well. */
 const useSendRefusal = (
   chatId: string | undefined,
-  setPrompt: (update: (current: PromptValue) => PromptValue) => void
+  prompt: PromptValue,
+  setPrompt: (value: PromptValue) => void,
+  editorRef: RefObject<EditorRef | null>
 ) => {
   const { byChat } = useSnapshot(sendRefusalStore)
   const refusal = chatId ? byChat[chatId] : undefined
+  const promptRef = useRef(prompt)
+  promptRef.current = prompt
   useEffect(() => {
-    if (!refusal) return
-    setPrompt((current) =>
-      current.message.length > 0
-        ? current
-        : { message: refusal.message, messageRaw: refusal.messageRaw }
-    )
+    if (!refusal || promptRef.current.message.length > 0) return
+    setPrompt({ message: refusal.message, messageRaw: refusal.messageRaw })
+    editorRef.current?.setContent(refusal.messageRaw)
   }, [refusal])
   return refusal
 }
 
-/**
- * A reply runs in the conversation (another tab's, or one this tab reloaded into) while its events
- * stream is open: Send waits (§11.3). Disconnected, a send that meets a running turn gets the
- * backend's 409 on the error path.
- */
-const useIsReplyRunning = (chatId: string | undefined): boolean => {
-  const { byChat } = useSnapshot(conversationStateStore)
-  const { connected } = useSnapshot(conversationConnectionStore)
-  return !!chatId && byChat[chatId]?.reply === 'running' && !!connected[chatId]
+// A stopped CodeMinion session is continued by the next message
+const CONTINUE_TEXTS = {
+  placeholder: 'The session is stopped. Type a message to continue it',
+  submitLabel: 'Continue',
 }
+
+const promptTexts = (promptMode: PromptMode, codeMinionMode: CodeMinionPromptMode) =>
+  codeMinionMode === 'continue'
+    ? CONTINUE_TEXTS
+    : { placeholder: PLACEHOLDERS[promptMode], submitLabel: SUBMIT_LABELS[promptMode] }
 
 const ChatPrompt: FC<ChatPromptProps> = ({
   resizable = false,
@@ -206,7 +209,10 @@ const ChatPrompt: FC<ChatPromptProps> = ({
   const isToolCallPending =
     !currentChat?.isWorkflow &&
     collectDecidableSteps(currentChat?.history.at(-1)?.at(-1)?.thoughts).length > 0
-  const isPromptDisabled = !!isInProgress || isToolCallPending
+  // A closed conversation (a failed or revoked session) takes no message
+  const codeMinion = useCodeMinionPrompt(currentChat)
+  const isCodeMinionLocked = codeMinion.mode === 'blocked'
+  const isPromptDisabled = !!isInProgress || isToolCallPending || isCodeMinionLocked
   const isReplyRunning = useIsReplyRunning(currentChat?.id)
 
   useEffect(() => {
@@ -224,15 +230,18 @@ const ChatPrompt: FC<ChatPromptProps> = ({
   if (isInterrupted) promptMode = PROMPT_MODES.WORKFLOW_INTERRUPTED
   else if (currentChat?.isWorkflow) promptMode = PROMPT_MODES.WORKFLOW
 
-  const placeholder = PLACEHOLDERS[promptMode]
-  const submitLabel = SUBMIT_LABELS[promptMode]
+  const { placeholder, submitLabel } = promptTexts(promptMode, codeMinion.mode)
 
   const canSubmit = (() => {
     if (isInterrupted) return !isInProgress && !fileUpload.hasActiveUploads
     const hasFiles = canAttachFiles && !!files.length
     const hasPrompt = prompt.message.length > 0
     return (
-      (hasPrompt || hasFiles) && !fileUpload.hasActiveUploads && !isInProgress && !isReplyRunning
+      (hasPrompt || hasFiles) &&
+      !fileUpload.hasActiveUploads &&
+      !isInProgress &&
+      !isCodeMinionLocked &&
+      !isReplyRunning
     )
   })()
 
@@ -347,7 +356,7 @@ const ChatPrompt: FC<ChatPromptProps> = ({
     editorRef.current?.focus()
   }, [currentChat?.id])
 
-  const sendRefusal = useSendRefusal(currentChat?.id, setPrompt)
+  const sendRefusal = useSendRefusal(currentChat?.id, prompt, setPrompt, editorRef)
 
   useEffect(() => {
     if (externalPrompt) {

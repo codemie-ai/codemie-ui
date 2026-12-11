@@ -34,6 +34,7 @@ import { canEdit } from '@/utils/entity'
 import { isMarketplaceApprovalGateEnabled } from '@/utils/featureFlags'
 import toaster from '@/utils/toaster'
 
+import { useIsAssistantEditable } from '../../../hooks/useAssistantEditable'
 import { useChatContext } from '../../../hooks/useChatContext'
 
 interface ChatConfigAssistantFormProps {
@@ -48,6 +49,7 @@ const ChatConfigAssistantForm: FC<ChatConfigAssistantFormProps> = ({ showNewInte
 
   const { updateAssistant, updateRemoteAssistant } = useSnapshot(assistantsStore)
   const { selectedAssistant, isLoading, closeConfigForm } = useChatContext()
+  const isEditable = useIsAssistantEditable(selectedAssistant?.type)
 
   const isRemoteAssistant =
     selectedAssistant?.type === AssistantType.A2A ||
@@ -111,7 +113,7 @@ const ChatConfigAssistantForm: FC<ChatConfigAssistantFormProps> = ({ showNewInte
 
   if (isLoading) return <Spinner inline className="mx-auto my-auto" rootClassName="h-full" />
 
-  if (!selectedAssistant || !canEdit(selectedAssistant)) {
+  if (!selectedAssistant || !canEdit(selectedAssistant) || !isEditable) {
     closeConfigForm()
     return null
   }

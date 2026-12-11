@@ -26,6 +26,8 @@ export interface SubmitResponse {
   /** Plain-text form of `error` for inline display (`error` may carry toast HTML). */
   message?: string
   fieldErrors?: Record<string, string>
+  /** HTTP status of a refused save, when the backend answered */
+  status?: number
   validation?: {
     has_missing_integrations: boolean
     missing_by_credential_type: MissingIntegrationByCredentialType[]
@@ -48,7 +50,7 @@ interface UseMissingIntegrationsModalOptions<T = any> {
   unblockTransition?: () => void
   onToolkitsUpdate?: (toolkits: AssistantToolkit[]) => void
   /** Reports a save failure from the modal's own submit paths (Save with integrations / Skip). */
-  onError?: (error: string, message?: string) => void
+  onError?: (error: string, message?: string, status?: number) => void
 }
 
 export const useMissingIntegrationsModal = <T = any>({
@@ -80,6 +82,7 @@ export const useMissingIntegrationsModal = <T = any>({
             error: response.error,
             message: response.message,
             fieldErrors: response.fieldErrors,
+            status: response.status,
           }
         }
 
@@ -133,7 +136,7 @@ export const useMissingIntegrationsModal = <T = any>({
       }
 
       const result = await handleSubmit(valuesWithIntegrations, false)
-      if (result.error) onError?.(result.error, result.message)
+      if (result.error) onError?.(result.error, result.message, result.status)
     },
     [
       missingIntegrationsState.pendingAssistantValues,
@@ -153,8 +156,13 @@ export const useMissingIntegrationsModal = <T = any>({
     try {
       const response = await onSubmit(missingIntegrationsState.pendingAssistantValues, true)
       if (response.error) {
-        onError?.(response.error, response.message)
-        return { success: false, error: response.error, message: response.message }
+        onError?.(response.error, response.message, response.status)
+        return {
+          success: false,
+          error: response.error,
+          message: response.message,
+          status: response.status,
+        }
       }
       if (response.success === false) {
         return { success: false }

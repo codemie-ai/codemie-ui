@@ -20,9 +20,12 @@ import Button from '@/components/Button'
 import PageLayout from '@/components/Layouts/Layout'
 import Sidebar from '@/components/Sidebar'
 import { AssistantTab } from '@/constants'
+import { AssistantType } from '@/constants/assistants'
+import { NEW_CODEMINION } from '@/constants/routes'
 import { useNewIntegrationPopup } from '@/hooks/useNewIntegrationPopup'
 import { useVueRouter } from '@/hooks/useVueRouter'
 import { goBackAssistants } from '@/pages/assistants/utils/goBackAssistants'
+import { getAssistantFeatures } from '@/pages/chat/hooks/useAssistantFeatures'
 import NewIntegrationPopup from '@/pages/integrations/components/NewIntegrationPopup'
 import { assistantsStore, userStore } from '@/store'
 import { settingsStore } from '@/store/settings'
@@ -55,6 +58,9 @@ const NewAssistantPage = () => {
   const { id, slug } = route.params
   const isCloning = !!id
   const isFromTemplate = route.name === FROM_TEMPLATE_ROUTE
+  const isCodeMinion = route.name === NEW_CODEMINION
+  // The route decides what is created: the features of the type it creates gate the page
+  const features = getAssistantFeatures(isCodeMinion ? AssistantType.CODEMINION : undefined)
   const urlParams = {
     name: route.query.name || '',
     description: route.query.description || '',
@@ -65,7 +71,10 @@ const NewAssistantPage = () => {
   const [isLoading, setIsLoading] = useState(isCloning || isFromTemplate)
   const [assistantTemplate, setAssistantTemplate] = useState<Assistant | undefined>()
   const [isGenWithAIPopupVisible, setIsGenWithAIPopupVisible] = useState(
-    assistantsStore.loadShowNewAssistantAIPopup() && !isCloning && !isFromTemplate
+    features.aiGeneration &&
+      assistantsStore.loadShowNewAssistantAIPopup() &&
+      !isCloning &&
+      !isFromTemplate
   )
 
   let title: string
@@ -75,6 +84,8 @@ const NewAssistantPage = () => {
     title = 'Clone Assistant'
   } else if (isFromTemplate) {
     title = 'Create Assistant from Template'
+  } else if (isCodeMinion) {
+    title = 'Create CodeMinion'
   } else {
     title = 'Create Assistant'
   }
@@ -131,6 +142,11 @@ const NewAssistantPage = () => {
 
         if (isCloning && id) {
           fetchedAssistantTemplate = await assistantsStore.getAssistant(id as string)
+          if (!getAssistantFeatures(fetchedAssistantTemplate?.type).clone) {
+            toaster.error('This assistant cannot be cloned')
+            router.replace({ name: 'assistants', query: { tab: AssistantTab.ALL } })
+            return
+          }
         } else if (isFromTemplate && slug) {
           fetchedAssistantTemplate = await assistantsStore.getAssistantTemplateBySlug(
             slug as string
@@ -153,6 +169,7 @@ const NewAssistantPage = () => {
           ...buildTemplate({
             description: urlParams.description,
             system_prompt: urlParams.systemPrompt,
+            ...(isCodeMinion && { type: AssistantType.CODEMINION }),
           }),
           name: urlParams.name,
         }
@@ -171,7 +188,7 @@ const NewAssistantPage = () => {
         onBack={handleBack}
         rightContent={
           <div className="flex gap-4">
-            {!isCloning && (
+            {!isCloning && features.aiGeneration && (
               <Button
                 type="magical"
                 disabled={isLoading}

@@ -38,6 +38,10 @@ import {
 } from './ChatSidebarLists/useChatSidebarSectionPersistence'
 import ChatsSidebarSection from './ChatSidebarSection'
 import RecentAssistantsPickerPopup from './RecentAssistantsPickerPopup'
+import {
+  useAssistantTypeEditLookup,
+  useAssistantTypeStartChatLookup,
+} from '../../hooks/useAssistantEditable'
 
 const MAX_NAME_LENGTH = 20
 const VISIBLE_ASSISTANT_ROWS = 5
@@ -58,6 +62,8 @@ const ChatSidebarAssistants = ({
   onViewChatHistory: _onViewChatHistory,
 }: ChatSidebarAssistantsProps) => {
   const router = useVueRouter()
+  const isTypeEditable = useAssistantTypeEditLookup()
+  const canStartChatOfType = useAssistantTypeStartChatLookup()
   const { recentAssistants } = useSnapshot(assistantsStore)
   const [isPickerVisible, setIsPickerVisible] = useState(false)
   const [isRecentAssistantsExpanded, setIsRecentAssistantsExpanded] = useState(
@@ -86,18 +92,22 @@ const ChatSidebarAssistants = ({
   }
 
   const getMenuItems = (assistant: Assistant) => [
-    {
-      title: 'New chat',
-      onClick: () => createChat(assistant),
-      icon: <PencilSquareSvg className="w-4 h-4" />,
-    },
+    ...(canStartChatOfType(assistant.type)
+      ? [
+          {
+            title: 'New chat',
+            onClick: () => createChat(assistant),
+            icon: <PencilSquareSvg className="w-4 h-4" />,
+          },
+        ]
+      : []),
     // Temporarily hidden (EPMCDME-15210) — restore "View chat history" in the next release once its design is finalized.
     // {
     // title: 'View chat history',
     // onClick: () => onViewChatHistory?.(assistant.id, assistant.name, assistant.icon_url),
     // icon: <HistorySvg />,
     // },
-    ...(canEdit(assistant) && assistant.type !== 'A2A'
+    ...(canEdit(assistant) && assistant.type !== 'A2A' && isTypeEditable(assistant.type)
       ? [
           {
             title: 'Edit assistant',
@@ -156,6 +166,7 @@ const ChatSidebarAssistants = ({
               <button
                 type="button"
                 aria-label={`Start new chat with ${assistant.name}`}
+                disabled={!canStartChatOfType(assistant.type)}
                 onClick={() => createChat(assistant)}
                 className="flex min-w-0 flex-1 cursor-pointer items-center justify-start gap-2"
               >

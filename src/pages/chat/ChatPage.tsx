@@ -51,6 +51,7 @@ import {
   CHAT_SIDEBAR_MIN_WIDTH,
 } from './components/ChatSidebar/chatSidebarWidth'
 import { useChatSidebarResize } from './components/ChatSidebar/useChatSidebarResize'
+import CodeMinionNotice from './components/CodeMinionNotice'
 import { useAssistantFeatures } from './hooks/useAssistantFeatures'
 import { useChatAuthCallbacks } from './hooks/useChatAuthCallbacks'
 import { useChatConfiguration } from './hooks/useChatConfiguration'
@@ -208,6 +209,7 @@ const ChatPage: FC = () => {
                 </div>
               )}
             </div>
+            {currentChat && <CodeMinionNotice chat={currentChat} />}
             <ChatPremiumModelTipSlot />
           </div>
         </Panel>

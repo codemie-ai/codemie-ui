@@ -15,7 +15,7 @@
 
 import { describe, it, expect } from 'vitest'
 
-import { formatCurrency, formatSpend } from '../currency'
+import { formatCurrency, formatMoneySpent, formatSpend } from '../currency'
 
 describe('formatCurrency', () => {
   it('formats with two fraction digits', () => {
@@ -69,5 +69,24 @@ describe('formatSpend', () => {
 
   it('rounds a sub-cent amount to two decimals', () => {
     expect(formatSpend(0.0067)).toBe('$0.01')
+  })
+})
+
+describe('formatMoneySpent', () => {
+  it('hides a pending amount by default, as executions and data sources show it', () => {
+    expect(formatMoneySpent(0.12, { pending: true })).toBe('- (awaiting final cost)')
+  })
+
+  it('shows a pending amount with its mark when asked to', () => {
+    expect(formatMoneySpent(0.12, { pending: true }, { showPendingAmount: true })).toBe(
+      '$0.1200 (awaiting final cost)'
+    )
+  })
+
+  it.each([
+    ['no amount yet', null, { pending: true }, '- (awaiting final cost)'],
+    ['an unavailable amount', 0.12, { unavailable: true }, '- (final cost unavailable)'],
+  ])('still hides %s when asked to show a pending amount', (_, amount, flags, shown) => {
+    expect(formatMoneySpent(amount, flags, { showPendingAmount: true })).toBe(shown)
   })
 })

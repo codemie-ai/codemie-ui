@@ -27,7 +27,8 @@ import UnpublishSvg from '@/assets/icons/unpublish.svg?react'
 import { ButtonType } from '@/constants'
 import { AssistantType, MARKETPLACE_STATUS } from '@/constants/assistants'
 import { useVueRouter } from '@/hooks/useVueRouter'
-import { useAssistantFeatures } from '@/pages/chat/hooks/useAssistantFeatures'
+import { useIsAssistantEditable } from '@/pages/chat/hooks/useAssistantEditable'
+import { getAssistantFeatures } from '@/pages/chat/hooks/useAssistantFeatures'
 import { assistantsStore } from '@/store'
 import { userStore } from '@/store/user'
 import { Assistant } from '@/types/entity/assistant'
@@ -66,9 +67,8 @@ const AssistantActions: React.FC<AssistantActionsProps> = ({
   const [isSharePopupVisible, setIsSharePopupVisible] = useState(false)
 
   const isRemoteAssistant = assistant.type === AssistantType.A2A
-  const { clone: canClone } = useAssistantFeatures([
-    { id: assistant.id, name: assistant.name, type: assistant.type },
-  ])
+  const { clone: canClone, publish: canPublish } = getAssistantFeatures(assistant.type)
+  const isEditable = useIsAssistantEditable(assistant.type)
 
   const handleEdit = () => {
     if (isRemoteAssistant) {
@@ -104,7 +104,7 @@ const AssistantActions: React.FC<AssistantActionsProps> = ({
       id: 'edit',
       label: 'Edit',
       icon: <EditSvg />,
-      isVisible: canEditAssistant,
+      isVisible: canEditAssistant && isEditable,
       onClick: () => handleEdit(),
     },
     {
@@ -147,6 +147,7 @@ const AssistantActions: React.FC<AssistantActionsProps> = ({
       label: 'Publish to Marketplace',
       icon: <PublishSvg />,
       isVisible:
+        canPublish &&
         canEditAssistant &&
         !assistant.is_global &&
         assistant.marketplace_status !== MARKETPLACE_STATUS.PENDING_REVIEW,

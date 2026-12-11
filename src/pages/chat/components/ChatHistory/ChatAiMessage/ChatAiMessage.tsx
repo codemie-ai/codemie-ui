@@ -39,9 +39,12 @@ import { useIsMobileLayout } from '@/hooks/useIsMobileLayout'
 import { useVueRouter } from '@/hooks/useVueRouter'
 import { chatGenerationStore } from '@/store/chatGeneration'
 import { chatsStore } from '@/store/chats'
+import { conversationStateStore } from '@/store/conversationState'
 import { ChatMessage } from '@/types/entity/conversation'
 import { DEFAULT_ERROR_MESSAGE } from '@/utils/api'
 import { emptyAnswerOptions, isEmptyAnswerTurn } from '@/utils/chatEmptyAnswer'
+import { hidesToolOutputs } from '@/utils/chatHelpers'
+import { openQuestionTarget } from '@/utils/codeminionChat'
 import { formatDateTime } from '@/utils/helpers'
 import toaster from '@/utils/toaster'
 import { cn } from '@/utils/utils'
@@ -54,6 +57,7 @@ import ChatAiGeneratedFiles from './ChatAiGeneratedFiles'
 import ChatAiMessageActions from './ChatAiMessageActions'
 import ThinkingLoader from './ThinkingLoader'
 import { createThoughtView } from './thoughtView'
+import { messageFeatures } from '../../../hooks/useAssistantFeatures'
 import { useChatContext } from '../../../hooks/useChatContext'
 import { ChatIndexes } from '../ChatHistory'
 import EditMessageModal from '../ChatUserMessage/EditMessageModal'
@@ -303,13 +307,26 @@ const ChatAiMessage: FC<ChatAiMessageProps> = ({
     indexes.historyIndex === history.length - 1 &&
     indexes.messageIndex === (history[indexes.historyIndex]?.length ?? 0) - 1
   const canShowDecision = !currentChat?.isWorkflow && !isSharedPage && isLastHistoryItem
+  // The chat's latest entry waits on the user while it holds the open CodeMinion question's card
+  const { byChat: stateByChat } = useSnapshot(conversationStateStore)
+  const openQuestion =
+    isLastHistoryItem &&
+    !!currentChat &&
+    !!openQuestionTarget(currentChat, stateByChat[currentChat.id])
   // Rebuilt every render on purpose: the message may be mutated in place (stream, on-send states)
-  const getThoughtView = createThoughtView({
+  const stepView = createThoughtView({
     message,
-    hideToolOutputs,
+    hideToolOutputs: hidesToolOutputs(currentChat, message, hideToolOutputs),
     canShowDecision,
     choices: toolCallChoices,
+    stepView: messageFeatures(currentChat, message).stepView,
+    openQuestion,
   })
+  // An agent's text between its steps is checked against the published files like the reply is
+  const getThoughtView: typeof stepView = (thought) => {
+    const view = stepView(thought)
+    return view?.asText ? { ...view, listedArtifactIds } : view
+  }
 
   const avatar = (
     <Avatar
@@ -342,7 +359,7 @@ const ChatAiMessage: FC<ChatAiMessageProps> = ({
             </div>
           )}
 
-          {isInProgress && <ThinkingLoader />}
+          {isInProgress && !openQuestion && <ThinkingLoader />}
         </div>
 
         <div className="flex flex-col gap-2 mt-2">

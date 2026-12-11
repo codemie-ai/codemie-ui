@@ -77,14 +77,22 @@ export interface ConversationSourceState {
   /** null: the source has no opinion */
   input: string | null
   status: string | null
-  detail?: unknown
+  /** The source's own stop phase; the UI reads the merged one on `ConversationState` */
+  stop_phase?: ConversationStopPhase | null
+  /** The source's own detail: private to that source's own views */
+  detail?: object | null
 }
+
+/** A pending stop: `after_step` runs when the current step ends, `stopping` is under way (§8.4) */
+export type ConversationStopPhase = 'after_step' | 'stopping'
 
 /** The conversation's state (§8.4): who is replying, whether it can be stopped, what input it takes */
 export interface ConversationState {
   reply: string
   can_stop: boolean
   input: string
+  /** The strongest stop phase across sources (`stopping` > `after_step`); null when no stop is pending */
+  stop_phase?: ConversationStopPhase | null
   sources: Record<string, ConversationSourceState>
 }
 

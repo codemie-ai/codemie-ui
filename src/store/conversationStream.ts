@@ -15,6 +15,7 @@
 
 import { proxy } from 'valtio'
 
+import { conversationStateStore } from '@/store/conversationState'
 import { withDeadline } from '@/store/utils/deadline'
 import { TOOL_CALL_DECISION_STATES, ToolCallAction } from '@/types/chatGeneration'
 import type { ChatMessage, Conversation, Thought } from '@/types/entity/conversation'
@@ -22,6 +23,7 @@ import type {
   ConversationEvent,
   ConversationFrame,
   ConversationState,
+  ConversationStopPhase,
   ConversationStateItem,
   PendingDecision,
 } from '@/types/entity/conversationStream'
@@ -77,6 +79,23 @@ export const createConversationStreamClient = (): ConversationStreamClient => ({
 /** Whether the conversation's reply is in flight, so its events stream is worth keeping open */
 export const isLive = (state?: ConversationState): boolean =>
   state?.reply === 'running' || state?.reply === 'waiting'
+
+export type StopPhase = ConversationStopPhase | null
+
+const STOP_PHASES: ReadonlySet<ConversationStopPhase> = new Set(['after_step', 'stopping'])
+
+/** The conversation's pending stop, as the backend merges it across sources; an unknown value is none */
+export const stopPhase = (state?: ConversationState): StopPhase => {
+  const phase = state?.stop_phase
+  return phase && STOP_PHASES.has(phase) ? phase : null
+}
+
+/**
+ * A session between turns still changes (it can be stopped, it fails or ends): its listener stays
+ * attached while it can be stopped, though no reply runs, and while a stop is under way
+ */
+const keepsListening = (state?: ConversationState): boolean =>
+  !!state?.can_stop || stopPhase(state) !== null
 
 let client: ConversationStreamClient = createConversationStreamClient()
 
@@ -161,6 +180,14 @@ export const matchDecision = (
   return rivals.length === 1 ? candidates[0] : null
 }
 
+/** A CodeMinion approval that was allowed reads Allowed: its call runs in the sandbox, not here */
+const MINION_ALLOWED = {
+  aborted: false,
+  interrupted: false,
+  in_progress: false,
+  message: 'Allowed',
+}
+
 /**
  * The step fields a decided item's state stands for; null while it is pending. Seam: a source whose
  * allowed call runs elsewhere (not in this turn) can map `approved` by `requested_by.kind` here.
@@ -170,7 +197,9 @@ export const decisionStepState = (
 ): Pick<Thought, 'aborted' | 'interrupted' | 'in_progress' | 'message'> | null => {
   switch (item.state) {
     case 'approved':
-      return TOOL_CALL_DECISION_STATES[ToolCallAction.ALLOW]
+      return item.requested_by.kind === 'codeminion'
+        ? MINION_ALLOWED
+        : TOOL_CALL_DECISION_STATES[ToolCallAction.ALLOW]
     case 'denied':
       return TOOL_CALL_DECISION_STATES[ToolCallAction.DENY]
     case 'expired':
@@ -312,13 +341,31 @@ export const settleDecision = (
 const isKeepAlive = (frame: ConversationFrame): boolean =>
   !frame.thought && !frame.a2ui && !frame.generated_chunk && !frame.generated && !frame.last
 
+const GATEWAY_THOUGHT_ID = /^(gw:|apr-|llm:)/
+const GATEWAY_KINDS = new Set(['gateway_verified', 'codeminion_approval', 'llm_refused'])
+
 /**
- * The send or decide stream's lines that carry something: every line but a keep-alive. A pure
- * filter that records nothing; the frame_id dedup of these lines is the entry's
+ * A frame shaped like the gateway's own (a record, an approval card, a refusal). The send and
+ * decide streams carry no origin, so such a frame is left to the events stream, whose origin alone
+ * gives a thought its gateway look.
+ */
+const isGatewayShaped = (frame: ConversationFrame): boolean =>
+  !!frame.thought &&
+  (GATEWAY_THOUGHT_ID.test(frame.thought.id ?? '') ||
+    GATEWAY_KINDS.has(String(frame.thought.metadata?.kind)))
+
+/**
+ * The send or decide stream's lines that carry something: every line but a keep-alive (and, with
+ * `withoutGateway`, a gateway-shaped one). A pure filter that records nothing; the frame_id dedup of these lines is the entry's
  * (`chatGenerationStore._takeLocalFrames`).
  */
-export const takeSendFrames = (frames: ConversationFrame[]): ConversationFrame[] =>
-  frames.filter((frame) => !!frame && !isKeepAlive(frame))
+export const takeSendFrames = (
+  frames: ConversationFrame[],
+  { withoutGateway = false } = {}
+): ConversationFrame[] =>
+  frames.filter(
+    (frame) => !!frame && !isKeepAlive(frame) && !(withoutGateway && isGatewayShaped(frame))
+  )
 
 /**
  * The send/decide stream state of each entry:
@@ -329,7 +376,17 @@ export const takeSendFrames = (frames: ConversationFrame[]): ConversationFrame[]
  * - `keyed`: the stream feeding the entry now has keyed it (or found its ref held) from its first
  *   line, in this dispatch.
  */
-const sendStates = new WeakMap<ChatMessage, { fed: boolean; ended: boolean; keyed?: boolean }>()
+const sendStates = new WeakMap<
+  ChatMessage,
+  { fed: boolean; ended: boolean; keyed?: boolean; firstLine?: number }
+>()
+
+/** The order of events against a feed: a state read's issue, a stream's first line */
+let orderClock = 0
+export const nextOrder = (): number => {
+  orderClock += 1
+  return orderClock
+}
 
 const sendStateOf = (entry: ChatMessage) => {
   if (!sendStates.has(entry)) sendStates.set(entry, { fed: false, ended: false })
@@ -349,6 +406,19 @@ export const sendEnded = {
     const state = sendStateOf(entry)
     state.fed = true
     state.keyed = false
+    state.firstLine = undefined
+    keptEntries.resetRecord(entry)
+    entry.reading = true
+  },
+  /** A line of the feeding stream arrived: the first one orders the state reads issued after it */
+  noteLine: (entry: ChatMessage) => {
+    const state = sendStates.get(entry)
+    if (state?.fed && state.firstLine === undefined) state.firstLine = nextOrder()
+  },
+  /** The feeding stream's first line came before the read of that issue order */
+  isReadAfterFirstLine: (entry: ChatMessage, issued: number): boolean => {
+    const firstLine = sendStates.get(entry)?.firstLine
+    return firstLine !== undefined && issued > firstLine
   },
   unfeed: (entry: ChatMessage) => {
     const state = sendStates.get(entry)
@@ -356,6 +426,7 @@ export const sendEnded = {
       state.fed = false
       state.keyed = false
     }
+    entry.reading = false
   },
   isFed: (entry: ChatMessage): boolean => !!sendStates.get(entry)?.fed,
   /** The stream feeding the entry has settled its key from its first line's `history_ref` */
@@ -364,6 +435,69 @@ export const sendEnded = {
     if (state?.fed) state.keyed = true
   },
   isKeyed: (entry: ChatMessage): boolean => !!sendStates.get(entry)?.keyed,
+}
+
+/** Ends a kept entry as a stop; registered by `chatGeneration`, which owns the finaliser */
+let settleKept: ((entry: ChatMessage, startTime: Date) => void) | null = null
+
+/** Kept entries (their send or decide stream ended without `last`) and when their turn started */
+const keptStarts = new WeakMap<ChatMessage, Date>()
+
+/**
+ * What the chat's states said since the entry's feed began: `liveSeen` after a live events frame,
+ * `nonLiveSeen` once a non-live state was ordered after the turn's start.
+ */
+const stateRecords = new WeakMap<ChatMessage, { liveSeen: boolean; nonLiveSeen: boolean }>()
+
+/**
+ * Entries whose send or decide stream ended without `last`: the turn goes on, or it was stopped, and
+ * the chat's state tells which. The settle runs where state lands (applied state, failed read, detach).
+ */
+export const keptEntries = {
+  /** The one function that ends a kept entry as a stop (registered by chatGeneration) */
+  onSettle: (settle: (entry: ChatMessage, startTime: Date) => void) => {
+    settleKept = settle
+  },
+  /** A new feed (send or decide resume) starts the entry's record over */
+  resetRecord: (entry: ChatMessage) => {
+    stateRecords.set(entry, { liveSeen: false, nonLiveSeen: false })
+  },
+  /**
+   * A state of the chat landed. An events frame (no `issued`) counts as non-live after a live frame
+   * of the turn; a state read counts as non-live only when issued after the feeding stream's first
+   * line, so a read from before the send never does.
+   */
+  noteState: (chat: Conversation, live: boolean, issued?: number) => {
+    chat.history.flat().forEach((entry) => {
+      const record = stateRecords.get(entry)
+      if (!record || !sendEnded.isFed(entry)) return
+      if (issued === undefined) {
+        if (live) record.liveSeen = true
+        else if (record.liveSeen) record.nonLiveSeen = true
+      } else if (!live && sendEnded.isReadAfterFirstLine(entry, issued)) {
+        record.nonLiveSeen = true
+      }
+    })
+  },
+  /** The entry's send or decide stream ended without `last` and its turn is not settled yet */
+  has: (entry: ChatMessage) => keptStarts.has(entry),
+  mark: (entry: ChatMessage, startTime: Date) => {
+    if (stateRecords.get(entry)?.nonLiveSeen && entry.inProgress) {
+      keptStarts.delete(entry)
+      settleKept?.(entry, startTime)
+      return
+    }
+    keptStarts.set(entry, startTime)
+  },
+  /** Ends every kept entry of the chat that is still in progress, then forgets it */
+  settle: (chat: Conversation) => {
+    chat.history.flat().forEach((entry) => {
+      const startTime = keptStarts.get(entry)
+      if (!startTime) return
+      keptStarts.delete(entry)
+      if (entry.inProgress) settleKept?.(entry, startTime)
+    })
+  },
 }
 
 /** Who receives the events of the open conversations */
@@ -425,6 +559,10 @@ let handlers: ConversationEventHandlers | null = null
 export const conversationConnectionStore = proxy<{ connected: Record<string, boolean> }>({
   connected: {},
 })
+
+/** The chat object of the id: the shown one, else the one its listener holds */
+const chatOf = (chatId: string): Conversation | null | undefined =>
+  handlers?.currentChat(chatId) ?? listeners.get(chatId)?.chat
 
 const isCurrent = (listener: Listener): boolean => listeners.get(listener.chat.id) === listener
 
@@ -551,6 +689,7 @@ export const conversationEventsStore = {
     if (conversationEventsStore.isAttached(chat.id)) return Promise.resolve(null)
     const inFlight = stateRequests.get(chat.id)
     if (inFlight) return inFlight
+    const issued = nextOrder()
     const read = async (): Promise<{ error: unknown } | null> => {
       try {
         // A result after the deadline settles a promise already rejected: it is never dispatched
@@ -560,8 +699,9 @@ export const conversationEventsStore = {
           `State read timed out after ${STATE_READ_TIMEOUT_MS} ms`
         )
         handlers?.dispatch(chat, item)
+        keptEntries.noteState(chat, isLive(item.state), issued)
         if (
-          isLive(item.state) &&
+          (isLive(item.state) || keepsListening(item.state)) &&
           handlers?.isShown(chat.id) &&
           !conversationEventsStore.isAttached(chat.id)
         ) {
@@ -570,6 +710,7 @@ export const conversationEventsStore = {
         return null
       } catch (error) {
         console.error('Conversation state not read:', error)
+        keptEntries.settle(chat)
         return { error }
       } finally {
         // A read that timed out leaves a newer read's entry in place
@@ -582,6 +723,9 @@ export const conversationEventsStore = {
   },
 
   detach(chatId: string) {
+    const chat = chatOf(chatId)
+    const state = conversationStateStore.get(chatId)
+    if (chat && state && !isLive(state)) keptEntries.settle(chat)
     listeners.get(chatId)?.controller.abort()
     listeners.delete(chatId)
     delete conversationConnectionStore.connected[chatId]
@@ -764,7 +908,12 @@ export const conversationEventsStore = {
     if (!listener) return
     const { chat } = listener
     handlers?.dispatch(chat, event)
-    if (event.type === 'conversation_state' && !isLive(event.state)) {
+    if (event.type === 'conversation_state') keptEntries.noteState(chat, isLive(event.state))
+    if (
+      event.type === 'conversation_state' &&
+      !isLive(event.state) &&
+      !keepsListening(event.state)
+    ) {
       conversationEventsStore.detach(chatId)
     }
   },
