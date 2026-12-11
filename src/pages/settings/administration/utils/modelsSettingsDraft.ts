@@ -22,7 +22,8 @@ export interface ModelsSettingsDraft {
   usePlatformDefault?: boolean
 }
 
-export const isModelStatusEditable = (model: AdminModel) => model.routerType !== 'switchyard'
+export const isModelStatusEditable = (model: AdminModel) =>
+  model.routerType !== 'switchyard' && model.status !== 'retired'
 
 export const isSelectableDefaultModel = (model: AdminModel) =>
   model.modelType === 'chat' &&
@@ -30,16 +31,37 @@ export const isSelectableDefaultModel = (model: AdminModel) =>
   model.status === 'enabled' &&
   isModelStatusEditable(model)
 
+const editableStatuses = (models: readonly AdminModel[]): Record<string, ModelStatus> =>
+  Object.fromEntries(
+    models.filter(isModelStatusEditable).map((model) => [model.base_name, model.status])
+  )
+
 export const toModelsSettingsDraft = (
   models: readonly AdminModel[],
   globalDefault: AdminGlobalDefaultResponse
 ): ModelsSettingsDraft => ({
-  statuses: Object.fromEntries(
-    models.filter(isModelStatusEditable).map((model) => [model.base_name, model.status])
-  ),
+  statuses: editableStatuses(models),
   defaultModel: globalDefault.effective_base_name,
   usePlatformDefault: globalDefault.saved_base_name == null,
 })
+
+// Moves the baseline to the server statuses of a refreshed catalog. Only rows
+// edited in the draft keep their draft status; rows that are gone or no longer
+// editable drop out. The default selection is left as it was.
+export const rebaseModelsSettingsDraft = (
+  draft: ModelsSettingsDraft,
+  initialDraft: ModelsSettingsDraft,
+  models: readonly AdminModel[]
+): { draft: ModelsSettingsDraft; initialDraft: ModelsSettingsDraft } => {
+  const statuses = editableStatuses(models)
+  const edited = Object.entries(draft.statuses).filter(
+    ([baseName, status]) => baseName in statuses && status !== initialDraft.statuses[baseName]
+  )
+  return {
+    draft: { ...draft, statuses: { ...statuses, ...Object.fromEntries(edited) } },
+    initialDraft: { ...initialDraft, statuses },
+  }
+}
 
 export const isSameDefaultSelection = (a: ModelsSettingsDraft, b: ModelsSettingsDraft) =>
   !!a.usePlatformDefault === !!b.usePlatformDefault &&

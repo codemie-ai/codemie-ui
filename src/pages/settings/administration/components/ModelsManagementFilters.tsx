@@ -37,6 +37,7 @@ const STATUS_OPTIONS = [
   { label: 'Enabled', value: 'enabled' },
   { label: 'Disabled', value: 'disabled' },
   { label: 'Deprecated', value: 'deprecated' },
+  { label: 'Retired', value: 'retired' },
 ]
 
 interface ModelsManagementFiltersProps {

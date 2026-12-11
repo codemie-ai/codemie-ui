@@ -22,6 +22,7 @@ import {
   AdminModelCatalogItem,
   BulkStatusOutcome,
   BulkStatusResult,
+  RetireModelResult,
 } from '@/types/entity/adminModel'
 import { ModelStatus } from '@/types/entity/configuration'
 import api from '@/utils/api'
@@ -36,8 +37,9 @@ const defaultErrorMessage = async (error: unknown): Promise<string> => {
   if (error instanceof Response) {
     try {
       const body = await error.clone().json()
-      const detail = body?.detail ?? body?.error?.details ?? body?.error?.message
-      if (typeof detail === 'string') return detail
+      const candidates = [body?.detail, body?.error?.details, body?.error?.message, body?.message]
+      const detail = candidates.find((value) => typeof value === 'string' && value)
+      if (detail) return detail
     } catch {
       // A response without JSON falls back to the HTTP status.
     }
@@ -68,6 +70,7 @@ interface AdminModelsStore {
   fetchGlobalDefault: () => Promise<AdminGlobalDefaultResponse>
   setGlobalDefault: (baseName: string) => Promise<void>
   clearGlobalDefault: () => Promise<void>
+  retireModel: (baseName: string, targetModel: string) => Promise<RetireModelResult>
 }
 
 export const adminModelsStore = proxy<AdminModelsStore>({
@@ -148,6 +151,27 @@ export const adminModelsStore = proxy<AdminModelsStore>({
       succeeded,
       failed: results.length - succeeded,
       results,
+    }
+  },
+
+  async retireModel(baseName, targetModel) {
+    try {
+      const response = await api.post(
+        `v1/admin/llm/${encodeURIComponent(baseName)}/retire`,
+        { target_model: targetModel },
+        { skipErrorHandling: true }
+      )
+      const body = await response.json()
+      const data = body?.data ?? {}
+      return {
+        assistantsUpdated: data.assistants_updated ?? 0,
+        workflowsUpdated: data.workflows_updated ?? 0,
+        workflowsSkipped: data.workflows_skipped ?? 0,
+      }
+    } catch (error) {
+      const failure = new Error(await defaultErrorMessage(error)) as Error & { status?: number }
+      if (error instanceof Response) failure.status = error.status
+      throw failure
     }
   },
 

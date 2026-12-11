@@ -18,6 +18,7 @@ import { ModelStatus } from '@/types/entity/configuration'
 const STATUS_CONFIG: Record<ModelStatus, { label: string; dotClass: string }> = {
   enabled: { label: 'Enabled', dotClass: 'bg-success-primary' },
   deprecated: { label: 'Deprecated', dotClass: 'bg-aborted-primary' },
+  retired: { label: 'Retired', dotClass: 'bg-not-started-primary' },
   disabled: { label: 'Disabled', dotClass: 'bg-not-started-primary' },
 }
 

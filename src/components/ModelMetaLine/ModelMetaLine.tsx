@@ -24,6 +24,8 @@ interface ModelMetaLineProps {
   cliOnly?: boolean
   /** Retired by an admin; still visible in history but not newly selectable. */
   isDeprecated?: boolean
+  /** Retired by an admin; its assistants and workflows were moved to a replacement. */
+  isRetired?: boolean
   className?: string
   testId?: string
 }
@@ -40,6 +42,7 @@ const ModelMetaLine: FC<ModelMetaLineProps> = ({
   isPremium = false,
   cliOnly = false,
   isDeprecated = false,
+  isRetired = false,
   className = '',
   testId = 'model-meta-line',
 }) => {
@@ -67,6 +70,11 @@ const ModelMetaLine: FC<ModelMetaLineProps> = ({
     isDeprecated && (
       <span key="deprecated" className="text-not-started-primary">
         Deprecated
+      </span>
+    ),
+    isRetired && (
+      <span key="retired" className="text-not-started-primary">
+        Retired
       </span>
     ),
   ].filter(Boolean)

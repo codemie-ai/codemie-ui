@@ -19,7 +19,7 @@ import type { EffortLevel } from '@/types/entity/assistant'
  * The CodeMie-owned persisted status of a model, mirroring the backend
  * `ModelStatus` enum. A model without a persisted override reads as `enabled`.
  */
-export type ModelStatus = 'enabled' | 'disabled' | 'deprecated'
+export type ModelStatus = 'enabled' | 'disabled' | 'deprecated' | 'retired'
 
 export interface ConfigItem {
   id: string

@@ -481,4 +481,67 @@ describe('adminModelsStore', () => {
       )
     })
   })
+
+  describe('retireModel', () => {
+    it('posts the encoded path and target, and maps the counts', async () => {
+      mockPost.mockResolvedValueOnce({
+        json: async () => ({
+          data: { assistants_updated: 3, workflows_updated: 2, workflows_skipped: 1 },
+        }),
+      })
+      const { adminModelsStore } = await import('@/store/adminModels')
+
+      const result = await adminModelsStore.retireModel('old/model', 'gpt-4')
+
+      expect(mockPost).toHaveBeenCalledWith(
+        'v1/admin/llm/old%2Fmodel/retire',
+        { target_model: 'gpt-4' },
+        { skipErrorHandling: true }
+      )
+      expect(result).toEqual({ assistantsUpdated: 3, workflowsUpdated: 2, workflowsSkipped: 1 })
+    })
+
+    it('rejects with the message text and status when details is null', async () => {
+      mockPost.mockRejectedValueOnce(
+        new Response(JSON.stringify({ error: { message: 'Already retired', details: null } }), {
+          status: 409,
+          headers: { 'Content-Type': 'application/json' },
+        })
+      )
+      const { adminModelsStore } = await import('@/store/adminModels')
+
+      await expect(adminModelsStore.retireModel('old', 'gpt-4')).rejects.toMatchObject({
+        message: 'Already retired',
+        status: 409,
+      })
+      expect(toaster.error).not.toHaveBeenCalled()
+    })
+
+    it('falls back to the message when details is a validation list', async () => {
+      mockPost.mockRejectedValueOnce(
+        new Response(
+          JSON.stringify({ error: { message: 'Invalid target', details: [{ loc: ['body'] }] } }),
+          { status: 422, headers: { 'Content-Type': 'application/json' } }
+        )
+      )
+      const { adminModelsStore } = await import('@/store/adminModels')
+
+      await expect(adminModelsStore.retireModel('old', 'gpt-4')).rejects.toMatchObject({
+        message: 'Invalid target',
+        status: 422,
+      })
+    })
+
+    it('keeps and maps a retired catalog item', async () => {
+      mockGet.mockResolvedValueOnce(
+        catalogReply([{ ...mockModels[0], base_name: 'old', status: 'retired' }])
+      )
+      const { adminModelsStore } = await import('@/store/adminModels')
+
+      const models = await adminModelsStore.indexModels()
+
+      expect(models).toHaveLength(1)
+      expect(models[0]).toMatchObject({ base_name: 'old', status: 'retired' })
+    })
+  })
 })

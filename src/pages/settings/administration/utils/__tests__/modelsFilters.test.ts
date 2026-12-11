@@ -17,7 +17,7 @@ import { describe, it, expect } from 'vitest'
 
 import { AdminModel } from '@/types/entity/adminModel'
 
-import { paginateModels } from '../modelsFilters'
+import { MODELS_FILTERS_INITIAL_STATE, filterAdminModels, paginateModels } from '../modelsFilters'
 
 const makeModels = (count: number): AdminModel[] =>
   Array.from({ length: count }, (_, i) => ({
@@ -49,5 +49,19 @@ describe('paginateModels', () => {
 
   it('returns a single empty page for an empty list', () => {
     expect(paginateModels([], 0, 10)).toEqual({ items: [], page: 0, totalPages: 1 })
+  })
+})
+
+describe('filterAdminModels by retired status', () => {
+  it('returns only retired rows when filtering by Retired', () => {
+    const models = [
+      ...makeModels(2),
+      { ...makeModels(1)[0], base_name: 'old', status: 'retired' as const },
+    ]
+    const result = filterAdminModels(models, {
+      ...MODELS_FILTERS_INITIAL_STATE,
+      statuses: ['retired'],
+    })
+    expect(result.map((m) => m.base_name)).toEqual(['old'])
   })
 })

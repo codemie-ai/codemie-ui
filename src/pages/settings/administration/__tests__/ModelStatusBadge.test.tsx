@@ -31,6 +31,11 @@ describe('ModelStatusBadge', () => {
     expect(screen.getByText('Deprecated')).toBeInTheDocument()
   })
 
+  it('displays "Retired" for the retired state', () => {
+    render(<ModelStatusBadge status="retired" />)
+    expect(screen.getByText('Retired')).toBeInTheDocument()
+  })
+
   it('displays "Disabled" for the disabled state', () => {
     render(<ModelStatusBadge status="disabled" />)
     expect(screen.getByText('Disabled')).toBeInTheDocument()

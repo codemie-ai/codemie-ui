@@ -86,7 +86,9 @@ export const useEditPopup = ({ getValues, setValue, watch }: UseEditPopupProps) 
   const getDefaultEmbeddingModel = (prevOption: string): string | undefined => {
     if (prevOption?.trim()) return prevOption
     const { embeddingModels } = appInfoStore
-    const selectableModels = embeddingModels.filter((model) => model.status !== 'deprecated')
+    const selectableModels = embeddingModels.filter(
+      (model) => model.status !== 'deprecated' && model.status !== 'retired'
+    )
     return (
       selectableModels.find((model) => model.value.includes(TEXT_EMBEDDING_ADA))?.value ??
       selectableModels[0]?.value
@@ -96,7 +98,9 @@ export const useEditPopup = ({ getValues, setValue, watch }: UseEditPopupProps) 
   const getDefaultSummarizationModel = (prevOption: string): string | undefined => {
     if (prevOption?.trim()) return prevOption
     const { llmModels } = appInfoStore
-    const selectableModels = llmModels.filter((model) => model.status !== 'deprecated')
+    const selectableModels = llmModels.filter(
+      (model) => model.status !== 'deprecated' && model.status !== 'retired'
+    )
     return selectableModels.find((model) => model.isDefault)?.value ?? selectableModels[0]?.value
   }
 

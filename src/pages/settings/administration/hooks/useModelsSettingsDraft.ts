@@ -30,6 +30,7 @@ import {
   isSelectableDefaultModel,
   ModelsSettingsDraft,
   modelsWithDraftStatuses,
+  rebaseModelsSettingsDraft,
   toModelsSettingsDraft,
   updateDraftStatuses,
 } from '../utils/modelsSettingsDraft'
@@ -57,6 +58,32 @@ export const useModelsSettingsDraft = () => {
       })
     return () => {
       cancelled = true
+    }
+  }, [])
+
+  // Read after the reload resolves, so edits made while it was in flight are kept.
+  const latestDrafts = useRef({ draft, initialDraft })
+  useEffect(() => {
+    latestDrafts.current = { draft, initialDraft }
+  }, [draft, initialDraft])
+
+  // Refreshes the catalog and rebases the draft on it: rows with unsaved edits
+  // keep them, every other row shows the server status, and the default
+  // selection is kept.
+  const reloadCatalog = useCallback(async () => {
+    try {
+      appInfoStore.invalidateProjectLLMModels()
+      const fresh = await adminModelsStore.indexModels()
+      const { draft: current, initialDraft: baseline } = latestDrafts.current
+      if (current && baseline) {
+        const next = rebaseModelsSettingsDraft(current, baseline, fresh)
+        latestDrafts.current = next
+        setDraft(next.draft)
+        setInitialDraft(next.initialDraft)
+      }
+    } catch (error) {
+      console.error('Failed to reload the models catalog:', error)
+      toaster.error("Couldn't refresh the models list. Reload the page to see the latest statuses.")
     }
   }, [])
 
@@ -233,5 +260,6 @@ export const useModelsSettingsDraft = () => {
     resetDefault,
     discardChanges,
     saveChanges,
+    reloadCatalog,
   }
 }

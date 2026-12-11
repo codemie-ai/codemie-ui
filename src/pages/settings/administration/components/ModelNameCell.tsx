@@ -16,6 +16,7 @@
 import { MODEL_CHIP_CLASS } from '@/components/ModelCapabilityChips'
 import PremiumModelBadge from '@/components/PremiumModelBadge'
 import { AdminModel } from '@/types/entity/adminModel'
+import { modelLabelId } from '@/utils/ariaIds'
 
 interface ModelNameCellProps {
   model: AdminModel
@@ -26,7 +27,12 @@ const ModelNameCell = ({ model, isDirty }: ModelNameCellProps) => (
   <div className="flex items-center justify-between gap-3 min-w-0">
     <div className="flex flex-col gap-1 min-w-0">
       <span className="flex items-center gap-2 min-w-0">
-        <span className="text-text-primary font-medium truncate min-w-0">{model.label}</span>
+        <span
+          id={modelLabelId(model.base_name)}
+          className="text-text-primary font-medium truncate min-w-0"
+        >
+          {model.label}
+        </span>
         {model.isPremium && <PremiumModelBadge />}
         {model.modelType === 'embedding' && <span className={MODEL_CHIP_CLASS}>Embedding</span>}
       </span>

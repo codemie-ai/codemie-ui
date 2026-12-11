@@ -17,14 +17,19 @@ import StatusBadge, { StatusEnum } from '@/components/StatusBadge'
 import { ModelOption } from '@/types/entity/configuration'
 import { FilterOption } from '@/types/filters'
 
+const STATUS_BADGES: Partial<Record<NonNullable<ModelOption['status']>, string>> = {
+  deprecated: 'Deprecated',
+  retired: 'Retired',
+}
+
 export const getModelOptions = (
   models: readonly Pick<ModelOption, 'value' | 'label' | 'status'>[]
 ): FilterOption[] =>
   models.map((model) => ({
     value: model.value,
     label: model.label,
-    disabled: model.status === 'deprecated',
-    badge: model.status === 'deprecated' ? 'Deprecated' : undefined,
+    disabled: model.status === 'deprecated' || model.status === 'retired',
+    badge: model.status ? STATUS_BADGES[model.status] : undefined,
   }))
 
 export const renderModelOption = (option: FilterOption) => (

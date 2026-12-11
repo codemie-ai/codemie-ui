@@ -18,6 +18,8 @@ import { ModelStatus } from '@/types/entity/configuration'
 export const MODEL_STATUS_DESCRIPTIONS: Record<ModelStatus, string> = {
   enabled: 'Available for new and existing work.',
   deprecated: 'Existing work can continue. Cannot be selected for new work or as a new default.',
+  retired:
+    "Permanently replaced. Its status can't be changed; its assistants and workflows moved to the replacement model.",
   disabled:
     'Cannot be used. Existing work uses an available replacement; requests fail if none is available.',
 }

@@ -769,3 +769,128 @@ describe('ModelsManagementPage pagination', () => {
     expect(screen.queryByText('1 selected')).not.toBeInTheDocument()
   })
 })
+
+describe('retired models', () => {
+  it('counts retired models in the summary and renders them read-only', async () => {
+    adminModelsStore.models = [
+      ...fixtures.map((model) => ({ ...model })),
+      {
+        modelType: 'chat',
+        base_name: 'old-model',
+        label: 'Old Model',
+        enabled: true,
+        status: 'retired',
+      },
+    ]
+    await renderPage()
+    expect(screen.getByText(/1 retired/)).toBeInTheDocument()
+    expect(statusValue('old-model')).toBeUndefined()
+    expect(within(row('Old Model')).getByText('Retired')).toBeInTheDocument()
+  })
+})
+
+describe('retire flow', () => {
+  const openRetire = async () => {
+    fireEvent.click(within(row('Gemini Pro')).getByRole('button', { name: /More options/ }))
+    const item = await screen.findByRole('menuitem', { name: 'Retire model', hidden: true })
+    fireEvent.click(item.querySelector('button, a') ?? item)
+  }
+  const pickTarget = async () => {
+    await screen.findByText('Replacement model')
+    fireEvent.click(
+      document.getElementById(
+        screen
+          .getByText('Replacement model')
+          .getAttribute('for')!
+          .replace(/-input$/, '')
+      )!
+    )
+    const option = Array.from(document.querySelectorAll('.p-dropdown-panel li')).find(
+      (li) => li.getAttribute('aria-label') === 'GPT-4'
+    )
+    fireEvent.click(option!)
+    fireEvent.click(screen.getByRole('button', { name: 'Retire model' }))
+  }
+
+  it('keeps the row Deprecated with its selector after a failed retire', async () => {
+    adminModelsStore.retireModel = vi.fn().mockRejectedValue(new Error('Nope'))
+    await renderPage()
+    await openRetire()
+    await pickTarget()
+    await screen.findByText('Nope')
+    expect(statusValue('gemini')).toBe('Deprecated')
+  })
+
+  it('shows a Retired badge without selector and a locked checkbox after a successful retire', async () => {
+    adminModelsStore.retireModel = vi.fn(async () => {
+      adminModelsStore.models = adminModelsStore.models.map((m) =>
+        m.base_name === 'gemini' ? { ...m, status: 'retired' as const } : m
+      )
+      return { assistantsUpdated: 1, workflowsUpdated: 0, workflowsSkipped: 0 }
+    })
+    await renderPage()
+    await openRetire()
+    await pickTarget()
+    await screen.findByText('Assistants migrated: 1')
+    // Unit tests mock useSnapshot without reactivity; closing the popup re-renders the page.
+    fireEvent.click(screen.getByRole('button', { name: 'Close' }))
+    await waitFor(() => expect(within(row('Gemini Pro')).getByText('Retired')).toBeInTheDocument())
+    expect(statusValue('gemini')).toBeUndefined()
+    expect(within(row('Gemini Pro')).getByRole('checkbox')).toBeDisabled()
+  })
+
+  it('drops a retired row from the bulk selection', async () => {
+    adminModelsStore.retireModel = vi.fn(async () => {
+      adminModelsStore.models = adminModelsStore.models.map((m) =>
+        m.base_name === 'gemini' ? { ...m, status: 'retired' as const } : m
+      )
+      return { assistantsUpdated: 0, workflowsUpdated: 0, workflowsSkipped: 0 }
+    })
+    await renderPage()
+    fireEvent.click(within(row('Gemini Pro')).getByRole('checkbox'))
+    fireEvent.click(within(row('GPT-4')).getByRole('checkbox'))
+    await openRetire()
+    await pickTarget()
+    await screen.findByText('Assistants migrated: 0')
+    fireEvent.click(screen.getByRole('button', { name: 'Close' }))
+    bulkChange('Disable')
+    fireEvent.click(applyButton())
+    await waitFor(() => expect(adminModelsStore.bulkSetModelStatus).toHaveBeenCalled())
+    expect(adminModelsStore.bulkSetModelStatus).toHaveBeenCalledWith(['gpt-4'], 'disabled')
+  })
+})
+
+describe('retire action availability', () => {
+  const retireItem = async (label: string) => {
+    fireEvent.click(within(row(label)).getByRole('button', { name: /More options/ }))
+    return screen.findByRole('menuitem', { name: /Retire model/, hidden: true })
+  }
+  const isDisabled = (item: HTMLElement) =>
+    (item.querySelector('button') ?? item).hasAttribute('disabled')
+
+  it('offers no Retire model item once a draft edit moves the row off Deprecated', async () => {
+    await renderPage()
+    expect(isDisabled(await retireItem('Gemini Pro'))).toBe(false)
+    fireEvent.keyDown(document.body, { key: 'Escape' })
+    await changeStatus('gemini', 'Disabled')
+    expect(
+      within(row('Gemini Pro')).queryByRole('button', { name: /More options/ })
+    ).not.toBeInTheDocument()
+  })
+
+  it('disables Retire model for a row that is Deprecated only in the draft', async () => {
+    await renderPage()
+    await changeStatus('gpt-4', 'Deprecated')
+    const item = await retireItem('GPT-4')
+    expect(item).toHaveAccessibleName('Retire model (apply or discard changes first)')
+    expect(isDisabled(item)).toBe(true)
+  })
+
+  it('disables Retire model while changes are saving', async () => {
+    adminModelsStore.bulkSetModelStatus = vi.fn(() => new Promise<never>(() => {}))
+    await renderPage()
+    await changeStatus('gpt-4', 'Disabled')
+    fireEvent.click(applyButton())
+    expect(isDisabled(await retireItem('Gemini Pro'))).toBe(true)
+  })
+})

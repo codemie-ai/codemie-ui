@@ -73,6 +73,7 @@ const LlmOptionRow: FC<{
         isRouter={isRouter}
         isPremium={isPremium}
         isDeprecated={status === 'deprecated'}
+        isRetired={status === 'retired'}
         testId="llm-option-meta"
       />
     </span>
@@ -180,7 +181,9 @@ const LLMSelector = forwardRef<
     )
 
     const defaultLlmModel = useMemo(() => {
-      const selectableModels = models.filter((model) => model.status !== 'deprecated')
+      const selectableModels = models.filter(
+        (model) => model.status !== 'deprecated' && model.status !== 'retired'
+      )
       const defaultModel = selectableModels.find((model) => model.isDefault)
       const fallbackModel = selectableModels[0]
       return defaultModel ?? fallbackModel ?? {}
@@ -201,7 +204,7 @@ const LLMSelector = forwardRef<
           isPremium,
           isRouter,
           status,
-          disabled: status === 'deprecated',
+          disabled: status === 'deprecated' || status === 'retired',
         }))
 
       // Mirrors MultiSelect's own sort (alphabetical, selected value floated to
@@ -230,7 +233,8 @@ const LLMSelector = forwardRef<
                 isPremium: defaultLlmModel?.isPremium,
                 isRouter: defaultLlmModel?.isRouter,
                 status: defaultLlmModel?.status,
-                disabled: defaultLlmModel?.status === 'deprecated',
+                disabled:
+                  defaultLlmModel?.status === 'deprecated' || defaultLlmModel?.status === 'retired',
               },
             ]
           : []),

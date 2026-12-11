@@ -41,6 +41,13 @@ export interface BulkStatusOutcome {
   results: BulkStatusResult[]
 }
 
+/** Counts reported by `POST v1/admin/llm/{base_name}/retire`. */
+export interface RetireModelResult {
+  assistantsUpdated: number
+  workflowsUpdated: number
+  workflowsSkipped: number
+}
+
 export interface AdminModel {
   base_name: string
   modelType: 'chat' | 'embedding'

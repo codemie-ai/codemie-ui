@@ -43,6 +43,12 @@ const renderDefaultModelOption = (option: FilterOption) => (
   <DefaultModelOptionRow label={option.label} isPremium={option.isPremium ?? false} />
 )
 
+const statusSuffix = (model: ModelOption): string => {
+  if (model.status === 'deprecated') return `${model.label} (Deprecated)`
+  if (model.status === 'retired') return `${model.label} (Retired)`
+  return model.label
+}
+
 const findIsPremium = (models: ModelOption[], value: string): boolean =>
   models.find((model) => model.value === value)?.isPremium ?? false
 
@@ -85,10 +91,13 @@ const DefaultModelsSelector: FC<DefaultModelsSelectorProps> = ({
   const modelOptions = useMemo(
     () =>
       models.map((model) => ({
-        label: model.status === 'deprecated' ? `${model.label} (Deprecated)` : model.label,
+        label: statusSuffix(model),
         value: model.value,
         isPremium: model.isPremium,
-        disabled: model.status === 'deprecated' || model.status === 'disabled',
+        disabled:
+          model.status === 'deprecated' ||
+          model.status === 'disabled' ||
+          model.status === 'retired',
       })),
     [models]
   )

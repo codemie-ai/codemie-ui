@@ -110,3 +110,26 @@ describe('DefaultModelsSelector — selected-value premium highlight', () => {
     expect(screen.queryByTestId('project-default-model-premium-note')).not.toBeInTheDocument()
   })
 })
+
+describe('DefaultModelsSelector — retired model', () => {
+  it('labels a retired model and disables it', () => {
+    const retiredModels: ModelOption[] = [
+      ...models,
+      { label: 'Gone', value: 'gone', isDefault: false, status: 'retired' },
+    ]
+    const { container } = render(
+      <DefaultModelsSelector
+        models={retiredModels}
+        defaultModel="gpt-4o"
+        onDefaultChange={vi.fn()}
+      />
+    )
+    fireEvent.click(container.querySelector('.p-dropdown')!)
+
+    const row = screen
+      .getAllByTestId('default-model-option-row')
+      .find((o) => o.textContent?.includes('Gone'))
+    expect(row).toHaveTextContent('Gone (Retired)')
+    expect(row!.closest('li')).toHaveClass('p-disabled')
+  })
+})

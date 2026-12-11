@@ -37,6 +37,11 @@ describe('ModelMetaLine', () => {
     )
   })
 
+  it('joins Retired with the other parts', () => {
+    render(<ModelMetaLine isPremium isRetired />)
+    expect(screen.getByTestId('model-meta-line')).toHaveTextContent('Premium · Retired')
+  })
+
   it('marks a CLI-only router as both', () => {
     render(<ModelMetaLine isRouter cliOnly testId="meta" />)
     expect(screen.getByTestId('meta')).toHaveTextContent('Router · CLI only')

@@ -1,0 +1,25 @@
+{
+  "schema": 1,
+  "generated": "2026-12-01T00:00:00Z",
+  "dimensions": {
+    "component_scope":      { "score": 5, "label": "XL" },
+    "requirements_clarity": { "score": 3, "label": "M" },
+    "technical_risk":       { "score": 3, "label": "M" },
+    "file_change_estimate": { "score": 6, "label": "XXL" },
+    "dependencies":         { "score": 1, "label": "XS" },
+    "affected_layers":      { "score": 2, "label": "S" }
+  },
+  "total": 20,
+  "size": "M",
+  "band_range": "15-20",
+  "files_changed": 29,
+  "routing": "brainstorming",
+  "key_reasoning": [
+    { "dimension": "component_scope", "reason": "New RetireModelModal, ModelRowActions and ModelStatusBadge plus changes to the models page, filters, draft hook and utils, and to the shared model selectors (chat, assistant form, data source form, project default models). Several workflows are affected." },
+    { "dimension": "file_change_estimate", "reason": "29 files changed (17 source, 12 test), 1127 insertions and 29 deletions. This maps to XXL on the diffstat count, but most of it is additive UI and tests." }
+  ],
+  "red_flags_applied": [
+    "Component Scope bumped from L to XL: affects multiple workflows (chat, assistants, data sources, project defaults selectors)"
+  ],
+  "split_recommendation": null
+}

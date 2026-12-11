@@ -595,6 +595,31 @@ describe('ChatPromptLlmSelector — row-level hover', () => {
   })
 })
 
+describe('ChatPromptLlmSelector — retired model', () => {
+  beforeEach(() => {
+    vi.clearAllMocks()
+    mockChatsStore.currentChat = mockChat
+    mockChatsStore.updateChat = vi.fn()
+    mockAppInfoStore.getLLMModels = vi.fn()
+    mockAppInfoStore.llmModels = [
+      { label: 'GPT-4', value: 'gpt-4', isDefault: true },
+      { label: 'Gone Model', value: 'gone-model', isDefault: false, status: 'retired' as const },
+    ] as ModelOption[]
+    Element.prototype.scrollIntoView = vi.fn()
+  })
+
+  it('disables the retired option so it cannot be selected', () => {
+    render(<ChatPromptLlmSelector />)
+
+    const row = screen.getByRole('option', { name: /Gone Model/ })
+    expect(row).toBeDisabled()
+    expect(row).toHaveTextContent('Retired')
+
+    fireEvent.click(row)
+    expect(mockChatsStore.updateChat).not.toHaveBeenCalled()
+  })
+})
+
 describe('ChatPromptLlmSelector — deprecated model', () => {
   beforeEach(() => {
     vi.clearAllMocks()

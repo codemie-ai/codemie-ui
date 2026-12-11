@@ -45,6 +45,13 @@ const { mockAppInfoStore } = vi.hoisted(() => ({
         isPremium: false,
         status: 'deprecated' as const,
       },
+      {
+        label: 'Gone Model',
+        value: 'gone-model',
+        isDefault: false,
+        isPremium: false,
+        status: 'retired' as const,
+      },
     ],
     llmRouters: [] as LLMRouterOption[],
     imageGenerationModels: [],
@@ -75,6 +82,15 @@ describe('LLMSelector deprecated indication', () => {
     const meta = deprecatedRow!.querySelector('[data-testid="llm-option-meta"]')
     expect(meta).not.toBeNull()
     expect(meta!.textContent).toContain('Deprecated')
+  })
+
+  it('disables a retired model option', () => {
+    const { container } = render(<LLMSelector value="gpt-4o" onChange={vi.fn()} allowEmpty />)
+    fireEvent.click(container.querySelector('.p-multiselect')!)
+    const rows = document.querySelectorAll<HTMLElement>('[data-testid="llm-option-row"]')
+    const goneRow = Array.from(rows).find((row) => row.textContent?.includes('Gone Model'))
+    expect(goneRow!.closest('li')).toHaveClass('p-disabled')
+    expect(goneRow!.querySelector('[data-testid="llm-option-meta"]')).toHaveTextContent('Retired')
   })
 
   it('shows no Deprecated meta line for an enabled model option', () => {

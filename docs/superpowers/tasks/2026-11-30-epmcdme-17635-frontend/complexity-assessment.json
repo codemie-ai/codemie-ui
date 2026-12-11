@@ -1,0 +1,33 @@
+{
+  "schema": 1,
+  "task": "Add model retirement (retired status, row actions menu, retire popup, read-only Retired rows, draft interaction) to the Models management admin page in codemie-ui.",
+  "generated": "2026-11-30T00:00:00Z",
+  "dimensions": {
+    "component_scope":      { "score": 4, "label": "L" },
+    "requirements_clarity": { "score": 2, "label": "S" },
+    "technical_risk":       { "score": 4, "label": "L" },
+    "file_change_estimate": { "score": 4, "label": "L" },
+    "dependencies":         { "score": 1, "label": "XS" },
+    "affected_layers":      { "score": 3, "label": "M" }
+  },
+  "total": 18,
+  "size": "M",
+  "size_legend": {
+    "XS": "6-9 — < half day — plan directly",
+    "S": "10-14 — 1 day — plan directly",
+    "M": "15-20 — 2-3 days — brainstorm first",
+    "L": "21-26 — 4-5 days — brainstorm first",
+    "XL": "27-31 — > 1 sprint — recommend splitting",
+    "XXL": "32-36 — > 1 sprint — must split"
+  },
+  "routing": "brainstorming",
+  "key_reasoning": [
+    { "dimension": "component_scope", "reason": "Touches types, adminModels store, ModelsManagementPage, useModelsSettingsDraft, badge, selector, filters, bulk actions, plus a new actions menu and a stateful retire modal; shared draft utils involved." },
+    { "dimension": "technical_risk", "reason": "Closest pattern is ProviderActions plus ConfirmationModal, which does not cover a stateful idle/running/result modal. Reloading the catalog after retire while keeping other rows' unsaved draft edits has no precedent (hook loads only on mount). indexModels may filter out Retired rows. Error-path cases (400/404/409) are enumerated with no existing test template." },
+    { "dimension": "file_change_estimate", "reason": "About 10 modified and 2 new source files, plus test updates and new tests, across several directories under the administration page, store and types." }
+  ],
+  "red_flags_applied": [
+    "Technical Risk bumped: closest existing pattern (ProviderActions + ConfirmationModal) does not cover the stateful retire flow or draft reload"
+  ],
+  "split_recommendation": null
+}

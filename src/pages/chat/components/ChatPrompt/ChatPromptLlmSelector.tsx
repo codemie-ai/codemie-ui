@@ -96,19 +96,34 @@ const OptionRow: FC<{ content: string; children: ReactNode }> = ({ content, chil
 // competes with the model name for horizontal width — the race the badge kept
 // losing in one panel and winning in the other. A model that is both gets one
 // line, not two. The amber token carries the premium signal the badge used to.
-const OptionMeta: FC<{ recommended: boolean; isPremium: boolean; isDeprecated?: boolean }> = ({
-  recommended,
-  isPremium,
-  isDeprecated,
-}) => {
-  if (!recommended && !isPremium && !isDeprecated) return null
+const OptionMeta: FC<{
+  recommended: boolean
+  isPremium: boolean
+  isDeprecated?: boolean
+  isRetired?: boolean
+}> = ({ recommended, isPremium, isDeprecated, isRetired }) => {
+  const parts = [
+    recommended && <span key="recommended">Recommended</span>,
+    isPremium && (
+      <span key="premium" className="text-aborted-primary">
+        Premium
+      </span>
+    ),
+    isDeprecated && (
+      <span key="deprecated" className="text-not-started-primary">
+        Deprecated
+      </span>
+    ),
+    isRetired && (
+      <span key="retired" className="text-not-started-primary">
+        Retired
+      </span>
+    ),
+  ].filter(Boolean)
+  if (parts.length === 0) return null
   return (
     <span data-testid="llm-option-meta" className="truncate text-xs text-text-tertiary">
-      {recommended && 'Recommended'}
-      {recommended && isPremium && ' · '}
-      {isPremium && <span className="text-aborted-primary">Premium</span>}
-      {isPremium && isDeprecated && ' · '}
-      {isDeprecated && <span className="text-not-started-primary">Deprecated</span>}
+      {parts.flatMap((part, index) => (index === 0 ? [part] : [' · ', part]))}
     </span>
   )
 }
@@ -137,6 +152,7 @@ const ModelOptionRow: FC<{
           recommended={recommended}
           isPremium={isPremium}
           isDeprecated={status === 'deprecated'}
+          isRetired={status === 'retired'}
         />
       </OptionMain>
       <OptionCheckSlot selected={selected} />
@@ -301,7 +317,7 @@ const ChatPromptLlmSelector: FC<ChatPromptLlmSelectorProps> = ({ disabled = fals
         list.push({
           id: OPTION_ID_RECOMMENDED,
           value: defaultModel.value,
-          disabled: defaultModel.status === 'deprecated',
+          disabled: defaultModel.status === 'deprecated' || defaultModel.status === 'retired',
         })
       }
     }
@@ -312,14 +328,14 @@ const ChatPromptLlmSelector: FC<ChatPromptLlmSelectorProps> = ({ disabled = fals
       list.push({
         id: optionIdForRouter(r.value),
         value: r.value,
-        disabled: r.status === 'deprecated',
+        disabled: r.status === 'deprecated' || r.status === 'retired',
       })
     })
     if (isGrouped && !search && defaultModel) {
       list.push({
         id: OPTION_ID_RECOMMENDED,
         value: defaultModel.value,
-        disabled: defaultModel.status === 'deprecated',
+        disabled: defaultModel.status === 'deprecated' || defaultModel.status === 'retired',
       })
     }
     filteredSearchResults.forEach((m) => {
@@ -328,7 +344,7 @@ const ChatPromptLlmSelector: FC<ChatPromptLlmSelectorProps> = ({ disabled = fals
       list.push({
         id: optionIdForModel(m.value),
         value: m.value,
-        disabled: m.status === 'deprecated',
+        disabled: m.status === 'deprecated' || m.status === 'retired',
       })
     })
     return list

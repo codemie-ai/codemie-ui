@@ -14,12 +14,14 @@
 //
 
 import { useCallback, useEffect, useMemo, useState } from 'react'
+import { useSnapshot } from 'valtio'
 
 import Button from '@/components/Button'
 import ModelCapabilityChips from '@/components/ModelCapabilityChips'
 import Table from '@/components/Table'
 import { ButtonType, DECIMAL_PAGINATION_OPTIONS } from '@/constants'
 import SettingsLayout from '@/pages/settings/components/SettingsLayout'
+import { adminModelsStore } from '@/store/adminModels'
 import { AdminModel } from '@/types/entity/adminModel'
 import { ModelStatus } from '@/types/entity/configuration'
 import { ColumnDefinition, DefinitionTypes } from '@/types/table'
@@ -28,10 +30,12 @@ import { cn } from '@/utils/utils'
 
 import GlobalDefaultSelector from './components/GlobalDefaultSelector'
 import ModelNameCell from './components/ModelNameCell'
+import ModelRowActions from './components/ModelRowActions'
 import ModelsBulkActions from './components/ModelsBulkActions'
 import ModelsManagementFilters from './components/ModelsManagementFilters'
 import ModelStatusBadge from './components/ModelStatusBadge'
 import ModelStatusSelector from './components/ModelStatusSelector'
+import RetireModelModal from './components/RetireModelModal'
 import { useModelsSettingsDraft } from './hooks/useModelsSettingsDraft'
 import {
   MODELS_FILTERS_INITIAL_STATE,
@@ -43,13 +47,13 @@ import { isModelStatusEditable } from './utils/modelsSettingsDraft'
 
 const columnDefinitions: ColumnDefinition[] = [
   { key: 'select', type: DefinitionTypes.Selection, headClassNames: '!w-[4%]' },
-  { key: 'model', label: 'Model', type: DefinitionTypes.Custom, headClassNames: 'w-[26%]' },
+  { key: 'model', label: 'Model', type: DefinitionTypes.Custom, headClassNames: 'w-[24%]' },
   { key: 'provider', label: 'Provider', type: DefinitionTypes.Custom, headClassNames: 'w-[12%]' },
   {
     key: 'capabilities',
     label: 'Capabilities',
     type: DefinitionTypes.Custom,
-    headClassNames: 'w-[17%]',
+    headClassNames: 'w-[16%]',
   },
   {
     key: 'cost',
@@ -58,6 +62,7 @@ const columnDefinitions: ColumnDefinition[] = [
     headClassNames: 'w-[15%]',
   },
   { key: 'status', label: 'Status', type: DefinitionTypes.Custom, headClassNames: 'w-[11%]' },
+  { key: 'actions', label: '', type: DefinitionTypes.Custom, headClassNames: 'w-[4%]' },
 ]
 
 // Premium rows carry a faint amber wash so cost outliers are visible while
@@ -110,7 +115,10 @@ const ModelsManagementPage = () => {
     resetDefault,
     discardChanges,
     saveChanges,
+    reloadCatalog,
   } = useModelsSettingsDraft()
+  const { models: serverModels } = useSnapshot(adminModelsStore)
+  const [retireSource, setRetireSource] = useState<AdminModel | null>(null)
   const [filtersState, setFiltersState] = useState(MODELS_FILTERS_INITIAL_STATE)
   const [page, setPage] = useState(0)
   const [perPage, setPerPage] = useState(Number(DECIMAL_PAGINATION_OPTIONS[0].value))
@@ -142,6 +150,7 @@ const ModelsManagementPage = () => {
       `${count((m) => !!m.isPremium)} premium`,
       `${count((m) => m.status === 'disabled')} disabled`,
       `${count((m) => m.status === 'deprecated')} deprecated`,
+      `${count((m) => m.status === 'retired')} retired`,
     ].join(' · ')
   }, [filteredModels, models.length])
 
@@ -204,6 +213,17 @@ const ModelsManagementPage = () => {
     [handleStatusChange, saving, loading, loadError, selected.length]
   )
 
+  const renderActionsCell = useCallback(
+    (item: AdminModel) => (
+      <ModelRowActions
+        model={item}
+        disabled={saving || loading || loadError || changedModelNames.has(item.base_name)}
+        onRetire={setRetireSource}
+      />
+    ),
+    [saving, loading, loadError, changedModelNames]
+  )
+
   const customRenderColumns = useMemo(
     () => ({
       model: createModelNameRenderer(changedModelNames),
@@ -211,8 +231,9 @@ const ModelsManagementPage = () => {
       capabilities: renderCapabilitiesCell,
       cost: renderCostCell,
       status: renderStatusCell,
+      actions: renderActionsCell,
     }),
-    [renderStatusCell, changedModelNames]
+    [renderStatusCell, renderActionsCell, changedModelNames]
   )
 
   const renderContent = () => (
@@ -319,7 +340,19 @@ const ModelsManagementPage = () => {
     </div>
   )
 
-  return <SettingsLayout contentTitle="Global model management" content={renderContent()} />
+  return (
+    <>
+      <SettingsLayout contentTitle="Global model management" content={renderContent()} />
+      <RetireModelModal
+        visible={!!retireSource}
+        source={retireSource}
+        models={models}
+        serverModels={serverModels}
+        onClose={() => setRetireSource(null)}
+        onRetired={reloadCatalog}
+      />
+    </>
+  )
 }
 
 export default ModelsManagementPage
