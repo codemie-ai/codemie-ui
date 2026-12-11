@@ -276,6 +276,7 @@ interface ProjectBudgetManagementControlProps {
    * redistribute an existing budget's member split, but not create/reset/rebalance/delete it. */
   access: ProjectBudgetsAccess
   onProjectChanged?: () => void | Promise<void>
+  prefillName?: string
 }
 
 export const ProjectBudgetManagementControl: FC<ProjectBudgetManagementControlProps> = ({
@@ -285,6 +286,7 @@ export const ProjectBudgetManagementControl: FC<ProjectBudgetManagementControlPr
   project,
   access,
   onProjectChanged,
+  prefillName,
 }) => {
   const hasFullAccess = access === 'full'
   const isDistributionOnly = access === 'distribution'
@@ -376,6 +378,7 @@ export const ProjectBudgetManagementControl: FC<ProjectBudgetManagementControlPr
           await loadGroup()
         }}
         forceCreate={!hasBudget}
+        prefillName={prefillName}
       />
       <ConfirmationModal
         visible={groupConfirmAction === 'reset'}

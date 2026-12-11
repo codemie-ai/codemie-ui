@@ -26,6 +26,7 @@ import Textarea from '@/components/form/Textarea/Textarea'
 import Popup from '@/components/Popup'
 import Spinner from '@/components/Spinner/Spinner'
 import UserEmailAutocomplete from '@/components/UserEmailAutocomplete'
+import { VALIDATION_CONSTRAINTS } from '@/constants/validation'
 import {
   useBudgetSoftLimitEmailEnabled,
   useBudgetSoftLimitNotificationEnabled,
@@ -77,7 +78,10 @@ interface FormValues {
 }
 
 const schema = Yup.object({
-  name: Yup.string().trim().required('Name is required').max(100),
+  name: Yup.string()
+    .trim()
+    .required('Name is required')
+    .max(VALIDATION_CONSTRAINTS.BUDGET_NAME_MAX_LENGTH),
   budget_duration: Yup.string().required('Duration is required'),
   total_budget: Yup.number()
     .typeError('Must be a number')
@@ -111,6 +115,7 @@ export interface UnifiedProjectBudgetModalProps {
   distributionOnly?: boolean
   project?: ProjectDetail | null
   canManageBudgets?: boolean
+  prefillName?: string
 }
 
 const UnifiedProjectBudgetModal: FC<UnifiedProjectBudgetModalProps> = ({
@@ -122,6 +127,7 @@ const UnifiedProjectBudgetModal: FC<UnifiedProjectBudgetModalProps> = ({
   distributionOnly = false,
   project = null,
   canManageBudgets = false,
+  prefillName,
 }) => {
   const [pcts, setPcts] = useState<PctMap>({ ...DEFAULT_PCTS })
   const [softs, setSofts] = useState<PctMap>({ ...ZERO_PCTS })
@@ -259,13 +265,17 @@ const UnifiedProjectBudgetModal: FC<UnifiedProjectBudgetModalProps> = ({
     [reset]
   )
 
+  // Ref keeps a prefillName change while open from resetting the user's edits.
+  const prefillNameRef = useRef(prefillName)
+  prefillNameRef.current = prefillName
+
   useEffect(() => {
     if (!visible) return
     setPcts({ ...DEFAULT_PCTS })
     setSofts({ ...ZERO_PCTS })
     setExistingGroup(null)
     reset({
-      name: '',
+      name: forceCreate ? prefillNameRef.current ?? '' : '',
       budget_duration: '30d',
       total_budget: 1000,
       description: '',

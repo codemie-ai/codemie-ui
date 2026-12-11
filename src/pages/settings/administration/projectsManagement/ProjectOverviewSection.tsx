@@ -8,6 +8,7 @@ import Popup from '@/components/Popup'
 import StatusBadge, { StatusEnum } from '@/components/StatusBadge'
 import { FEATURE_FLAGS } from '@/constants/featureFlags'
 import { ANALYTICS } from '@/constants/routes'
+import { VALIDATION_CONSTRAINTS } from '@/constants/validation'
 import { useFeatureFlag } from '@/hooks/useFeatureFlags'
 import { useVueRouter } from '@/hooks/useVueRouter'
 import SpendingProgressBar from '@/pages/analytics/components/widgets/SpendingProgressBar'
@@ -506,6 +507,7 @@ const ProjectOverviewSection: FC<Props> = ({
                   project={project}
                   access={budgetsAccess}
                   onProjectChanged={onProjectChanged}
+                  prefillName={project.name.slice(0, VALIDATION_CONSTRAINTS.BUDGET_NAME_MAX_LENGTH)}
                 />
               )}
             </div>

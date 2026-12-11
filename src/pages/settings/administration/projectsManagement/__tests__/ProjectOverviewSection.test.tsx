@@ -57,8 +57,12 @@ vi.mock('@/pages/analytics/components/widgets/SpendingProgressBar', () => ({
   default: () => <div />,
 }))
 
+const controlProps = vi.fn()
 vi.mock('../ProjectBudgetsSection', () => ({
-  ProjectBudgetManagementControl: () => <div />,
+  ProjectBudgetManagementControl: (props: Record<string, unknown>) => {
+    controlProps(props)
+    return <div />
+  },
 }))
 
 const renderOverview = (overrides: Partial<ProjectDetail> = {}) =>
@@ -213,5 +217,38 @@ describe('ProjectOverviewSection budget figures without budget access', () => {
       expect(screen.queryByText(label)).not.toBeInTheDocument()
     }
     expect(screen.queryByText('Active budgets')).not.toBeInTheDocument()
+  })
+})
+
+describe('ProjectOverviewSection budget name prefill (EPMCDME-18148)', () => {
+  const renderWithBudgets = (overrides: Partial<ProjectDetail>) =>
+    render(
+      <ProjectOverviewSection
+        project={
+          {
+            name: 'my-team',
+            project_type: 'shared',
+            user_count: 1,
+            admin_count: 1,
+            members: [],
+            ...overrides,
+          } as ProjectDetail
+        }
+        onCostCenterOpen={vi.fn()}
+        budgetsAccess="full"
+        canViewBudgets
+      />
+    )
+
+  it('passes the project name, not the display name', () => {
+    renderWithBudgets({ display_name: 'My Team Project' })
+
+    expect(controlProps.mock.calls.at(-1)![0].prefillName).toBe('my-team')
+  })
+
+  it('caps the project name at 100 characters', () => {
+    renderWithBudgets({ name: 'x'.repeat(150) })
+
+    expect(controlProps.mock.calls.at(-1)![0].prefillName).toBe('x'.repeat(100))
   })
 })

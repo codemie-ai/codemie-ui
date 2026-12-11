@@ -1,0 +1,90 @@
+{
+  "schema": "sdlc-factory/code-review-final@1",
+  "passed": true,
+  "decision": "approve",
+  "gate_decision": {
+    "gate": "code-review.final",
+    "decision": "approve",
+    "source": "hitl",
+    "rationale": "CR-001 fixed, user approved"
+  },
+  "gates": [
+    {
+      "gate": "code-review.final",
+      "decision": "request-changes",
+      "source": "hitl",
+      "rationale": "CR-001 fix-now chosen"
+    },
+    {
+      "gate": "code-review.final",
+      "decision": "approve",
+      "source": "hitl",
+      "rationale": "CR-001 fixed, user approved"
+    }
+  ],
+  "reviewed_head": "b3eab91a37cd3478854679d4c0f81c6d4b06b657",
+  "rounds": [
+    "final"
+  ],
+  "rationale": "Only the edge-case lens ran (compact profile); no spec/story artifact so acceptance was skipped and confidence is low. 1 advisory finding (narrow rename-while-open trigger), 0 deferred, 0 dismissed.",
+  "confidence": "low",
+  "check_confidence": null,
+  "risk_flags": [],
+  "open": 0,
+  "closed": {
+    "fixed": 0,
+    "moot": 0,
+    "decided": 0,
+    "wont_fix": 0
+  },
+  "findings": [
+    {
+      "id": "CR-001",
+      "kind": "code",
+      "severity": "minor",
+      "triage": "advisory",
+      "file": "src/pages/settings/administration/components/UnifiedProjectBudgetModal.tsx",
+      "line": 298,
+      "title": "prefillName dependency can reset edited form",
+      "problem": "prefillName is a dependency of the effect that calls reset(); if it changes while the modal is visible, the form is reset and the user's in-progress values are lost.",
+      "impact": "Trigger is narrow: project name must change or refetch while the Create Budget modal is open. Reachability unconfirmed; no behavior consequence in the normal flow.",
+      "recommendation": "Read prefillName via a ref so it is not an effect dependency, keeping reset keyed on visible/forceCreate/projectName.",
+      "status": "fixed",
+      "fix": {
+        "change": "prefillName read via ref, removed from reset effect deps",
+        "test": "n/a"
+      },
+      "disposition": {
+        "rationale": "fix all chosen",
+        "source": "hitl",
+        "action": "fix-now"
+      }
+    }
+  ],
+  "deferred": [],
+  "coverage_graded_at": "final",
+  "business_review": [],
+  "standards_review": [
+    {
+      "kind": "commit-format",
+      "status": "na",
+      "notes": "Standards audit not part of this profile."
+    },
+    {
+      "kind": "code-quality",
+      "status": "na",
+      "notes": "Standards audit not part of this profile."
+    },
+    {
+      "kind": "security",
+      "status": "na",
+      "notes": "Standards audit not part of this profile."
+    }
+  ],
+  "final_round": {
+    "decision": "approve",
+    "rationale": "Only the edge-case lens ran (compact profile); no spec/story artifact so acceptance was skipped and confidence is low. 1 advisory finding (narrow rename-while-open trigger), 0 deferred, 0 dismissed.",
+    "confidence": "low",
+    "risk_flags": []
+  }
+}
