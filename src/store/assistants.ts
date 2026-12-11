@@ -100,7 +100,7 @@ interface AssistantsStoreType {
 
   deleteAssistant: (id: string) => Promise<Response>
   deleteRecentAssistant: (id: string) => void
-  updateRecentAssistants: (assistant: Assistant) => void
+  updateRecentAssistants: (assistant: Pick<Assistant, 'id' | 'name' | 'icon_url'>) => void
   getRecentAssistants: () => Promise<void>
   getHelpAssistants: () => Promise<void>
   getDefaultAssistant: () => Promise<void>
@@ -387,7 +387,7 @@ export const assistantsStore = proxy<AssistantsStoreType>({
       const index = assistantsStore.recentAssistants.indexOf(present)
       assistantsStore.recentAssistants.splice(index, 1, {
         ...present,
-        icon_url: assistant.icon_url,
+        icon_url: assistant.icon_url === undefined ? present.icon_url : assistant.icon_url,
         name: assistant.name,
         id: assistant.id,
       })
@@ -930,6 +930,9 @@ export const assistantsStore = proxy<AssistantsStoreType>({
       })
       const data = await response.json()
       assistantsStore.updateRecentAssistant(id, values)
+      assistantsStore.helpAssistants = assistantsStore.helpAssistants.map((a) =>
+        a.id === id ? { ...a, name: values.name, icon_url: values.icon_url } : a
+      )
       assistantsStore.assistants = assistantsStore.assistants.map((a) =>
         a.id === id
           ? {

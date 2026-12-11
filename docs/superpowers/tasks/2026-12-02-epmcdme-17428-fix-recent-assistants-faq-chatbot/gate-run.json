@@ -1,0 +1,14 @@
+{"schema":1,"branch":"EPMCDME-17428_fix-faq-and-chatbot-icons-in-recent-assistants","head":"e50aa906c4d1e0a74b8a9ad19e7fbc213cea6fdf","runner":"npm","started_at":"2026-12-03T22:40:00Z","completed_at":"2026-12-03T23:15:00Z","status":"BLOCKED","drift_detected":false,"gates":[
+{"id":"lint","source":"guide","status":"PASS","duration_ms":78655,"command":"npm run lint","exit_code":0},
+{"id":"typecheck","source":"guide","status":"PASS","duration_ms":40565,"command":"npm run typecheck","exit_code":0},
+{"id":"unit-tests","source":"guide","status":"FAIL","duration_ms":619000,"command":"npm run test:unit:slnt","exit_code":1,"notes":"Test Files 1 failed | 1094 passed (1095); Tests 16 failed | 11875 passed. Only failing suite: src/authentication/keycloak-theme/login/__tests__/literals.test.ts (pre-existing, unrelated, fails on clean tree)."},
+{"id":"integration-tests","source":"guide","status":"PASS","duration_ms":284685,"command":"npm run test:integration:slnt","exit_code":0,"notes":"Test Files 93 passed (93); Tests 1132 passed | 1 skipped"},
+{"id":"secrets","source":"guide","status":"PASS","duration_ms":16316,"command":"npm run secrets:check","exit_code":0,"notes":"gitleaks: no leaks found"},
+{"id":"license","source":"guide","status":"FAIL","duration_ms":4070,"command":"npm run license-check","exit_code":1,"notes":"Exited at first package: @adobe/css-tools@4.5.0 is licensed under MIT which is not permitted by --onlyAllow; MIT is in the allow list, so likely a quoting problem of the single-quoted allow list under the Windows shell (environment artifact, not verified)."},
+{"id":"sonar","source":"guide","status":"FAIL","duration_ms":761900,"command":"npm run sonar-local","exit_code":1,"notes":"SONAR_TOKEN is set; coverage generation exited with code 1 due to the same literals.test.ts failure (16 tests); scanner never ran."},
+{"id":"license-headers","source":"hook","status":"PASS","duration_ms":16000,"command":"npm run license-headers:check","exit_code":0,"notes":"Checked 3097 files, 0 missing headers. Hook's lint-staged step is staged-only and not run."}
+],"failures":{
+"unit-tests":"Test Files 1 failed | 1094 passed (1095); Tests 16 failed | 11875 passed | 1 skipped. Failing: src/authentication/keycloak-theme/login/__tests__/literals.test.ts:61 expect(text).not.toMatch(VENDOR). Pre-existing.",
+"license":"Package \"@adobe/css-tools@4.5.0\" is licensed under \"MIT\" which is not permitted by the --onlyAllow flag. Exiting.",
+"sonar":"[sonar-local] coverage generation exited with code 1 (same literals.test.ts failure, 16 tests)"
+}}

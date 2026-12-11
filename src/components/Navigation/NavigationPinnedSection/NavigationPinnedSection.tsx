@@ -80,9 +80,9 @@ const NavigationPinnedSectionContent: React.FC = () => {
   }, [])
 
   const handleAssistantClick = useCallback(
-    async (a: { id: string; name: string }) => {
+    async (a: Pick<Assistant, 'id' | 'name' | 'icon_url'>) => {
       await chatsStore.startNewChat(a.id, '', false)
-      assistantsStore.updateRecentAssistants(a as unknown as Assistant)
+      assistantsStore.updateRecentAssistants(a)
       router.push({ name: 'new-chat' })
     },
     [router]
@@ -102,7 +102,12 @@ const NavigationPinnedSectionContent: React.FC = () => {
           onboarding.icon_url ||
           (isGeneratedAvatarsEnabled ? generateAssistantAvatarDataUrl(name) : DefaultIconPng),
         isDeletable: false,
-        onClick: () => handleAssistantClick({ id: onboarding.id, name }),
+        onClick: () =>
+          handleAssistantClick({
+            id: onboarding.id,
+            name: onboarding.name,
+            icon_url: onboarding.icon_url,
+          }),
       })
     }
 
@@ -117,7 +122,12 @@ const NavigationPinnedSectionContent: React.FC = () => {
           chatbot.icon_url ||
           (isGeneratedAvatarsEnabled ? generateAssistantAvatarDataUrl(name) : DefaultIconPng),
         isDeletable: false,
-        onClick: () => handleAssistantClick({ id: chatbot.id, name }),
+        onClick: () =>
+          handleAssistantClick({
+            id: chatbot.id,
+            name: chatbot.name,
+            icon_url: chatbot.icon_url,
+          }),
       })
     }
 

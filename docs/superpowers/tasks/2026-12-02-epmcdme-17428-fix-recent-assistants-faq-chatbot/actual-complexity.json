@@ -1,0 +1,23 @@
+{
+  "schema": 1,
+  "generated": "2026-12-03T00:00:00Z",
+  "dimensions": {
+    "component_scope":      { "score": 2, "label": "S" },
+    "requirements_clarity": { "score": 1, "label": "XS" },
+    "technical_risk":       { "score": 2, "label": "S" },
+    "file_change_estimate": { "score": 2, "label": "S" },
+    "dependencies":         { "score": 1, "label": "XS" },
+    "affected_layers":      { "score": 2, "label": "S" }
+  },
+  "total": 10,
+  "size": "S",
+  "band_range": "10-14",
+  "files_changed": 2,
+  "routing": "writing-plans",
+  "key_reasoning": [
+    { "dimension": "component_scope", "reason": "Small fix touching NavigationPinnedSection and the assistants store only (16 insertions, 6 deletions)." },
+    { "dimension": "technical_risk", "reason": "Established Valtio store and component patterns, no security or performance implications, trivial rollback." }
+  ],
+  "red_flags_applied": [],
+  "split_recommendation": null
+}

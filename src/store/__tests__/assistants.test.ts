@@ -237,6 +237,27 @@ describe('assistantsStore', () => {
 
       expect(sentBody()).toMatchObject({ temperature: 0.5, effort: 'high', top_p: 0.9 })
     })
+
+    it.each([
+      ['replaced', 'new.png', 'new.png'],
+      ['cleared', '', ''],
+    ])('syncs the matching help assistant when the icon is %s', async (_, icon, expected) => {
+      assistantsStore.helpAssistants = [
+        { id: 'a-1', slug: 'faq', name: 'FAQ', icon_url: 'old.png' },
+        { id: 'a-2', slug: 'chatbot', name: 'Chatbot', icon_url: 'other.png' },
+      ]
+
+      await assistantsStore.updateAssistant('a-1', {
+        id: 'a-1',
+        name: 'FAQ 2',
+        description: 'd',
+        slug: 'faq',
+        icon_url: icon,
+      } as Assistant)
+
+      expect(assistantsStore.helpAssistants[0]).toMatchObject({ name: 'FAQ 2', icon_url: expected })
+      expect(assistantsStore.helpAssistants[1].icon_url).toBe('other.png')
+    })
   })
 
   describe('getAssistant', () => {

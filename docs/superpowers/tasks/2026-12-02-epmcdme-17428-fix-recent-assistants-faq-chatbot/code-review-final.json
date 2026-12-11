@@ -1,0 +1,112 @@
+{
+  "schema": "sdlc-factory/code-review-final@1",
+  "passed": true,
+  "decision": "request-changes",
+  "gate_decision": {
+    "gate": "code-review.final",
+    "decision": "approve",
+    "source": "hitl",
+    "rationale": "Fix-up reviewed by user; CR-001, CR-002 closed"
+  },
+  "gates": [
+    {
+      "gate": "code-review.final",
+      "decision": "request-changes",
+      "source": "hitl",
+      "rationale": "Fix all chosen: CR-001, CR-002"
+    },
+    {
+      "gate": "code-review.final",
+      "decision": "approve",
+      "source": "hitl",
+      "rationale": "Fix-up reviewed by user; CR-001, CR-002 closed"
+    }
+  ],
+  "reviewed_head": "e50aa906c4d1e0a74b8a9ad19e7fbc213cea6fdf",
+  "rounds": [
+    "final"
+  ],
+  "rationale": "Acceptance lens not dispatched (no spec), so confidence is low; the diff fixes the name/icon behavior but leaves the AssistantsStoreType interface at src/store/assistants.ts:103 typed with Assistant, which the new Pick-typed call at NavigationPinnedSection.tsx:85 will not satisfy. 1 advisory, 1 dismissed as intended per task; standards not audited per profile.",
+  "confidence": "low",
+  "check_confidence": null,
+  "risk_flags": [],
+  "open": 0,
+  "closed": {
+    "fixed": 1,
+    "moot": 0,
+    "decided": 0,
+    "wont_fix": 0
+  },
+  "findings": [
+    {
+      "id": "CR-001",
+      "kind": "code",
+      "severity": "major",
+      "triage": "patch",
+      "file": "src/store/assistants.ts",
+      "line": 103,
+      "title": "Store interface type not updated for Pick param",
+      "problem": "AssistantsStoreType declares updateRecentAssistants(assistant: Assistant), but the implementation and the NavigationPinnedSection caller now pass Pick<Assistant,'id'|'name'|'icon_url'>, which is not assignable to Assistant.",
+      "impact": "Type-check gate fails at NavigationPinnedSection.tsx:85 through the proxy's declared store type.",
+      "recommendation": "updateRecentAssistants: (assistant: Pick<Assistant, 'id' | 'name' | 'icon_url'>) => void",
+      "status": "fixed",
+      "fix": {
+        "change": "Interface updateRecentAssistants param widened to Pick<Assistant,'id'|'name'|'icon_url'>",
+        "test": "n/a"
+      },
+      "disposition": {
+        "rationale": "recommended action accepted",
+        "source": "hitl",
+        "action": "fix-now"
+      }
+    },
+    {
+      "id": "CR-002",
+      "kind": "code",
+      "severity": "minor",
+      "triage": "advisory",
+      "file": "src/store/assistants.ts",
+      "line": 390,
+      "title": "Cleared icon never clears in recent list",
+      "problem": "icon_url: assistant.icon_url ?? present.icon_url keeps the stale icon when an assistant's icon is intentionally removed.",
+      "impact": "Narrow trigger: only when an assistant's icon is removed while it sits in recent; recent entries are re-fetched on load, so it self-heals.",
+      "recommendation": "Accept, or distinguish an absent key from a cleared value.",
+      "status": "fixed",
+      "fix": {
+        "change": "icon_url keeps existing value only when undefined; explicit null/empty now clears",
+        "test": "n/a"
+      },
+      "disposition": {
+        "rationale": "fix all chosen",
+        "source": "hitl",
+        "action": "fix-now"
+      }
+    }
+  ],
+  "deferred": [],
+  "coverage_graded_at": "final",
+  "business_review": [],
+  "standards_review": [
+    {
+      "kind": "commit-format",
+      "status": "na",
+      "notes": "Standards audit not part of the compact profile."
+    },
+    {
+      "kind": "code-quality",
+      "status": "na",
+      "notes": "Standards audit not part of the compact profile."
+    },
+    {
+      "kind": "security",
+      "status": "na",
+      "notes": "Standards audit not part of the compact profile."
+    }
+  ],
+  "final_round": {
+    "decision": "request-changes",
+    "rationale": "Acceptance lens not dispatched (no spec), so confidence is low; the diff fixes the name/icon behavior but leaves the AssistantsStoreType interface at src/store/assistants.ts:103 typed with Assistant, which the new Pick-typed call at NavigationPinnedSection.tsx:85 will not satisfy. 1 advisory, 1 dismissed as intended per task; standards not audited per profile.",
+    "confidence": "low",
+    "risk_flags": []
+  }
+}
