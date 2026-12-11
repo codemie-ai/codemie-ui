@@ -104,6 +104,7 @@ interface SchedulersStoreType {
   fetchFilterOptions: () => Promise<void>
   toggleScheduler: (id: string, enabled: boolean) => Promise<void>
   deleteScheduler: (id: string) => Promise<void>
+  runNow: (id: string) => Promise<string>
 }
 
 export const schedulersStore = proxy<SchedulersStoreType>({
@@ -159,7 +160,7 @@ export const schedulersStore = proxy<SchedulersStoreType>({
 
   async toggleScheduler(id: string, enabled: boolean) {
     try {
-      const response = await api.patch(`/v1/schedulers/${id}`, { isEnabled: enabled })
+      const response = await api.patch(`v1/schedulers/${id}`, { isEnabled: enabled })
       const updated = (await response.json()) as Scheduler
       const idx = schedulersStore.schedulers.findIndex((s) => s.id === id)
       if (idx !== -1) {
@@ -178,5 +179,11 @@ export const schedulersStore = proxy<SchedulersStoreType>({
       toaster.error(DEFAULT_ERROR_MESSAGE)
       throw err
     }
+  },
+
+  // No catch: api already toasts the server error; callers handle the rejection.
+  async runNow(id: string) {
+    const response = await api.post(`v1/schedulers/${id}/run`)
+    return ((await response.json()) as { id: string }).id
   },
 })

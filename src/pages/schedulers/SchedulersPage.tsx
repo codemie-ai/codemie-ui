@@ -16,19 +16,13 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import { useSnapshot } from 'valtio'
 
-import DeleteSvg from '@/assets/icons/delete.svg?react'
-import EditSvg from '@/assets/icons/edit.svg?react'
-import InfoSvg from '@/assets/icons/info.svg?react'
 import PlusIcon from '@/assets/icons/plus.svg?react'
 import ConfirmationModal from '@/components/ConfirmationModal'
 import DropdownButton from '@/components/DropdownButton/DropdownButton'
 import PageLayout from '@/components/Layouts/Layout'
-import NavigationMore from '@/components/NavigationMore'
 import SelectButton from '@/components/SelectButton/SelectButton'
 import Sidebar from '@/components/Sidebar'
-import StatusBadge, { StatusEnum } from '@/components/StatusBadge/StatusBadge'
 import Table from '@/components/Table'
-import { DateContent } from '@/components/Table/TableCell'
 import { DECIMAL_PAGINATION_OPTIONS } from '@/constants'
 import { IntegrationOption } from '@/constants/integration'
 import { useSearchParams } from '@/hooks/useSearchParams'
@@ -36,29 +30,20 @@ import { useVueRouter } from '@/hooks/useVueRouter'
 import { userStore } from '@/store'
 import { Scheduler, schedulersStore, SchedulersQuery } from '@/store/schedulers'
 import { ColumnDefinition } from '@/types/table'
-import { getCronDescription, isValidCronExpression } from '@/utils/cronValidator'
 import toaster from '@/utils/toaster'
 
+import {
+  renderLastRun,
+  renderLastRunStatus,
+  renderNextRun,
+  renderResource,
+  renderSchedulerProject,
+  renderSchedulerSchedule,
+  renderStatus,
+} from './schedulerCellRenderers'
 import SchedulerFilters, { SchedulerFilterValues } from './SchedulerFilters'
-
-const LAST_RUN_STATUS_MAP: Record<string, (typeof StatusEnum)[keyof typeof StatusEnum]> = {
-  completed: StatusEnum.Success,
-  failed: StatusEnum.Error,
-  running: StatusEnum.InProgress,
-  never: StatusEnum.NotStarted,
-}
-
-const renderSchedulerProject = (item: Scheduler) => <span>{item.project.name}</span>
-
-const getScheduleDescription = (cron: string, backendDescription: string): string => {
-  if (backendDescription && backendDescription !== cron) return backendDescription
-  if (isValidCronExpression(cron)) return getCronDescription(cron)
-  return cron
-}
-
-const renderSchedulerSchedule = (item: Scheduler) => (
-  <span>{getScheduleDescription(item.schedule.cron, item.schedule.description)}</span>
-)
+import SchedulerRowActions from './SchedulerRowActions'
+import SchedulerRunNowModal from './SchedulerRunNowModal'
 
 const SchedulersPage = () => {
   const router = useVueRouter()
@@ -69,6 +54,7 @@ const SchedulersPage = () => {
   const [page, setPage] = useState(0)
   const [perPage, setPerPage] = useState(10)
   const [schedulerToDelete, setSchedulerToDelete] = useState<Scheduler | null>(null)
+  const [schedulerToRun, setSchedulerToRun] = useState<Scheduler | null>(null)
 
   const schedulerOptions = useMemo(() => {
     const hasProjectPermission = currentUser?.applicationsAdmin?.length || currentUser?.isAdmin
@@ -159,9 +145,7 @@ const SchedulersPage = () => {
     ]
   }, [currentUser, router])
 
-  const handleToggle = useCallback(async (scheduler: Scheduler) => {
-    await schedulersStore.toggleScheduler(scheduler.id, !scheduler.isEnabled)
-  }, [])
+  const closeRunNow = useCallback(() => setSchedulerToRun(null), [])
 
   const handleDeleteConfirm = useCallback(async () => {
     if (!schedulerToDelete) return
@@ -176,83 +160,16 @@ const SchedulersPage = () => {
   }, [schedulerToDelete])
 
   const renderActions = useCallback(
-    (item: Scheduler) => {
-      const menuItems = [
-        {
-          title: item.isEnabled ? 'Disable' : 'Enable',
-          icon: <InfoSvg />,
-          onClick: () => handleToggle(item),
-        },
-        {
-          title: 'View details',
-          icon: <InfoSvg />,
-          onClick: () => router.push(`/schedulers/${item.id}/runs`),
-        },
-        {
-          title: 'Edit',
-          icon: <EditSvg />,
-          onClick: () =>
-            router.push({
-              path:
-                schedulerType === IntegrationOption.PROJECT
-                  ? '/schedulers/project/edit'
-                  : '/schedulers/user/edit',
-              query: {
-                project_name: item.project.name,
-                credential_type: 'Scheduler',
-                alias: item.name,
-              },
-            }),
-        },
-        {
-          title: 'Delete',
-          icon: <DeleteSvg />,
-          onClick: () => setSchedulerToDelete(item),
-        },
-      ]
-      return (
-        <div className="flex justify-end">
-          <NavigationMore hideOnClickInside items={menuItems} />
-        </div>
-      )
-    },
-    [router, handleToggle, schedulerType]
+    (item: Scheduler) => (
+      <SchedulerRowActions
+        item={item}
+        schedulerType={schedulerType}
+        onRun={setSchedulerToRun}
+        onDelete={setSchedulerToDelete}
+      />
+    ),
+    [schedulerType]
   )
-
-  const renderLastRun = useCallback((item: Scheduler) => {
-    if (!item.lastRun) {
-      return <span className="text-text-secondary">Never run</span>
-    }
-    return <DateContent rawDate={item.lastRun.startedAt} placeholder="—" />
-  }, [])
-
-  const renderLastRunStatus = useCallback((item: Scheduler) => {
-    if (!item.lastRun) {
-      return <span className="text-text-secondary">—</span>
-    }
-    const statusVariant = LAST_RUN_STATUS_MAP[item.lastRun.status] ?? StatusEnum.NotStarted
-    return (
-      <StatusBadge
-        status={statusVariant}
-        text={item.lastRun.status}
-        className="font-semibold text-[10px]"
-      />
-    )
-  }, [])
-
-  const renderNextRun = useCallback((item: Scheduler) => {
-    return <DateContent rawDate={item.schedule.nextRunAt} placeholder="—" />
-  }, [])
-
-  const renderStatus = useCallback((item: Scheduler) => {
-    return (
-      <StatusBadge
-        status={item.isEnabled ? StatusEnum.Success : StatusEnum.NotStarted}
-        text={item.isEnabled ? 'Enabled' : 'Disabled'}
-        className="font-semibold text-[10px]"
-      />
-    )
-  }, [])
 
   const renderName = useCallback(
     (item: Scheduler) => (
@@ -264,16 +181,6 @@ const SchedulersPage = () => {
       </button>
     ),
     [router]
-  )
-
-  const renderResource = useCallback(
-    (item: Scheduler) => (
-      <div className="flex flex-col gap-0.5">
-        <span className="text-xs font-medium">{item.resource.name}</span>
-        <span className="text-xs text-text-secondary">{item.resource.type}</span>
-      </div>
-    ),
-    []
   )
 
   const columnDefinitions: ColumnDefinition[] = useMemo(
@@ -303,15 +210,7 @@ const SchedulersPage = () => {
       status: renderStatus,
       actions: renderActions,
     }),
-    [
-      renderName,
-      renderResource,
-      renderLastRun,
-      renderLastRunStatus,
-      renderNextRun,
-      renderStatus,
-      renderActions,
-    ]
+    [renderName, renderActions]
   )
 
   const tablePagination = useMemo(
@@ -373,6 +272,7 @@ const SchedulersPage = () => {
         onConfirm={handleDeleteConfirm}
         onCancel={() => setSchedulerToDelete(null)}
       />
+      <SchedulerRunNowModal scheduler={schedulerToRun} onClose={closeRunNow} />
     </div>
   )
 }

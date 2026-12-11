@@ -77,6 +77,12 @@ const RESOURCE_LINK_CONFIG: Record<
   Datasource: { Icon: DatasourceSvg, label: 'View Datasource' },
 }
 
+const getTriggeredBy = (run: SchedulerRunDetails): string | undefined => {
+  const triggeredBy = run.input?.triggeredBy as { id?: string; name?: string } | undefined
+  // `||` is intentional: an empty name falls back to the id
+  return triggeredBy?.name || triggeredBy?.id
+}
+
 const resolveResultLink = (run: SchedulerRunDetails): { href: string } | null => {
   const { type, id: resourceId } = run.resource
   if (type === 'Assistant' && run.conversationId) return { href: `/#/chats/${run.conversationId}` }
@@ -147,6 +153,7 @@ const SchedulerRunDetailsPage = () => {
                 <DetailsProperty label="Resource type" value={run.resource.type} />
                 <DetailsProperty label="Project" value={run.project.name} />
                 <DetailsProperty label="Trigger" value={run.trigger} />
+                <DetailsProperty label="Triggered by" value={getTriggeredBy(run)} />
                 <DetailsProperty label="Started" value={formatDateTime(run.startedAt)} />
                 <DetailsProperty
                   label="Finished"

@@ -13,12 +13,16 @@
 // limitations under the License.
 //
 
-import { fireEvent, screen, waitFor } from '@testing-library/react'
+import { fireEvent, screen, waitFor, within } from '@testing-library/react'
+import userEvent from '@testing-library/user-event'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 import { IntegrationOption } from '@/constants/integration'
+import { mockRouterState } from '@/hooks/__mocks__/useVueRouter'
 import { schedulersStore } from '@/store/schedulers'
+import { requestRegistry } from '@/test-utils/_mock-state'
 import { mockAPI, renderPage } from '@/test-utils/integration'
+import toaster from '@/utils/toaster'
 
 const mockSchedulersResponse = {
   items: [],
@@ -164,6 +168,103 @@ describe('SchedulersPage', () => {
       await waitFor(() => {
         expect(screen.getByText('Scheduler Type:')).toBeInTheDocument()
       })
+    })
+  })
+
+  describe('Run now action', () => {
+    const buildScheduler = (isEnabled: boolean) => ({
+      id: 's1',
+      name: 'Nightly Sync',
+      resource: { id: 'r1', name: 'Daily Jira Reporter', type: 'Assistant' },
+      project: { id: 'p1', name: 'Platform Team' },
+      schedule: { cron: '0 0 * * *', description: 'Every day', timezone: 'UTC', nextRunAt: null },
+      isEnabled,
+      lastRun: null,
+    })
+
+    const mockSchedulers = (isEnabled: boolean) =>
+      mockAPI('GET', 'v1/schedulers', {
+        items: [buildScheduler(isEnabled)],
+        pagination: { page: 0, per_page: 10, total: 1, pages: 1 },
+      })
+
+    const openRowMenu = async () => {
+      renderPage('/schedulers')
+      const row = (await screen.findByText('Nightly Sync')).closest('tr')!
+      await userEvent.click(within(row).getByRole('button', { name: /More options/ }))
+    }
+
+    const runNowCalls = () =>
+      vi
+        .mocked(globalThis.fetch)
+        .mock.calls.filter(
+          ([url, init]) =>
+            (url as string).includes('v1/schedulers/s1/run') && init?.method === 'POST'
+        )
+
+    beforeEach(() => {
+      mockRouterState.push.mockClear()
+      vi.mocked(toaster.error).mockClear()
+    })
+
+    it('runs an enabled scheduler after confirmation and opens the new run', async () => {
+      mockSchedulers(true)
+      mockAPI('POST', 'v1/schedulers/s1/run', {
+        id: 'run-1',
+        status: 'running',
+        trigger: 'manual',
+        startedAt: '2026-10-05T10:00:00Z',
+      })
+      await openRowMenu()
+
+      await userEvent.click(await screen.findByRole('menuitem', { name: 'Run now' }))
+      expect(runNowCalls()).toHaveLength(0)
+      await userEvent.click(await screen.findByRole('button', { name: 'Run now' }))
+
+      await waitFor(() =>
+        expect(mockRouterState.push).toHaveBeenCalledWith('/schedulers/s1/runs/run-1')
+      )
+      expect(runNowCalls()).toHaveLength(1)
+      expect(toaster.error).not.toHaveBeenCalled()
+    })
+
+    it('disables Run now for a disabled scheduler', async () => {
+      mockSchedulers(false)
+      await openRowMenu()
+
+      expect(await screen.findByRole('menuitem', { name: 'Run now' })).toBeDisabled()
+    })
+
+    it.each([404, 409, 400])(
+      'does not navigate and shows a single error toast when the API returns %i',
+      async (status) => {
+        mockSchedulers(true)
+        mockAPI('POST', 'v1/schedulers/s1/run', { error: { message: 'Cannot run' } }, status)
+        await openRowMenu()
+
+        await userEvent.click(await screen.findByRole('menuitem', { name: 'Run now' }))
+        await userEvent.click(await screen.findByRole('button', { name: 'Run now' }))
+
+        await waitFor(() => expect(toaster.error).toHaveBeenCalledTimes(1))
+        expect(mockRouterState.push).not.toHaveBeenCalled()
+      }
+    )
+
+    it('does not navigate and shows an error toast when the request fails without a response', async () => {
+      mockSchedulers(true)
+      requestRegistry.set('POST:v1/schedulers/s1/run', {
+        factory: () => {
+          throw new TypeError('Failed to fetch')
+        },
+      })
+      await openRowMenu()
+
+      await userEvent.click(await screen.findByRole('menuitem', { name: 'Run now' }))
+      await userEvent.click(await screen.findByRole('button', { name: 'Run now' }))
+
+      await waitFor(() => expect(toaster.error).toHaveBeenCalledTimes(1))
+      expect(toaster.error).toHaveBeenCalledWith('Failed to start scheduler run')
+      expect(mockRouterState.push).not.toHaveBeenCalled()
     })
   })
 })

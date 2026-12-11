@@ -1,0 +1,13 @@
+{
+  "decision": "approve",
+  "rationale": "Acceptance did not run (no spec), so confidence is low; blind and verification-gap were not part of the balanced profile. All 3 edge-case candidates were dismissed after reading the code: modal closes before the request (no double-submit), post-navigation redirect is intended, and an id-less 2xx body is a backend contract violation already surfaced by a failure toast. 0 deferred, 3 dismissed.",
+  "confidence": "low",
+  "risk_flags": [],
+  "business_review": [],
+  "standards_review": [
+    { "kind": "commit-format", "status": "pass", "notes": "6 subjects in range all match ^EPMCDME-<nonzero>: <Capital word>... with no trailing period (git-workflow.md regex)" },
+    { "kind": "code-quality", "status": "na", "notes": "no code-quality guide passed and .ai-run/guides/standards/code-quality.md does not exist in the repo; absent standard" },
+    { "kind": "security", "status": "pass", "notes": "checked changed non-test files against security-patterns.md: no HTML sinks, no untrusted redirects or window.open, no postMessage, no config or secrets added; runNow only POSTs through api.ts" }
+  ],
+  "findings": []
+}

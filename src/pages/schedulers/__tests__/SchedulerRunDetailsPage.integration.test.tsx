@@ -178,4 +178,42 @@ describe('SchedulerRunDetailsPage', () => {
       expect(await findValueOf('Cost')).toBe('- (awaiting final cost)')
     })
   })
+
+  describe('Triggered by', () => {
+    it('shows triggeredBy name for manual runs', async () => {
+      const run = {
+        ...baseRun,
+        trigger: 'manual',
+        input: { task: 'x', triggeredBy: { id: 'u-1', name: 'Jane Doe' } },
+      }
+      mockAPI('GET', 'v1/scheduler-runs/run-123', run)
+      renderPage('/schedulers/sched-1/runs/run-123')
+
+      await waitFor(() => {
+        expect(screen.getByText('Triggered by:')).toBeInTheDocument()
+        expect(screen.getByText('Jane Doe')).toBeInTheDocument()
+      })
+    })
+
+    it('falls back to triggeredBy id when name is missing', async () => {
+      const run = { ...baseRun, input: { task: 'x', triggeredBy: { id: 'u-1' } } }
+      mockAPI('GET', 'v1/scheduler-runs/run-123', run)
+      renderPage('/schedulers/sched-1/runs/run-123')
+
+      await waitFor(() => {
+        expect(screen.getByText('Triggered by:')).toBeInTheDocument()
+        expect(screen.getByText('u-1')).toBeInTheDocument()
+      })
+    })
+
+    it('hides Triggered by when triggeredBy is absent', async () => {
+      mockAPI('GET', 'v1/scheduler-runs/run-123', baseRun)
+      renderPage('/schedulers/sched-1/runs/run-123')
+
+      await waitFor(() => {
+        expect(screen.getAllByText('exec-abc').length).toBeGreaterThan(0)
+      })
+      expect(screen.queryByText('Triggered by:')).not.toBeInTheDocument()
+    })
+  })
 })

@@ -166,12 +166,12 @@ export const schedulerRunsStore = proxy<SchedulerRunsStoreType>({
   },
 
   async fetchRunDetails(runId: string): Promise<SchedulerRunDetails> {
-    const response = await api.get(`/v1/scheduler-runs/${runId}`)
+    const response = await api.get(`v1/scheduler-runs/${runId}`)
     return (await response.json()) as SchedulerRunDetails
   },
 
   async deleteRun(runId: string): Promise<void> {
-    await api.delete(`/v1/scheduler-runs/${runId}`)
+    await api.delete(`v1/scheduler-runs/${runId}`)
   },
 
   async fetchStats(query: SchedulerStatsQuery) {
