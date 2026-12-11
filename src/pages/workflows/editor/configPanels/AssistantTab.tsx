@@ -422,7 +422,12 @@ const AssistantTab = forwardRef<AssistantTabRef, AssistantTabProps>(
             </ConfigAccordion>
           )}
 
-          <CommonStateFields ref={commonStateFieldsRef} state={state} contractFields="full" />
+          <CommonStateFields
+            ref={commonStateFieldsRef}
+            state={state}
+            contractFields="full"
+            workflowMaxAttempts={config.retry_policy?.max_attempts}
+          />
         </form>
 
         <TabFooter

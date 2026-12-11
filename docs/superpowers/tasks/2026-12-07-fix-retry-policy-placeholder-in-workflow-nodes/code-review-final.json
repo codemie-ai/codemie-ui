@@ -1,0 +1,80 @@
+{
+  "schema": "sdlc-factory/code-review-final@1",
+  "passed": true,
+  "decision": "approve",
+  "gate_decision": {
+    "gate": "code-review.final",
+    "decision": "approve",
+    "source": "hitl",
+    "rationale": "User accepted recommended dispositions; CR-001 fix-later"
+  },
+  "gates": [
+    {
+      "gate": "code-review.final",
+      "decision": "approve",
+      "source": "hitl",
+      "rationale": "User accepted recommended dispositions; CR-001 fix-later"
+    }
+  ],
+  "reviewed_head": "a885737dfebc38a167664ca0a63fe998c69561a9",
+  "rounds": [
+    "final"
+  ],
+  "rationale": "Compact profile: edge-case ran, acceptance n/a (no spec), so confidence is low. 1 advisory (fractional/string workflow max_attempts placeholder), 0 deferred, 1 dismissed (Transform tab out of scope per task).",
+  "confidence": "low",
+  "check_confidence": null,
+  "risk_flags": [],
+  "open": 0,
+  "closed": {
+    "fixed": 0,
+    "moot": 0,
+    "decided": 0,
+    "wont_fix": 0
+  },
+  "findings": [
+    {
+      "id": "CR-001",
+      "kind": "code",
+      "severity": "minor",
+      "triage": "advisory",
+      "file": "src/pages/workflows/editor/configPanels/CommonStateFields.tsx",
+      "line": 693,
+      "title": "Placeholder accepts non-integer workflow max_attempts",
+      "problem": "Placeholder uses workflowMaxAttempts when truthy and > 0, so a fractional value (2.5) or numeric string from loaded config is shown as the inherited value.",
+      "impact": "Narrow trigger: only a hand-edited or imported config with a non-integer max_attempts; display-only, nothing is saved. Reachability not fully confirmed.",
+      "recommendation": "Use Number.isInteger(workflowMaxAttempts) && workflowMaxAttempts > 0 ? workflowMaxAttempts : DEFAULT_RETRY_MAX_ATTEMPTS",
+      "status": "wont-fix",
+      "disposition": {
+        "rationale": "recommended action accepted",
+        "source": "hitl",
+        "action": "fix-later"
+      }
+    }
+  ],
+  "deferred": [],
+  "coverage_graded_at": "final",
+  "business_review": [],
+  "standards_review": [
+    {
+      "kind": "commit-format",
+      "status": "na",
+      "notes": "Standards audit not expected for this profile."
+    },
+    {
+      "kind": "code-quality",
+      "status": "na",
+      "notes": "Standards audit not expected for this profile."
+    },
+    {
+      "kind": "security",
+      "status": "na",
+      "notes": "Standards audit not expected for this profile."
+    }
+  ],
+  "final_round": {
+    "decision": "approve",
+    "rationale": "Compact profile: edge-case ran, acceptance n/a (no spec), so confidence is low. 1 advisory (fractional/string workflow max_attempts placeholder), 0 deferred, 1 dismissed (Transform tab out of scope per task).",
+    "confidence": "low",
+    "risk_flags": []
+  }
+}

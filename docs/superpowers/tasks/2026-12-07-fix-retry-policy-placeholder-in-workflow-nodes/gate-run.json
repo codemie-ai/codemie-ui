@@ -1,0 +1,11 @@
+{"schema":1,"branch":"EPMCDME-17401_fix-retry-policy-placeholder-in-workflow-nodes","head":"a885737dfebc38a167664ca0a63fe998c69561a9","runner":"npm","started_at":"2026-12-08T07:15:00Z","completed_at":"2026-12-08T07:50:00Z","status":"BLOCKED","drift_detected":false,
+"gates":[
+{"id":"lint","source":"guide","status":"PASS","duration_ms":64000,"command":"npm run lint","exit_code":0,"notes":"ran under WSL (Node 20, ~/cm-commit @ a885737df)"},
+{"id":"typecheck","source":"guide","status":"PASS","duration_ms":45000,"command":"npm run typecheck","exit_code":0,"notes":"ran under WSL"},
+{"id":"unit-tests","source":"guide","status":"PASS","duration_ms":507000,"command":"npm run test:unit:slnt","exit_code":0,"notes":"ran under WSL; Test Files 1103 passed (1103); Tests 12013 passed, 1 skipped"},
+{"id":"integration-tests","source":"guide","status":"PASS","duration_ms":271000,"command":"npm run test:integration:slnt","exit_code":0,"notes":"ran under WSL; Tests 1262 passed, 1 skipped"},
+{"id":"secrets","source":"guide","status":"SKIPPED","command":"npm run secrets:check","notes":"NOT RUN under WSL: the permission classifier denied the command; unverified, not passed. Needs the user to allow it or run it."},
+{"id":"license","source":"guide","status":"PASS","duration_ms":2000,"command":"npm run license-check","exit_code":0,"notes":"ran under WSL; licence summary printed, no 'Found error'"},
+{"id":"sonar","source":"guide","status":"SKIPPED","command":"npm run sonar-local","notes":"ran under WSL check: SONAR_TOKEN unset in WSL; guide Skip-if applies"},
+{"id":"license-headers","source":"hook","status":"PASS","duration_ms":500,"command":"npm run license-headers:check","exit_code":0,"notes":"ran under WSL; 3109 files checked, 0 missing"}
+],"failures":{}}

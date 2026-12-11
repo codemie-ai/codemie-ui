@@ -184,6 +184,8 @@ interface CommonNodeFieldsProps {
    * drops the output contract (transform).
    */
   contractFields?: 'full' | 'input'
+  /** Applied workflow retry max attempts; display-only placeholder for the node Attempts field. */
+  workflowMaxAttempts?: number | null
 }
 
 const getDefaultValues = (state: CommonStateConfiguration): CommonNodeFieldValues => {
@@ -282,7 +284,17 @@ const validationSchema = Yup.object().shape({
 })
 
 const CommonStateFields = forwardRef<CommonStateFieldsRef, CommonNodeFieldsProps>(
-  ({ state, idDisabled = false, showAllFields = true, showTask = true, contractFields }, ref) => {
+  (
+    {
+      state,
+      idDisabled = false,
+      showAllFields = true,
+      showTask = true,
+      contractFields,
+      workflowMaxAttempts,
+    },
+    ref
+  ) => {
     const { setActiveIssue, activeIssue } = useWorkflowContext()
     const [contractsEnabled] = useWorkflowContractsEnabled()
     const [runtimeChecksEnabled] = useWorkflowContractRuntimeChecksEnabled()
@@ -678,7 +690,13 @@ const CommonStateFields = forwardRef<CommonStateFieldsRef, CommonNodeFieldsProps
                   render={({ field, fieldState }) => (
                     <Input
                       {...field}
-                      placeholder={String(DEFAULT_RETRY_MAX_ATTEMPTS)}
+                      placeholder={String(
+                        typeof workflowMaxAttempts === 'number' &&
+                          Number.isInteger(workflowMaxAttempts) &&
+                          workflowMaxAttempts > 0
+                          ? workflowMaxAttempts
+                          : DEFAULT_RETRY_MAX_ATTEMPTS
+                      )}
                       hint={`Total number of attempts, including the first execution (not the number of retries). 1 means run once with no retries. Leave empty to inherit the workflow retry policy, or the server default (${DEFAULT_RETRY_MAX_ATTEMPTS}) if none is set.`}
                       type="number"
                       label="Attempts"

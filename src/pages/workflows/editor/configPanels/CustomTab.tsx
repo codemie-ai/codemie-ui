@@ -201,6 +201,7 @@ const CustomTab = forwardRef<CustomTabRef, CustomTabProps>(
             ref={commonStateFieldsRef}
             state={state}
             contractFields="full"
+            workflowMaxAttempts={config.retry_policy?.max_attempts}
             showTask={
               liveCustomNodeId !== undefined && CUSTOM_NODE_TYPES_USING_TASK.has(liveCustomNodeId)
             }

@@ -188,3 +188,32 @@ describe('SubWorkflowTab — contract fields', () => {
     expect(defaultProps.onConfigChange.mock.calls[0][0].state.data.save_validation).toBeUndefined()
   })
 })
+
+describe('SubWorkflowTab — Retry Policy Attempts placeholder', () => {
+  beforeEach(() => {
+    vi.clearAllMocks()
+  })
+
+  const buildConfig = (maxAttempts?: number): WorkflowConfiguration => ({
+    states: [{ id: 'state-1', workflow_id: 'wf-abc' } as any],
+    ...(maxAttempts ? { retry_policy: { max_attempts: maxAttempts } } : {}),
+  })
+
+  it('shows the applied workflow max attempts and does not save it into the node', async () => {
+    const ref = createRef<SubWorkflowTabRef>()
+    render(<SubWorkflowTab {...defaultProps} config={buildConfig(3)} ref={ref} />)
+    fireEvent.click(screen.getByText('Retry Policy'))
+    expect(screen.getByLabelText('Attempts')).toHaveAttribute('placeholder', '3')
+
+    fireEvent.click(screen.getByText('Interrupt Before'))
+    expect(await ref.current!.save()).toBe(true)
+    const saved = defaultProps.onConfigChange.mock.calls[0][0].state.data
+    expect(saved.retry_policy?.max_attempts).toBeUndefined()
+  })
+
+  it('falls back to the default without a workflow value', () => {
+    render(<SubWorkflowTab {...defaultProps} config={buildConfig()} />)
+    fireEvent.click(screen.getByText('Retry Policy'))
+    expect(screen.getByLabelText('Attempts')).toHaveAttribute('placeholder', '10')
+  })
+})

@@ -165,6 +165,7 @@ const SubWorkflowTab = forwardRef<SubWorkflowTabRef, SubWorkflowTabProps>(
             state={state}
             showTask={false}
             contractFields="full"
+            workflowMaxAttempts={config.retry_policy?.max_attempts}
           />
         </form>
 

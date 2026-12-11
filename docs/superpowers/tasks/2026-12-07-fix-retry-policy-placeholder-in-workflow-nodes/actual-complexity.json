@@ -1,0 +1,23 @@
+{
+  "schema": 1,
+  "generated": "2026-12-08T00:00:00Z",
+  "dimensions": {
+    "component_scope":      { "score": 3, "label": "M" },
+    "requirements_clarity": { "score": 2, "label": "S" },
+    "technical_risk":       { "score": 2, "label": "S" },
+    "file_change_estimate": { "score": 4, "label": "L" },
+    "dependencies":         { "score": 1, "label": "XS" },
+    "affected_layers":      { "score": 1, "label": "XS" }
+  },
+  "total": 13,
+  "size": "S",
+  "band_range": "10-14",
+  "files_changed": 10,
+  "routing": "writing-plans",
+  "key_reasoning": [
+    { "dimension": "file_change_estimate", "reason": "10 files per diffstat (5 source, 5 test), all within src/pages/workflows/editor/configPanels; 371 insertions mostly tests." },
+    { "dimension": "component_scope", "reason": "CommonStateFields plus four tab components (Assistant, Custom, Tool, SubWorkflow) wiring a display-only placeholder; single UI layer, clear pattern." }
+  ],
+  "red_flags_applied": [],
+  "split_recommendation": null
+}

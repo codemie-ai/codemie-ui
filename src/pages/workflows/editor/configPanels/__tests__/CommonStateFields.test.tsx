@@ -398,3 +398,39 @@ describe('CommonStateFields — Retry Policy Attempts default', () => {
     expect(screen.getByText(STATE_ATTEMPTS_HINT)).toBeInTheDocument()
   })
 })
+
+describe('CommonStateFields — Retry Policy Attempts workflow placeholder', () => {
+  it('shows the applied workflow max attempts as the placeholder', () => {
+    render(<CommonStateFields state={{ id: 's' }} workflowMaxAttempts={3} />)
+    expect(screen.getByLabelText('Attempts')).toHaveAttribute('placeholder', '3')
+  })
+
+  it.each([undefined, null, 0])('falls back to the default placeholder for %s', (value) => {
+    render(<CommonStateFields state={{ id: 's' }} workflowMaxAttempts={value} />)
+    expect(screen.getByLabelText('Attempts')).toHaveAttribute('placeholder', '10')
+  })
+
+  it('updates the placeholder when the workflow value changes', () => {
+    const { rerender } = render(<CommonStateFields state={{ id: 's' }} workflowMaxAttempts={3} />)
+    rerender(<CommonStateFields state={{ id: 's' }} workflowMaxAttempts={7} />)
+    expect(screen.getByLabelText('Attempts')).toHaveAttribute('placeholder', '7')
+  })
+
+  it('never writes the inherited value into the input or form values', async () => {
+    const ref = createRef<CommonStateFieldsRef>()
+    render(<CommonStateFields ref={ref} state={{ id: 's' }} workflowMaxAttempts={3} />)
+    expect(screen.getByLabelText('Attempts')).toHaveValue(null)
+    await userEvent.type(screen.getByPlaceholderText('e.g., analyze_code'), 'x')
+    expect(ref.current!.getValues().retry_policy?.max_attempts).toBeUndefined()
+  })
+
+  it('keeps an explicit node value', () => {
+    render(
+      <CommonStateFields
+        state={{ id: 's', retry_policy: { max_attempts: 5 } }}
+        workflowMaxAttempts={3}
+      />
+    )
+    expect(screen.getByLabelText('Attempts')).toHaveValue(5)
+  })
+})
