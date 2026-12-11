@@ -1,0 +1,10 @@
+{"schema":1,"branch":"EPMCDME-18061_cli-analytics-enabled","head":"cafef3be9727d4cef5926878c1bc3170cc13bd96","runner":"npm","started_at":"2026-12-01T16:47:44Z","completed_at":"2026-12-01T17:01:00Z","status":"PASSED","drift_detected":false,"gates":[
+{"id":"lint","source":"guide","status":"PASS","duration_ms":43496,"command":"npm run lint","exit_code":0},
+{"id":"typecheck","source":"guide","status":"PASS","duration_ms":20750,"command":"npm run typecheck","exit_code":0},
+{"id":"unit-tests","source":"guide","status":"PASS","duration_ms":447404,"command":"npm run test:unit:slnt","exit_code":0,"notes":"Test Files 1044 passed (1044); Tests 11461 passed | 1 skipped"},
+{"id":"integration-tests","source":"guide","status":"PASS","duration_ms":222899,"command":"npm run test:integration:slnt","exit_code":0,"notes":"Test Files 92 passed (92); Tests 1119 passed | 1 skipped"},
+{"id":"secrets","source":"guide","status":"PASS","duration_ms":21015,"command":"npm run secrets:check","exit_code":0,"notes":"no leaks found"},
+{"id":"license-headers","source":"hook","status":"PASS","duration_ms":1414,"command":"npm run license-headers:check","exit_code":0,"notes":"0 missing headers"},
+{"id":"license","source":"guide","status":"N/A","command":"npm run license-check","notes":"Not run: no dependency change in scope; fetches unpinned checker over network. Still owed to CI."},
+{"id":"sonar","source":"hook","status":"SKIPPED","command":"npm run sonar-local","notes":"Uploads analysis; needs SONAR_TOKEN and Sonar host. Not run locally; only CI settles it."}
+],"failures":{}}

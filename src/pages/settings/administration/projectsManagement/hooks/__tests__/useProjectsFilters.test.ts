@@ -16,6 +16,7 @@
 import { renderHook, act } from '@testing-library/react'
 import { describe, it, expect, vi, beforeEach } from 'vitest'
 
+import { AiAttributionFilter } from '@/types/entity/project'
 import * as filtersModule from '@/utils/filters'
 
 import { useProjectsFilters } from '../useProjectsFilters'
@@ -66,6 +67,30 @@ describe('useProjectsFilters', () => {
     Object.assign(filterStore, { budget_category: 'platform' })
     const { result } = renderHook(() => useProjectsFilters())
     expect(result.current.budgetCategory).toBe('platform')
+  })
+
+  it('restores aiAttributionFilter from localStorage', () => {
+    Object.assign(filterStore, { cli_analytics: 'enabled' })
+    const { result } = renderHook(() => useProjectsFilters())
+    expect(result.current.aiAttributionFilter).toBe(AiAttributionFilter.ENABLED)
+  })
+
+  it('falls back to all for unknown stored aiAttributionFilter values', () => {
+    Object.assign(filterStore, { cli_analytics: 'garbage' })
+    const { result } = renderHook(() => useProjectsFilters())
+    expect(result.current.aiAttributionFilter).toBe(AiAttributionFilter.ALL)
+  })
+
+  it('persists aiAttributionFilter only when enabled', () => {
+    const { result } = renderHook(() => useProjectsFilters())
+    act(() => {
+      result.current.setAiAttributionFilter(AiAttributionFilter.ENABLED)
+    })
+    expect(filterStore.cli_analytics).toBe(AiAttributionFilter.ENABLED)
+    act(() => {
+      result.current.setAiAttributionFilter(AiAttributionFilter.ALL)
+    })
+    expect(filterStore).not.toHaveProperty('cli_analytics')
   })
 
   it('setSearch updates the state', () => {

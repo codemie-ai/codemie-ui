@@ -81,6 +81,11 @@ export interface ProjectRequest {
   chargeback_attribution?: ChargebackAttribution
 }
 
+export enum AiAttributionFilter {
+  ALL = 'all',
+  ENABLED = 'enabled',
+}
+
 export enum ProjectType {
   PERSONAL = 'personal',
   SHARED = 'shared',

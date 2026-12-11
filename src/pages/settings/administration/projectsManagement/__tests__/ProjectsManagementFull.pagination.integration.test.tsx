@@ -166,3 +166,51 @@ describe('ProjectsManagementFull — pagination deduplication', () => {
     expect(mockGet.mock.calls[0][0]).toContain('per_page=20')
   })
 })
+
+describe('ProjectsManagementFull — out-of-range page recovery', () => {
+  const pageResponse = (page: number, total: number, names: string[]) => ({
+    json: async () => ({
+      data: names.map((name) => ({ name })),
+      pagination: { page, per_page: 10, total },
+    }),
+  })
+
+  it('loads the last valid page and publishes rows with the corrected page', async () => {
+    await act(async () => {
+      render(<ProjectsManagementFull />)
+    })
+
+    mockGet.mockReset()
+    mockGet
+      .mockResolvedValueOnce(pageResponse(2, 10, []))
+      .mockResolvedValue(pageResponse(0, 10, ['first-page-project']))
+    await act(async () => {
+      triggerPageChange?.(2)
+    })
+
+    // The page effect may request the corrected page once more; it returns the same rows.
+    expect(mockGet.mock.calls[0][0]).toContain('page=2')
+    expect(mockGet.mock.calls[1][0]).toContain('page=0')
+    expect(projectsStore.pagination.page).toBe(0)
+    expect(projectsStore.projects.map((p) => p.name)).toEqual(['first-page-project'])
+  })
+
+  it('keeps the previous rows and reports the error when the corrective fetch fails', async () => {
+    mockGet.mockResolvedValue(pageResponse(0, 15, ['kept-project']))
+    await act(async () => {
+      render(<ProjectsManagementFull />)
+    })
+    mockGet.mockReset()
+    mockGet
+      .mockResolvedValueOnce(pageResponse(1, 10, []))
+      .mockRejectedValueOnce(new Error('Network error'))
+    vi.spyOn(console, 'error').mockImplementation(() => undefined)
+    await act(async () => {
+      triggerPageChange?.(1)
+    })
+
+    expect(mockGet).toHaveBeenCalledTimes(2)
+    expect(projectsStore.projects.map((p) => p.name)).toEqual(['kept-project'])
+    expect(projectsStore.error).toContain('Network error')
+  })
+})

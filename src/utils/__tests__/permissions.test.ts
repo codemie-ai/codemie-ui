@@ -16,7 +16,11 @@
 import { describe, it, expect } from 'vitest'
 
 import { User } from '@/types/entity/user'
-import { canAccessUsersTab, canFilterProjectsByCostCenter } from '@/utils/permissions'
+import {
+  canAccessUsersTab,
+  canFilterProjectsByCostCenter,
+  canViewAiAttribution,
+} from '@/utils/permissions'
 
 const baseUser: User = {
   userId: 'u1',
@@ -72,5 +76,28 @@ describe('canFilterProjectsByCostCenter', () => {
 
   it('returns true for an auditor', () => {
     expect(canFilterProjectsByCostCenter({ ...baseUser, isAuditor: true })).toBe(true)
+  })
+})
+
+describe('canViewAiAttribution', () => {
+  it('returns false for null or undefined', () => {
+    expect(canViewAiAttribution(null)).toBe(false)
+    expect(canViewAiAttribution(undefined)).toBe(false)
+  })
+
+  it('returns false for a plain user and for an auditor', () => {
+    expect(canViewAiAttribution(baseUser)).toBe(false)
+    expect(canViewAiAttribution({ ...baseUser, isAuditor: true, applicationsAdmin: [] })).toBe(
+      false
+    )
+  })
+
+  it('returns true for an admin and for a maintainer', () => {
+    expect(canViewAiAttribution({ ...baseUser, isAdmin: true })).toBe(true)
+    expect(canViewAiAttribution({ ...baseUser, isMaintainer: true })).toBe(true)
+  })
+
+  it('returns true for an admin of at least one project', () => {
+    expect(canViewAiAttribution({ ...baseUser, applicationsAdmin: ['p1'] })).toBe(true)
   })
 })

@@ -1,0 +1,23 @@
+{
+  "schema": 1,
+  "generated": "2026-12-01T00:00:00Z",
+  "dimensions": {
+    "component_scope":      { "score": 3, "label": "M" },
+    "requirements_clarity": { "score": 2, "label": "S" },
+    "technical_risk":       { "score": 2, "label": "S" },
+    "file_change_estimate": { "score": 3, "label": "M" },
+    "dependencies":         { "score": 1, "label": "XS" },
+    "affected_layers":      { "score": 2, "label": "S" }
+  },
+  "total": 13,
+  "size": "S",
+  "band_range": "10-14",
+  "files_changed": 6,
+  "routing": "writing-plans",
+  "key_reasoning": [
+    { "dimension": "component_scope", "reason": "Three components in two layers: useProjectsFilters hook (persisted cli_analytics filter), projects store (options object with cliAnalyticsEnabled), ProjectsManagementFull page (column, filter dropdown, refetch on change). Pattern mirrors existing budget filters." },
+    { "dimension": "file_change_estimate", "reason": "6 files changed per diffstat (3 source, 3 test files), 361 insertions, within a single src tree." }
+  ],
+  "red_flags_applied": [],
+  "split_recommendation": null
+}

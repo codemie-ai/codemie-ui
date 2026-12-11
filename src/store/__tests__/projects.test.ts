@@ -173,10 +173,12 @@ describe('projectsStore', () => {
       mockGet.mockResolvedValue({ json: async () => ({ data: [], pagination: {} }) })
 
       const { projectsStore } = await import('@/store/projects')
-      await projectsStore.indexProjects(0, 10, undefined, undefined, undefined, false, {}, [
-        '11111111-1111-4111-8111-111111111111',
-        '22222222-2222-4222-8222-222222222222',
-      ])
+      await projectsStore.indexProjects(0, 10, undefined, undefined, undefined, false, {
+        costCenterIds: [
+          '11111111-1111-4111-8111-111111111111',
+          '22222222-2222-4222-8222-222222222222',
+        ],
+      })
 
       const params = new URLSearchParams((mockGet.mock.calls[0][0] as string).split('?')[1])
       expect(params.getAll('cost_center_ids')).toEqual([
@@ -189,9 +191,108 @@ describe('projectsStore', () => {
       mockGet.mockResolvedValue({ json: async () => ({ data: [], pagination: {} }) })
 
       const { projectsStore } = await import('@/store/projects')
-      await projectsStore.indexProjects(0, 10, undefined, undefined, undefined, false, {}, [])
+      await projectsStore.indexProjects(0, 10, undefined, undefined, undefined, false, {
+        costCenterIds: [],
+      })
 
       expect(mockGet.mock.calls[0][0]).not.toContain('cost_center_ids=')
+    })
+
+    it('sends cli_analytics_enabled=true when the option is set', async () => {
+      mockGet.mockResolvedValue({ json: async () => ({ data: [], pagination: {} }) })
+
+      const { projectsStore } = await import('@/store/projects')
+      await projectsStore.indexProjects(0, 10, undefined, undefined, undefined, false, {
+        cliAnalyticsEnabled: true,
+      })
+
+      expect(mockGet.mock.calls[0][0]).toContain('cli_analytics_enabled=true')
+    })
+
+    it('omits cli_analytics_enabled when the option is absent or false', async () => {
+      mockGet.mockResolvedValue({ json: async () => ({ data: [], pagination: {} }) })
+
+      const { projectsStore } = await import('@/store/projects')
+      await projectsStore.indexProjects()
+      await projectsStore.indexProjects(0, 10, undefined, undefined, undefined, false, {
+        cliAnalyticsEnabled: false,
+      })
+
+      expect(mockGet.mock.calls[0][0]).not.toContain('cli_analytics_enabled')
+      expect(mockGet.mock.calls[1][0]).not.toContain('cli_analytics_enabled')
+    })
+
+    it('moves to the last remaining page when the requested page is past the end', async () => {
+      mockGet
+        .mockResolvedValueOnce({
+          json: async () => ({ data: [], pagination: { page: 2, per_page: 10, total: 10 } }),
+        })
+        .mockResolvedValueOnce({
+          json: async () => ({
+            data: [{ name: 'first-page' }],
+            pagination: { page: 0, per_page: 10, total: 10 },
+          }),
+        })
+
+      const { projectsStore } = await import('@/store/projects')
+      await projectsStore.indexProjects(2, 10)
+
+      expect(mockGet.mock.calls[1][0]).toContain('page=0')
+      expect(projectsStore.projects.map((p) => p.name)).toEqual(['first-page'])
+      expect(projectsStore.pagination).toMatchObject({ page: 0, totalPages: 1, totalCount: 10 })
+    })
+
+    it('keeps the previous list and page when the corrective fetch fails', async () => {
+      mockGet
+        .mockResolvedValueOnce({
+          json: async () => ({
+            data: [{ name: 'kept' }],
+            pagination: { page: 1, per_page: 10, total: 15 },
+          }),
+        })
+        .mockResolvedValueOnce({
+          json: async () => ({ data: [], pagination: { page: 1, per_page: 10, total: 10 } }),
+        })
+        .mockRejectedValueOnce(new Error('Network error'))
+
+      const { projectsStore } = await import('@/store/projects')
+      await projectsStore.indexProjects(1, 10)
+      await expect(projectsStore.indexProjects(1, 10)).rejects.toThrow('Network error')
+
+      expect(projectsStore.projects.map((p) => p.name)).toEqual(['kept'])
+      expect(projectsStore.pagination).toMatchObject({ page: 1, totalCount: 15 })
+      expect(projectsStore.error).toContain('Network error')
+    })
+
+    it('keeps the requested page when it is still in range', async () => {
+      mockGet.mockResolvedValue({
+        json: async () => ({ data: [], pagination: { page: 1, per_page: 10, total: 25 } }),
+      })
+
+      const { projectsStore } = await import('@/store/projects')
+      await projectsStore.indexProjects(1, 10)
+
+      expect(projectsStore.pagination).toMatchObject({ page: 1, totalPages: 3 })
+    })
+
+    it('does not let a stale out-of-range response move the page', async () => {
+      let resolveOlder: (value: unknown) => void = () => undefined
+      const older = new Promise((resolve) => {
+        resolveOlder = resolve
+      })
+      mockGet.mockReturnValueOnce(older).mockResolvedValueOnce({
+        json: async () => ({ data: [], pagination: { page: 0, per_page: 10, total: 25 } }),
+      })
+
+      const { projectsStore } = await import('@/store/projects')
+      const olderRequest = projectsStore.indexProjects(3, 10)
+      await projectsStore.indexProjects(0, 10)
+      resolveOlder({
+        json: async () => ({ data: [], pagination: { page: 3, per_page: 10, total: 5 } }),
+      })
+      await olderRequest
+
+      expect(projectsStore.pagination.page).toBe(0)
     })
 
     it('keeps the newest response when an older request settles last', async () => {
@@ -205,9 +306,9 @@ describe('projectsStore', () => {
 
       const { projectsStore } = await import('@/store/projects')
       const olderRequest = projectsStore.indexProjects()
-      await projectsStore.indexProjects(0, 10, undefined, undefined, undefined, false, {}, [
-        '11111111-1111-4111-8111-111111111111',
-      ])
+      await projectsStore.indexProjects(0, 10, undefined, undefined, undefined, false, {
+        costCenterIds: ['11111111-1111-4111-8111-111111111111'],
+      })
       resolveOlder({
         json: async () => ({
           data: [{ name: 'stale-a' }, { name: 'stale-b' }],

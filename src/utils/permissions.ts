@@ -30,3 +30,11 @@ export const canAccessUsersTab = (user: User | null | undefined): boolean =>
  */
 export const canFilterProjectsByCostCenter = (user: User | null | undefined): boolean =>
   !!(user?.isAdmin || user?.isMaintainer || user?.isAuditor)
+
+/**
+ * Whether the user may see the per-project AI Attribution (CLI analytics) setting on at least one
+ * project. Mirrors the backend read scope: platform admins and maintainers see it everywhere, a
+ * project admin only on the projects they administer. Auditors and plain members never see it.
+ */
+export const canViewAiAttribution = (user: User | null | undefined): boolean =>
+  !!(user?.isAdmin || user?.isMaintainer || (user?.applicationsAdmin?.length ?? 0) > 0)

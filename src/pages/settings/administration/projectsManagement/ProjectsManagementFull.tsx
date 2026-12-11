@@ -31,7 +31,13 @@ import Select from '@/components/form/Select'
 import InfoWarning from '@/components/InfoWarning'
 import NavigationMore, { NavigationItem } from '@/components/NavigationMore/NavigationMore'
 import Table from '@/components/Table'
-import { ButtonSize, DECIMAL_PAGINATION_OPTIONS, ButtonType, InfoWarningType } from '@/constants'
+import {
+  ButtonSize,
+  DECIMAL_PAGINATION_OPTIONS,
+  ButtonType,
+  FEATURE_FLAGS,
+  InfoWarningType,
+} from '@/constants'
 import { PROJECTS_MANAGEMENT_MEMBERS } from '@/constants/routes'
 import { useDebouncedApply } from '@/hooks/useDebounceApply'
 import { useFeatureFlag, useBudgetManagementEnabled } from '@/hooks/useFeatureFlags'
@@ -44,11 +50,11 @@ import { appInfoStore } from '@/store/appInfo'
 import { projectsStore } from '@/store/projects'
 import { userStore } from '@/store/user'
 import { BudgetCategoryFilter, BUDGET_CATEGORY_OPTIONS } from '@/types/entity/budget'
-import { Project, ProjectCounters, ProjectType } from '@/types/entity/project'
+import { AiAttributionFilter, Project, ProjectCounters, ProjectType } from '@/types/entity/project'
 import { ProjectDetail } from '@/types/entity/projectManagement'
 import { ColumnDefinition, DefinitionTypes, SortState } from '@/types/table'
 import { formatCurrency, formatSpend } from '@/utils/currency'
-import { canFilterProjectsByCostCenter } from '@/utils/permissions'
+import { canFilterProjectsByCostCenter, canViewAiAttribution } from '@/utils/permissions'
 import { getProjectDisplayName } from '@/utils/projectDisplayName'
 import toaster from '@/utils/toaster'
 import { displayValue } from '@/utils/utils'
@@ -74,6 +80,13 @@ const FEATURE_FLAG_COST_CENTERS = 'features:costCenters'
 const COST_CENTER_COLUMN_KEY = 'cost_center_name'
 const BUDGETS_COLUMN_KEY = 'budgets'
 const USERS_COLUMN_KEY = 'users'
+const AI_ATTRIBUTION_COLUMN_KEY = 'cli_analytics_enabled'
+const AI_ATTRIBUTION_NO_ACCESS_TOOLTIP = "You don't have access to this setting"
+
+const aiAttributionFilterOptions = [
+  { label: 'All projects', value: AiAttributionFilter.ALL },
+  { label: 'AI Attribution enabled', value: AiAttributionFilter.ENABLED },
+]
 
 const budgetAssignmentFilterOptions = [
   { label: 'All projects', value: 'all' },
@@ -145,6 +158,12 @@ const columnDefinitions: ColumnDefinition[] = [
     type: DefinitionTypes.Custom,
   },
   {
+    key: AI_ATTRIBUTION_COLUMN_KEY,
+    label: 'AI Attribution',
+    type: DefinitionTypes.Custom,
+    headClassNames: 'w-[8%]',
+  },
+  {
     key: 'created_at',
     label: 'Created',
     type: DefinitionTypes.Date,
@@ -161,6 +180,34 @@ const columnDefinitions: ColumnDefinition[] = [
   { key: USERS_COLUMN_KEY, label: 'Users', type: DefinitionTypes.Custom, headClassNames: 'w-28' },
   { key: 'actions', label: 'Actions', type: DefinitionTypes.Custom, headClassNames: 'w-[6%]' },
 ]
+
+interface AiAttributionCellProps {
+  value: boolean | undefined
+}
+
+// Same pattern as the other cells in this table: the global react-tooltip instance. The button is
+// focusable and labelled so screen readers announce the explanation.
+const AiAttributionNoAccess = () => (
+  <button
+    type="button"
+    aria-label={`N/A. ${AI_ATTRIBUTION_NO_ACCESS_TOOLTIP}`}
+    data-tooltip-id="react-tooltip"
+    data-tooltip-content={AI_ATTRIBUTION_NO_ACCESS_TOOLTIP}
+    className="text-text-quaternary rounded-sm focus-visible:outline"
+  >
+    N/A
+  </button>
+)
+
+const AiAttributionCell = ({ value }: AiAttributionCellProps) => {
+  // The key is omitted when the viewer has no access: never coerce undefined to "Disabled".
+  if (value === undefined) return <AiAttributionNoAccess />
+  return <span className="text-text-primary">{value ? 'Enabled' : 'Disabled'}</span>
+}
+
+const renderAiAttributionColumn = (item: Project) => (
+  <AiAttributionCell value={item.cli_analytics_enabled} />
+)
 
 const ProjectNameCell = ({
   item,
@@ -209,10 +256,12 @@ const ProjectsManagementFull: FC = () => {
     search,
     budgetAssignmentFilter,
     budgetCategory,
+    aiAttributionFilter,
     costCenterIds,
     setSearch,
     setBudgetAssignmentFilter,
     setBudgetCategory,
+    setAiAttributionFilter,
     sort,
     setSort,
     setCostCenterIds,
@@ -224,15 +273,6 @@ const ProjectsManagementFull: FC = () => {
   const skipPaginationReloadRef = useRef(false)
 
   const [isBudgetManagementEnabled] = useBudgetManagementEnabled()
-
-  // Initialized from live state so Effect 2's hasBudgetFiltersChanged is false on mount when
-  // budget management is already enabled. Tracking isBudgetManagementEnabled here means a
-  // false→true transition counts as a change and triggers one corrective refetch with budget params.
-  const previousBudgetFiltersRef = useRef({
-    budgetAssignmentFilter,
-    budgetCategory,
-    isBudgetManagementEnabled,
-  })
 
   // Check if project creation feature is enabled
   const [isProjectCreationForNonAdminsEnabled, isConfigLoaded] = useFeatureFlag(
@@ -248,6 +288,21 @@ const ProjectsManagementFull: FC = () => {
   useEffect(() => {
     effectiveCostCenterIdsRef.current = effectiveCostCenterIds
   }, [effectiveCostCenterIds])
+
+  const [isAiAttributionFlagEnabled] = useFeatureFlag(FEATURE_FLAGS.CLI_ANALYTICS)
+  // Column and filter are hidden for viewers who can see the setting on no project.
+  const isAiAttributionEnabled = isAiAttributionFlagEnabled && canViewAiAttribution(currentUser)
+  const effectiveAiAttributionOptions = useMemo(
+    () =>
+      isAiAttributionEnabled && aiAttributionFilter === AiAttributionFilter.ENABLED
+        ? { cliAnalyticsEnabled: true }
+        : undefined,
+    [isAiAttributionEnabled, aiAttributionFilter]
+  )
+  const aiAttributionOptionsRef = useRef(effectiveAiAttributionOptions)
+  useEffect(() => {
+    aiAttributionOptionsRef.current = effectiveAiAttributionOptions
+  }, [effectiveAiAttributionOptions])
 
   const budgetQueryParams = useMemo(
     () =>
@@ -272,7 +327,8 @@ const ProjectsManagementFull: FC = () => {
         .filter(
           (c) =>
             (isCostCentersEnabled || c.key !== COST_CENTER_COLUMN_KEY) &&
-            (isBudgetManagementEnabled || c.key !== BUDGETS_COLUMN_KEY)
+            (isBudgetManagementEnabled || c.key !== BUDGETS_COLUMN_KEY) &&
+            (isAiAttributionEnabled || c.key !== AI_ATTRIBUTION_COLUMN_KEY)
         )
         // Budgets is the only column without a width. When it is hidden, a fixed-width Users
         // column would absorb all the spare table width, so Users takes a percentage instead.
@@ -281,7 +337,7 @@ const ProjectsManagementFull: FC = () => {
             ? { ...c, headClassNames: 'w-[12%]' }
             : c
         ),
-    [isCostCentersEnabled, isBudgetManagementEnabled]
+    [isCostCentersEnabled, isBudgetManagementEnabled, isAiAttributionEnabled]
   )
 
   const canManageProject = useCallback(
@@ -307,17 +363,30 @@ const ProjectsManagementFull: FC = () => {
       nextSortOrder: string | undefined,
       nextBudgetParams = budgetQueryParamsRef.current
     ) =>
-      projectsStore.indexProjects(
-        page,
-        perPage,
-        nextSearch,
-        nextSortKey,
-        nextSortOrder,
-        false,
-        nextBudgetParams,
-        effectiveCostCenterIdsRef.current
-      ),
+      projectsStore.indexProjects(page, perPage, nextSearch, nextSortKey, nextSortOrder, false, {
+        ...nextBudgetParams,
+        costCenterIds: effectiveCostCenterIdsRef.current,
+        ...aiAttributionOptionsRef.current,
+      }),
     []
+  )
+
+  // Every server-side filter, sort and search change returns the list to the first page. Passing an
+  // empty sort loads without one; omitting it keeps the current sort.
+  const reloadFromFirstPage = useCallback(
+    (nextSort?: SortState) => {
+      const { sortKey, sortOrder } = nextSort ?? sort
+      if (projectsStore.pagination.page !== 0) {
+        skipPaginationReloadRef.current = true
+        projectsStore.pagination.page = 0
+      }
+      loadProjects(0, pagination.perPage, search || undefined, sortKey, sortOrder).catch(
+        (error) => {
+          console.error('Failed to load projects:', error)
+        }
+      )
+    },
+    [loadProjects, pagination.perPage, search, sort.sortKey, sort.sortOrder]
   )
 
   const handleSort = useCallback(
@@ -329,23 +398,9 @@ const ProjectsManagementFull: FC = () => {
       const newSort: SortState = { sortKey: newOrder ? key : undefined, sortOrder: newOrder }
 
       setSort(newSort)
-
-      if (projectsStore.pagination.page !== 0) {
-        skipPaginationReloadRef.current = true
-        projectsStore.pagination.page = 0
-      }
-
-      loadProjects(
-        0,
-        pagination.perPage,
-        search || undefined,
-        newSort.sortKey,
-        newSort.sortOrder
-      ).catch((error) => {
-        console.error('Failed to load projects:', error)
-      })
+      reloadFromFirstPage(newSort)
     },
-    [loadProjects, pagination.perPage, search, sort.sortKey, sort.sortOrder]
+    [reloadFromFirstPage, sort.sortKey, sort.sortOrder]
   )
 
   useEffect(() => {
@@ -365,98 +420,27 @@ const ProjectsManagementFull: FC = () => {
     })
   }, [loadProjects, pagination.page, pagination.perPage])
 
-  useEffect(() => {
-    if (!isBudgetManagementEnabled) return
-
-    const hasBudgetFiltersChanged =
-      previousBudgetFiltersRef.current.budgetAssignmentFilter !== budgetAssignmentFilter ||
-      previousBudgetFiltersRef.current.budgetCategory !== budgetCategory ||
-      previousBudgetFiltersRef.current.isBudgetManagementEnabled !== isBudgetManagementEnabled
-
-    previousBudgetFiltersRef.current = {
-      budgetAssignmentFilter,
-      budgetCategory,
-      isBudgetManagementEnabled,
-    }
-
-    if (!hasBudgetFiltersChanged) return
-
-    if (projectsStore.pagination.page !== 0) {
-      skipPaginationReloadRef.current = true
-      projectsStore.pagination.page = 0
-    }
-
-    loadProjects(
-      0,
-      pagination.perPage,
-      search || undefined,
-      sort.sortKey,
-      sort.sortOrder,
-      budgetQueryParamsRef.current
-    ).catch((error) => {
-      console.error('Failed to load projects:', error)
-    })
-  }, [
-    budgetAssignmentFilter,
-    budgetCategory,
-    isBudgetManagementEnabled,
-    loadProjects,
-    pagination.perPage,
-    search,
-    sort.sortKey,
-    sort.sortOrder,
-  ])
-
-  const previousCostCenterSelectionRef = useRef({
-    ids: effectiveCostCenterIds,
-    canFilter: canFilterByCostCenter,
-  })
-
-  useEffect(() => {
-    const previous = previousCostCenterSelectionRef.current
-    const changed =
-      previous.canFilter !== canFilterByCostCenter ||
-      previous.ids.length !== effectiveCostCenterIds.length ||
-      previous.ids.some((id, index) => id !== effectiveCostCenterIds[index])
-    previousCostCenterSelectionRef.current = {
-      ids: effectiveCostCenterIds,
-      canFilter: canFilterByCostCenter,
-    }
-    if (!changed) return
-
-    if (projectsStore.pagination.page !== 0) {
-      skipPaginationReloadRef.current = true
-      projectsStore.pagination.page = 0
-    }
-
-    loadProjects(0, pagination.perPage, search || undefined, sort.sortKey, sort.sortOrder).catch(
-      (error) => {
-        console.error('Failed to load projects:', error)
-      }
-    )
-  }, [
-    canFilterByCostCenter,
+  // One effect for all server-side filters: loadProjects reads each of them from refs, so the
+  // effect only has to notice that one changed. Budget params turning on (false→true) counts as a
+  // change and triggers one corrective refetch with them.
+  const filtersKey = JSON.stringify([
+    budgetQueryParams ?? null,
     effectiveCostCenterIds,
-    loadProjects,
-    pagination.perPage,
-    search,
-    sort.sortKey,
-    sort.sortOrder,
+    effectiveAiAttributionOptions ?? null,
   ])
+  const previousFiltersKeyRef = useRef(filtersKey)
+
+  useEffect(() => {
+    if (previousFiltersKeyRef.current === filtersKey) return
+    previousFiltersKeyRef.current = filtersKey
+    reloadFromFirstPage()
+  }, [filtersKey, reloadFromFirstPage])
 
   useDebouncedApply(search, 500, () => {
     // Clear sort when search changes — backend ignores sort_by during search (relevance ordering),
     // so resetting the indicator keeps the UI consistent with what the server actually returns.
     setSort({})
-    if (projectsStore.pagination.page !== 0) {
-      skipPaginationReloadRef.current = true
-      projectsStore.pagination.page = 0
-    }
-    loadProjects(0, pagination.perPage, search || undefined, undefined, undefined).catch(
-      (error) => {
-        console.error('Failed to load projects:', error)
-      }
-    )
+    reloadFromFirstPage({})
   })
 
   const handleAddProject = useCallback(() => {
@@ -601,6 +585,7 @@ const ProjectsManagementFull: FC = () => {
           }))}
         />
       ),
+      [AI_ATTRIBUTION_COLUMN_KEY]: renderAiAttributionColumn,
       assignments: (item: Project) => <ProjectResourceCounters project={item} />,
       users: renderUsersColumn(buildUsersLink),
       actions: (item: Project) => {
@@ -744,6 +729,19 @@ const ProjectsManagementFull: FC = () => {
                 />
               </div>
             </>
+          )}
+          {isAiAttributionEnabled && (
+            <div className="w-48 max-sm:w-full">
+              <Select
+                id="ai-attribution-filter"
+                name="ai-attribution-filter"
+                label="AI Attribution"
+                value={aiAttributionFilter}
+                onChangeValue={(value) => setAiAttributionFilter(value ?? AiAttributionFilter.ALL)}
+                options={aiAttributionFilterOptions}
+                appendTo={document.body}
+              />
+            </div>
           )}
           {canFilterByCostCenter && (
             <div className="w-48 max-sm:w-full">

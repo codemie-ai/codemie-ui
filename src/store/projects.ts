@@ -35,6 +35,14 @@ interface ImportUsersResult {
   total: number
 }
 
+export interface ProjectListFilters {
+  includeBudgets?: boolean
+  hasAssignedBudgets?: boolean
+  budgetCategory?: BudgetCategory | null
+  costCenterIds?: string[]
+  cliAnalyticsEnabled?: boolean
+}
+
 interface ProjectsStore {
   projects: Project[]
   selectedProject: Project | null
@@ -48,12 +56,7 @@ interface ProjectsStore {
     sortBy?: string | undefined,
     sortOrder?: string | undefined,
     includeSpending?: boolean,
-    budgetParams?: {
-      includeBudgets?: boolean
-      hasAssignedBudgets?: boolean
-      budgetCategory?: BudgetCategory | null
-    },
-    costCenterIds?: string[]
+    filters?: ProjectListFilters
   ) => Promise<Project[]>
   searchProjects: (
     search: string,
@@ -93,6 +96,70 @@ interface ProjectsStore {
 const DEFAULT_PAGE = 0
 const DEFAULT_PER_PAGE = 10
 
+interface ProjectsPageResult {
+  projects: Project[]
+  page: number
+  perPage: number
+  totalPages: number
+  totalCount: number
+}
+
+const buildProjectsUrl = (
+  page: number,
+  perPage: number,
+  search: string | undefined,
+  sortBy: string | undefined,
+  sortOrder: string | undefined,
+  includeSpending: boolean,
+  filters: ProjectListFilters
+) => {
+  const params: Record<string, string | number | boolean> = { page, per_page: perPage }
+  if (search) params.search = search
+  if (sortBy) {
+    params.sort_by = sortBy
+    if (sortOrder) params.sort_order = sortOrder
+  }
+  if (includeSpending) params.include_spending = true
+  if (filters.includeBudgets) params.include_budgets = true
+  if (filters.hasAssignedBudgets) params.has_assigned_budgets = true
+  if (filters.budgetCategory) params.budget_category = filters.budgetCategory
+  if (filters.cliAnalyticsEnabled) params.cli_analytics_enabled = true
+
+  const queryParams = new URLSearchParams()
+  Object.entries(params).forEach(([key, value]) => {
+    if (value !== null && value !== undefined) {
+      queryParams.append(key, String(value))
+    }
+  })
+  filters.costCenterIds?.forEach((id) => queryParams.append('cost_center_ids', id))
+  const queryString = queryParams.toString()
+  return queryString ? `v1/projects?${queryString}` : 'v1/projects'
+}
+
+const fetchProjectsPage = async (...args: Parameters<typeof buildProjectsUrl>) => {
+  const [page, perPage] = args
+  const response = await api.get(buildProjectsUrl(...args))
+  const responseData = await response.json()
+
+  const projects: Project[] = (responseData.data || []).map((project: any) => ({
+    ...project,
+    id: project.name, // Use name as ID since backend doesn't provide id field
+  }))
+  const pagination = responseData.pagination || {}
+  const responsePerPage = pagination.per_page ?? perPage
+  return {
+    projects,
+    page: pagination.page ?? page,
+    perPage: responsePerPage,
+    totalPages: Math.ceil((pagination.total ?? 0) / responsePerPage),
+    totalCount: pagination.total ?? 0,
+  } as ProjectsPageResult
+}
+
+// A change can leave the requested page past the last one that still has results.
+const clampToLastPage = (page: number, totalPages: number) =>
+  page > 0 && page >= totalPages ? Math.max(0, totalPages - 1) : page
+
 // Only the newest indexProjects call may write list state; filters can fire overlapping requests.
 let latestIndexRequestId = 0
 
@@ -115,12 +182,7 @@ export const projectsStore = proxy<ProjectsStore>({
     sortBy: string | undefined = undefined,
     sortOrder: string | undefined = undefined,
     includeSpending = false,
-    budgetParams: {
-      includeBudgets?: boolean
-      hasAssignedBudgets?: boolean
-      budgetCategory?: BudgetCategory | null
-    } = {},
-    costCenterIds: string[] = []
+    filters: ProjectListFilters = {}
   ) {
     latestIndexRequestId += 1
     const requestId = latestIndexRequestId
@@ -128,49 +190,28 @@ export const projectsStore = proxy<ProjectsStore>({
     this.error = null
 
     try {
-      const params: Record<string, string | number | boolean> = {
-        page,
-        per_page: perPage,
+      const fetchPage = (pageToFetch: number) =>
+        fetchProjectsPage(pageToFetch, perPage, search, sortBy, sortOrder, includeSpending, filters)
+
+      let result = await fetchPage(page)
+      // A change can leave the requested page past the last one that still has results (e.g. the
+      // last match of a filter was edited). Fetch the last valid page before publishing anything, so
+      // rows and pagination always describe the same page and a failed fetch keeps the old list.
+      const correctedPage = clampToLastPage(result.page, result.totalPages)
+      if (correctedPage !== result.page && requestId === latestIndexRequestId) {
+        result = await fetchPage(correctedPage)
       }
-      if (search) params.search = search
-      if (sortBy) {
-        params.sort_by = sortBy
-        if (sortOrder) params.sort_order = sortOrder
-      }
-      if (includeSpending) params.include_spending = true
-      if (budgetParams.includeBudgets) params.include_budgets = true
-      if (budgetParams.hasAssignedBudgets) params.has_assigned_budgets = true
-      if (budgetParams.budgetCategory) params.budget_category = budgetParams.budgetCategory
 
-      const queryParams = new URLSearchParams()
-      Object.entries(params).forEach(([key, value]) => {
-        if (value !== null && value !== undefined) {
-          queryParams.append(key, String(value))
-        }
-      })
-      costCenterIds.forEach((id) => queryParams.append('cost_center_ids', id))
-      const queryString = queryParams.toString()
-      const url = queryString ? `v1/projects?${queryString}` : 'v1/projects'
-
-      const response = await api.get(url)
-      const responseData = await response.json()
-
-      const projects = (responseData.data || []).map((project: any) => ({
-        ...project,
-        id: project.name, // Use name as ID since backend doesn't provide id field
-      }))
-
-      const pagination = responseData.pagination || {}
-      if (requestId !== latestIndexRequestId) return projects
-      this.projects = projects
+      if (requestId !== latestIndexRequestId) return result.projects
+      this.projects = result.projects
       this.pagination = {
-        page: pagination.page ?? page,
-        perPage: pagination.per_page ?? perPage,
-        totalPages: Math.ceil((pagination.total ?? 0) / (pagination.per_page ?? perPage)),
-        totalCount: pagination.total ?? 0,
+        page: result.page,
+        perPage: result.perPage,
+        totalPages: result.totalPages,
+        totalCount: result.totalCount,
       }
 
-      return projects
+      return result.projects
     } catch (error: any) {
       if (requestId !== latestIndexRequestId) throw error
       const contextualError = error.response?.data?.message ?? error.message
