@@ -84,6 +84,11 @@ export interface BulkMemberOverrideItem extends MemberAllocationOverridePayload 
   user_id: string
 }
 
+export interface BulkMemberOverrideClearItem {
+  budget_id: string
+  user_id: string
+}
+
 export interface BulkMemberOverrideResult {
   budget_id: string
   user_id: string

@@ -1,0 +1,343 @@
+{
+  "decision": "request-changes",
+  "rationale": "All four lenses and the standards audit ran (both repos, no coverage gap); 3 findings: 2 blocking (CR-002 critical patch: a rebalance sync that returns FAILED as a value is reported ok and its override budget deleted, partial on spec step 2/AC5; CR-001 critical decision_needed: the spec's Set path sharing was not done because AC9 conflicts) and 1 advisory (CR-003, >1000-removal chunk failure misreport). 0 deferred; 14 candidates dismissed (8 intended per spec, 4 already handled, 2 false positives), listed in code-review-dismissed.local.md; confidence low because a decision_needed item remains.",
+  "confidence": "low",
+  "risk_flags": [
+    "public-api"
+  ],
+  "business_review": [
+    {
+      "kind": "spec",
+      "item": "DELETE /v1/admin/project-budgets/member-overrides/bulk handler on the bulk POST path",
+      "status": "pass",
+      "notes": "router delete handler; openapi baseline; HTTP DELETE-with-body test"
+    },
+    {
+      "kind": "spec",
+      "item": "Request {items:[{budget_id,user_id}]} with 1..1000 items",
+      "status": "pass",
+      "notes": "Field(min_length=1,max_length=1000); schema tests reject 0, 1001, missing user_id"
+    },
+    {
+      "kind": "spec",
+      "item": "200 response uses the bulk POST shape {results, budgets}",
+      "status": "pass",
+      "notes": "response_model=BulkMemberOverrideResponse via shared helper"
+    },
+    {
+      "kind": "spec",
+      "item": "Permission checked once per distinct budget",
+      "status": "pass",
+      "notes": "loop inside _run_bulk_member_items; forbidden test"
+    },
+    {
+      "kind": "spec",
+      "item": "Unknown budget or non-member becomes per-member 404, others processed",
+      "status": "pass",
+      "notes": "router missing-budget path + screen_budget_items 404; tests"
+    },
+    {
+      "kind": "spec",
+      "item": "One commit per request",
+      "status": "pass",
+      "notes": "single session.commit() after apply"
+    },
+    {
+      "kind": "spec",
+      "item": "Results in input order; budgets holds reloaded budgets with an ok item",
+      "status": "pass",
+      "notes": "ordered list in shared helper; router test"
+    },
+    {
+      "kind": "spec",
+      "item": "Permission screening, 404s, ordering and reload in one router helper for POST and DELETE",
+      "status": "pass",
+      "notes": "_run_bulk_member_items; both handlers delegate"
+    },
+    {
+      "kind": "spec",
+      "item": "Extract DB-only write step from clear_member_override",
+      "status": "pass",
+      "notes": "_write_cleared_override + _shared_child_for_clear; no-provider-call test"
+    },
+    {
+      "kind": "spec",
+      "item": "Extract event-and-log step from clear_member_override",
+      "status": "pass",
+      "notes": "_record_cleared_override"
+    },
+    {
+      "kind": "spec",
+      "item": "Single clear calls both steps around unchanged provider calls and rebalance",
+      "status": "pass",
+      "notes": "clear_member_override recomposed; single route untouched"
+    },
+    {
+      "kind": "spec",
+      "item": "Sibling runner class BulkMemberOverrideClearRunner",
+      "status": "pass",
+      "notes": "class in bulk_member_override.py; service delegates"
+    },
+    {
+      "kind": "spec",
+      "item": "Group/load/membership screening as shared module function",
+      "status": "pass",
+      "notes": "screen_budget_items() used by both runners"
+    },
+    {
+      "kind": "spec",
+      "item": "_failed_result accepts anything with budget_id and user_id",
+      "status": "pass",
+      "notes": "MemberItem Protocol"
+    },
+    {
+      "kind": "spec",
+      "item": "Step 1: per-item DB write, shared child upserted once per budget",
+      "status": "pass",
+      "notes": "_write_budget_clears threads shared from first write"
+    },
+    {
+      "kind": "spec",
+      "item": "Step 2: one rebalance per touched budget, no per-member sync",
+      "status": "pass",
+      "notes": "test_one_rebalance_per_budget_no_member_sync"
+    },
+    {
+      "kind": "spec",
+      "item": "Step 2: member whose rebalance sync ends FAILED gets failed 502 with provider message",
+      "status": "partial",
+      "notes": "only exception paths feed sync_failures; FAILED returned as a value is persisted but reported ok (CR-002)"
+    },
+    {
+      "kind": "spec",
+      "item": "Step 3: delete ok members' override budgets after rebalances, capped by sync workers via own slot helper",
+      "status": "pass",
+      "notes": "override_delete_limiter.py; filters failed indexes; cap tests"
+    },
+    {
+      "kind": "spec",
+      "item": "Step 3: deletes run inside the service call, before the router commit",
+      "status": "pass",
+      "notes": "awaited in runner.run(); commit afterwards"
+    },
+    {
+      "kind": "spec",
+      "item": "Step 4: event-and-log for every written member including 502s",
+      "status": "pass",
+      "notes": "loop over all_written; test asserts both records"
+    },
+    {
+      "kind": "spec",
+      "item": "Repeated pair: first applied, second ok with no write or event",
+      "status": "pass",
+      "notes": "cleared_user_ids guard; duplicate-pair test"
+    },
+    {
+      "kind": "spec",
+      "item": "Set path: bulk set _write_override/_record_override shared with single set where plan confirms same code",
+      "status": "fail",
+      "notes": "unchanged; plan.md:34 confirms copies match but keeps them apart citing AC9 test patches (CR-001)"
+    },
+    {
+      "kind": "spec",
+      "item": "UI store bulkClearMemberOverrides: no toast, rethrows, api.delete(url,{items},{skipErrorHandling:true})",
+      "status": "pass",
+      "notes": "projectBudgets.ts:289-318; store test"
+    },
+    {
+      "kind": "spec",
+      "item": "UI store sends sequential chunks of at most 1000 and merges results and budgets",
+      "status": "pass",
+      "notes": "BULK_CLEAR_CHUNK_SIZE loop; 2500-item test"
+    },
+    {
+      "kind": "spec",
+      "item": "Bulk path in one constant used by both bulk methods",
+      "status": "pass",
+      "notes": "MEMBER_OVERRIDES_BULK_URL"
+    },
+    {
+      "kind": "spec",
+      "item": "Add BulkMemberOverrideClearItem type; BulkMemberOverrideItem unchanged",
+      "status": "pass",
+      "notes": "types/entity/projectBudget.ts"
+    },
+    {
+      "kind": "spec",
+      "item": "ProjectMembersBulkActions sends one bulkClearMemberOverrides call; loop and comment removed",
+      "status": "pass",
+      "notes": "tsx:252-277; test asserts single bulk call"
+    },
+    {
+      "kind": "spec",
+      "item": "Set and clear in parallel when budgets disjoint, else clear then set",
+      "status": "pass",
+      "notes": "overlap check -> sequential or Promise.all; both orderings tested"
+    },
+    {
+      "kind": "spec",
+      "item": "Failed results and a rejected call go into the same failedUserIds set",
+      "status": "pass",
+      "notes": "clearRemovals; tests for both"
+    },
+    {
+      "kind": "spec",
+      "item": "Existing toasts and finishBudgetAction refresh unchanged",
+      "status": "pass",
+      "notes": "code below the hunk untouched"
+    },
+    {
+      "kind": "spec",
+      "item": "AC1: no request per member; one bulk DELETE per 1000 clears",
+      "status": "pass",
+      "notes": "single call chunked at 1000"
+    },
+    {
+      "kind": "spec",
+      "item": "AC2: clearing under 10 s under named enterprise LiteLLM conditions, rebalance time recorded",
+      "status": "pending-stage-7",
+      "notes": "timing run is execution evidence"
+    },
+    {
+      "kind": "spec",
+      "item": "AC3: one rebalance per budget, no per-member sync, deletes concurrent up to cap",
+      "status": "pass",
+      "notes": "runner + limiter unit tests"
+    },
+    {
+      "kind": "spec",
+      "item": "AC4: selected fixed members end equal, routed to shared child; table refreshed",
+      "status": "pass",
+      "notes": "_write_cleared_override EQUAL + shared routing; UI refresh unchanged"
+    },
+    {
+      "kind": "spec",
+      "item": "AC5: failed member returned failed, others applied, toast names failed; FAILED sync -> 502 and override kept",
+      "status": "partial",
+      "notes": "404/exception 502 covered; FAILED returned as a value reported ok and override deleted (CR-002)"
+    },
+    {
+      "kind": "spec",
+      "item": "AC6: modal busy during call and completion toast",
+      "status": "pass",
+      "notes": "onSubmit awaits calls before toasts"
+    },
+    {
+      "kind": "spec",
+      "item": "AC7: only maintainers and project admins; UI hides, API rejects",
+      "status": "pass",
+      "notes": "same permission helper as bulk POST; forbidden test"
+    },
+    {
+      "kind": "spec",
+      "item": "AC8: bulk POST contract, schema tests and BulkMemberOverrideItem type unchanged",
+      "status": "pass",
+      "notes": "POST unchanged; schema tests only appended"
+    },
+    {
+      "kind": "spec",
+      "item": "AC9: single clear and bulk set behave as before; existing tests pass unchanged",
+      "status": "pending-stage-7",
+      "notes": "no existing test edited; suite run is Stage 7 evidence"
+    },
+    {
+      "kind": "spec",
+      "item": "Non-goal: single-member DELETE route and UI clearMemberOverride unchanged",
+      "status": "pass",
+      "notes": "not touched"
+    },
+    {
+      "kind": "spec",
+      "item": "Non-goal: ProjectMembersManager per-category loop unchanged",
+      "status": "pass",
+      "notes": "file not in diff"
+    },
+    {
+      "kind": "spec",
+      "item": "Non-goal: no batch delete in provider protocol or adapter",
+      "status": "pass",
+      "notes": "reuses provider.delete_override_budget"
+    },
+    {
+      "kind": "spec",
+      "item": "Non-goal: no correlation_id, per-member progress, or per-member DELETE fallback",
+      "status": "pass",
+      "notes": "none added"
+    },
+    {
+      "kind": "spec",
+      "item": "Non-goal: existing api.delete calls passing options as body not fixed",
+      "status": "pass",
+      "notes": "only new method and URL constant changed"
+    },
+    {
+      "kind": "spec",
+      "item": "Decision: clear for a member already on project allocation reported ok",
+      "status": "pass",
+      "notes": "repository returns the active row regardless of mode"
+    },
+    {
+      "kind": "spec",
+      "item": "Decision: UI refreshes with onBudgetsChanged, not response budgets",
+      "status": "pass",
+      "notes": "handler reads only results"
+    }
+  ],
+  "standards_review": [
+    {
+      "kind": "commit-format",
+      "status": "pass",
+      "notes": "UI (codemie-ui, base 935e8135): 2 subjects match git-workflow.md R1 'EPMCDME-<n>: <Capitalised summary>' with ticket EPMCDME-18488. Backend (codemie, base 2ae97b9f): 4 subjects match its git-workflow.md 'EPMCDME-####: Description' format. No lowercase, conventional-commit or zero-ticket subjects."
+    },
+    {
+      "kind": "code-quality",
+      "status": "pass",
+      "notes": "UI: no .ai-run/guides/standards/code-quality.md and no ref passed, so no standard applies to the 5 UI files (absent standard, not a gap). Backend: adjudicated against standards/code-quality.md. New module service/budget/override_delete_limiter.py has the Apache header, 'from __future__ import annotations' and typed public functions. Changes to bulk_member_override.py (new BulkMemberOverrideClearRunner), the router, the models and project_budget_service.py are fully typed and use X | None. Module Cohesion: project_budget_service.py (3091 lines) grew by about 110 lines, but the additions are the existing clear_member_override split into shared steps (_shared_child_for_clear, _write_cleared_override, _record_cleared_override, plus SharedChildForClear and ClearedOverride dataclasses) and a one-line bulk_clear_member_overrides delegator. That is the service's core responsibility. The new bulk runner went into bulk_member_override.py and the concurrency cap into its own new module, as the guide prefers. Ruff and the license check were not run, because running gates is out of scope for this audit."
+    },
+    {
+      "kind": "security",
+      "status": "na",
+      "notes": "Neither repo has .ai-run/guides/security/security-practices.md and no security ref was passed, so this is an absent standard, not a gap. The UI's development/security-patterns.md is not the configured guide for this check. Concrete-issue scan found nothing: the new DELETE /member-overrides/bulk endpoint authorizes every distinct budget_id through _ensure_can_manage_project_budget_members before mutating, the same as the existing single-clear and bulk-override endpoints. BulkMemberOverrideClearRequest.items is bounded with min_length=1 and max_length=1000. The new log line records only ids and amounts, with no credentials. The UI change adds a store call to the fixed URL v1/admin/project-budgets/member-overrides/bulk and no HTML sinks."
+    }
+  ],
+  "findings": [
+    {
+      "id": "CR-001",
+      "kind": "decision",
+      "severity": "critical",
+      "triage": "decision_needed",
+      "file": "codemie/src/codemie/service/budget/bulk_member_override.py",
+      "line": 185,
+      "title": "Bulk-set steps not shared with single set",
+      "problem": "spec.md:44 (Set path) and Decisions spec.md:89 require the bulk set runner's _write_override/_record_override to become shared steps with the single set wherever the plan confirms the two copies are the same code. plan.md:34 confirms they match but keeps them apart, because sharing would bypass the runner-module patches the existing bulk-set tests rely on, which AC9 says must pass unchanged. The diff leaves both copies in bulk_member_override.py:185-272.",
+      "impact": "A spec requirement is unmet (acceptance status fail), and the two copies of the set write/audit logic can drift apart. The spec contradicts itself here (Set path vs AC9), so the right fix needs a human decision.",
+      "recommendation": "Decide between the two options and record it: (a) make _write_override/_record_override shared steps with the single set (project_budget_service.py set path) as spec.md:44 and Decisions spec.md:89 require, adapting the bulk-set tests' runner-module patches; or (b) amend spec.md to drop the Set path requirement because AC9 forbids editing those tests. Implement whichever is chosen."
+    },
+    {
+      "id": "CR-002",
+      "kind": "code",
+      "severity": "critical",
+      "triage": "patch",
+      "file": "codemie/src/codemie/service/budget/project_budget_service.py",
+      "line": 1476,
+      "title": "FAILED sync state reported ok and override deleted",
+      "problem": "BulkMemberOverrideClearRunner.run (bulk_member_override.py:361-366) marks a member 502 only when rebalance_project_budget adds them to sync_failures, and only _fail_resync_member does that, on raised exceptions. The LiteLLM adapter also returns BudgetProviderMemberState(sync_status=FAILED) as a normal value: _member_state_from_result (budget_provider_adapter.py:177, 187) on an empty result or a missing provider budget id, and sync_member_allocations (budget_provider_adapter.py:1436) when the service is unavailable. _persist_resync_outcomes (project_budget_service.py:1476) stores that FAILED state but never records it in sync_failures.",
+      "impact": "Reachable on a live path: when the provider returns an empty result or no budget id, the member's sync has failed, yet the bulk clear reports them ok and then deletes their LiteLLM override budget (bulk_member_override.py:371-377). The member can be left without a working provider budget while the UI reports success. This is partial on spec step 2 and AC5, which require a 502 and keeping the override budget. The unit tests cover only the exception path.",
+      "recommendation": "In _persist_resync_outcomes, after _persist_resynced_member_state succeeds, add the member to sync_failures when outcome.sync_status == SyncStatus.FAILED (with a provider message such as \"Provider sync failed\"), so BulkMemberOverrideClearRunner.run reports 502 and skips the override delete; add a runner test where sync returns BudgetProviderMemberState(sync_status=FAILED) as a value."
+    },
+    {
+      "id": "CR-003",
+      "kind": "code",
+      "severity": "minor",
+      "triage": "advisory",
+      "file": "src/store/projectBudgets.ts",
+      "line": 296,
+      "title": "Later chunk failure discards committed earlier results",
+      "problem": "bulkClearMemberOverrides sends chunks of 1000 one after another, and each chunk is committed on the server. If a later chunk rejects, the catch at projectBudgets.ts:310-314 rethrows and drops the results already merged from earlier chunks. The handler's catch (ProjectMembersBulkActions.tsx:272-274) then marks every removal user as failed.",
+      "impact": "Narrow trigger: only a save with more than 1000 removals (for example over 333 users across three categories) where a later chunk fails. Users whose overrides were cleared and committed are named as failed in the toast. Workaround: finishBudgetAction refreshes the table, which shows the real state.",
+      "recommendation": "On a later-chunk failure, keep the results of the committed chunks (e.g. attach them to the thrown error) and in clearRemovals mark only the users from unprocessed chunks as failed."
+    }
+  ],
+  "deferred": [],
+  "reviewed_head": null
+}

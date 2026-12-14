@@ -18,6 +18,7 @@ import { proxy } from 'valtio'
 import { Pagination } from '@/types/common'
 import { BudgetCategory } from '@/types/entity/budget'
 import {
+  BulkMemberOverrideClearItem,
   BulkMemberOverrideItem,
   BulkMemberOverrideResponse,
   MemberAllocationOverridePayload,
@@ -64,6 +65,9 @@ interface ProjectBudgetsStore {
   bulkOverrideMemberAllocations: (
     items: BulkMemberOverrideItem[]
   ) => Promise<BulkMemberOverrideResponse>
+  bulkClearMemberOverrides: (
+    items: BulkMemberOverrideClearItem[]
+  ) => Promise<BulkMemberOverrideResponse>
   clearMemberOverride: (budgetId: string, userId: string, silent?: boolean) => Promise<void>
   listProjectBudgetGroups: (projectName: string) => Promise<ProjectBudgetGroup[]>
   getProjectBudgetGroup: (groupId: string) => Promise<ProjectBudgetGroup>
@@ -81,6 +85,8 @@ interface ProjectBudgetsStore {
 
 const DEFAULT_PAGE = 0
 const DEFAULT_PER_PAGE = 10
+const MEMBER_OVERRIDES_BULK_URL = 'v1/admin/project-budgets/member-overrides/bulk'
+const BULK_CLEAR_CHUNK_SIZE = 1000
 
 export const projectBudgetsStore = proxy<ProjectBudgetsStore>({
   projectBudgets: [],
@@ -265,7 +271,7 @@ export const projectBudgetsStore = proxy<ProjectBudgetsStore>({
 
     try {
       const response = await api.post(
-        'v1/admin/project-budgets/member-overrides/bulk',
+        MEMBER_OVERRIDES_BULK_URL,
         { items },
         { skipErrorHandling: true }
       )
@@ -274,6 +280,38 @@ export const projectBudgetsStore = proxy<ProjectBudgetsStore>({
       const msg =
         error?.parsedError?.message ?? error?.message ?? 'Failed to override member allocations'
       this.error = msg
+      throw error
+    } finally {
+      this.loading = false
+    }
+  },
+
+  async bulkClearMemberOverrides(items: BulkMemberOverrideClearItem[]) {
+    this.loading = true
+    this.error = null
+    const results: BulkMemberOverrideResponse['results'] = []
+
+    try {
+      const budgetsById = new Map<string, ProjectBudget>()
+      for (let start = 0; start < items.length; start += BULK_CLEAR_CHUNK_SIZE) {
+        const chunk = items.slice(start, start + BULK_CLEAR_CHUNK_SIZE)
+        // eslint-disable-next-line no-await-in-loop
+        const response = await api.delete(
+          MEMBER_OVERRIDES_BULK_URL,
+          { items: chunk },
+          { skipErrorHandling: true }
+        )
+        // eslint-disable-next-line no-await-in-loop
+        const data = (await response.json()) as BulkMemberOverrideResponse
+        results.push(...data.results)
+        data.budgets.forEach((budget) => budgetsById.set(budget.budget_id, budget))
+      }
+      return { results, budgets: [...budgetsById.values()] }
+    } catch (error: any) {
+      const msg =
+        error?.parsedError?.message ?? error?.message ?? 'Failed to clear member overrides'
+      this.error = msg
+      if (results.length && error && typeof error === 'object') error.completedResults = results
       throw error
     } finally {
       this.loading = false

@@ -1,0 +1,100 @@
+{
+  "schema": 1,
+  "branch": "EPMCDME-18488_bulk-clear-member-overrides",
+  "head": "f7ec8ca41467b7d6f7116fb3951254f6e05553e0",
+  "runner": "custom",
+  "started_at": "2026-12-09T08:35:18Z",
+  "completed_at": "2026-12-09T09:01:42Z",
+  "status": "BLOCKED",
+  "drift_detected": false,
+  "gates": [
+    {
+      "id": "lint",
+      "source": "guide",
+      "status": "PASS",
+      "duration_ms": 67994,
+      "command": "npm run lint",
+      "exit_code": 0
+    },
+    {
+      "id": "typecheck",
+      "source": "guide",
+      "status": "PASS",
+      "duration_ms": 41386,
+      "command": "npm run typecheck",
+      "exit_code": 0
+    },
+    {
+      "id": "unit-tests",
+      "source": "guide",
+      "status": "FAIL",
+      "duration_ms": 925746,
+      "command": "npm run test:unit:slnt",
+      "exit_code": 1,
+      "notes": "Test Files  1 failed | 1118 passed (1119); Tests 2 failed | 12304 passed | 1 skipped. Failing file src/authentication/keycloak-theme/login/__tests__/literals.test.ts ('Keycloak sources contain no vendor literal' on i18n.ts and vendorDefault.ts, matching /codemie|epam|ai\\/run/); neither that test nor those sources are in the branch diff"
+    },
+    {
+      "id": "integration-tests",
+      "source": "guide",
+      "status": "PASS",
+      "duration_ms": 395262,
+      "command": "npm run test:integration:slnt",
+      "exit_code": 0,
+      "notes": "Test Files  94 passed (94); Tests 1273 passed | 1 skipped"
+    },
+    {
+      "id": "secrets",
+      "source": "guide",
+      "status": "PASS",
+      "duration_ms": 17298,
+      "command": "npm run secrets:check",
+      "exit_code": 0,
+      "notes": "gitleaks via podman: 'no leaks found' (working tree only)"
+    },
+    {
+      "id": "license",
+      "source": "guide",
+      "status": "FAIL",
+      "duration_ms": 5706,
+      "command": "npm run license-check",
+      "exit_code": 1,
+      "notes": "stderr: Package \"@adobe/css-tools@4.5.0\" is licensed under \"MIT\" which is not permitted by the --onlyAllow flag. Observed cause: npm script-shell is unset (cmd.exe on Windows), so the single quotes around the --onlyAllow list are passed literally and the first entry becomes 'MIT; likely a Windows-only artefact, not re-run in another shell"
+    },
+    {
+      "id": "sonar",
+      "source": "guide",
+      "status": "SKIPPED",
+      "command": "npm run sonar-local",
+      "notes": "Skip if holds: SONAR_TOKEN unset (no .env.local). Also enforced by the pre-commit hook; set SONAR_TOKEN to run it locally, otherwise only CI settles it"
+    },
+    {
+      "id": "prettier",
+      "source": "hook",
+      "status": "PASS",
+      "duration_ms": 2422,
+      "command": "npx prettier --check src/pages/settings/administration/components/projectsManagement/ProjectMembersBulkActions.tsx src/pages/settings/administration/components/projectsManagement/__tests__/ProjectMembersBulkActions.test.tsx src/store/__tests__/projectBudgets.bulkOverride.test.ts src/store/projectBudgets.ts src/types/entity/projectBudget.ts",
+      "exit_code": 0,
+      "notes": "Read-only equivalent of the lint-staged 'prettier --write' step over the branch's changed files; lint-staged's eslint --fix and tsc steps are covered by lint and typecheck"
+    },
+    {
+      "id": "license-headers",
+      "source": "hook",
+      "status": "PASS",
+      "duration_ms": 2305,
+      "command": "npm run license-headers:check",
+      "exit_code": 0,
+      "notes": "Checked 3135 files, 0 missing license headers. Hook-enforced, not listed as a guide gate"
+    },
+    {
+      "id": "wait-ci-init",
+      "source": "ci",
+      "status": "N/A",
+      "command": ".gitlab-ci.yml::wait-ci-init",
+      "notes": "Waits on external ci-pipeline and compliance-report contexts from the epm-cdme/codemie-gitlab-templates pre-ci-guard template; cannot run locally, only CI settles it"
+    }
+  ],
+  "failures": {
+    "unit-tests": "\n- Expected:\n/codemie|epam|ai\\/run/i\n\n+ Received:\n\"\n\n\n\n\n\n\n\n\n\n\n\n\nimport faviconIco from '@/assets/images/favicons/favicon.ico'\nimport faviconSvg from '@/assets/images/favicons/favicon.svg'\n\n\nexport const VENDOR_DEFAULT_THEME_NAME = 'codemie'\nexport const VENDOR_DEFAULT_PRODUCT_NAME = 'CodeMie'\nexport const VENDOR_DEFAULT_TAB_TITLE = 'EPAM AI/Run CodeMie'\nexport const VENDOR_DEFAULT_FAVICON = faviconIco\nexport const VENDOR_DEFAULT_FAVICON_SVG = faviconSvg\n\"\n\n ❯ src/authentication/keycloak-theme/login/__tests__/literals.test.ts:61:22\n     59|       text = text.split(ALLOWED_THEME_ID.literal).join('')\n     60|     }\n     61|     expect(text).not.toMatch(VENDOR)\n       |                      ^\n     62|   })\n     63| })\n\n⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[2/4]⎯\n\n\n Test Files  1 failed | 1118 passed (1119)\n      Tests  2 failed | 12304 passed | 1 skipped (12307)\n   Start at  08:37:32\n   Duration  918.04s (environment 32%, import 26%, tests 22%, setup 13%, transform 6%, worker 1%)\n\nEnvironment  |unit| jsdom was created 1119 times · 796.72s total, 32% of tracked time\n             create it once per worker with pool: 'vmThreads' (keeps per-file isolation) or isolate: false (shares it across files)\n             learn more: https://vitest.dev/guide/improving-performance#test-environments\n\n",
+    "license": "\n> ai-assistant@0.0.0 license-check\n> npx license-checker --summary --onlyAllow 'MIT;Apache-2.0;ISC;BSD-2-Clause;BSD-3-Clause;0BSD;CC0-1.0;Unlicense;BlueOak-1.0.0;Python-2.0;CC-BY-4.0;Apache*;(MIT OR CC0-1.0);MulanPSL-2.0;MPL-2.0;LGPL-3.0-only;UNLICENSED'\n\nPackage \"@adobe/css-tools@4.5.0\" is licensed under \"MIT\" which is not permitted by the --onlyAllow flag. Exiting.\n"
+  }
+}

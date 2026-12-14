@@ -67,6 +67,32 @@ vi.mock('../BulkBudgetOverrideModal', () => ({
         >
           submit-mixed-updates
         </button>
+        <button
+          type="button"
+          onClick={() =>
+            onSubmit([
+              { budgetId: 'b-1', userId: 'u-1', removeOverride: true },
+              {
+                budgetId: 'b-1',
+                userId: 'u-2',
+                payload: { allocated_max_budget: 2, allocated_soft_budget: 1 },
+              },
+            ])
+          }
+        >
+          submit-shared-budget-updates
+        </button>
+        <button
+          type="button"
+          onClick={() =>
+            onSubmit([
+              { budgetId: 'b-1', userId: 'u-1', removeOverride: true },
+              { budgetId: 'b-2', userId: 'u-2', removeOverride: true },
+            ])
+          }
+        >
+          submit-two-removals
+        </button>
         {onResetUsage && <span>reset-prop-passed</span>}
       </div>
     ) : null,
@@ -194,22 +220,122 @@ describe('ProjectMembersBulkActions — budgets refresh', () => {
     )
   })
 
-  it('clears removeOverride updates one by one and batches the rest', async () => {
-    const clearSpy = vi
-      .spyOn(projectBudgetsStore, 'clearMemberOverride')
-      .mockResolvedValue(undefined as never)
-    const props = renderBulk()
+  describe('removing overrides', () => {
+    let clearSpy: ReturnType<typeof vi.spyOn>
+    let singleClearSpy: ReturnType<typeof vi.spyOn>
 
-    chooseAction('Override budgets')
-    fireEvent.click(screen.getByText('submit-mixed-updates'))
+    beforeEach(() => {
+      clearSpy = vi.spyOn(projectBudgetsStore, 'bulkClearMemberOverrides').mockResolvedValue({
+        results: [{ budget_id: 'b-1', user_id: 'u-1', status: 'ok' }],
+        budgets: [],
+      } as BulkMemberOverrideResponse)
+      singleClearSpy = vi
+        .spyOn(projectBudgetsStore, 'clearMemberOverride')
+        .mockResolvedValue(undefined as never)
+    })
 
-    await waitFor(() => expect(props.onClearSelection).toHaveBeenCalledTimes(1))
-    expect(clearSpy).toHaveBeenCalledTimes(1)
-    expect(clearSpy).toHaveBeenCalledWith('b-1', 'u-1', true)
-    expect(projectBudgetsStore.bulkOverrideMemberAllocations).toHaveBeenCalledTimes(1)
-    expect(projectBudgetsStore.bulkOverrideMemberAllocations).toHaveBeenCalledWith([
-      { budget_id: 'b-2', user_id: 'u-1', allocated_max_budget: 2, allocated_soft_budget: 1 },
-    ])
+    const submit = (label: string) => {
+      chooseAction('Override budgets')
+      fireEvent.click(screen.getByText(label))
+    }
+
+    const deferred = <T,>() => {
+      let resolve!: (value: T) => void
+      const promise = new Promise<T>((res) => {
+        resolve = res
+      })
+      return { promise, resolve }
+    }
+
+    it('clears every removal in one bulk call and batches the rest', async () => {
+      const props = renderBulk()
+
+      submit('submit-mixed-updates')
+
+      await waitFor(() => expect(props.onClearSelection).toHaveBeenCalledTimes(1))
+      expect(clearSpy).toHaveBeenCalledTimes(1)
+      expect(clearSpy).toHaveBeenCalledWith([{ budget_id: 'b-1', user_id: 'u-1' }])
+      expect(singleClearSpy).not.toHaveBeenCalled()
+      expect(projectBudgetsStore.bulkOverrideMemberAllocations).toHaveBeenCalledTimes(1)
+      expect(projectBudgetsStore.bulkOverrideMemberAllocations).toHaveBeenCalledWith([
+        { budget_id: 'b-2', user_id: 'u-1', allocated_max_budget: 2, allocated_soft_budget: 1 },
+      ])
+    })
+
+    it('names a user whose clear result failed in the partial-failure toast', async () => {
+      clearSpy.mockResolvedValue({
+        results: [{ budget_id: 'b-1', user_id: 'u-1', status: 'failed' }],
+        budgets: [],
+      } as BulkMemberOverrideResponse)
+      const props = renderBulk()
+
+      submit('submit-mixed-updates')
+
+      await waitFor(() => expect(props.onClearSelection).toHaveBeenCalledTimes(1))
+      expect(toaster.error).toHaveBeenCalledWith('Updated 1 user(s); failed for 1: Jane Doe')
+      expect(toaster.success).not.toHaveBeenCalled()
+    })
+
+    it('marks every removal user failed when the clear call rejects', async () => {
+      clearSpy.mockRejectedValue(new Error('boom'))
+      const props = renderBulk()
+
+      submit('submit-mixed-updates')
+
+      await waitFor(() => expect(props.onClearSelection).toHaveBeenCalledTimes(1))
+      expect(toaster.error).toHaveBeenCalledWith('Updated 1 user(s); failed for 1: Jane Doe')
+      expect(projectBudgetsStore.bulkOverrideMemberAllocations).toHaveBeenCalledTimes(1)
+    })
+
+    it('marks only unprocessed removal users failed when a later clear chunk rejects', async () => {
+      clearSpy.mockRejectedValue(
+        Object.assign(new Error('boom'), {
+          completedResults: [{ budget_id: 'b-1', user_id: 'u-1', status: 'ok' }],
+        })
+      )
+      const props = renderBulk()
+
+      submit('submit-two-removals')
+
+      await waitFor(() => expect(props.onClearSelection).toHaveBeenCalledTimes(1))
+      expect(toaster.error).toHaveBeenCalledWith('Updated 1 user(s); failed for 1: John Roe')
+    })
+
+    it('starts the clear and the set together when their budgets are disjoint', async () => {
+      const clearing = deferred<BulkMemberOverrideResponse>()
+      const setting = deferred<BulkMemberOverrideResponse>()
+      clearSpy.mockReturnValue(clearing.promise)
+      vi.spyOn(projectBudgetsStore, 'bulkOverrideMemberAllocations').mockReturnValue(
+        setting.promise
+      )
+      const props = renderBulk()
+
+      submit('submit-mixed-updates')
+
+      await waitFor(() => {
+        expect(clearSpy).toHaveBeenCalledTimes(1)
+        expect(projectBudgetsStore.bulkOverrideMemberAllocations).toHaveBeenCalledTimes(1)
+      })
+      clearing.resolve(bulkResponse([{ user_id: 'u-1', status: 'ok' }]))
+      setting.resolve(bulkResponse([{ user_id: 'u-1', status: 'ok' }]))
+      await waitFor(() => expect(props.onClearSelection).toHaveBeenCalledTimes(1))
+    })
+
+    it('starts the set only after the clear resolves when they share a budget', async () => {
+      const clearing = deferred<BulkMemberOverrideResponse>()
+      clearSpy.mockReturnValue(clearing.promise)
+      const props = renderBulk()
+
+      submit('submit-shared-budget-updates')
+
+      await waitFor(() => expect(clearSpy).toHaveBeenCalledTimes(1))
+      expect(projectBudgetsStore.bulkOverrideMemberAllocations).not.toHaveBeenCalled()
+      clearing.resolve(bulkResponse([{ user_id: 'u-1', status: 'ok' }]))
+      await waitFor(() =>
+        expect(projectBudgetsStore.bulkOverrideMemberAllocations).toHaveBeenCalledTimes(1)
+      )
+      await waitFor(() => expect(props.onClearSelection).toHaveBeenCalledTimes(1))
+    })
   })
 
   it('sends no request when there are no updates', async () => {

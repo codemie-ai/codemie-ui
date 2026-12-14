@@ -1,0 +1,35 @@
+{
+  "schema": 1,
+  "task": "Make bulk 'Use project allocation' a single batch operation by extending the codemie bulk member-override endpoint to clear overrides with one rebalance per budget and per-item results, and switching the codemie-ui bulk actions handler to send clears in that batch instead of sequential per-member DELETEs.",
+  "generated": "2026-12-08T00:00:00Z",
+  "dimensions": {
+    "component_scope":      { "score": 5, "label": "XL" },
+    "requirements_clarity": { "score": 4, "label": "L" },
+    "technical_risk":       { "score": 4, "label": "L" },
+    "file_change_estimate": { "score": 5, "label": "XL" },
+    "dependencies":         { "score": 1, "label": "XS" },
+    "affected_layers":      { "score": 5, "label": "XL" }
+  },
+  "total": 24,
+  "size": "L",
+  "size_legend": {
+    "XS": "6-9 — < half day — plan directly",
+    "S": "10-14 — 1 day — plan directly",
+    "M": "15-20 — 2-3 days — brainstorm first",
+    "L": "21-26 — 4-5 days — brainstorm first",
+    "XL": "27-31 — > 1 sprint — recommend splitting",
+    "XXL": "32-36 — > 1 sprint — must split"
+  },
+  "routing": "brainstorming",
+  "key_reasoning": [
+    { "dimension": "component_scope", "reason": "Two codebases share a changed API contract. Backend: bulk member-override router, BulkMemberOverride* request/result models, BulkMemberOverrideRunner (check/write/recheck/rebalance/audit phases), and ProjectBudgetService clear logic (shared child budget upsert, override detach, provider delete and member sync) that must be folded into the runner. UI: ProjectMembersBulkActions submit handler, projectBudgets store and entity types." },
+    { "dimension": "requirements_clarity", "reason": "Acceptance criteria are concrete, but key design decisions are open: item-level clear flag versus a separate bulk-clear endpoint (amount fields are required and pinned by schema tests, and the UI type extends the amount payload), semantics for mixed set and clear items in one budget or for the same user, and how write-phase failures such as a provider delete error become per-item results (AC5) instead of aborting the whole request." },
+    { "dimension": "technical_risk", "reason": "Closest pattern is the EPMCDME-16071 bulk set-override runner, which covers batching, permission screening, one rebalance per budget and per-item results. It does not cover clear-specific writes: per-member provider delete_override_budget (no batch variant) and sync_member_allocation calls could keep latency linear, and provider calls made before the router commit risk LiteLLM drifting from a rolled-back database. Performance is the primary acceptance concern. Existing bulk failure-result tests cover the defensive pattern, so no edge-case bump. The bundled L example (EPMCDME-10401, total 22) agrees with this band." },
+    { "dimension": "file_change_estimate", "reason": "Backend: router, models, runner, service, possibly provider protocol, OpenAPI and route-precedence baselines, plus router, schema and bulk-service tests (about 8 to 10 files). UI: bulk actions handler, store, types, and the bulk actions and store tests (about 5 files). Roughly 13 to 15 modified files across two repos and several subsystems." },
+    { "dimension": "affected_layers", "reason": "UI (page component and Valtio store), API (FastAPI route and Pydantic models), Service (budget service and runner), Persistence (assignment repository writes, no schema change), and External (LiteLLM enforcement provider sync and delete). Full stack plus an integration layer." }
+  ],
+  "red_flags_applied": [
+    "Technical Risk bumped from M to L: performance (response time not growing linearly, under 10 seconds for 40 members) is the primary acceptance concern"
+  ],
+  "split_recommendation": null
+}

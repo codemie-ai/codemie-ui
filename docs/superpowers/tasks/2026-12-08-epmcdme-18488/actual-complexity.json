@@ -1,0 +1,28 @@
+{
+  "schema": 1,
+  "generated": "2026-12-09T00:00:00Z",
+  "dimensions": {
+    "component_scope":      { "score": 5, "label": "XL" },
+    "requirements_clarity": { "score": 2, "label": "S" },
+    "technical_risk":       { "score": 4, "label": "L" },
+    "file_change_estimate": { "score": 6, "label": "XXL" },
+    "dependencies":         { "score": 1, "label": "XS" },
+    "affected_layers":      { "score": 5, "label": "XL" }
+  },
+  "total": 23,
+  "size": "L",
+  "band_range": "21-26",
+  "files_changed": 16,
+  "routing": "brainstorming",
+  "key_reasoning": [
+    { "dimension": "component_scope", "reason": "Multi-repo changes with distinct content across 2 repos — scope scored additively. Backend: new DELETE bulk route reusing a generalized bulk-items router helper, new clear request model, new BulkMemberOverrideClearRunner sharing a screen_budget_items step with the set runner, new per-event-loop override delete limiter module, and service refactor extracting shared write/record steps for clear and set plus sync_failures reporting through rebalance. UI: chunked bulkClearMemberOverrides store action, bulk actions handler rewired to one call with partial-result handling, and new request types. 4+ components across two codebases with new abstractions." },
+    { "dimension": "technical_risk", "reason": "Closest pattern is the existing BulkMemberOverrideRunner and POST bulk endpoint, which cover authz (_ensure_can_manage_project_budget_members) and per-item results. New ground: semaphore-capped, shielded concurrent provider deletes that keep their slot after caller cancellation, per-member 502 mapping from rebalance sync failures, skipping provider deletes for failed members, and UI chunking that preserves committed chunk results when a later chunk fails. Base M, bumped for throughput/scalability being the primary goal." },
+    { "dimension": "file_change_estimate", "reason": "Diffstat reports 16 files (5 UI, 11 backend; 1502 insertions, 180 deletions), including 2 new backend source modules, an updated OpenAPI baseline and several new test modules. 16+ maps to XXL." },
+    { "dimension": "affected_layers", "reason": "UI (store and bulk actions component), API (router and request/response models, OpenAPI contract), Service (runners and project budget service), DB-Persistence (allocation routing writes and budget detach, no schema change) and External (LiteLLM provider override deletes and member sync). Full stack plus an integration layer, with partial-failure reporting threaded from service through API to UI." },
+    { "dimension": "calibration", "reason": "Nearest example epmcdme-10401 (L, 22) agrees on band; this change has lower clarity risk but far more files and a provider concurrency concern, netting a similar total. Example epmcdme-10203 (M, 15) is a single-repo endpoint with no external calls, clearly below this change." }
+  ],
+  "red_flags_applied": [
+    "Technical Risk bumped from M to L: throughput/scalability of bulk clear (single batch call, capped concurrent provider deletes) is the primary concern"
+  ],
+  "split_recommendation": null
+}
