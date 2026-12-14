@@ -1,5 +1,107 @@
 [
   {
+    "version": "2.76.0",
+    "date": "2026-12-14",
+    "sections": [
+      {
+        "code": "highlights",
+        "items": []
+      },
+      {
+        "code": "features",
+        "items": [
+          {
+            "title": "White-label theming foundation",
+            "description": "Introduced the theming kit, theme package contract, and UI shell to support white-label experiences.",
+            "issues": [
+              {
+                "key": "EPMCDME-15168",
+                "type": "STORY",
+                "link": "https://jiraeu.epam.com/browse/EPMCDME-15168"
+              }
+            ]
+          },
+          {
+            "title": "On-demand scheduler runs",
+            "description": "Added a Run now trigger for existing schedulers.",
+            "issues": [
+              {
+                "key": "EPMCDME-15438",
+                "type": "STORY",
+                "link": "https://jiraeu.epam.com/browse/EPMCDME-15438"
+              }
+            ]
+          },
+          {
+            "title": "Model retirement with migration",
+            "description": "Added support for retiring models while migrating their associated assets.",
+            "issues": [
+              {
+                "key": "EPMCDME-17633",
+                "type": "STORY",
+                "link": "https://jiraeu.epam.com/browse/EPMCDME-17633"
+              }
+            ]
+          },
+          {
+            "title": "AI Attribution visibility",
+            "description": "Added AI Attribution status to the projects list, with a filter for enabled projects.",
+            "issues": [
+              {
+                "key": "EPMCDME-17826",
+                "type": "STORY",
+                "link": "https://jiraeu.epam.com/browse/EPMCDME-17826"
+              }
+            ]
+          },
+          {
+            "title": "Project budget creation",
+            "description": "Prepopulates the budget name when creating a budget from Project Management.",
+            "issues": [
+              {
+                "key": "EPMCDME-18148",
+                "type": "STORY",
+                "link": "https://jiraeu.epam.com/browse/EPMCDME-18148"
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "code": "fixes",
+        "items": [
+          {
+            "title": "Recent Assistants display",
+            "description": "Fixed AI/Run FAQ and Chatbot names and icons being lost after opening assistants from the left navigation.",
+            "issues": [
+              {
+                "key": "EPMCDME-17428",
+                "type": "BUG",
+                "link": "https://jiraeu.epam.com/browse/EPMCDME-17428"
+              }
+            ]
+          },
+          {
+            "title": "Workflow retry-policy guidance",
+            "description": "Fixed the node-level retry-policy placeholder so it reflects the workflow-level maximum attempts setting.",
+            "issues": [
+              {
+                "key": "EPMCDME-17401",
+                "type": "BUG",
+                "link": "https://jiraeu.epam.com/browse/EPMCDME-17401"
+              }
+            ]
+          },
+          {
+            "title": "Security maintenance",
+            "description": "Applied dependency security remediation updates.",
+            "issues": []
+          }
+        ]
+      }
+    ]
+  },
+  {
     "version": "2.75.0",
     "date": "2026-12-10",
     "sections": [
