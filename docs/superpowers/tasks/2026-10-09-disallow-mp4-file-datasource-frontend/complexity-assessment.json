@@ -1,0 +1,33 @@
+{
+  "schema": 1,
+  "task": "Frontend only: block disallowed file extensions (v1: mp4) in the Data Sources File form via a mirrored constant and helper, a FileDropArea.addFiles toast, a yup files test, updated info text, and verification of the backend 422 display.",
+  "generated": "2026-10-09T00:00:00Z",
+  "dimensions": {
+    "component_scope":      { "score": 3, "label": "M" },
+    "requirements_clarity": { "score": 2, "label": "S" },
+    "technical_risk":       { "score": 3, "label": "M" },
+    "file_change_estimate": { "score": 3, "label": "M" },
+    "dependencies":         { "score": 1, "label": "XS" },
+    "affected_layers":      { "score": 2, "label": "S" }
+  },
+  "total": 14,
+  "size": "S",
+  "size_legend": {
+    "XS": "6-9 — < half day — plan directly",
+    "S": "10-14 — 1 day — plan directly",
+    "M": "15-20 — 2-3 days — brainstorm first",
+    "L": "21-26 — 4-5 days — brainstorm first",
+    "XL": "27-31 — > 1 sprint — recommend splitting",
+    "XXL": "32-36 — > 1 sprint — must split"
+  },
+  "routing": "writing-plans",
+  "key_reasoning": [
+    { "dimension": "component_scope", "reason": "Three to four UI-side components: FileDropArea.addFiles, the FilesDropzone constants plus a new extension helper, the two yup schemas in useEditPopupForm, and the supported-formats copy. Each follows an existing pattern (the size toast and fileSizeValidator). The store is touched only if the 422 display needs a fix. Scored M." },
+    { "dimension": "technical_risk", "reason": "The closest precedent is the existing oversize toast in addFiles plus fileSizeValidator and filesMaxCountError, which cover everything except the extension parsing. Contract C2 semantics (.mp4 has no extension, a.b.MP4 is mp4) are an enumerated edge-case set, and the analysis does not show a parameterized edge-case test template for them, so Technical Risk got the edge-case bump from S to M. The unverified display of the backend 422 message adds some uncertainty. There is no security-critical surface, because the backend is authoritative, and rollback is trivial. The nearest S example (epmcdme-10102) is 11 and has a narrower surface, so this sits a little higher at 14." },
+    { "dimension": "file_change_estimate", "reason": "About 4-5 modified source files (FileDropArea.tsx, FilesDropzone/constants.ts, useEditPopupForm.ts, constants/common.ts, and possibly store/dataSources.ts) plus at most one new helper file, across 3-4 directories. Tests are written only on request, although the info-text assertion in FilesDropzone.test.tsx will need an update. Scored M." }
+  ],
+  "red_flags_applied": [
+    "Technical Risk bumped from S to M: acceptance criteria enumerate edge cases (case-insensitivity, no-dot names, leading-dot names, multi-dot names, mixed selections) and no parameterized edge-case test template is identified for extension parsing"
+  ],
+  "split_recommendation": null
+}

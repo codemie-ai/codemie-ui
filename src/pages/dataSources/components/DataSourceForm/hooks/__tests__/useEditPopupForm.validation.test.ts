@@ -17,7 +17,7 @@ import { describe, it, expect } from 'vitest'
 
 import { INDEX_TYPES } from '@/constants/dataSources'
 
-import { editingSchema, makeEditingSchema } from '../useEditPopupForm'
+import { editingSchema, makeBaseValidationSchema, makeEditingSchema } from '../useEditPopupForm'
 
 const baseValidObject = {
   indexType: INDEX_TYPES.FILE,
@@ -180,5 +180,61 @@ describe('editingSchema — xWiki space validation', () => {
         { abortEarly: false }
       )
     ).resolves.toBeTruthy()
+  })
+})
+
+describe('file-type validation', () => {
+  const MSG =
+    'Unsupported file type: clip.mp4. Files with extension .mp4 cannot be indexed. Remove them and try again.'
+  const baseCreate = { ...baseValidObject, name: 'ds-name', isEditing: false }
+
+  it('fails creation with an mp4 file', async () => {
+    const values = { ...baseCreate, files: [new File(['c'], 'clip.mp4')] }
+    await expect(
+      makeBaseValidationSchema(10).validate(values, { abortEarly: false })
+    ).rejects.toThrow(MSG)
+  })
+
+  it('fails editing with a new mp4 file', async () => {
+    const values = { ...baseValidObject, files: [new File(['c'], 'clip.mp4')] }
+    await expect(makeEditingSchema(10).validate(values, { abortEarly: false })).rejects.toThrow(MSG)
+  })
+
+  it('passes pdf and clip.mp4.txt', async () => {
+    const values = {
+      ...baseCreate,
+      files: [new File(['c'], 'a.pdf'), new File(['c'], 'clip.mp4.txt')],
+    }
+    await expect(
+      makeBaseValidationSchema(10).validate(values, { abortEarly: false })
+    ).resolves.toBeTruthy()
+  })
+
+  describe('stored uploadedFiles file type', () => {
+    const validate = (uploadedFiles: string[], files: File[] = []) =>
+      makeEditingSchema(10).validate(
+        { ...baseValidObject, uploadedFiles, files },
+        { abortEarly: false }
+      )
+
+    it('rejects a stored mp4 with the unsupported-type message', async () => {
+      await expect(validate(['old.mp4'])).rejects.toThrow(
+        'Unsupported file type: old.mp4. Files with extension .mp4 cannot be indexed. Remove them and try again.'
+      )
+    })
+
+    it('names every stored mp4 in a single error among other files', async () => {
+      await expect(validate(['a.pdf', 'b.mp4', 'C.MP4'])).rejects.toThrow(
+        'Unsupported file type: b.mp4, C.MP4.'
+      )
+    })
+
+    it('passes once the stored mp4 is removed', async () => {
+      await expect(validate(['a.pdf'])).resolves.toBeTruthy()
+    })
+
+    it('accepts stored names that only contain mp4', async () => {
+      await expect(validate(['clip.mp4.txt'])).resolves.toBeTruthy()
+    })
   })
 })

@@ -136,6 +136,56 @@ describe('FilesDropzone', () => {
     })
   })
 
+  describe('disallowed file types', () => {
+    const select = (files: File[], onChange = vi.fn()) => {
+      render(<FilesDropzone name="files" files={[]} onChange={onChange} />)
+      fireEvent.change(screen.getByLabelText('Select files to upload'), { target: { files } })
+      return onChange
+    }
+
+    it.each(['clip.mp4', 'CLIP.MP4', 'a.b.mp4'])('rejects %s with one toast', (name) => {
+      const onChange = select([createFile(name)])
+
+      expect(onChange).not.toHaveBeenCalled()
+      expect(toaster.error).toHaveBeenCalledTimes(1)
+      expect(toaster.error).toHaveBeenCalledWith(
+        `Unsupported file type: ${name}. Files with extension .mp4 cannot be indexed and were not added.`
+      )
+    })
+
+    it.each(['.mp4', 'clip.mp4.txt'])('accepts %s', (name) => {
+      const onChange = select([createFile(name)])
+
+      expect(onChange).toHaveBeenCalledTimes(1)
+      expect(toaster.error).not.toHaveBeenCalled()
+    })
+
+    it('adds only non-mp4 files from a mixed selection', () => {
+      const onChange = select([createFile('a.mp4'), createFile('b.pdf')])
+
+      expect(onChange.mock.calls[0][0].map((f: File) => f.name)).toEqual(['b.pdf'])
+      expect(toaster.error).toHaveBeenCalledTimes(1)
+    })
+
+    it('names all mp4 files in a single toast', () => {
+      select([createFile('a.mp4'), createFile('b.MP4')])
+
+      expect(toaster.error).toHaveBeenCalledTimes(1)
+      expect(toaster.error).toHaveBeenCalledWith(
+        'Unsupported file type: a.mp4, b.MP4. Files with extension .mp4 cannot be indexed and were not added.'
+      )
+    })
+
+    it('gives an oversized mp4 only the type toast', () => {
+      const big = createFile('big.mp4')
+      Object.defineProperty(big, 'size', { value: 200 * 1024 * 1024 })
+      select([big])
+
+      expect(toaster.error).toHaveBeenCalledTimes(1)
+      expect(toaster.error).toHaveBeenCalledWith(expect.stringContaining('Unsupported file type'))
+    })
+  })
+
   describe('error association', () => {
     it('links the file input to a single error wrapper via aria-describedby', () => {
       render(

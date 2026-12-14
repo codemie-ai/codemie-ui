@@ -1,0 +1,12 @@
+{"schema":1,"branch":"EPMCDME-14362-disallow-mp4-extension","head":"49b3f4e2ffce904fdb82e6d667170a5c9580b12c","runner":"npm","started_at":"2026-10-09T12:00:00Z","completed_at":"2026-10-09T12:09:00Z","status":"PASSED","drift_detected":false,
+"gates":[
+{"id":"lint","source":"guide","status":"PASS","duration_ms":15000,"command":"npm run lint","exit_code":0},
+{"id":"typecheck","source":"guide","status":"PASS","duration_ms":11000,"command":"npm run typecheck","exit_code":0},
+{"id":"license-check","source":"guide","status":"N/A","notes":"Skip if: no dependency added, removed, or moved."},
+{"id":"secrets","source":"guide","status":"PASS","duration_ms":10000,"command":"npm run secrets:check","exit_code":0,"notes":"output: no leaks found"},
+{"id":"unit","source":"guide","status":"PASS","duration_ms":223000,"command":"npm run test:unit:slnt","exit_code":0,"notes":"Test Files 683 passed (683); Tests 6938 passed | 1 skipped; npm ci run first"},
+{"id":"integration","source":"guide","status":"PASS","duration_ms":67000,"command":"npm run test:integration:slnt","exit_code":0,"notes":"Test Files 49 passed (49); Tests 560 passed | 1 skipped"},
+{"id":"license-headers","source":"hook","status":"PASS","duration_ms":1000,"command":"npm run license-headers:check","exit_code":0,"notes":"0 missing license headers"},
+{"id":"lint-staged","source":"hook","status":"N/A","notes":"Operates on staged files only; nothing staged. Lint gate covers the tree."},
+{"id":"sonar-local","source":"hook","status":"SKIPPED","notes":"Not run: needs local SonarQube infrastructure. Pre-commit hook and CI still owe this check."}
+],"failures":{}}

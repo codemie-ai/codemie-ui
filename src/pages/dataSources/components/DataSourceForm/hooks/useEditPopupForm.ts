@@ -19,6 +19,10 @@ import { useForm, Resolver } from 'react-hook-form'
 import { useSnapshot } from 'valtio'
 import * as Yup from 'yup'
 
+import {
+  isDisallowedFile,
+  unsupportedFileTypeMessage,
+} from '@/components/form/FilesDropzone/constants'
 import { guardrailAssignmentsSchema } from '@/components/guardrails/GuardrailAssignmentPanel/schemas/guardrailAssignmentSchema'
 import { INDEX_ERROR_MSGS, INDEX_VALIDATION_REGEX_PATTERN } from '@/constants'
 import {
@@ -57,6 +61,13 @@ const FILE_REQUIRED_ERR = 'At least one file is required'
 const ALL_FILES_REQUIRED_ERR = 'All file slots must be filled'
 const filesMaxCountError = (maxFiles: number) =>
   `Files field must have less than or equal to ${maxFiles} items`
+
+function fileTypeValidator(this: Yup.TestContext, value: unknown) {
+  if (value instanceof File && isDisallowedFile(value)) {
+    return this.createError({ message: unsupportedFileTypeMessage([value]) })
+  }
+  return true
+}
 
 export const makeBaseValidationSchema = (maxFiles: number) =>
   Yup.object({
@@ -169,6 +180,7 @@ export const makeBaseValidationSchema = (maxFiles: number) =>
                 return value instanceof File || this.createError({ message })
               })
               .test('file-size', FILE_SIZE_ERR, fileSizeValidator)
+              .test('file-type', fileTypeValidator)
           ),
     }),
     uploadedFiles: Yup.array().when(['indexType'], {
@@ -275,7 +287,11 @@ export const makeEditingSchema = (maxFiles: number) =>
       files: Yup.array().when(['indexType'], {
         is: (indexType) => indexType === INDEX_TYPES.FILE,
         then: (schema) =>
-          schema.of(Yup.mixed<File>().test('file-size', FILE_SIZE_ERR, fileSizeValidator)),
+          schema.of(
+            Yup.mixed<File>()
+              .test('file-size', FILE_SIZE_ERR, fileSizeValidator)
+              .test('file-type', fileTypeValidator)
+          ),
         otherwise: (schema) => schema.notRequired(),
       }),
       uploadedFiles: Yup.array().when(['indexType'], {
@@ -284,6 +300,15 @@ export const makeEditingSchema = (maxFiles: number) =>
           schema
             .of(Yup.string().required())
             .nullable()
+            .test('file-type', function (uploadedFiles) {
+              const unsupported = (uploadedFiles ?? []).filter((name) => isDisallowedFile({ name }))
+              return (
+                unsupported.length === 0 ||
+                this.createError({
+                  message: unsupportedFileTypeMessage(unsupported.map((name) => ({ name }))),
+                })
+              )
+            })
             .test('min-one-file', 'At least one file is required', function (uploadedFiles) {
               const files = this.parent.files as File[] | undefined
               const totalFiles = (uploadedFiles?.length ?? 0) + (files?.length ?? 0)

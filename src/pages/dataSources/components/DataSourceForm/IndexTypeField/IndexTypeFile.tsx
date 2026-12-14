@@ -44,10 +44,12 @@ const IndexTypeFile: FC<Props> = ({
   isSubmitted = false,
   disabled = false,
 }) => {
-  const fileListErrors = useMemo(
-    () => (Array.isArray(errors.files) ? errors.files : [errors.files]),
-    [errors.files]
-  )
+  const fileListErrors = useMemo(() => {
+    const newFileErrors = Array.isArray(errors.files) ? errors.files : [errors.files]
+    // Only the unsupported-type error is shown here; count errors on stored files are reported elsewhere.
+    const storedFileError = errors.uploadedFiles?.type === 'file-type' ? errors.uploadedFiles : null
+    return storedFileError ? [...newFileErrors, storedFileError] : newFileErrors
+  }, [errors.files, errors.uploadedFiles])
   const { fileDatasourceMaxUploadCount } = useSnapshot(appInfoStore)
 
   const { field: uploadedFilesField } = useController({ name: 'uploadedFiles', control })

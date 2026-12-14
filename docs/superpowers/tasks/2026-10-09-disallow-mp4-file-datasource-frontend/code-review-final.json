@@ -1,0 +1,13 @@
+{
+  "decision": "approve",
+  "rationale": "Acceptance did not run (no spec), so confidence is low; edge-case lens ran and no blocking defects survived reachability checks. 1 deferred (pre-existing unguarded response.json() in src/utils/handleMultipartError.ts:36, see code-review-deferred.md), 3 dismissed as noise.",
+  "confidence": "low",
+  "risk_flags": [],
+  "business_review": [],
+  "standards_review": [
+    { "kind": "commit-format", "status": "na", "notes": "Standards audit not expected for this profile." },
+    { "kind": "code-quality", "status": "na", "notes": "Standards audit not expected for this profile." },
+    { "kind": "security", "status": "na", "notes": "Standards audit not expected for this profile." }
+  ],
+  "findings": []
+}

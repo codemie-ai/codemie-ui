@@ -263,3 +263,43 @@ describe('DataSourceEditPage - SharePoint failed save', () => {
     })
   })
 })
+
+describe('DataSourceEditPage - stored mp4 in a File datasource', () => {
+  const MP4_MESSAGE =
+    'Unsupported file type: old.mp4. Files with extension .mp4 cannot be indexed. Remove them and try again.'
+
+  beforeEach(() => {
+    vi.clearAllMocks()
+    mockRouterState.currentRoute.value.params = { id: 'ds-1' }
+    vi.spyOn(dataSourceStore, 'healthCheckDatasource').mockResolvedValue({ implemented: false })
+    vi.spyOn(dataSourceStore, 'getIndexDetails').mockResolvedValue(
+      makeDetails({
+        index_type: 'knowledge_base_file',
+        is_fetching: false,
+        completed: true,
+        sharepoint: undefined,
+        uploaded_files: ['old.mp4', 'keep.pdf'],
+      }) as any
+    )
+  })
+
+  it('blocks the save with the unsupported-type message until the stored mp4 is removed', async () => {
+    const user = userEvent.setup()
+    const put = vi
+      .spyOn(dataSourceStore, 'updateKBIndexFiles')
+      .mockResolvedValue({ message: 'ok' } as any)
+
+    renderPage()
+    await screen.findByText('old.mp4')
+    await user.click(screen.getByRole('button', { name: 'Save' }))
+
+    expect(await screen.findByText(MP4_MESSAGE)).toBeInTheDocument()
+    expect(put).not.toHaveBeenCalled()
+
+    await user.click(screen.getByRole('button', { name: 'Delete uploaded file old.mp4' }))
+    await user.click(screen.getByRole('button', { name: 'Save' }))
+
+    await waitFor(() => expect(put).toHaveBeenCalledTimes(1))
+    expect(screen.queryByText(MP4_MESSAGE)).not.toBeInTheDocument()
+  })
+})

@@ -28,6 +28,8 @@ import {
   selectDropdownOption,
 } from '@/test-utils/component-interactions'
 import { renderPage, mockAPI } from '@/test-utils/integration'
+import { navigateBack } from '@/utils/helpers'
+import toaster from '@/utils/toaster'
 
 // fetch is typed as RequestInfo | URL. String() on a Request yields
 // '[object Object]', so an .includes() match would silently never fire.
@@ -36,6 +38,11 @@ const requestUrl = (input: RequestInfo | URL): string => {
   if (input instanceof URL) return input.href
   return input.url
 }
+
+vi.mock('@/utils/helpers', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('@/utils/helpers')>()),
+  navigateBack: vi.fn(),
+}))
 
 vi.mock('@/utils/toaster', () => ({
   default: { error: vi.fn(), info: vi.fn(), success: vi.fn() },
@@ -559,5 +566,72 @@ describe('DataSourceCreatePage - xWiki', () => {
       .mock.calls.find(([url]) => requestUrl(url).includes('v1/index/health'))
     const healthBody = JSON.parse((healthCall?.[1] as RequestInit).body as string)
     expect(healthBody).not.toHaveProperty('wiki')
+  })
+})
+
+describe('DataSourceCreatePage - File datasource mp4 rejection', () => {
+  const MP4_MESSAGE =
+    'Unsupported file type: clip.mp4. Files with extension .mp4 cannot be indexed and were not added.'
+
+  beforeEach(() => {
+    mockFormInitAPIs()
+    mockAPI('GET', 'v1/user', userWithProject)
+  })
+
+  afterEach(() => {
+    vi.restoreAllMocks()
+    vi.clearAllMocks()
+  })
+
+  const openFileForm = async (user: ReturnType<typeof userEvent.setup>) => {
+    renderPage('/data-sources/create')
+    await waitForFormReady()
+    await selectAutocompleteOption('Datasource Type', 'File', { user })
+    await waitFor(() => {
+      expect(screen.getByLabelText('Select files to upload')).toBeInTheDocument()
+    })
+  }
+
+  it('shows a toast and adds no file chip when an mp4 is selected', async () => {
+    const user = userEvent.setup({ applyAccept: false })
+    await openFileForm(user)
+
+    await user.upload(
+      screen.getByLabelText('Select files to upload'),
+      new File(['x'], 'clip.mp4', { type: 'video/mp4' })
+    )
+
+    expect(toaster.error).toHaveBeenCalledWith(MP4_MESSAGE)
+    expect(screen.queryByText('clip.mp4')).not.toBeInTheDocument()
+  })
+
+  it('shows the backend 422 message and keeps the form open', async () => {
+    const msg = 'Unsupported file type: server.mp4. Files with extension .mp4 cannot be indexed.'
+    mockAPI('POST', 'v1/index/health', { implemented: false })
+    mockAPI(
+      'POST',
+      'v1/index/knowledge_base/file',
+      { error: { message: 'Validation failed', details: [{ msg }] } },
+      422
+    )
+
+    const user = userEvent.setup({ applyAccept: false })
+    await openFileForm(user)
+
+    await waitFor(() => {
+      expect(screen.getByText('test-project')).toBeInTheDocument()
+    })
+    await user.type(screen.getByRole('textbox', { name: 'Name' }), 'my-files')
+    await user.type(screen.getByRole('textbox', { name: 'Description' }), 'A file datasource')
+    await user.upload(
+      screen.getByLabelText('Select files to upload'),
+      new File(['x'], 'doc.pdf', { type: 'application/pdf' })
+    )
+    await user.click(screen.getByRole('button', { name: 'Save' }))
+
+    await waitFor(() => expect(toaster.error).toHaveBeenCalledWith(msg))
+    expect(navigateBack).not.toHaveBeenCalled()
+    expect(screen.getByText('Datasource Type')).toBeInTheDocument()
+    expect(screen.getByLabelText('Select files to upload')).toBeInTheDocument()
   })
 })

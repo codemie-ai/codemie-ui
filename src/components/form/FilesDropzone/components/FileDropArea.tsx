@@ -17,7 +17,11 @@ import { FC, useCallback, useRef } from 'react'
 
 import ImportSvg from '@/assets/icons/export.svg?react'
 import DropzoneArea from '@/components/form/DropzoneArea'
-import { MAX_FILE_SIZE_BYTES } from '@/components/form/FilesDropzone/constants'
+import {
+  isDisallowedFile,
+  MAX_FILE_SIZE_BYTES,
+  skippedUnsupportedFileMessage,
+} from '@/components/form/FilesDropzone/constants'
 import toaster from '@/utils/toaster'
 
 const DEFAULT_LABEL = 'Files'
@@ -55,8 +59,14 @@ export const FileDropArea: FC<FileDropArea> = ({
   // A consumer's own label also names the drop target, so several dropzones stay distinguishable.
   const customLabel = label && label !== DEFAULT_LABEL ? label : undefined
   const addFiles = useCallback(
-    (newFiles: File[]) => {
+    (selectedFiles: File[]) => {
       if (disabled) return
+      const disallowed = selectedFiles.filter(isDisallowedFile)
+      if (disallowed.length > 0) {
+        toaster.error(skippedUnsupportedFileMessage(disallowed))
+      }
+      const newFiles = selectedFiles.filter((f) => !isDisallowedFile(f))
+
       const oversized = newFiles.filter((f) => f.size > maxFileSizeBytes)
       const validFiles = newFiles.filter((f) => f.size <= maxFileSizeBytes)
 

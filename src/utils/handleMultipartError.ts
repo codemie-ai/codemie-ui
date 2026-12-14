@@ -39,5 +39,16 @@ export const handleMultipartError = async (err: unknown, fallbackMessage: string
   } else if (data.detail) {
     toaster.error(data.detail)
   }
-  return { error: data.detail }
+  if (data.detail) {
+    return { error: data.detail }
+  }
+  const parsed = err.parsedError
+  const details = parsed?.details
+  const message =
+    (Array.isArray(details) ? details[0]?.msg : undefined) ??
+    (typeof details === 'string' ? details : undefined) ??
+    parsed?.message ??
+    fallbackMessage
+  toaster.error(message)
+  return { error: message }
 }
