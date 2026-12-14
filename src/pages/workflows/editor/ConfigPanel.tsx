@@ -346,6 +346,9 @@ const ConfigPanel = forwardRef<ConfigPanelRef, ConfigPanelProps>(
               project: workflow.project ?? '',
               description: workflow.description ?? '',
               start_hint: workflow.start_hint ?? '',
+              conversation_starters: workflow.conversation_starters?.length
+                ? workflow.conversation_starters
+                : [''],
               icon_url: workflow.icon_url ?? '',
               shared: workflow.shared ?? false,
               guardrail_assignments: workflow.guardrail_assignments ?? [],

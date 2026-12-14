@@ -51,6 +51,8 @@ interface InputProps extends Omit<InputHTMLAttributes<HTMLInputElement>, 'value'
   keyfilter?: RegExp
 }
 
+const isAriaTrue = (value: InputProps['aria-invalid']) => value === true || value === 'true'
+
 const Input = forwardRef<HTMLInputElement, InputProps>(
   (
     {
@@ -194,7 +196,8 @@ const Input = forwardRef<HTMLInputElement, InputProps>(
                     )}
                     {...rest}
                     aria-required={required ? 'true' : rest['aria-required']}
-                    aria-invalid={ariaInvalid}
+                    // A wrapper that shows the error itself (e.g. InputArray rows) can still mark the input invalid
+                    aria-invalid={ariaInvalid || isAriaTrue(rest['aria-invalid'])}
                     aria-describedby={ariaDescribedBy}
                   />
                   {children}

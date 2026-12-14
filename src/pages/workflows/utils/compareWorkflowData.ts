@@ -24,11 +24,19 @@ const getDisconnectedNodes = (metaStates: any[]) => {
   )
 }
 
+/** True when at least one conversation starter has text; the empty placeholder row does not count */
+const hasConversationStarters = (fields: any) =>
+  Array.isArray(fields?.conversation_starters) &&
+  fields.conversation_starters.some(
+    (starter: unknown) => typeof starter === 'string' && starter.trim() !== ''
+  )
+
 /** Checks if workflow was created from a template */
 const hasTemplateContent = (data: any) => {
   return (
     (data.workflowFields?.description && data.workflowFields.description !== '') ||
     (data.workflowFields?.icon_url && data.workflowFields.icon_url !== '') ||
+    hasConversationStarters(data.workflowFields) ||
     (data.yamlConfig && data.yamlConfig !== 'states: []')
   )
 }
@@ -42,7 +50,8 @@ const hasWorkflowChanges = (current: any) => {
 
   const hasFieldContent =
     (current.workflowFields?.description && current.workflowFields.description !== '') ||
-    (current.workflowFields?.icon_url && current.workflowFields.icon_url !== '')
+    (current.workflowFields?.icon_url && current.workflowFields.icon_url !== '') ||
+    hasConversationStarters(current.workflowFields)
 
   let hasYamlContent = false
   try {

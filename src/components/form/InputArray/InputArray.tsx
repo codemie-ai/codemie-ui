@@ -18,6 +18,7 @@ import { forwardRef, useRef, useEffect } from 'react'
 import AIFieldSvg from '@/assets/icons/ai-field.svg?react'
 import ActionDeleteSvg from '@/assets/icons/delete-filled.svg?react'
 import PlusSvg from '@/assets/icons/plus.svg?react'
+import FieldAnnouncer from '@/components/form/FieldAnnouncer'
 import Input from '@/components/form/Input'
 import TooltipButton from '@/components/TooltipButton'
 import { cn } from '@/utils/utils'
@@ -147,40 +148,48 @@ const InputArray = forwardRef<HTMLInputElement, InputArrayProps>(
 
           return (
             <div key={itemKey} className="mt-2">
-              <div
-                className={cn(
-                  'flex rounded-lg border bg-surface-base-content transition min-h-8 max-h-8',
-                  itemError
-                    ? 'border-failed-secondary'
-                    : 'border-border-primary hover:border-border-specific-panel-outline focus-within:border-border-specific-panel-outline'
+              {/* The row error sits under the row, so the announcer wires it to the input here */}
+              <FieldAnnouncer error={itemError} errorClassName="mt-1 text-failed-secondary text-sm">
+                {({ ariaInvalid, ariaDescribedBy }) => (
+                  <div
+                    className={cn(
+                      'flex rounded-lg border bg-surface-base-content transition min-h-8 max-h-8',
+                      itemError
+                        ? 'border-failed-secondary'
+                        : 'border-border-primary hover:border-border-specific-panel-outline focus-within:border-border-specific-panel-outline'
+                    )}
+                  >
+                    <Input
+                      fullWidth
+                      value={item}
+                      name={name}
+                      required={required}
+                      onChange={(e) => handleItemChange(index, e.target.value)}
+                      containerClass="!rounded-r-none !border-0 !bg-transparent"
+                      rightIcon={isAIGenerated && <AIFieldSvg />}
+                      aria-label={itemAriaLabel}
+                      {...rest}
+                      aria-invalid={ariaInvalid}
+                      aria-describedby={ariaDescribedBy}
+                    />
+                    <button
+                      type="button"
+                      className="h-7 px-2 rounded-r-lg text-text-accent bg-button-secondary -bg hover:bg-button-surface-specific-secondary-button-hover border-l border-border-primary my-auto"
+                      onClick={() => removeItem(index)}
+                      aria-label="Delete"
+                    >
+                      <ActionDeleteSvg className="w-4 h-4" />
+                    </button>
+                  </div>
                 )}
-              >
-                <Input
-                  fullWidth
-                  value={item}
-                  name={name}
-                  required={required}
-                  onChange={(e) => handleItemChange(index, e.target.value)}
-                  containerClass="!rounded-r-none !border-0 !bg-transparent"
-                  rightIcon={isAIGenerated && <AIFieldSvg />}
-                  aria-label={itemAriaLabel}
-                  {...rest}
-                />
-                <button
-                  type="button"
-                  className="h-7 px-2 rounded-r-lg text-text-accent bg-button-secondary -bg hover:bg-button-surface-specific-secondary-button-hover border-l border-border-primary my-auto"
-                  onClick={() => removeItem(index)}
-                  aria-label="Delete"
-                >
-                  <ActionDeleteSvg className="w-4 h-4" />
-                </button>
-              </div>
-              {itemError && <div className="mt-1 text-failed-secondary text-sm">{itemError}</div>}
+              </FieldAnnouncer>
             </div>
           )
         })}
 
-        {error && <div className="mt-2 text-failed-secondary text-sm">{error}</div>}
+        <FieldAnnouncer error={error} errorClassName="mt-2 text-failed-secondary text-sm">
+          {() => null}
+        </FieldAnnouncer>
       </div>
     )
   }

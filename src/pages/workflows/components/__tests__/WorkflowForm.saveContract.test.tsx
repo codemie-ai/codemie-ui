@@ -478,3 +478,69 @@ describe('WorkflowForm - visual editor contract', () => {
     expect((await ref.current!.getSubmitValues()).yaml_config_history).toEqual(history)
   })
 })
+
+describe('WorkflowForm - conversation starters', () => {
+  beforeEach(() => {
+    editor.saveCurrentTab = vi.fn().mockResolvedValue(true)
+    editor.yaml = YAML_A
+    editor.fields = {}
+  })
+
+  it('sends the stored starters when an existing workflow is saved without touching them', async () => {
+    visualMode.enabled = true
+    const { ref, onSubmit } = mount({
+      workflow: { ...workflow, yaml_config: YAML_A, conversation_starters: ['Hi', 'Bye'] },
+    })
+    await settle()
+
+    await act(async () => ref.current!.save(false))
+
+    expect(onSubmit).toHaveBeenCalledWith(
+      expect.objectContaining({ conversation_starters: ['Hi', 'Bye'] }),
+      false
+    )
+  })
+
+  it('seeds one empty starter row when the workflow has none', async () => {
+    visualMode.enabled = true
+    const { ref } = mount({ workflow: { ...workflow, yaml_config: YAML_A } })
+    await settle()
+
+    expect((await ref.current!.getSubmitValues()).conversation_starters).toEqual([''])
+  })
+
+  it('reports a starter edit in the visual editor as unsaved', async () => {
+    visualMode.enabled = true
+    mount({ workflow: { ...workflow, yaml_config: YAML_A, conversation_starters: ['Hi'] } })
+    await settle()
+    expect(hasUnsaved()).toBe(false)
+
+    act(() => editor.props.onWorkflowUpdate({ conversation_starters: ['Hi', 'Bye'] }))
+
+    expect(hasUnsaved()).toBe(true)
+  })
+
+  it('starts a new workflow clean and counts an added starter as a change', async () => {
+    visualMode.enabled = true
+    mount({ isEditing: false, workflow: {} })
+    await settle()
+    expect(hasUnsaved()).toBe(false)
+
+    act(() => editor.props.onWorkflowUpdate({ conversation_starters: ['Hi'] }))
+
+    expect(hasUnsaved()).toBe(true)
+  })
+
+  it('treats missing starters as the empty row in the legacy form', async () => {
+    visualMode.enabled = false
+    fieldValues.current = baseValues()
+    mount()
+    await settle()
+
+    fieldValues.current = { ...baseValues(), conversation_starters: [''] }
+    expect(hasUnsaved()).toBe(false)
+
+    fieldValues.current = { ...baseValues(), conversation_starters: ['Hi'] }
+    expect(hasUnsaved()).toBe(true)
+  })
+})

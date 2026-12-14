@@ -403,6 +403,7 @@ export const workflowsStore = proxy<WorkflowsStore>({
       ...this.currentWorkflow,
       yaml_config_history: fresh.yaml_config_history,
       start_hint: fresh.start_hint,
+      conversation_starters: fresh.conversation_starters,
     }
   },
 

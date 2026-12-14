@@ -141,6 +141,27 @@ describe('useContractCheck', () => {
     expect(validate.mock.calls[0][0].id).toBeUndefined()
   })
 
+  it('sends no blank starter row, so a workflow without starters passes the Check', async () => {
+    validate.mockResolvedValue(okResponse({ warnings: [], coverage: COVERAGE }))
+    const form = makeForm({
+      getSubmitValues: vi.fn().mockResolvedValue({ ...BODY, conversation_starters: [''] }),
+      getFormValues: vi.fn().mockReturnValue({ ...BODY, conversation_starters: [''] }),
+    })
+    const { result } = setup(form)
+
+    await runCheck(result)
+
+    expect(validate).toHaveBeenCalledWith(
+      expect.objectContaining({
+        body: expect.objectContaining({ conversation_starters: [] }),
+      })
+    )
+    // The result is not treated as stale: the blank row is ignored on both sides of the comparison.
+    expect(toaster.success).toHaveBeenCalledWith(
+      'No issues found<br>Input contract coverage: 3 of 3 states'
+    )
+  })
+
   it('is checking while the request is in flight', async () => {
     let resolve: (value: unknown) => void = () => {}
     validate.mockReturnValue(

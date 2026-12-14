@@ -13,18 +13,37 @@
 // limitations under the License.
 //
 
-import { render, screen } from '@testing-library/react'
+import { render, screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import React from 'react'
 import { describe, it, expect, vi, beforeEach } from 'vitest'
 
 import { UnsavedChangesProvider } from '@/hooks/useUnsavedChangesWarning'
+import { workflowsStore } from '@/store/workflows'
 import { Workflow } from '@/types/entity/workflow'
 
 import WorkflowExecutionConfigForm from '../WorkflowExecutionConfigForm'
 
 vi.mock('../../WorkflowForm', () => ({
   default: React.forwardRef(() => <div data-testid="workflow-form">Workflow Form</div>),
+}))
+
+const formState = vi.hoisted(() => ({ starters: undefined as string[] | undefined }))
+
+vi.mock('../../../components/WorkflowForm', async () => {
+  const { forwardRef, useImperativeHandle } = await import('react')
+  return {
+    default: forwardRef(({ onSubmit }: any, ref) => {
+      useImperativeHandle(ref, () => ({
+        save: () => onSubmit({ name: 'wf', conversation_starters: formState.starters }),
+      }))
+      return <div data-testid="workflow-form" />
+    }),
+  }
+})
+
+vi.mock('@/store/workflowExecutions', () => ({
+  workflowExecutionsStore: { getWorkflow: vi.fn() },
 }))
 
 vi.mock('@/hooks/useVueRouter', () => ({
@@ -101,6 +120,44 @@ describe('WorkflowExecutionConfigForm', () => {
 
     const buttonContainer = container.querySelector('.flex.gap-3')
     expect(buttonContainer).toBeInTheDocument()
+  })
+
+  const submitStarters = async (starters: string[] | undefined, loaded?: string[]) => {
+    const user = userEvent.setup()
+    formState.starters = starters
+    vi.mocked(workflowsStore.updateWorkflow).mockResolvedValue(undefined as any)
+
+    renderWithProvider(
+      <WorkflowExecutionConfigForm
+        workflow={{ ...mockWorkflow, conversation_starters: loaded }}
+        onCancel={vi.fn()}
+      />
+    )
+    await user.click(screen.getByText('Update'))
+
+    await waitFor(() => expect(workflowsStore.updateWorkflow).toHaveBeenCalled())
+    formState.starters = undefined
+    return vi.mocked(workflowsStore.updateWorkflow).mock.calls[0][1]
+  }
+
+  it.each([
+    [['  Hello  ', ''], ['Hello']],
+    [[''], []],
+    [undefined, []],
+  ])('sends mapped conversation_starters for %j', async (starters, expected) => {
+    expect(await submitStarters(starters, ['Old'])).toMatchObject({
+      conversation_starters: expected,
+    })
+  })
+
+  it('omits starters left as loaded, so a stale form keeps the stored list', async () => {
+    const payload = await submitStarters(['Old', ''], ['Old'])
+    expect(payload).not.toHaveProperty('conversation_starters')
+    expect(payload).toMatchObject({ name: 'wf' })
+  })
+
+  it('omits the untouched placeholder of a workflow without starters', async () => {
+    expect(await submitStarters([''])).not.toHaveProperty('conversation_starters')
   })
 
   it('renders with proper structure', () => {

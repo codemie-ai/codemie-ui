@@ -38,6 +38,7 @@ export interface Workflow {
   icon_url?: string
   description?: string
   start_hint?: string | null
+  conversation_starters?: string[]
   configuration?: string
   yaml_config_history: WorkflowConfigHistoryItem[]
   update_date: string
@@ -58,6 +59,7 @@ export interface WorkflowTemplate {
   yaml_config?: string
   description?: string
   start_hint?: string | null
+  conversation_starters?: string[]
   required_variables?: string[]
   [key: string]: any
 }
@@ -66,6 +68,7 @@ export interface WorkflowTemplateMaterializeSeed {
   yaml_config: string
   description?: string
   start_hint?: string | null
+  conversation_starters?: string[]
 }
 
 export type WorkflowExecutionStatus =
@@ -296,6 +299,7 @@ export interface GenerateWorkflowConfig extends WorkflowConfiguration {
   description: string
   mode?: string
   start_hint?: string | null
+  conversation_starters?: string[]
   project?: string | null
   icon_url?: string | null
   yaml_config?: string | null

@@ -43,6 +43,7 @@ import { notifyAboutWarnings } from '@/utils/workflowWarnings'
 import GenerateWorkflowPopup from './components/GenerateWorkflowPopup'
 import WorkflowForm, { WorkflowFormRef, WorkflowSubmitOutcome } from './components/WorkflowForm'
 import WorkflowPlaceholderValuesPopup from './components/WorkflowPlaceholderValuesPopup'
+import { mapConversationStarters } from './components/workflowSchema'
 import WorkflowsNavigation from './components/WorkflowsNavigation'
 import WorkflowStartExecutionPopup from './details/popups/WorkflowStartExecutionPopup'
 import { useContractCheck } from './editor/hooks/useContractCheck'
@@ -326,7 +327,11 @@ const NewWorkflowPage: React.FC = () => {
     try {
       beginSave()
 
-      const response = await workflowsStore.createWorkflow(values, ERROR_FORMAT_JSON, true)
+      const response = await workflowsStore.createWorkflow(
+        { ...values, conversation_starters: mapConversationStarters(values.conversation_starters) },
+        ERROR_FORMAT_JSON,
+        true
+      )
       if (!mountedRef.current) return 'navigated'
 
       // Created on the server from here on: a second Save would make a duplicate, whatever the body says.

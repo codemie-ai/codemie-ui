@@ -13,7 +13,7 @@
 // limitations under the License.
 //
 
-import { render, screen, waitFor, cleanup } from '@testing-library/react'
+import { render, screen, waitFor, cleanup, fireEvent } from '@testing-library/react'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 
 import ChatPromptStarters from '../ChatPromptStarters'
@@ -25,7 +25,12 @@ const { mockChatsStore, mockAssistantsStore, mockWorkflowsStore } = vi.hoisted((
       isWorkflow: false,
       assistantIds: ['entity-1'],
       assistantData: [
-        { id: 'entity-1', name: 'My Assistant', iconUrl: null, conversationStarters: [] },
+        {
+          id: 'entity-1',
+          name: 'My Assistant',
+          iconUrl: null,
+          conversationStarters: [] as string[],
+        },
       ],
     },
   },
@@ -150,6 +155,40 @@ describe('ChatPromptStarters', () => {
     await waitFor(() => expect(mockWorkflowsStore.getWorkflow).toHaveBeenCalled())
     expect(screen.queryByText('Workflow description')).not.toBeInTheDocument()
     expect(screen.getByText('My Workflow')).toBeInTheDocument()
+  })
+
+  it('renders workflow description and conversation starters, and reports clicks', async () => {
+    mockChatsStore.currentChat = {
+      id: 'chat-1',
+      isWorkflow: true,
+      assistantIds: ['entity-1'],
+      assistantData: [
+        { id: 'entity-1', name: 'My Workflow', iconUrl: null, conversationStarters: ['Q1'] },
+      ],
+    }
+    const onStarterClick = vi.fn()
+
+    render(<ChatPromptStarters onStarterClick={onStarterClick} />)
+
+    await waitFor(() => expect(screen.getByText('Workflow description')).toBeInTheDocument())
+    fireEvent.click(screen.getByRole('button', { name: 'Q1' }))
+    expect(onStarterClick).toHaveBeenCalledWith('Q1')
+  })
+
+  it('renders no starter buttons for a workflow with empty conversation starters', async () => {
+    mockChatsStore.currentChat = {
+      id: 'chat-1',
+      isWorkflow: true,
+      assistantIds: ['entity-1'],
+      assistantData: [
+        { id: 'entity-1', name: 'My Workflow', iconUrl: null, conversationStarters: [] },
+      ],
+    }
+
+    render(<ChatPromptStarters onStarterClick={vi.fn()} />)
+
+    await waitFor(() => expect(screen.getByText('Workflow description')).toBeInTheDocument())
+    expect(screen.queryAllByRole('button')).toHaveLength(0)
   })
 })
 

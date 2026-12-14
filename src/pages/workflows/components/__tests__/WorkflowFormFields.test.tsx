@@ -468,3 +468,45 @@ describe('WorkflowFormFields — icon_url upload', () => {
     expect(mockFilesStore.uploadFiles).not.toHaveBeenCalled()
   })
 })
+
+describe('WorkflowFormFields — conversation starters', () => {
+  beforeEach(() => {
+    vi.clearAllMocks()
+    mockSettingsStore.settings = {}
+    mockHasUserIntegrationInYamlConfig.mockReturnValue(false)
+  })
+
+  it('renders the conversation starters field with one empty input by default', () => {
+    renderWorkflowFormFields({ workflow: {} })
+
+    expect(screen.getByText('Conversation starters')).toBeInTheDocument()
+    expect(screen.getAllByLabelText(/^Conversation starter 1$/)).toHaveLength(1)
+  })
+
+  it('loads stored starters and exposes them via getValues', () => {
+    const ref = createRef<WorkflowFormFieldsRef>()
+    render(<WorkflowFormFields ref={ref} workflow={{ conversation_starters: ['Hi', 'Help me'] }} />)
+
+    expect(screen.getByDisplayValue('Hi')).toBeInTheDocument()
+    expect(screen.getByDisplayValue('Help me')).toBeInTheDocument()
+    expect(ref.current?.getValues().conversation_starters).toEqual(['Hi', 'Help me'])
+  })
+
+  it('shows the length error under the offending input, not only for the first starter', async () => {
+    renderWorkflowFormFields({ workflow: { conversation_starters: ['Short one', 'Second'] } })
+
+    fireEvent.change(screen.getByDisplayValue('Second'), { target: { value: 'x'.repeat(201) } })
+
+    expect(
+      await screen.findByText('Conversation starter must be at most 200 characters')
+    ).toBeInTheDocument()
+  })
+
+  it('flags a loaded list longer than the limit, which the Add button alone cannot catch', async () => {
+    renderWorkflowFormFields({ workflow: { conversation_starters: ['a', 'b', 'c', 'd', 'e'] } })
+
+    fireEvent.change(screen.getByDisplayValue('e'), { target: { value: 'e2' } })
+
+    expect(await screen.findByText('You can add up to 4 conversation starters')).toBeInTheDocument()
+  })
+})

@@ -16,6 +16,7 @@
 import { Dispatch, RefObject, SetStateAction, useRef, useState } from 'react'
 
 import { WorkflowFormRef } from '@/pages/workflows/components/WorkflowForm'
+import { withMappedConversationStarters } from '@/pages/workflows/components/workflowSchema'
 import { isTokenCurrent, nextRequestToken } from '@/store/contractOutcome'
 import { workflowsStore } from '@/store/workflows'
 import { WorkflowIssue } from '@/types/entity'
@@ -95,7 +96,10 @@ export function useWorkflowHistoryRestore({
     try {
       const response = await workflowsStore.validateWorkflowConfig({
         id: workflowId,
-        body: { ...formRef.current.getFormValues(), yaml_config: yamlConfig },
+        body: withMappedConversationStarters({
+          ...formRef.current.getFormValues(),
+          yaml_config: yamlConfig,
+        }),
         signal: controller.signal,
       })
       const { readable, body } = await readJsonBody(response)

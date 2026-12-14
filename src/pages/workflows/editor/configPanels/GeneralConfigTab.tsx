@@ -26,7 +26,12 @@ import GuardrailAssignmentPanel from '@/components/guardrails/GuardrailAssignmen
 import ProjectSelector from '@/components/ProjectSelector'
 import LogoUploadPanel from '@/pages/assistants/components/AssistantForm/components/AssistantSetup/LogoUploadPanel'
 import MarketplaceCategories from '@/pages/assistants/components/AssistantForm/components/MarketplaceCategories'
-import { baseWorkflowSchema, WorkflowFormValues } from '@/pages/workflows/components/workflowSchema'
+import WorkflowConversationStartersField from '@/pages/workflows/components/WorkflowConversationStartersField'
+import {
+  baseWorkflowSchema,
+  getConversationStarterItemErrors,
+  WorkflowFormValues,
+} from '@/pages/workflows/components/workflowSchema'
 import { filesStore } from '@/store/files'
 import { settingsStore } from '@/store/settings'
 import { GuardrailEntity } from '@/types/entity/guardrail'
@@ -69,6 +74,9 @@ const GeneralConfigTab = forwardRef(
           project: defaultValues.project ?? '',
           description: defaultValues.description ?? '',
           start_hint: defaultValues.start_hint ?? '',
+          conversation_starters: defaultValues.conversation_starters?.length
+            ? defaultValues.conversation_starters
+            : [''],
           icon_url: defaultValues.icon_url ?? '',
           shared: defaultValues.shared ?? false,
           guardrail_assignments: defaultValues.guardrail_assignments ?? [],
@@ -209,6 +217,23 @@ const GeneralConfigTab = forwardRef(
               )}
             />
           </div>
+
+          <Controller
+            name="conversation_starters"
+            control={control}
+            render={({ field, fieldState }) => (
+              <WorkflowConversationStartersField
+                value={field.value ?? ['']}
+                onChange={field.onChange}
+                // Only array-level errors here: per-entry messages are shown under each input.
+                error={fieldState.error?.message ?? (fieldState.error as any)?.root?.message}
+                itemErrors={getConversationStarterItemErrors(
+                  formState.errors.conversation_starters
+                )}
+                name={field.name}
+              />
+            )}
+          />
 
           <div className="flex flex-col gap-2">
             <Controller

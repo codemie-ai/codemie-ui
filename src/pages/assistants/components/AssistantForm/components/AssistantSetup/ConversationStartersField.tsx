@@ -19,30 +19,35 @@ interface ConversationStartersFieldProps {
   value: string[]
   onChange: (value: string[]) => void
   error?: string
-  isAIGenerated: boolean
-  onMarkAsManual: () => void
+  itemErrors?: Array<string | undefined>
+  isAIGenerated?: boolean
+  onMarkAsManual?: () => void
   name?: string
+  hint?: string
 }
 
 const ConversationStartersField = ({
   value,
   onChange,
   error,
-  isAIGenerated,
+  itemErrors,
+  isAIGenerated = false,
   onMarkAsManual,
   name,
+  hint = 'These will appear as suggestions to the user when they start a new chat with this assistant.',
 }: ConversationStartersFieldProps) => (
   <InputArray
     className="mt-1.5"
     label="Conversation starters"
-    hint="These will appear as suggestions to the user when they start a new chat with this assistant."
+    hint={hint}
     maxLength={4}
     name={name}
     isAIGenerated={isAIGenerated}
     error={error}
+    itemErrors={itemErrors}
     value={value}
     onChange={(newValue) => {
-      onMarkAsManual()
+      onMarkAsManual?.()
       onChange(newValue)
     }}
   />

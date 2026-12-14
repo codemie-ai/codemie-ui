@@ -36,6 +36,23 @@ describe('compareWorkflowData — new workflow', () => {
   ])('counts a lone %s default as a change', (_key, yamlConfig) => {
     expect(compareWorkflowData(emptyNew, withYaml(yamlConfig))).toBeTruthy()
   })
+
+  const withStarters = (conversation_starters: string[]) => ({
+    ...emptyNew,
+    workflowFields: { ...emptyNew.workflowFields, conversation_starters },
+  })
+
+  it('counts a typed conversation starter as a change', () => {
+    expect(compareWorkflowData(emptyNew, withStarters(['How do I start?']))).toBeTruthy()
+  })
+
+  it('does not count the empty starter placeholder as a change', () => {
+    expect(compareWorkflowData(withStarters(['']), withStarters(['', '  ']))).toBeFalsy()
+  })
+
+  it('treats starters seeded by a template as template content', () => {
+    expect(compareWorkflowData(withStarters(['Seeded starter']), emptyNew)).toBeTruthy()
+  })
 })
 
 describe('compareWorkflowData — node layout', () => {

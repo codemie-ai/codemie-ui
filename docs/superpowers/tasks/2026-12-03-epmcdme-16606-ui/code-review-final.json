@@ -1,0 +1,94 @@
+{
+  "schema": "sdlc-factory/code-review-final@1",
+  "passed": true,
+  "decision": "approve",
+  "gate_decision": {
+    "gate": "code-review.final",
+    "decision": "approve",
+    "source": "factory",
+    "rationale": "All four lenses and the standards audit ran; no blocking findings. 10 lens candidates dismissed as speculative or below the emission floor (for example the >4 starters cap enforced only by the InputArray UI, the UTF-16 length count, duplicated empty-row defaults); 0 deferred."
+  },
+  "ticket": "EPMCDME-16606",
+  "subtask": "EPMCDME-17644",
+  "mr_url": "https://gitbud.epam.com/epm-cdme/codemie-ui/-/merge_requests/2355",
+  "reviewed_head": "91ffe92daecd8acafdce3239868d1f1d9afdb9f8",
+  "base": "origin/main",
+  "spec": "docs/superpowers/tasks/2026-12-03-epmcdme-16606-ui/spec.md",
+  "rationale": "All four lenses and the standards audit ran; no blocking findings. 10 lens candidates dismissed as speculative or below the emission floor (for example the >4 starters cap enforced only by the InputArray UI, the UTF-16 length count, duplicated empty-row defaults); 0 deferred.",
+  "confidence": "high",
+  "risk_flags": [],
+  "business_review": [
+    {
+      "kind": "story-ac",
+      "item": "AC1: starters stored and shown unchanged when reopened",
+      "status": "pass",
+      "notes": "Field in create/edit form and editor General tab; mapped on submit."
+    },
+    {
+      "kind": "story-ac",
+      "item": "AC2: starters appear on new workflow chat start screen in author order",
+      "status": "pass",
+      "notes": "ChatPromptStarters renders workflow starters; test added."
+    },
+    {
+      "kind": "story-ac",
+      "item": "AC3: clicking a starter places text in message box, nothing sent",
+      "status": "pass",
+      "notes": "Click test; no send path changed."
+    },
+    {
+      "kind": "story-ac",
+      "item": "AC4: edited or removed starters show in next new chat",
+      "status": "pass",
+      "notes": "Trimmed list sent with empties dropped; tests present."
+    },
+    {
+      "kind": "story-ac",
+      "item": "AC5: removing all starters results in none shown",
+      "status": "pass",
+      "notes": "[''] maps to [] and is sent explicitly."
+    },
+    {
+      "kind": "story-ac",
+      "item": "AC6: workflow with no starters behaves as before",
+      "status": "pass",
+      "notes": "No buttons rendered for empty starters."
+    },
+    {
+      "kind": "story-ac",
+      "item": "AC7: client rejects >4, >200 chars, empty entries with reason",
+      "status": "pass",
+      "notes": "InputArray maxLength 4; yup max 200; empties dropped. Server side is the backend MR."
+    },
+    {
+      "kind": "story-ac",
+      "item": "AC8: no-edit-permission user cannot change starters but sees them",
+      "status": "pass",
+      "notes": "Permission gating unchanged."
+    },
+    {
+      "kind": "story-ac",
+      "item": "AC9: start execution popup still shows Start Hint as before",
+      "status": "pass",
+      "notes": "Popup and start_hint handling untouched."
+    }
+  ],
+  "standards_review": [
+    {
+      "kind": "commit-format",
+      "status": "pass",
+      "notes": "all 11 subjects in the range match EPMCDME-<n>: <Capitalised summary> with non-zero ticket number"
+    },
+    {
+      "kind": "code-quality",
+      "status": "na",
+      "notes": "no .ai-run/guides/standards/code-quality.md in the repo and no ref passed; absent standard"
+    },
+    {
+      "kind": "security",
+      "status": "pass",
+      "notes": "security-patterns.md checked against the added lines; no HTML sinks, nosonar markers, postMessage, location navigation, window.open, console logging or VITE_ config added; no concrete security issue seen"
+    }
+  ],
+  "findings": []
+}

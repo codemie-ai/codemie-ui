@@ -27,6 +27,7 @@ import {
 } from 'react'
 
 import type { WorkflowFormRef } from '@/pages/workflows/components/WorkflowForm'
+import { withMappedConversationStarters } from '@/pages/workflows/components/workflowSchema'
 import {
   contractOutcomeStore,
   isTokenCurrent,
@@ -74,8 +75,12 @@ interface UseContractCheckArgs {
   setIssues?: Dispatch<SetStateAction<WorkflowIssue[] | null>>
 }
 
-/** The version history is not part of what Check validates, and a save refreshes it meanwhile. */
-const checkedValues = (values: unknown) => omit(values as object, 'yaml_config_history')
+/**
+ * The version history is not part of what Check validates, and a save refreshes it meanwhile.
+ * Blank starter rows are not sent, so the comparison ignores them as well.
+ */
+const checkedValues = (values: unknown) =>
+  withMappedConversationStarters(omit(values as object, 'yaml_config_history'))
 
 const NOT_ANALYSED_LINE = 'Contracts were not analysed'
 
@@ -169,8 +174,9 @@ export const useContractCheck = ({
 
   const check = useCallback(async () => {
     if (!formRef.current) return
-    const body = await formRef.current.getSubmitValues()
-    if (!body || !mountedRef.current) return
+    const submitted = await formRef.current.getSubmitValues()
+    if (!submitted || !mountedRef.current) return
+    const body = withMappedConversationStarters(submitted)
 
     abortRef.current?.abort()
     const controller = new AbortController()

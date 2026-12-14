@@ -85,6 +85,8 @@ vi.mock('../components/WorkflowPlaceholderValuesPopup', () => ({
     ) : null,
 }))
 
+const formState = vi.hoisted(() => ({ starters: undefined as string[] | undefined }))
+
 vi.mock('../components/WorkflowForm', async () => {
   const { forwardRef, useImperativeHandle } = await import('react')
   return {
@@ -112,6 +114,7 @@ vi.mock('../components/WorkflowForm', async () => {
                 {
                   name: workflow?.name || 'New workflow',
                   yaml_config: workflow?.yaml_config || 'states: []',
+                  conversation_starters: formState.starters,
                 },
                 shouldOpenExecution
               )
@@ -730,6 +733,43 @@ describe('NewWorkflowPage create-from-template', () => {
     expect(vi.mocked(workflowsStore.createWorkflow).mock.calls[0][0]).toEqual({
       name: 'New workflow',
       yaml_config: leftoverYaml,
+      conversation_starters: [],
+    })
+  })
+
+  describe('conversation starters payload', () => {
+    const createFromTemplate = async () => {
+      workflowsStore.getWorkflowTemplateBySlug = vi.fn().mockResolvedValue({
+        slug: TEMPLATE_SLUG,
+        name: 'Example',
+        yaml_config: 'states: []',
+      }) as typeof workflowsStore.getWorkflowTemplateBySlug
+      workflowsStore.createWorkflow = vi.fn().mockResolvedValue({
+        json: () => Promise.resolve({ data: { id: 'new-wf' } }),
+      }) as typeof workflowsStore.createWorkflow
+
+      const { default: NewWorkflowPage } = await import('../NewWorkflowPage')
+      render(<NewWorkflowPage />)
+      await waitFor(() => expect(screen.getByTestId('workflow-form')).toBeInTheDocument())
+      fireEvent.click(screen.getByRole('button', { name: 'Save' }))
+      await waitFor(() => expect(workflowsStore.createWorkflow).toHaveBeenCalled())
+      return vi.mocked(workflowsStore.createWorkflow).mock.calls[0][0]
+    }
+
+    afterEach(() => {
+      formState.starters = undefined
+    })
+
+    it('sends a filled starter trimmed in conversation_starters', async () => {
+      formState.starters = ['  Hello  ']
+      const payload = await createFromTemplate()
+      expect(payload.conversation_starters).toEqual(['Hello'])
+    })
+
+    it('sends [] when the starter field is left blank', async () => {
+      formState.starters = ['']
+      const payload = await createFromTemplate()
+      expect(payload.conversation_starters).toEqual([])
     })
   })
 })

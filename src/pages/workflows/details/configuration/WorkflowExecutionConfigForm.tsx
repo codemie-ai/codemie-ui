@@ -22,6 +22,7 @@ import { Workflow } from '@/types/entity/workflow'
 import toaster from '@/utils/toaster'
 
 import WorkflowForm, { WorkflowFormRef } from '../../components/WorkflowForm'
+import { withChangedConversationStarters } from '../../components/workflowSchema'
 
 interface WorkflowExecutionConfigFormProps {
   workflow: Workflow
@@ -36,7 +37,10 @@ const WorkflowExecutionConfigForm: FC<WorkflowExecutionConfigFormProps> = ({
 
   const handleSubmit = async (values: any) => {
     try {
-      await workflowsStore.updateWorkflow(workflow.id, values)
+      await workflowsStore.updateWorkflow(
+        workflow.id,
+        withChangedConversationStarters(values, workflow.conversation_starters)
+      )
       onCancel()
       workflowExecutionsStore.getWorkflow(workflow.id)
     } catch (error) {

@@ -287,6 +287,37 @@ describe('ConfigPanel — useImperativeHandle (unstashed changes)', () => {
     })
   })
 
+  describe('GeneralConfigTab conversation starters', () => {
+    it('passes workflow conversation_starters as defaults', () => {
+      const ref = createRef<ConfigPanelRef>()
+      renderConfigPanel(ref, {
+        workflow: { ...defaultProps.workflow, conversation_starters: ['Hi', 'Help'] } as any,
+      })
+
+      expect(capturedGeneralTabProps.current.defaultValues.conversation_starters).toEqual([
+        'Hi',
+        'Help',
+      ])
+    })
+
+    it('defaults to a single blank starter when the workflow has none', () => {
+      const ref = createRef<ConfigPanelRef>()
+      renderConfigPanel(ref, {
+        workflow: { ...defaultProps.workflow, conversation_starters: [] } as any,
+      })
+
+      expect(capturedGeneralTabProps.current.defaultValues.conversation_starters).toEqual([''])
+    })
+
+    it('flushes the General tab starters through getWorkflowFields', () => {
+      mockGeneralConfigValues = { ...mockGeneralConfigValues, conversation_starters: ['Hi', ''] }
+      const ref = createRef<ConfigPanelRef>()
+      renderConfigPanel(ref)
+
+      expect(ref.current?.getWorkflowFields()?.conversation_starters).toEqual(['Hi', ''])
+    })
+  })
+
   describe('isDirty', () => {
     it('returns false when active tab is not dirty', () => {
       const ref = createRef<ConfigPanelRef>()

@@ -45,6 +45,10 @@ import { notifyAboutWarnings } from '@/utils/workflowWarnings'
 
 import RefineWorkflowPromptPopup from './components/RefineWorkflowPromptPopup'
 import WorkflowForm, { WorkflowFormRef, WorkflowSubmitOutcome } from './components/WorkflowForm'
+import {
+  mapConversationStarters,
+  withChangedConversationStarters,
+} from './components/workflowSchema'
 import WorkflowsNavigation from './components/WorkflowsNavigation'
 import WorkflowVersionHistoryPopup from './components/WorkflowVersionHistoryPopup'
 import WorkflowVisualVersionHistoryPopup from './components/WorkflowVisualVersionHistoryPopup'
@@ -88,6 +92,9 @@ const EditWorkflowPage: React.FC = () => {
   // The workflow this page currently shows; a save that outlives it must not touch anything.
   const activeIdRef = useRef<string | null>(null)
   const pendingOpenPanelRef = useRef(false)
+  // Starters this page last saved while staying open; until then the form holds the loaded ones.
+  // The store copy is not used after a save: a refresh can bring a newer list the form never showed.
+  const savedStartersRef = useRef<string[] | undefined>(undefined)
 
   const [workflowAIEnabled] = useWorkflowAIEnabled()
 
@@ -137,6 +144,7 @@ const EditWorkflowPage: React.FC = () => {
     activeIdRef.current = id
     setSavedWithWarnings(false)
     setSavedStartHint(undefined)
+    savedStartersRef.current = undefined
     setIsDirty(false)
     setIsSaving(false)
 
@@ -159,6 +167,11 @@ const EditWorkflowPage: React.FC = () => {
       clearOutcome(id)
     }
   }, [id])
+
+  // A reload remounts the form with the fetched starters, which become its baseline again.
+  useEffect(() => {
+    if (currentWorkflowLoading) savedStartersRef.current = undefined
+  }, [currentWorkflowLoading])
 
   // The form mounts once the workflow has loaded; the panel can only open after that.
   useEffect(() => {
@@ -206,12 +219,21 @@ const EditWorkflowPage: React.FC = () => {
       // A save result replaces the previous one: the Saved header comes back only if this save warns.
       setSavedWithWarnings(false)
 
-      const response = await workflowsStore.updateWorkflow(id, values, ERROR_FORMAT_JSON, true)
+      const response = await workflowsStore.updateWorkflow(
+        id,
+        withChangedConversationStarters(
+          values,
+          savedStartersRef.current ?? currentWorkflow?.conversation_starters
+        ),
+        ERROR_FORMAT_JSON,
+        true
+      )
       // The save went through either way; an unreadable body only means its findings are unknown.
       const { readable, body } = await readJsonBody(response)
       const parsed = parseContractOutcome(body)
       if (!isCurrent()) return 'navigated'
       setSavedStartHint(values.start_hint ?? '')
+      savedStartersRef.current = mapConversationStarters(values.conversation_starters)
 
       if (!readable) {
         // Navigating away would drop findings nobody saw. Check treats the same case as a failure.

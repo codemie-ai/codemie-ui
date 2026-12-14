@@ -42,7 +42,12 @@ import { WORKFLOW_ICON_ACCEPT, WORKFLOW_ICON_HINT } from '@/utils/iconUrl'
 import { hasUserIntegrationInYamlConfig } from '@/utils/workflows'
 
 import WorkflowConfigField from './WorkflowConfigField'
-import { WorkflowFormValuesWithYaml, workflowSchema } from './workflowSchema'
+import WorkflowConversationStartersField from './WorkflowConversationStartersField'
+import {
+  getConversationStarterItemErrors,
+  WorkflowFormValuesWithYaml,
+  workflowSchema,
+} from './workflowSchema'
 
 export interface WorkflowFormFieldsRef {
   isValid: boolean
@@ -94,6 +99,9 @@ const WorkflowFormFields = forwardRef<WorkflowFormFieldsRef, WorkflowFormFieldsP
         name: workflow?.name || '',
         description: workflow?.description || '',
         start_hint: workflow?.start_hint || '',
+        conversation_starters: workflow?.conversation_starters?.length
+          ? workflow.conversation_starters
+          : [''],
         yaml_config: workflow?.yaml_config ?? YAML_PLACEHOLDER,
         icon_url: workflow?.icon_url || '',
         shared: workflow?.shared ?? false,
@@ -286,6 +294,21 @@ const WorkflowFormFields = forwardRef<WorkflowFormFieldsRef, WorkflowFormFieldsP
                 )}
               />
             </div>
+
+            <Controller
+              name="conversation_starters"
+              control={control}
+              render={({ field, fieldState }) => (
+                <WorkflowConversationStartersField
+                  value={field.value ?? ['']}
+                  onChange={field.onChange}
+                  // Only array-level errors here: per-entry messages are shown under each input.
+                  error={fieldState.error?.message ?? (fieldState.error as any)?.root?.message}
+                  itemErrors={getConversationStarterItemErrors(errors.conversation_starters)}
+                  name={field.name}
+                />
+              )}
+            />
 
             <GuardrailAssignmentPanel
               project={values.project!}

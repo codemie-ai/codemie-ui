@@ -60,3 +60,38 @@ describe('InputArray — required state', () => {
     expect(screen.queryByRole('textbox')).not.toBeInTheDocument()
   })
 })
+
+describe('InputArray — validation errors', () => {
+  it('marks only the failing row invalid and points it at an announced error', () => {
+    render(
+      <InputArray
+        isAIGenerated={false}
+        label="Starters"
+        value={['ok', 'too long']}
+        itemErrors={[undefined, 'Too long']}
+        onChange={vi.fn()}
+      />
+    )
+    const [first, second] = screen.getAllByRole('textbox')
+    const alert = screen.getByRole('alert')
+
+    expect(alert).toHaveTextContent('Too long')
+    expect(second).toHaveAttribute('aria-invalid', 'true')
+    expect(second).toHaveAttribute('aria-describedby', alert.id)
+    expect(first).toHaveAttribute('aria-invalid', 'false')
+    expect(first).not.toHaveAttribute('aria-describedby')
+  })
+
+  it('announces a list-level error', () => {
+    render(
+      <InputArray
+        isAIGenerated={false}
+        label="Starters"
+        value={['a']}
+        error="Too many starters"
+        onChange={vi.fn()}
+      />
+    )
+    expect(screen.getByRole('alert')).toHaveTextContent('Too many starters')
+  })
+})

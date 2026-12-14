@@ -119,3 +119,27 @@ describe('GeneralConfigTab — categories', () => {
     expect(onChange).not.toHaveBeenCalledWith(expect.objectContaining({ categories: [] }))
   })
 })
+
+describe('GeneralConfigTab — conversation starter errors', () => {
+  it('shows a too-long first starter error once, under its input', async () => {
+    const ref = createRef<any>()
+    const onUpdate = vi.fn()
+    render(
+      <GeneralConfigTab
+        ref={ref}
+        defaultValues={{ name: 'w', project: 'p', conversation_starters: ['x'.repeat(201)] }}
+        onUpdate={onUpdate}
+        onClose={vi.fn()}
+      />
+    )
+
+    await act(async () => {
+      await ref.current?.save()
+    })
+
+    expect(
+      await screen.findAllByText('Conversation starter must be at most 200 characters')
+    ).toHaveLength(1)
+    expect(onUpdate).not.toHaveBeenCalled()
+  })
+})

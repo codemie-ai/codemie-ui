@@ -17,7 +17,7 @@ import { describe, it, expect, vi } from 'vitest'
 
 import { decodeFileName } from '@/utils/sandboxFileLink'
 
-import { baseWorkflowSchema } from '../workflowSchema'
+import { baseWorkflowSchema, mapConversationStarters } from '../workflowSchema'
 
 vi.mock('@/utils/sandboxFileLink', async (importOriginal) => {
   const actual = await importOriginal<typeof import('@/utils/sandboxFileLink')>()
@@ -95,5 +95,68 @@ describe('baseWorkflowSchema icon_url', () => {
     await expect(
       baseWorkflowSchema.validate({ ...base, icon_url: 'https://bad url' })
     ).rejects.toThrow()
+  })
+})
+
+describe('baseWorkflowSchema conversation_starters', () => {
+  it('defaults conversation_starters to [""] when omitted', async () => {
+    const result = await baseWorkflowSchema.validate(base)
+    expect(result.conversation_starters).toEqual([''])
+  })
+  it('accepts entries with empty strings', async () => {
+    await expect(
+      baseWorkflowSchema.validate({ ...base, conversation_starters: ['a', ''] })
+    ).resolves.toBeTruthy()
+  })
+  it('accepts a single empty entry', async () => {
+    await expect(
+      baseWorkflowSchema.validate({ ...base, conversation_starters: [''] })
+    ).resolves.toBeTruthy()
+  })
+  it('accepts a 200-character entry', async () => {
+    await expect(
+      baseWorkflowSchema.validate({ ...base, conversation_starters: ['x'.repeat(200)] })
+    ).resolves.toBeTruthy()
+  })
+  it('rejects a 201-character entry with a message naming the limit', async () => {
+    await expect(
+      baseWorkflowSchema.validate({ ...base, conversation_starters: ['ok', 'x'.repeat(201)] })
+    ).rejects.toThrow('Conversation starter must be at most 200 characters')
+  })
+  it('accepts 200 characters surrounded by spaces because the backend trims first', async () => {
+    await expect(
+      baseWorkflowSchema.validate({
+        ...base,
+        conversation_starters: [`  ${'x'.repeat(200)}  `],
+      })
+    ).resolves.toBeTruthy()
+  })
+  it('keeps blank entries valid', async () => {
+    await expect(
+      baseWorkflowSchema.validate({ ...base, conversation_starters: ['   ', ''] })
+    ).resolves.toBeTruthy()
+  })
+  it('accepts 4 starters', async () => {
+    await expect(
+      baseWorkflowSchema.validate({ ...base, conversation_starters: ['a', 'b', 'c', 'd'] })
+    ).resolves.toBeTruthy()
+  })
+  it('rejects a loaded list of 5 starters with a message naming the limit', async () => {
+    await expect(
+      baseWorkflowSchema.validate({ ...base, conversation_starters: ['a', 'b', 'c', 'd', 'e'] })
+    ).rejects.toThrow('You can add up to 4 conversation starters')
+  })
+})
+
+describe('mapConversationStarters', () => {
+  it('returns [] for a single empty entry', () => {
+    expect(mapConversationStarters([''])).toEqual([])
+  })
+  it('trims entries and drops empties', () => {
+    expect(mapConversationStarters([' a ', '', '  ', 'b'])).toEqual(['a', 'b'])
+  })
+  it('returns [] for undefined/null', () => {
+    expect(mapConversationStarters(undefined)).toEqual([])
+    expect(mapConversationStarters(null)).toEqual([])
   })
 })

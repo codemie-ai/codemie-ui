@@ -111,6 +111,9 @@ const toLegacySnapshot = (formValues: any) => ({
     project: formValues?.project || null,
     guardrail_assignments: formValues?.guardrail_assignments ?? [],
     categories: formValues?.categories ?? [],
+    conversation_starters: formValues?.conversation_starters?.length
+      ? formValues.conversation_starters
+      : [''],
   },
 })
 
@@ -151,6 +154,9 @@ const WorkflowForm = forwardRef<WorkflowFormRef, WorkflowFormProps>(
       name: workflow?.name || '',
       description: workflow?.description || '',
       start_hint: workflow?.start_hint || '',
+      conversation_starters: workflow?.conversation_starters?.length
+        ? workflow.conversation_starters
+        : [''],
       icon_url: workflow?.icon_url || '',
       shared: workflow?.shared ?? false,
       project: workflow?.project || null,
@@ -187,6 +193,7 @@ const WorkflowForm = forwardRef<WorkflowFormRef, WorkflowFormProps>(
             name: '',
             description: '',
             start_hint: '',
+            conversation_starters: [''],
             icon_url: '',
             shared: false,
             project: workflowFields.project,
