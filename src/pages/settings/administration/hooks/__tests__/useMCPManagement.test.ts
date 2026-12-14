@@ -19,7 +19,7 @@ import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest'
 
 import { mcpStore } from '@/store/mcp'
 import { userStore } from '@/store/user'
-import { MCPConfig } from '@/types/entity/mcp'
+import { MCPConfig, MCPFilters } from '@/types/entity/mcp'
 import toaster from '@/utils/toaster'
 
 import { useMCPManagement } from '../useMCPManagement'
@@ -43,6 +43,7 @@ vi.mock('@/store/mcp', () => ({
     updateConfig: vi.fn(),
     createConfig: vi.fn(),
     deleteConfig: vi.fn(),
+    refreshConfigs: vi.fn(),
   },
 }))
 
@@ -279,6 +280,146 @@ describe('useMCPManagement delete flow', () => {
   })
 })
 
+describe('useMCPManagement search', () => {
+  const delay = 300
+
+  beforeEach(() => {
+    vi.clearAllMocks()
+    vi.useFakeTimers()
+    mockUseSnapshot.mockReturnValue(mcpStore as unknown as typeof mcpStore)
+    vi.mocked(mcpStore.indexConfigs).mockResolvedValue([])
+    ;(mcpStore as unknown as { filters: object }).filters = { is_public: true }
+    userStore.user = { isAdmin: true } as any
+  })
+
+  afterEach(() => {
+    vi.useRealTimers()
+    userStore.user = null
+  })
+
+  it('applies a debounced search as the per-call filter and resets to page 0', async () => {
+    const { result } = renderHook(() => useMCPManagement())
+    expect(mcpStore.indexConfigs).toHaveBeenCalledTimes(1)
+
+    act(() => {
+      result.current.setSearchText('abc')
+    })
+    act(() => {
+      vi.advanceTimersByTime(delay)
+    })
+
+    expect(mcpStore.indexConfigs).toHaveBeenCalledTimes(2)
+    expect(mcpStore.indexConfigs).toHaveBeenLastCalledWith({ search: 'abc' }, 0, 10)
+  })
+
+  it('applies only the last text typed inside one debounce window', () => {
+    const { result } = renderHook(() => useMCPManagement())
+
+    act(() => {
+      result.current.setSearchText('a')
+    })
+    act(() => {
+      vi.advanceTimersByTime(100)
+    })
+    act(() => {
+      result.current.setSearchText('ab')
+    })
+    act(() => {
+      vi.advanceTimersByTime(delay)
+    })
+
+    const searches = vi.mocked(mcpStore.indexConfigs).mock.calls.map((call) => call[0]?.search)
+    expect(searches).toContain('ab')
+    expect(searches).not.toContain('a')
+  })
+
+  it('returns to page 0 when a search is applied from a later page', async () => {
+    const { result } = renderHook(() => useMCPManagement())
+    await act(async () => {
+      await result.current.loadConfigs(2, 10)
+    })
+
+    act(() => {
+      result.current.setSearchText('abc')
+    })
+    act(() => {
+      vi.advanceTimersByTime(delay)
+    })
+
+    expect(mcpStore.indexConfigs).toHaveBeenLastCalledWith({ search: 'abc' }, 0, 10)
+  })
+
+  it('sends no search when the text is whitespace only', () => {
+    const { result } = renderHook(() => useMCPManagement())
+    act(() => {
+      result.current.setSearchText('abc')
+    })
+    act(() => {
+      vi.advanceTimersByTime(delay)
+    })
+
+    act(() => {
+      result.current.setSearchText('   ')
+    })
+    act(() => {
+      vi.advanceTimersByTime(delay)
+    })
+
+    const last = vi.mocked(mcpStore.indexConfigs).mock.calls.at(-1)
+    expect(last?.[0]?.search).toBeUndefined()
+    expect(last?.[1]).toBe(0)
+    expect(mcpStore.indexConfigs).toHaveBeenLastCalledWith({}, 0, 10)
+  })
+
+  it('sends search for a non-admin user and never sends sort_by_usage', () => {
+    userStore.user = { isAdmin: false, isMaintainer: false } as any
+    const { result } = renderHook(() => useMCPManagement())
+    act(() => {
+      result.current.setSearchText('abc')
+    })
+    act(() => {
+      vi.advanceTimersByTime(delay)
+    })
+
+    const last = vi.mocked(mcpStore.indexConfigs).mock.calls.at(-1)
+    expect(last?.[0]?.search).toBe('abc')
+    expect(last?.[0]).not.toHaveProperty('sort_by_usage')
+  })
+
+  it('keeps the active search when the usage sort changes', () => {
+    const { result } = renderHook(() => useMCPManagement())
+    act(() => {
+      result.current.setSearchText('abc')
+    })
+    act(() => {
+      vi.advanceTimersByTime(delay)
+    })
+
+    act(() => {
+      result.current.handleSort('assignments')
+    })
+
+    expect(mcpStore.indexConfigs).toHaveBeenLastCalledWith(
+      { sort_by_usage: 'asc', search: 'abc' },
+      0,
+      10
+    )
+  })
+
+  it('leaves the shared store filters untouched while searching', () => {
+    const before = structuredClone((mcpStore as unknown as { filters: object }).filters)
+    const { result } = renderHook(() => useMCPManagement())
+    act(() => {
+      result.current.setSearchText('abc')
+    })
+    act(() => {
+      vi.advanceTimersByTime(delay)
+    })
+
+    expect((mcpStore as unknown as { filters: object }).filters).toEqual(before)
+  })
+})
+
 describe('useMCPManagement usage sort retention', () => {
   beforeEach(() => {
     vi.clearAllMocks()
@@ -304,5 +445,281 @@ describe('useMCPManagement usage sort retention', () => {
     })
 
     expect(mcpStore.indexConfigs).toHaveBeenCalledWith({ sort_by_usage: 'asc' }, 0, 10)
+  })
+})
+
+describe('useMCPManagement post-mutation reload', () => {
+  const perPage = 10
+  const debounceDelay = 300
+  let rows: MCPConfig[]
+
+  const row = (id: string, name: string) => ({ ...baseServer, id, name } as MCPConfig)
+
+  // Fake backend for GET /v1/mcp-configs: filters by name (case-insensitive) and pages the matches,
+  // and reports the page count for those matches. The store's delete does not recompute it, so the
+  // hook's reload is what must correct the page.
+  const serveIndex = (filters: MCPFilters, page: number, size: number) => {
+    const matching = rows.filter(
+      (item) => !filters.search || item.name.toLowerCase().includes(filters.search.toLowerCase())
+    )
+    const slice = matching.slice(page * size, (page + 1) * size)
+    mcpStore.configs = slice
+    mcpStore.pagination = {
+      page,
+      perPage: size,
+      totalPages: Math.ceil(matching.length / size),
+      totalCount: matching.length,
+    }
+    return slice
+  }
+
+  const applySearchText = (
+    result: { current: ReturnType<typeof useMCPManagement> },
+    text: string
+  ) => {
+    act(() => {
+      result.current.setSearchText(text)
+    })
+    act(() => {
+      vi.advanceTimersByTime(debounceDelay)
+    })
+  }
+
+  const numberedRows = (count: number) =>
+    Array.from({ length: count }, (_, index) =>
+      row(`id-${index + 1}`, `Server ${String(index + 1).padStart(2, '0')}`)
+    )
+
+  beforeEach(() => {
+    vi.clearAllMocks()
+    vi.useFakeTimers()
+    mockUseSnapshot.mockReturnValue(mcpStore as unknown as typeof mcpStore)
+    userStore.user = { isAdmin: true } as any
+    rows = []
+
+    vi.mocked(mcpStore.indexConfigs).mockImplementation(async (filters, page, size) =>
+      serveIndex(filters ?? {}, page ?? 0, size ?? perPage)
+    )
+    vi.mocked(mcpStore.createConfig).mockImplementation(async (data) => {
+      const created = row(`new-${rows.length + 1}`, data.name ?? 'New')
+      rows = [created, ...rows]
+      return created
+    })
+    vi.mocked(mcpStore.cloneConfigFromForm).mockImplementation(async (_id, data) => {
+      const cloned = row(`clone-${rows.length + 1}`, data.name ?? 'Clone')
+      rows = [cloned, ...rows]
+      return cloned
+    })
+    vi.mocked(mcpStore.updateConfig).mockImplementation(async (id, data) => {
+      rows = rows.map((item) => (item.id === id ? ({ ...item, ...data } as MCPConfig) : item))
+      return rows.find((item) => item.id === id) as MCPConfig
+    })
+    vi.mocked(mcpStore.deleteConfig).mockImplementation(async (id) => {
+      rows = rows.filter((item) => item.id !== id)
+    })
+    // Mirrors the store action: reload the store's current page with the given filters.
+    vi.mocked(mcpStore.refreshConfigs).mockImplementation((filters) =>
+      mcpStore.indexConfigs(filters ?? {}, mcpStore.pagination.page, mcpStore.pagination.perPage)
+    )
+  })
+
+  it('reloads through the store refresh action, not by reading the raw page in the hook', async () => {
+    rows = numberedRows(21)
+    const { result } = renderHook(() => useMCPManagement())
+    await act(async () => {
+      await result.current.loadConfigs(1, perPage)
+    })
+
+    await act(async () => {
+      await result.current.handleDeleteServer(mcpStore.configs[0])
+    })
+
+    expect(mcpStore.refreshConfigs).toHaveBeenCalledWith({ search: undefined })
+  })
+
+  it('reloads the full catalog when the search is cleared while a delete is still in flight', async () => {
+    rows = [row('1', 'GitHub Server'), row('2', 'Slack Bot')]
+    const { result } = renderHook(() => useMCPManagement())
+    applySearchText(result, 'git')
+    expect(mcpStore.configs.map((item) => item.id)).toEqual(['1'])
+
+    // The delete stays in flight until released below.
+    let finishDelete!: () => void
+    vi.mocked(mcpStore.deleteConfig).mockImplementationOnce(
+      () =>
+        new Promise<void>((resolve) => {
+          finishDelete = () => {
+            rows = rows.filter((item) => item.id !== '1')
+            resolve()
+          }
+        })
+    )
+    let deletion!: Promise<boolean>
+    act(() => {
+      deletion = result.current.handleDeleteServer(rows[0])
+    })
+
+    act(() => {
+      result.current.clearSearch()
+    })
+    act(() => {
+      vi.advanceTimersByTime(debounceDelay)
+    })
+    expect(result.current.activeSearch).toBeUndefined()
+
+    await act(async () => {
+      finishDelete()
+      await deletion
+    })
+
+    expect(mcpStore.refreshConfigs).toHaveBeenLastCalledWith({ search: undefined })
+    expect(mcpStore.configs.map((item) => item.id)).toEqual(['2'])
+  })
+
+  it('skips the post-delete refresh when the admin leaves before the delete finishes', async () => {
+    rows = [row('1', 'GitHub Server'), row('2', 'Slack Bot')]
+    const { result, unmount } = renderHook(() => useMCPManagement())
+
+    let finishDelete!: () => void
+    vi.mocked(mcpStore.deleteConfig).mockImplementationOnce(
+      () =>
+        new Promise<void>((resolve) => {
+          finishDelete = resolve
+        })
+    )
+    vi.mocked(mcpStore.refreshConfigs).mockClear()
+    let deletion!: Promise<boolean>
+    act(() => {
+      deletion = result.current.handleDeleteServer(rows[0])
+    })
+
+    unmount()
+    await act(async () => {
+      finishDelete()
+      await deletion
+    })
+
+    expect(mcpStore.refreshConfigs).not.toHaveBeenCalled()
+  })
+
+  it('clears the search and restores the full list after the debounce', async () => {
+    rows = [row('1', 'GitHub Server'), row('2', 'Slack Bot')]
+    const { result } = renderHook(() => useMCPManagement())
+    applySearchText(result, 'git')
+    expect(mcpStore.configs.map((item) => item.id)).toEqual(['1'])
+
+    act(() => {
+      result.current.clearSearch()
+    })
+    expect(result.current.searchText).toBe('')
+    act(() => {
+      vi.advanceTimersByTime(debounceDelay)
+    })
+
+    expect(mcpStore.indexConfigs).toHaveBeenLastCalledWith({ search: undefined }, 0, perPage)
+    expect(mcpStore.configs.map((item) => item.id)).toEqual(['1', '2'])
+    expect(result.current.activeSearch).toBeUndefined()
+  })
+
+  afterEach(() => {
+    vi.useRealTimers()
+    userStore.user = null
+  })
+
+  it('reloads with the active search after a create, so a non-matching row is dropped', async () => {
+    rows = [row('1', 'GitHub Server'), row('2', 'Slack Bot')]
+    const { result } = renderHook(() => useMCPManagement())
+    applySearchText(result, 'git')
+    vi.mocked(mcpStore.indexConfigs).mockClear()
+
+    act(() => {
+      result.current.handleAddMCPServer()
+    })
+    await act(async () => {
+      await result.current.handleModalSubmit({ name: 'Slack Clone' })
+    })
+
+    expect(mcpStore.indexConfigs).toHaveBeenLastCalledWith({ search: 'git' }, 0, perPage)
+    expect(mcpStore.configs.map((item) => item.name)).toEqual(['GitHub Server'])
+    expect(mcpStore.pagination.totalCount).toBe(1)
+  })
+
+  it('reloads with the active search and usage sort after a clone', async () => {
+    rows = [row('1', 'GitHub Server'), row('2', 'Slack Bot')]
+    const { result } = renderHook(() => useMCPManagement())
+    applySearchText(result, 'git')
+    act(() => {
+      result.current.handleSort('assignments')
+    })
+    vi.mocked(mcpStore.indexConfigs).mockClear()
+
+    act(() => {
+      result.current.handleCloneMenuClick(rows[0])
+    })
+    await act(async () => {
+      await result.current.handleModalSubmit({ name: 'GitHub Clone' })
+    })
+
+    expect(mcpStore.indexConfigs).toHaveBeenLastCalledWith(
+      { sort_by_usage: 'asc', search: 'git' },
+      0,
+      perPage
+    )
+    expect(mcpStore.configs.map((item) => item.name)).toEqual(['GitHub Clone', 'GitHub Server'])
+    expect(mcpStore.pagination.totalCount).toBe(2)
+  })
+
+  it('drops a renamed server from the active search results after an edit', async () => {
+    rows = [row('1', 'GitHub Server'), row('2', 'Slack Bot')]
+    const { result } = renderHook(() => useMCPManagement())
+    applySearchText(result, 'git')
+    expect(mcpStore.configs.map((item) => item.id)).toEqual(['1'])
+
+    act(() => {
+      result.current.handleEditServer(rows[0])
+    })
+    await act(async () => {
+      await result.current.handleModalSubmit({ name: 'Slack Server' })
+    })
+
+    expect(mcpStore.indexConfigs).toHaveBeenLastCalledWith({ search: 'git' }, 0, perPage)
+    expect(mcpStore.configs).toEqual([])
+    expect(mcpStore.pagination.totalCount).toBe(0)
+  })
+
+  it('keeps the current page after an edit', async () => {
+    rows = numberedRows(21)
+    const { result } = renderHook(() => useMCPManagement())
+    await act(async () => {
+      await result.current.loadConfigs(1, perPage)
+    })
+
+    act(() => {
+      result.current.handleEditServer(mcpStore.configs[0])
+    })
+    await act(async () => {
+      await result.current.handleModalSubmit({ name: 'Renamed Server' })
+    })
+
+    expect(mcpStore.indexConfigs).toHaveBeenLastCalledWith({}, 1, perPage)
+    expect(mcpStore.pagination.page).toBe(1)
+    expect(mcpStore.configs.map((item) => item.name)).toContain('Renamed Server')
+  })
+
+  it('keeps the current page after a delete when rows remain on it', async () => {
+    rows = numberedRows(25)
+    const { result } = renderHook(() => useMCPManagement())
+    await act(async () => {
+      await result.current.loadConfigs(1, perPage)
+    })
+
+    await act(async () => {
+      await result.current.handleDeleteServer(mcpStore.configs[0])
+    })
+
+    expect(mcpStore.indexConfigs).toHaveBeenLastCalledWith({}, 1, perPage)
+    expect(mcpStore.pagination.page).toBe(1)
+    expect(mcpStore.pagination.totalPages).toBe(3)
+    expect(mcpStore.configs).toHaveLength(perPage)
   })
 })

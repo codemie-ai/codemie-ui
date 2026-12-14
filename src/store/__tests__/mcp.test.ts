@@ -30,6 +30,14 @@ vi.mock('@/utils/api', () => ({
   },
 }))
 
+const deferredResponse = () => {
+  let resolve!: (value: unknown) => void
+  const promise = new Promise((res) => {
+    resolve = res
+  })
+  return { promise, resolve }
+}
+
 describe('mcpStore.indexConfigs', () => {
   beforeEach(() => {
     vi.clearAllMocks()
@@ -467,5 +475,204 @@ describe('mcpStore.indexConfigs stale responses', () => {
     expect(mcpStore.loading).toBe(false)
     expect(mockApiGet.mock.calls[0][0]).toContain('sort_by_usage=asc')
     expect(mockApiGet.mock.calls[1][0]).toContain('sort_by_usage=desc')
+  })
+})
+
+describe('mcpStore.indexConfigs page correction', () => {
+  const pageBody = (configs: { id: string }[], page: number, total: number) => ({
+    json: async () => ({ configs, page, per_page: 10, total }),
+  })
+
+  beforeEach(() => {
+    mockApiGet.mockReset()
+    mcpStore.configs = []
+    mcpStore.clearCache()
+  })
+
+  it('steps back to the last valid page using the response pagination', async () => {
+    mockApiGet.mockResolvedValueOnce(pageBody([], 2, 20))
+    mockApiGet.mockResolvedValueOnce(pageBody([{ id: 'p1-a' }], 1, 20))
+
+    await mcpStore.indexConfigs({ search: 'git' }, 2, 10)
+
+    expect(mockApiGet).toHaveBeenCalledTimes(2)
+    expect(mockApiGet.mock.calls[1][0]).toContain('page=1')
+    expect(mockApiGet.mock.calls[1][0]).toContain('search=git')
+    expect(mcpStore.configs.map((c) => c.id)).toEqual(['p1-a'])
+    expect(mcpStore.pagination.page).toBe(1)
+  })
+
+  it('does not let a post-delete refresh fall back over a clear-search result', async () => {
+    // Post-delete refresh for search "git" on page 1 is in flight.
+    const refresh = deferredResponse()
+    mockApiGet.mockReturnValueOnce(refresh.promise)
+    // Clearing the search starts a newer request for the full catalog.
+    mockApiGet.mockResolvedValueOnce(pageBody([{ id: 'a' }, { id: 'b' }], 0, 12))
+
+    const stale = mcpStore.indexConfigs({ search: 'git' }, 1, 10)
+    await mcpStore.indexConfigs({ search: undefined }, 0, 10)
+    refresh.resolve(pageBody([], 1, 0))
+    await stale
+
+    // No fallback with the old search was issued after the clear.
+    expect(mockApiGet).toHaveBeenCalledTimes(2)
+    expect(mockApiGet.mock.calls[1][0]).not.toContain('search=git')
+    expect(mcpStore.configs.map((c) => c.id)).toEqual(['a', 'b'])
+    expect(mcpStore.pagination.totalCount).toBe(12)
+  })
+
+  it('drops a fallback response that arrives after clearing the search', async () => {
+    mockApiGet.mockResolvedValueOnce(pageBody([], 2, 20))
+    const fallback = deferredResponse()
+    mockApiGet.mockReturnValueOnce(fallback.promise)
+    mockApiGet.mockResolvedValueOnce(pageBody([{ id: 'a' }, { id: 'b' }], 0, 12))
+
+    const stale = mcpStore.indexConfigs({ search: 'git' }, 2, 10)
+    await vi.waitFor(() => expect(mockApiGet).toHaveBeenCalledTimes(2))
+    await mcpStore.indexConfigs({ search: undefined }, 0, 10)
+    fallback.resolve(pageBody([{ id: 'stale-git' }], 1, 11))
+    await stale
+
+    expect(mcpStore.configs.map((c) => c.id)).toEqual(['a', 'b'])
+    expect(mcpStore.pagination.page).toBe(0)
+    expect(mcpStore.pagination.totalCount).toBe(12)
+    expect(mcpStore.loading).toBe(false)
+  })
+
+  it('does not step back from the first page when the search matches nothing', async () => {
+    mockApiGet.mockResolvedValueOnce(pageBody([], 0, 0))
+
+    await mcpStore.indexConfigs({ search: 'none' }, 0, 10)
+
+    expect(mockApiGet).toHaveBeenCalledTimes(1)
+    expect(mcpStore.configs).toEqual([])
+    expect(mcpStore.pagination.page).toBe(0)
+  })
+})
+
+describe('mcpStore.refreshConfigs', () => {
+  beforeEach(() => {
+    mockApiGet.mockReset()
+    mcpStore.configs = []
+    mcpStore.pagination = { page: 2, perPage: 10, totalPages: 3, totalCount: 25 }
+    mcpStore.clearCache()
+  })
+
+  it('reloads the page of the latest list request with the given filters and page size', async () => {
+    // The page the admin is on was requested before the refresh.
+    mockApiGet.mockResolvedValueOnce({
+      json: async () => ({ configs: [{ id: 'g' }], page: 2, per_page: 10, total: 21 }),
+    })
+    await mcpStore.indexConfigs({ search: 'git', sort_by_usage: 'asc' }, 2, 10)
+
+    mockApiGet.mockResolvedValueOnce({
+      json: async () => ({ configs: [{ id: 'g' }], page: 2, per_page: 10, total: 21 }),
+    })
+    await mcpStore.refreshConfigs({ search: 'git', sort_by_usage: 'asc' })
+
+    const url = String(mockApiGet.mock.calls[1][0])
+    expect(url).toContain('page=2')
+    expect(url).toContain('per_page=10')
+    expect(url).toContain('search=git')
+    expect(url).toContain('sort_by_usage=asc')
+    expect(mcpStore.configs.map((c) => c.id)).toEqual(['g'])
+  })
+})
+
+describe('mcpStore list error state', () => {
+  beforeEach(() => {
+    mockApiGet.mockReset()
+    mcpStore.configs = []
+    mcpStore.listError = null
+    mcpStore.pagination = { page: 0, perPage: 10, totalPages: 0, totalCount: 0 }
+    mcpStore.clearCache()
+  })
+
+  it('sets listError when a list request fails and clears it on the next success', async () => {
+    mockApiGet.mockRejectedValueOnce(new Error('Server returned 500'))
+    await expect(mcpStore.indexConfigs({ search: 'git' }, 0, 10)).rejects.toThrow()
+    expect(mcpStore.listError).toBe('Server returned 500')
+    expect(mcpStore.loading).toBe(false)
+
+    mockApiGet.mockResolvedValueOnce({
+      json: async () => ({ configs: [{ id: 'g' }], page: 0, per_page: 10, total: 1 }),
+    })
+    await mcpStore.indexConfigs({ search: 'git' }, 0, 10)
+    expect(mcpStore.listError).toBeNull()
+  })
+
+  it('does not set listError for a failed mutation, which has its own error', async () => {
+    mockApiPost.mockRejectedValueOnce(new Error('conflict'))
+    await expect(mcpStore.createConfig({ name: 'x' } as never)).rejects.toThrow()
+    expect(mcpStore.listError).toBeNull()
+    expect(mcpStore.error).toContain('Failed to create MCP configuration')
+  })
+
+  it('retryConfigs repeats the failed request with its own search, sort and page', async () => {
+    mockApiGet.mockRejectedValueOnce(new Error('boom'))
+    await expect(
+      mcpStore.indexConfigs({ search: 'git', sort_by_usage: 'asc' }, 2, 10)
+    ).rejects.toThrow()
+
+    mockApiGet.mockResolvedValueOnce({
+      json: async () => ({ configs: [{ id: 'g' }], page: 2, per_page: 10, total: 21 }),
+    })
+    await mcpStore.retryConfigs()
+
+    const url = String(mockApiGet.mock.calls[1][0])
+    expect(url).toContain('page=2')
+    expect(url).toContain('search=git')
+    expect(url).toContain('sort_by_usage=asc')
+    expect(mcpStore.listError).toBeNull()
+    expect(mcpStore.configs.map((c) => c.id)).toEqual(['g'])
+  })
+})
+
+describe('mcpStore.refreshConfigs latest requested page', () => {
+  const pageResponse = (configs: { id: string }[], page: number, total: number) => ({
+    json: async () => ({ configs, page, per_page: 10, total }),
+  })
+
+  beforeEach(() => {
+    mockApiGet.mockReset()
+    mcpStore.configs = []
+    mcpStore.listError = null
+    mcpStore.pagination = { page: 2, perPage: 10, totalPages: 3, totalCount: 25 }
+    mcpStore.clearCache()
+  })
+
+  it('keeps page 0 when a new search resets to page 0 while a refresh is pending', async () => {
+    // The admin is on page 2 of a "git" search.
+    mockApiGet.mockResolvedValueOnce(pageResponse([{ id: 'a' }], 2, 25))
+    await mcpStore.indexConfigs({ search: 'git' }, 2, 10)
+
+    // A new search resets to page 0; its response has not arrived yet, so the stored page is still 2.
+    const newSearch = deferredResponse()
+    mockApiGet.mockReturnValueOnce(newSearch.promise)
+    const pendingSearch = mcpStore.indexConfigs({ search: 'new' }, 0, 10)
+
+    // The post-delete refresh runs now, with the search on screen.
+    mockApiGet.mockResolvedValueOnce(pageResponse([{ id: 'n' }], 0, 1))
+    await mcpStore.refreshConfigs({ search: 'new' })
+
+    const refreshUrl = String(mockApiGet.mock.calls[2][0])
+    expect(refreshUrl).toContain('page=0')
+    expect(refreshUrl).toContain('search=new')
+    expect(mcpStore.configs.map((c) => c.id)).toEqual(['n'])
+
+    newSearch.resolve(pageResponse([{ id: 'stale' }], 0, 1))
+    await pendingSearch
+    expect(mcpStore.configs.map((c) => c.id)).toEqual(['n'])
+  })
+
+  it('uses the page the store stepped back to when it corrected an out-of-range page', async () => {
+    mockApiGet.mockResolvedValueOnce(pageResponse([], 2, 20))
+    mockApiGet.mockResolvedValueOnce(pageResponse([{ id: 'p1' }], 1, 20))
+    await mcpStore.indexConfigs({ search: 'git' }, 2, 10)
+
+    mockApiGet.mockResolvedValueOnce(pageResponse([{ id: 'p1' }], 1, 20))
+    await mcpStore.refreshConfigs({ search: 'git' })
+
+    expect(String(mockApiGet.mock.calls[2][0])).toContain('page=1')
   })
 })

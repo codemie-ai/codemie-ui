@@ -22,12 +22,32 @@ import { userStore } from '@/store/user'
 import { MCPConfig, MCPConfigRequest, MCPFilters } from '@/types/entity/mcp'
 import toaster from '@/utils/toaster'
 
+import { useMCPManagementSearch } from './useMCPManagementSearch'
 import { formatDeleteError } from '../utils/formatDeleteError'
 
 const USAGE_SORT_CYCLE: Record<string, MCPFilters['sort_by_usage']> = {
   none: 'asc',
   asc: 'desc',
   desc: undefined,
+}
+
+// Only admins and maintainers may sort by usage; everyone else never sends the param.
+const canSortByUsage = () => !!(userStore.user?.isAdmin || userStore.user?.isMaintainer)
+
+const buildFilters = (
+  sort: MCPFilters['sort_by_usage'],
+  search: string | undefined
+): MCPFilters => ({
+  ...(sort && canSortByUsage() ? { sort_by_usage: sort } : {}),
+  search,
+})
+
+const loadSafely = async (load: () => Promise<unknown>) => {
+  try {
+    await load()
+  } catch (error) {
+    console.error('Failed to load MCP configurations:', error)
+  }
 }
 
 /**
@@ -66,32 +86,57 @@ export const useMCPManagement = () => {
     : null
 
   const [usageSort, setUsageSort] = useState<MCPFilters['sort_by_usage']>(undefined)
+  // Latest sort and search, read by callbacks that can run after a newer change (e.g. a delete that
+  // resolves after the search was cleared). Set where they change, and kept in step on each render.
+  const latestRef = useRef<{
+    usageSort: MCPFilters['sort_by_usage']
+    activeSearch: string | undefined
+  }>({ usageSort, activeSearch: undefined })
+  latestRef.current.usageSort = usageSort
 
-  // Only admins and maintainers may sort by usage; everyone else never sends the param.
-  const canSortByUsage = () => !!(userStore.user?.isAdmin || userStore.user?.isMaintainer)
-
-  // Single loader used by mount, pagination and any refresh, so the sort is never dropped.
+  // Single loader used by mount, pagination, search and any refresh, so the sort and search are never dropped.
   const fetchConfigs = useCallback(
-    async (page: number, perPage: number, sort: MCPFilters['sort_by_usage']) => {
-      const filters: MCPFilters = sort && canSortByUsage() ? { sort_by_usage: sort } : {}
-      try {
-        await mcpStore.indexConfigs(filters, page, perPage)
-      } catch (error) {
-        console.error('Failed to load MCP configurations:', error)
-      }
-    },
+    (
+      page: number,
+      perPage: number,
+      sort: MCPFilters['sort_by_usage'],
+      search: string | undefined
+    ) => loadSafely(() => mcpStore.indexConfigs(buildFilters(sort, search), page, perPage)),
     []
   )
 
+  // A search change returns to the first page, keeping the current sort.
+  const onSearchApplied = useCallback(
+    (search: string | undefined) => {
+      latestRef.current.activeSearch = search
+      // noinspection JSIgnoredPromiseFromCall
+      fetchConfigs(MCP_DEFAULT_PAGE, pagination.perPage, latestRef.current.usageSort, search)
+    },
+    [fetchConfigs, pagination.perPage]
+  )
+  const { searchText, activeSearch, setSearchText, clearSearch } =
+    useMCPManagementSearch(onSearchApplied)
+  latestRef.current.activeSearch = activeSearch
+
   const loadConfigs = useCallback(
-    (page: number, perPage: number) => fetchConfigs(page, perPage, usageSort),
-    [fetchConfigs, usageSort]
+    (page: number, perPage: number) => fetchConfigs(page, perPage, usageSort, activeSearch),
+    [fetchConfigs, usageSort, activeSearch]
   )
 
   // Load configs on mount
   useEffect(() => {
     // noinspection JSIgnoredPromiseFromCall
     loadConfigs(pagination.page, pagination.perPage)
+  }, [])
+
+  // A save or delete can finish after the admin leaves the page; the refresh is skipped then, so it
+  // does not overwrite the list for another consumer of the shared store.
+  const isMountedRef = useRef(true)
+  useEffect(() => {
+    isMountedRef.current = true
+    return () => {
+      isMountedRef.current = false
+    }
   }, [])
 
   // Assignments cycles asc -> desc -> none; Name returns to the backend's default (name) order.
@@ -103,11 +148,29 @@ export const useMCPManagement = () => {
       if (key === 'name' && !usageSort) return
       const next = key === 'name' ? undefined : USAGE_SORT_CYCLE[usageSort ?? 'none']
       setUsageSort(next)
+      latestRef.current.usageSort = next
       // noinspection JSIgnoredPromiseFromCall
-      fetchConfigs(MCP_DEFAULT_PAGE, pagination.perPage, next)
+      fetchConfigs(MCP_DEFAULT_PAGE, pagination.perPage, next, latestRef.current.activeSearch)
     },
     [usageSort, fetchConfigs, pagination.perPage]
   )
+
+  // Reloads the list after a create, clone, update or delete, with the search and sort on screen when
+  // it runs (not when the save or delete started). The store steps a page past the end back.
+  const reloadAfterMutation = useCallback(
+    () =>
+      isMountedRef.current
+        ? loadSafely(() =>
+            mcpStore.refreshConfigs(
+              buildFilters(latestRef.current.usageSort, latestRef.current.activeSearch)
+            )
+          )
+        : Promise.resolve(),
+    []
+  )
+
+  // Repeats the failed list request with its own search, sort and page.
+  const retryLoad = useCallback(() => loadSafely(() => mcpStore.retryConfigs()), [])
 
   // Modal handlers
   const handleAddMCPServer = useCallback(() => {
@@ -149,20 +212,25 @@ export const useMCPManagement = () => {
       }
 
       handleModalClose()
+      await reloadAfterMutation()
     },
-    [editingServer, modalMode, cloneSource, handleModalClose]
+    [editingServer, modalMode, cloneSource, handleModalClose, reloadAfterMutation]
   )
 
   // Delete handlers
-  const handleDeleteServer = useCallback(async (server: MCPConfig): Promise<boolean> => {
-    try {
-      await mcpStore.deleteConfig(server.id)
+  const handleDeleteServer = useCallback(
+    async (server: MCPConfig): Promise<boolean> => {
+      try {
+        await mcpStore.deleteConfig(server.id)
+      } catch (error) {
+        toaster.error(formatDeleteError(error))
+        return false
+      }
+      await reloadAfterMutation()
       return true
-    } catch (error) {
-      toaster.error(formatDeleteError(error))
-      return false
-    }
-  }, [])
+    },
+    [reloadAfterMutation]
+  )
 
   // Clone handlers
   const handleCloneMenuClick = useCallback((server: MCPConfig) => {
@@ -212,8 +280,13 @@ export const useMCPManagement = () => {
     activeCloneId,
     detailsServer,
     usageSort,
+    searchText,
+    setSearchText,
+    clearSearch,
+    activeSearch,
     // Sort / pagination
     loadConfigs,
+    retryLoad,
     handleSort,
     // Modal handlers
     handleAddMCPServer,

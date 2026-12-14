@@ -1,0 +1,109 @@
+{
+  "schema": 1,
+  "branch": "EPMCDME-17782_mcp-catalog-search",
+  "head": "571da49343c77c64a139a2c773879d9e4fbe11a0",
+  "runner": "npm",
+  "started_at": "2026-12-09T15:13:39Z",
+  "completed_at": "2026-12-09T16:14:20Z",
+  "status": "BLOCKED",
+  "drift_detected": false,
+  "gates": [
+    {
+      "id": "lint",
+      "source": "guide",
+      "status": "PASS",
+      "duration_ms": 65665,
+      "command": "npm run lint",
+      "exit_code": 0
+    },
+    {
+      "id": "typecheck",
+      "source": "guide",
+      "status": "PASS",
+      "duration_ms": 47241,
+      "command": "npm run typecheck",
+      "exit_code": 0,
+      "notes": "node_modules was not reinstalled from package-lock.json in this run; result reflects the installed tree."
+    },
+    {
+      "id": "unit-tests",
+      "source": "guide",
+      "status": "PASS",
+      "duration_ms": 867035,
+      "command": "npm run test:unit:slnt",
+      "exit_code": 0,
+      "notes": "Test Files 1122 passed (1122); Tests 12347 passed | 1 skipped (12348). node_modules was not reinstalled from package-lock.json in this run."
+    },
+    {
+      "id": "integration-tests",
+      "source": "guide",
+      "status": "PASS",
+      "duration_ms": 395495,
+      "command": "npm run test:integration:slnt",
+      "exit_code": 0,
+      "notes": "Test Files 94 passed (94); Tests 1273 passed | 1 skipped (1274)."
+    },
+    {
+      "id": "secrets",
+      "source": "guide",
+      "status": "PASS",
+      "duration_ms": 16937,
+      "command": "npm run secrets:check",
+      "exit_code": 0,
+      "notes": "gitleaks: scanned ~141.16 MB, \"no leaks found\". Working tree only, not git history."
+    },
+    {
+      "id": "license",
+      "source": "guide",
+      "status": "PASS",
+      "duration_ms": 4047,
+      "command": "npm run license-check",
+      "exit_code": 0,
+      "notes": "License summary printed on stdout; stderr empty. license-checker fetched via npx (unpinned)."
+    },
+    {
+      "id": "sonar",
+      "source": "guide",
+      "status": "FAIL",
+      "duration_ms": 1305894,
+      "command": "npm run sonar-local",
+      "exit_code": 1,
+      "notes": "Scanner reported \"QUALITY GATE STATUS: FAILED\" for branch EPMCDME-17782_mcp-catalog-search. Hotspot detail fetch returned 403, so issue details are not in the log. Scanner also warned about 44 unresolved coverage paths (src/setupTests.integration.ts) and missing blame for mock-server/middleware.js."
+    },
+    {
+      "id": "license-headers",
+      "source": "hook",
+      "status": "PASS",
+      "duration_ms": 599,
+      "command": "npm run license-headers:check",
+      "exit_code": 0,
+      "notes": "Pre-commit hook step. 3139 files checked, 0 missing headers."
+    },
+    {
+      "id": "prettier-changed",
+      "source": "hook",
+      "status": "PASS",
+      "duration_ms": 906,
+      "command": "npx prettier --check src/pages/settings/administration/MCPManagementPage.tsx src/pages/settings/administration/__tests__/MCPManagementPage.search.test.tsx src/pages/settings/administration/hooks/__tests__/useMCPManagement.test.ts src/pages/settings/administration/hooks/useMCPManagement.ts",
+      "exit_code": 0,
+      "notes": "Check-mode equivalent of the lint-staged prettier step, run on the branch diff. lint-staged itself was not run: it only processes staged files and nothing is staged. Its eslint and tsc steps are covered by the lint and typecheck gates."
+    },
+    {
+      "id": "ui-tests",
+      "source": "guide",
+      "status": "SKIPPED",
+      "command": "npm run test-harness (not run)",
+      "notes": "UI surface changed but no configured UI test script; end-to-end proof belongs to feature-verification, which runs for every behaviour change. npm run test-harness appears in the Full Pre-MR Checklist, is not a gate in quality-gates.md, and needs the running app."
+    },
+    {
+      "id": "wait-ci-init",
+      "source": "ci",
+      "status": "N/A",
+      "command": ".gitlab-ci.yml::wait-ci-init (external pre-ci-guard template)",
+      "notes": "Waits on the ci-pipeline and compliance-report contexts defined outside this repository; cannot run locally. No-op for targets other than main. It is the only CI-sourced gate."
+    }
+  ],
+  "failures": {
+    "sonar": "[INFO]  ScannerEngine: Sensor YAML Sensor [yaml] (done) | time=679ms\n[INFO]  ScannerEngine: Sensor IaC Kubernetes Sensor [iac]\n[INFO]  ScannerEngine: There are no files to be analyzed for the Kubernetes language\n[INFO]  ScannerEngine: Sensor IaC Kubernetes Sensor [iac] (done) | time=167ms\n[INFO]  ScannerEngine: Sensor TextAndSecretsSensor [text]\n[INFO]  ScannerEngine: Available processors: 16\n[INFO]  ScannerEngine: Using 16 threads for analysis.\n[INFO]  ScannerEngine: The property \"sonar.tests\" is not set. To improve the analysis accuracy, we categorize a file as a test file if any of the following is true:\n  * The filename starts with \"test\"\n  * The filename contains \"test.\" or \"tests.\"\n  * Any directory in the file path is named: \"doc\", \"docs\", \"test\", \"tests\", \"mock\" or \"mocks\"\n  * Any directory in the file path has a name ending in \"test\" or \"tests\"\n\n[INFO]  ScannerEngine: Start fetching files for the text and secrets analysis\n[INFO]  ScannerEngine: Using Git CLI to retrieve dirty files\n[INFO]  ScannerEngine: Retrieving language associated files and files included via \"sonar.text.inclusions\" that are tracked by git\n[INFO]  ScannerEngine: Starting the text and secrets analysis\n[INFO]  ScannerEngine: 4156 source files to be analyzed for the text and secrets analysis\n[INFO]  ScannerEngine: 4156/4156 source files have been analyzed for the text and secrets analysis\n[INFO]  ScannerEngine: Sensor TextAndSecretsSensor [text] (done) | time=2984ms\n[INFO]  ScannerEngine: ------------- Run sensors on project\n[INFO]  ScannerEngine: Sensor Zero Coverage Sensor\n[INFO]  ScannerEngine: Sensor Zero Coverage Sensor (done) | time=29ms\n[INFO]  ScannerEngine: ------------- Gather SCA dependencies on project\n[INFO]  ScannerEngine: Dependency analysis skipped\n[INFO]  ScannerEngine: SCM Publisher SCM provider for this project is: git\n[INFO]  ScannerEngine: SCM Publisher 1614 source files to be analyzed\n[INFO]  ScannerEngine: SCM Publisher 1613/1614 source files have been analyzed (done) | time=2536ms\n[WARN]  ScannerEngine: Missing blame information for the following files:\n[WARN]  ScannerEngine:   * mock-server/middleware.js\n[WARN]  ScannerEngine: This may lead to missing/broken features in SonarQube\n[INFO]  ScannerEngine: CPD Executor 218 files had no CPD blocks\n[INFO]  ScannerEngine: CPD Executor Calculating CPD for 1674 files\n[INFO]  ScannerEngine: CPD Executor CPD calculation finished (done) | time=465ms\n[INFO]  ScannerEngine: SCM revision ID '571da49343c77c64a139a2c773879d9e4fbe11a0'\n[INFO]  ScannerEngine: Load New Code definition\n[INFO]  ScannerEngine: Load New Code definition (done) | time=115ms\n[INFO]  ScannerEngine: SCM writing changed lines\n[INFO]  ScannerEngine: Merge base sha1: 82f8be5d07a97479c157aa1497400b28a7744566\n[INFO]  ScannerEngine: SCM writing changed lines (done) | time=2854ms\n[INFO]  ScannerEngine: Analysis report generated in 3717ms, dir size=39.6 MB\n[INFO]  ScannerEngine: Analysis report compressed in 6281ms, zip size=24.6 MB\n[INFO]  ScannerEngine: Analysis report uploaded in 14882ms\n[INFO]  ScannerEngine: ------------- Check Quality Gate status\n[INFO]  ScannerEngine: Waiting for the analysis report to be processed (max 300s)\n[ERROR] ScannerEngine: QUALITY GATE STATUS: FAILED - View details on https://sonar.core.kuberocketci.io/dashboard?id=codemie-ui&branch=EPMCDME-17782_mcp-catalog-search\n[ERROR] Bootstrapper: An error occurred: Error: Scanner engine failed with code 1\n[sonar-local] Failed to fetch Sonar details after scan failure: Sonar API request failed (403) for /api/hotspots/search.\n[sonar-local] sonar-scanner exited with code 1\n"
+  }
+}

@@ -1,0 +1,27 @@
+{
+  "schema": 1,
+  "generated": "2026-12-09T00:00:00Z",
+  "dimensions": {
+    "component_scope":      { "score": 3, "label": "M" },
+    "requirements_clarity": { "score": 2, "label": "S" },
+    "technical_risk":       { "score": 3, "label": "M" },
+    "file_change_estimate": { "score": 3, "label": "M" },
+    "dependencies":         { "score": 1, "label": "XS" },
+    "affected_layers":      { "score": 2, "label": "S" }
+  },
+  "total": 14,
+  "size": "S",
+  "band_range": "10-14",
+  "files_changed": 4,
+  "routing": "writing-plans",
+  "key_reasoning": [
+    { "dimension": "component_scope", "reason": "Three components touched in the UI and state tier: MCPManagementPage.tsx (search Input, clear action, emptyState), useMCPManagement.ts (searchText/activeSearch state, fetchConfigs filter, applySearch), and the existing useDebouncedApply and mcpStore.indexConfigs call. No store or API code is modified, so it stays within two layers." },
+    { "dimension": "technical_risk", "reason": "Follows the existing sort pattern (fetchConfigs/loadConfigs) and the existing useDebouncedApply hook, so the approach is established. The new elements are debounced re-query, page reset to 0 on search change, and the applied-vs-typed empty-state split. No security-sensitive surface: the search string is sent as a query filter and not rendered as HTML. Pattern coverage exceeds half, so the borderline total was not bumped up." },
+    { "dimension": "file_change_estimate", "reason": "4 files in the diffstat: 2 modified (MCPManagementPage.tsx, useMCPManagement.ts) and 2 new test files (MCPManagementPage.search.test.tsx, and the search describe block in useMCPManagement.test.ts, which is a modified test file). Mapped per the actual-mode diffstat table (4 files = M). Under the main rubric's modified/new split this would read as S, which is the lower reading." },
+    { "dimension": "requirements_clarity", "reason": "Task description specifies the behaviour: debounced apply via useDebouncedApply, page reset to 0, search Input with clear action, emptyState on Table, and state local to the hook. Tests cover whitespace-only input and the debounce window. Only minor open details remain, such as the exact empty-state copy." },
+    { "dimension": "dependencies", "reason": "No dependency manifest (package.json, lock file) is in the changed files and no new packages are introduced." },
+    { "dimension": "affected_layers", "reason": "Two layers touched: UI (page and Input/Table/clear action) and Service (hook plus mcpStore.indexConfigs filter, which is an existing interface and is not modified). No schema, API, or infrastructure change." }
+  ],
+  "red_flags_applied": [],
+  "split_recommendation": null
+}

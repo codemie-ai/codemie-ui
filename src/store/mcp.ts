@@ -27,6 +27,14 @@ import api from '@/utils/api'
 
 // Monotonic id of the latest indexConfigs call; older responses are ignored.
 let latestIndexRequestId = 0
+// The last list request, replayed by retryConfigs after a failed load.
+let lastIndexRequest: { filters: MCPFilters; page: number; perPage: number } | null = null
+
+// Last valid page when the requested one is past the end or empty (but not the first page).
+const clampToLastPage = (page: number, totalPages: number, rowCount: number) =>
+  page > MCP_DEFAULT_PAGE && (rowCount === 0 || page >= totalPages)
+    ? Math.max(MCP_DEFAULT_PAGE, totalPages - 1)
+    : page
 
 interface MCPStore {
   /** List of MCP server configurations */
@@ -37,10 +45,16 @@ interface MCPStore {
   loading: boolean
   /** Error message if any operation fails */
   error: string | null
+  /** Error from the last list request only (not from mutations); drives the list's error state */
+  listError: string | null
   /** Current filter settings */
   filters: MCPFilters
   /** Fetch list of MCP configurations */
   indexConfigs: (filters?: MCPFilters, page?: number, perPage?: number) => Promise<MCPConfig[]>
+  /** Reload the current page and page size with the given filters (search, sort) */
+  refreshConfigs: (filters?: MCPFilters) => Promise<MCPConfig[]>
+  /** Repeat the last list request (same search, sort, page) after it failed */
+  retryConfigs: () => Promise<MCPConfig[]>
   /** Search MCP configurations by name without touching the shared list/pagination state */
   searchConfigs: (search?: string, perPage?: number) => Promise<MCPConfig[]>
   /** Fetch single MCP configuration by ID */
@@ -81,6 +95,7 @@ export const mcpStore = proxy<MCPStore>({
   },
   loading: false,
   error: null,
+  listError: null,
   filters: MCP_DEFAULT_FILTERS,
   testingConfigIds: [],
 
@@ -106,33 +121,53 @@ export const mcpStore = proxy<MCPStore>({
     latestIndexRequestId += 1
     const requestId = latestIndexRequestId
     const isSuperseded = () => requestId !== latestIndexRequestId
+    lastIndexRequest = { filters, page, perPage }
     this.loading = true
     this.error = null
+    this.listError = null
 
     try {
-      const params = {
-        page,
-        per_page: perPage,
-        ...this.filters,
-        ...filters,
+      const fetchPage = async (pageToFetch: number) => {
+        const params = {
+          page: pageToFetch,
+          per_page: perPage,
+          ...this.filters,
+          ...filters,
+        }
+
+        console.log('[MCP Store] Fetching configs with params:', params)
+
+        // Build query string using URLSearchParams
+        const queryParams = new URLSearchParams()
+        Object.entries(params).forEach(([key, value]) => {
+          if (value !== null && value !== undefined) {
+            queryParams.append(key, String(value))
+          }
+        })
+        const queryString = queryParams.toString()
+        const url = queryString ? `v1/mcp-configs?${queryString}` : 'v1/mcp-configs'
+
+        const response = await api.get(url)
+        const body = await response.json()
+
+        console.log('[MCP Store] Received response:', body)
+        return body
       }
 
-      console.log('[MCP Store] Fetching configs with params:', params)
+      let data = await fetchPage(page)
 
-      // Build query string using URLSearchParams
-      const queryParams = new URLSearchParams()
-      Object.entries(params).forEach(([key, value]) => {
-        if (value !== null && value !== undefined) {
-          queryParams.append(key, String(value))
-        }
-      })
-      const queryString = queryParams.toString()
-      const url = queryString ? `v1/mcp-configs?${queryString}` : 'v1/mcp-configs'
-
-      const response = await api.get(url)
-      const data = await response.json()
-
-      console.log('[MCP Store] Received response:', data)
+      // A change can leave the requested page past the last one that still has rows (e.g. the last
+      // row of the last page was deleted). Step back using this response's own pagination, but only
+      // while this request is still the newest: a newer request (e.g. clearing the search) must not
+      // be followed by a fallback that reuses this request's filters.
+      const servedPage = data.page ?? page
+      const totalPages = Math.ceil((data.total ?? 0) / (data.per_page ?? perPage))
+      const correctedPage = clampToLastPage(servedPage, totalPages, (data.configs ?? []).length)
+      if (correctedPage !== servedPage && !isSuperseded()) {
+        // Keep the latest requested page in step, so a refresh started now targets the page we moved to.
+        if (lastIndexRequest) lastIndexRequest = { ...lastIndexRequest, page: correctedPage }
+        data = await fetchPage(correctedPage)
+      }
 
       const incomingConfigs = data.configs ?? []
       incomingConfigs.forEach((config) => catalogCache.set(config.id, config))
@@ -140,6 +175,7 @@ export const mcpStore = proxy<MCPStore>({
       // A newer request was started while this one was in flight: ignore this response.
       if (!isSuperseded()) {
         this.configs = incomingConfigs
+        this.listError = null
 
         this.pagination = {
           page: data.page ?? 0,
@@ -149,11 +185,12 @@ export const mcpStore = proxy<MCPStore>({
         }
       }
 
-      return data.configs ?? []
+      return incomingConfigs
     } catch (error: any) {
       if (!isSuperseded()) {
         const contextualError = error.response?.data?.message ?? error.message
         this.error = `Failed to fetch MCP configurations: ${contextualError}`
+        this.listError = contextualError
       }
       console.error('MCP Store Error (indexConfigs):', error)
       throw error
@@ -162,6 +199,24 @@ export const mcpStore = proxy<MCPStore>({
         this.loading = false
       }
     }
+  },
+
+  /**
+   * Reloads the page of the latest list request, with the given filters. That page is recorded when
+   * the request starts, so a search that reset to page 0 while a refresh was pending is respected.
+   * The store corrects a page left past the end.
+   */
+  refreshConfigs(filters: MCPFilters = {}) {
+    const page = lastIndexRequest?.page ?? this.pagination.page
+    const perPage = lastIndexRequest?.perPage ?? this.pagination.perPage
+    return this.indexConfigs(filters, page, perPage)
+  },
+
+  /** Repeats the last list request, so a retry keeps the search, sort and page of the failed load. */
+  retryConfigs() {
+    if (!lastIndexRequest) return this.indexConfigs()
+    const { filters, page, perPage } = lastIndexRequest
+    return this.indexConfigs(filters, page, perPage)
   },
 
   /**

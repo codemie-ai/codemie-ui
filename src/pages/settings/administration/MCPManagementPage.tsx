@@ -17,8 +17,11 @@ import { FC, useMemo, useCallback, useEffect } from 'react'
 import { useNavigate } from 'react-router'
 import { useSnapshot } from 'valtio'
 
+import CrossIcon from '@/assets/icons/cross.svg?react'
 import PlusFilledSvg from '@/assets/icons/plus-filled.svg?react'
+import SearchIcon from '@/assets/icons/search.svg?react'
 import Button from '@/components/Button'
+import Input from '@/components/form/Input/Input'
 import Table from '@/components/Table'
 import { ButtonSize } from '@/constants'
 import { MCP_PAGINATION_OPTIONS } from '@/constants/mcp'
@@ -32,6 +35,7 @@ import MCPServerDetails from './components/MCPServerDetails'
 import MCPServerModal from './components/MCPServerModal'
 import { useMCPServerTest } from './components/useMCPServerTest'
 import { useMCPManagement } from './hooks/useMCPManagement'
+import TableLoadErrorBanner from './marketplaceManagement/components/TableLoadErrorBanner'
 import { createColumnRenderers } from './utils/columnRenderers'
 
 const columnDefinitions: ColumnDefinition[] = [
@@ -74,7 +78,7 @@ const columnDefinitions: ColumnDefinition[] = [
 
 const MCPManagementPage: FC = () => {
   const navigate = useNavigate()
-  const { configs, pagination, loading, testingConfigIds } = useSnapshot(mcpStore)
+  const { configs, pagination, loading, listError, testingConfigIds } = useSnapshot(mcpStore)
   const { user: currentUser } = useSnapshot(userStore)
   const [isMcpFeatureEnabled, isConfigLoaded] = useMcpEnabled()
   const { start: startTest, modal: testModal } = useMCPServerTest()
@@ -107,7 +111,12 @@ const MCPManagementPage: FC = () => {
     activeCloneId,
     detailsServer,
     usageSort,
+    searchText,
+    setSearchText,
+    clearSearch,
+    activeSearch,
     loadConfigs,
+    retryLoad,
     handleSort,
     handleAddMCPServer,
     handleEditServer,
@@ -126,6 +135,22 @@ const MCPManagementPage: FC = () => {
   const usageSortState: SortState = { sortKey: 'assignments', sortOrder: usageSort }
   let tableSort: SortState | undefined
   if (canSort) tableSort = usageSort ? usageSortState : defaultSort
+
+  // Keyed off the applied search, the value the list was requested with, so the message matches the list on screen.
+  const isSearching = activeSearch !== undefined
+  // Shown only once a load has finished with zero items; a loading table gets no empty-state text (see emptyState below).
+  const emptyStateMessage = isSearching ? (
+    <p>No MCP servers match this search.</p>
+  ) : (
+    <p>No MCP servers have been added yet.</p>
+  )
+
+  // Announced to screen readers once a search finishes with no matches. Empty while loading, after a
+  // failed load, when matches exist, or when no search is applied.
+  const noMatchAnnouncement =
+    isSearching && !loading && !listError && configs.length === 0
+      ? `No MCP servers match "${activeSearch}".`
+      : ''
 
   const handlePageChange = useCallback(
     (page: number, newPerPage?: number) => {
@@ -185,10 +210,46 @@ const MCPManagementPage: FC = () => {
   }
 
   const renderContent = () => {
+    const clearSearchButton = searchText ? (
+      <Button
+        variant="tertiary"
+        aria-label="Clear search"
+        onClick={clearSearch}
+        className="h-6 w-6 p-0"
+      >
+        <CrossIcon className="w-3.5 h-3.5" />
+      </Button>
+    ) : undefined
+
     return (
       <div className="flex flex-col h-full pt-6">
+        <div className="w-64 max-lg:w-full">
+          <Input
+            label="Search"
+            placeholder="Search"
+            value={searchText}
+            onChange={(e) => setSearchText(e.target.value)}
+            leftIcon={<SearchIcon className="w-4 h-4 text-text-tertiary" />}
+            rightIcon={clearSearchButton}
+            className="w-full"
+          />
+          <output aria-live="polite" className="sr-only">
+            {noMatchAnnouncement}
+          </output>
+        </div>
+
+        {/* Error state comes first: a failed load shows the banner and no rows or empty-state text. */}
+        {listError && (
+          <TableLoadErrorBanner
+            testId="mcp-list-error"
+            title="Failed to load MCP servers."
+            detail={listError}
+            onRetry={retryLoad}
+          />
+        )}
+
         <Table
-          items={configs}
+          items={listError ? [] : configs}
           columnDefinitions={tableColumns}
           sort={tableSort}
           onSort={handleSort}
@@ -201,6 +262,7 @@ const MCPManagementPage: FC = () => {
           }}
           onPaginationChange={handlePageChange}
           perPageOptions={MCP_PAGINATION_OPTIONS}
+          emptyState={loading || listError ? undefined : emptyStateMessage}
         />
 
         {/* Modal */}

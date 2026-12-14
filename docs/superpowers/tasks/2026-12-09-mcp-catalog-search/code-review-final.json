@@ -1,0 +1,106 @@
+{
+  "schema": "sdlc-factory/code-review-final@1",
+  "passed": true,
+  "decision": "approve",
+  "gate_decision": {
+    "gate": "code-review.final",
+    "decision": "approve",
+    "source": "hitl",
+    "rationale": "User approved the review after fix-up"
+  },
+  "gates": [
+    {
+      "gate": "code-review.final",
+      "decision": "approve",
+      "source": "hitl",
+      "rationale": "User approved the review after fix-up"
+    }
+  ],
+  "reviewed_head": "571da49343c77c64a139a2c773879d9e4fbe11a0",
+  "rounds": [
+    "final"
+  ],
+  "rationale": "Genuine no-spec round: acceptance was not dispatched and the compact profile runs edge-case only, so confidence is low. Both edge-case candidates were confirmed live in the code and graded minor advisory (CR-001 empty-state text keys off unapplied search input; CR-002 catalog-empty message renders during load), so there are no blocking findings. Deferred 0, dismissed 0, reachability gaps none; standards were not run in this profile.",
+  "confidence": "low",
+  "check_confidence": null,
+  "risk_flags": [],
+  "open": 0,
+  "closed": {
+    "fixed": 0,
+    "moot": 0,
+    "decided": 0,
+    "wont_fix": 0
+  },
+  "findings": [
+    {
+      "id": "CR-001",
+      "kind": "code",
+      "severity": "minor",
+      "triage": "advisory",
+      "file": "src/pages/settings/administration/MCPManagementPage.tsx",
+      "line": 135,
+      "title": "Empty-state text keys off unapplied search input",
+      "problem": "isSearching is derived from the raw searchText (line 135), not the applied activeSearch held in useMCPManagement (line 72). While the debounce is pending, clearing the box shows 'No MCP servers have been added yet' over a table still filtered by the last applied search, and typing shows 'No MCP servers match this search.' while nothing is applied.",
+      "impact": "A wrong empty-state message for the debounce window only. No request or data effect; the trigger is clearing or typing inside the debounce window while the result set is empty.",
+      "recommendation": "Expose activeSearch from useMCPManagement and derive isSearching from it instead of searchText.",
+      "status": "fixed",
+      "fix": {
+        "change": "Empty-state text keys off the applied search (activeSearch from the hook), not the unapplied search box text",
+        "test": "MCPManagementPage.search.test.tsx: keys the empty-state text off the applied search, not the unapplied box text"
+      },
+      "disposition": {
+        "rationale": "fix all chosen",
+        "source": "hitl",
+        "action": "fix-now"
+      }
+    },
+    {
+      "id": "CR-002",
+      "kind": "code",
+      "severity": "minor",
+      "triage": "advisory",
+      "file": "src/pages/settings/administration/MCPManagementPage.tsx",
+      "line": 234,
+      "title": "Catalog-empty message renders during initial load",
+      "problem": "emptyState is passed unconditionally (lines 234-240). Table renders it whenever items is empty (src/components/Table/Table.tsx:470-476), and the loading overlay (Table.tsx:414-418) only covers it visually. The text 'No MCP servers have been added yet' is therefore in the DOM during first load and every refetch that starts from an empty list.",
+      "impact": "Visually covered by the spinner, but exposed to screen readers as a false statement while loading. Trigger: any load with zero items, including first mount.",
+      "recommendation": "Pass emptyState only when not loading, e.g. emptyState={loading ? undefined : (isSearching ? <p>No MCP servers match this search.</p> : <p>No MCP servers have been added yet.</p>)}.",
+      "status": "fixed",
+      "fix": {
+        "change": "Catalog-empty message is suppressed while loading; shown only after the load finishes with zero items",
+        "test": "MCPManagementPage.search.test.tsx: does not show the catalog-empty message while a load is in flight"
+      },
+      "disposition": {
+        "rationale": "fix all chosen",
+        "source": "hitl",
+        "action": "fix-now"
+      }
+    }
+  ],
+  "deferred": [],
+  "coverage_graded_at": "final",
+  "business_review": [],
+  "standards_review": [
+    {
+      "kind": "commit-format",
+      "status": "na",
+      "notes": "Not run: standards audit not dispatched in compact profile."
+    },
+    {
+      "kind": "code-quality",
+      "status": "na",
+      "notes": "Not run: standards audit not dispatched in compact profile."
+    },
+    {
+      "kind": "security",
+      "status": "na",
+      "notes": "Not run: standards audit not dispatched in compact profile."
+    }
+  ],
+  "final_round": {
+    "decision": "approve",
+    "rationale": "Genuine no-spec round: acceptance was not dispatched and the compact profile runs edge-case only, so confidence is low. Both edge-case candidates were confirmed live in the code and graded minor advisory (CR-001 empty-state text keys off unapplied search input; CR-002 catalog-empty message renders during load), so there are no blocking findings. Deferred 0, dismissed 0, reachability gaps none; standards were not run in this profile.",
+    "confidence": "low",
+    "risk_flags": []
+  }
+}
