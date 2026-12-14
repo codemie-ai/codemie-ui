@@ -149,6 +149,7 @@ describe('compareFormData — pristine create form', () => {
       effort: undefined,
       tool_permissions: undefined,
       headroom_config: undefined,
+      codeminion: undefined,
     }
     const initial = JSON.parse(JSON.stringify(current, (_k, v) => (v === undefined ? null : v)))
     return { initial, current }
@@ -182,5 +183,11 @@ describe('compareFormData — pristine create form', () => {
     expect(compareFormData(initial, { ...current, headroom_config: { strategy: 'smart' } })).toBe(
       true
     )
+  })
+
+  it('is dirty after changing codeminion', () => {
+    const { initial, current } = setup()
+    expect(compareFormData(initial, { ...current, codeminion: { enabled: true } })).toBe(true)
+    expect(compareFormData({ ...initial, codeminion: { enabled: true } }, current)).toBe(true)
   })
 })

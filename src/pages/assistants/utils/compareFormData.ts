@@ -76,6 +76,7 @@ export const compareFormData = (initial: any, current: any) => {
     effort: initial.effort ?? null,
     tool_permissions: initial.tool_permissions ?? null,
     headroom_config: initial.headroom_config ?? null,
+    codeminion: initial.codeminion ?? null,
   }
   const normalizedCurrent = {
     ...current,
@@ -95,6 +96,7 @@ export const compareFormData = (initial: any, current: any) => {
     effort: current.effort ?? null,
     tool_permissions: current.tool_permissions ?? null,
     headroom_config: current.headroom_config ?? null,
+    codeminion: current.codeminion ?? null,
   }
 
   if (!initial.project || initial.project === '') {
