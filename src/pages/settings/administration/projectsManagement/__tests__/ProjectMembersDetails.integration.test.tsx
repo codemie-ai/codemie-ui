@@ -115,7 +115,7 @@ describe('ProjectMembersManager — Details action', () => {
     vi.spyOn(projectBudgetsStore, 'listProjectBudgets').mockResolvedValue([])
   })
 
-  it('opens Users management filtered by the member name', async () => {
+  it('opens Users management filtered by the member email and exact user id', async () => {
     renderManager()
 
     await openMenu()
@@ -123,20 +123,48 @@ describe('ProjectMembersManager — Details action', () => {
 
     expect(push).toHaveBeenCalledWith({
       name: 'administration-users',
-      query: { search: 'Jane Doe' },
+      query: { search: 'jane@epam.com', user_id: 'u-1' },
     })
   })
 
   it.each([
-    ['empty name', '', 'jane@epam.com', 'jane@epam.com'],
-    ['null name', null, 'jane@epam.com', 'jane@epam.com'],
-  ])('falls back to email for a member with %s', async (_label, name, email, expected) => {
+    ['email', 'Jane Doe', 'jane@epam.com', 'jane.username', 'jane@epam.com'],
+    ['empty email', 'Jane Doe', '', 'jane.username', 'Jane Doe'],
+    ['null email and empty name', '', null, 'jane.username', 'jane.username'],
+  ])(
+    'searches by %s when it is the first non-empty identifier',
+    async (_label, name, email, username, expected) => {
+      userStore.getUsers = vi.fn().mockResolvedValue(
+        usersResponse([
+          {
+            ...buildUser('u-2', 'ignored', 'ignored@epam.com'),
+            name,
+            email,
+            username,
+          },
+        ])
+      )
+
+      renderManager()
+
+      await openMenu()
+      await userEvent.setup().click(await screen.findByRole('menuitem', { name: /details/i }))
+
+      expect(push).toHaveBeenCalledWith({
+        name: 'administration-users',
+        query: { search: expected, user_id: 'u-2' },
+      })
+    }
+  )
+
+  it('omits user_id when no email, name or username is available', async () => {
     userStore.getUsers = vi.fn().mockResolvedValue(
       usersResponse([
         {
-          ...buildUser('u-2', 'ignored', email),
-          name,
-          username: 'jane.username',
+          ...buildUser('u-3', 'ignored', 'ignored@epam.com'),
+          name: '',
+          email: '',
+          username: '',
         },
       ])
     )
@@ -146,10 +174,10 @@ describe('ProjectMembersManager — Details action', () => {
     await openMenu()
     await userEvent.setup().click(await screen.findByRole('menuitem', { name: /details/i }))
 
-    expect(push).toHaveBeenCalledWith({
-      name: 'administration-users',
-      query: { search: expected },
-    })
+    const [arg] = push.mock.calls[0]
+    expect(arg.query).toEqual({})
+    expect(arg.query).not.toHaveProperty('search')
+    expect(arg.query).not.toHaveProperty('user_id')
   })
 
   it('does not show Details to a viewer without Users tab access', async () => {

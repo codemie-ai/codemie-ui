@@ -999,11 +999,10 @@ const ProjectMembersManager: FC<ProjectMembersManagerProps> = ({
             title: 'Details',
             icon: <InfoSvg className="w-[18px] h-[18px]" />,
             onClick: () => {
+              const search = user.email || user.name || user.username
               router.push({
                 name: 'administration-users',
-                query: {
-                  search: user.name || user.email || user.username,
-                },
+                query: search ? { search, user_id: user.id } : {},
               })
             },
             hidden: !hasUsersTabAccess,

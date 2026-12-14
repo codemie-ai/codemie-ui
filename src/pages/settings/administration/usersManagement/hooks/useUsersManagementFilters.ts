@@ -60,6 +60,13 @@ export const useUsersManagementFilters = () => {
 
   const [filterState, setFilterState] = useState(getSavedFilters())
 
+  // A URL user_id seed (from project member Details) marks one row to highlight. It is read once,
+  // kept apart from the filters, and honored only together with a search seed.
+  const [highlightedUserId, setHighlightedUserId] = useState<string | null>(() => {
+    const seed = getFiltersFromUrl({ simple: ['search', 'user_id'], boolean: [], multiple: [] })
+    return seed.search && typeof seed.user_id === 'string' ? seed.user_id : null
+  })
+
   const filters = useMemo(() => {
     const result = Object.keys(FILTER_INITIAL_STATE).reduce((result, key) => {
       if (filterState[key] === undefined) result[key] = FILTER_INITIAL_STATE[key]
@@ -72,6 +79,9 @@ export const useUsersManagementFilters = () => {
 
   const handleFilterChange = useCallback((newFilters: UsersManagementFilters) => {
     const cleanFilters = cleanObject(newFilters)
+
+    // Any filter change (apply, reset, saved-filter apply, search typing) ends the seeded highlight.
+    setHighlightedUserId(null)
 
     try {
       const isReset = Object.values(newFilters).every((value) => {
@@ -99,5 +109,6 @@ export const useUsersManagementFilters = () => {
   return {
     filters,
     handleFilterChange,
+    highlightedUserId,
   }
 }

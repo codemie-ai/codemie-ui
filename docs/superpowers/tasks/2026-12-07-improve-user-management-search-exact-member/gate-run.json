@@ -1,0 +1,149 @@
+{
+  "schema": 1,
+  "branch": "EPMCDME-18146_improve-user-management-search",
+  "head": "f2a1bcf3e68e26454480b4a1de2820e0b758461a",
+  "runner": "npm",
+  "started_at": "2026-12-07T16:08:55Z",
+  "completed_at": "2026-12-07T16:21:04Z",
+  "status": "PASSED",
+  "drift_detected": false,
+  "gates": [
+    {
+      "id": "lint",
+      "source": "guide",
+      "status": "PASS",
+      "duration_ms": null,
+      "command": "npm run lint",
+      "exit_code": 0,
+      "notes": "Re-run on f2a1bcf3e after the qa-fix import-order commit; eslint printed no errors. Duration not captured this run."
+    },
+    {
+      "id": "typecheck",
+      "source": "guide",
+      "status": "PASS",
+      "duration_ms": null,
+      "command": "npm run typecheck",
+      "exit_code": 0,
+      "notes": "tsc --noEmit printed no TS errors. Duration not captured this run."
+    },
+    {
+      "id": "build",
+      "source": "guide",
+      "status": "PASS",
+      "duration_ms": null,
+      "command": "npm run build",
+      "exit_code": 0,
+      "notes": "Typecheck then vite build; built in 10.64s. Chunk-size and ineffective dynamic-import warnings only. Duration not captured this run."
+    },
+    {
+      "id": "unit-tests",
+      "source": "guide",
+      "status": "PASS",
+      "duration_ms": null,
+      "command": "npm run test:unit:slnt",
+      "exit_code": 0,
+      "notes": "Test Files  1100 passed (1100) | Tests  12004 passed | 1 skipped (12005). Vitest reported Duration 310.65s."
+    },
+    {
+      "id": "integration-tests",
+      "source": "guide",
+      "status": "PASS",
+      "duration_ms": null,
+      "command": "npm run test:integration:slnt",
+      "exit_code": 0,
+      "notes": "Test Files  95 passed (95) | Tests  1270 passed | 1 skipped (1271). Vitest reported Duration 164.43s."
+    },
+    {
+      "id": "secrets",
+      "source": "guide",
+      "status": "PASS",
+      "duration_ms": null,
+      "command": "npm run secrets:check",
+      "exit_code": 0,
+      "notes": "Gitleaks output: 'no leaks found' (working tree scan, about 50.73 MB). Scans working tree only, not git history. Duration not captured this run."
+    },
+    {
+      "id": "license",
+      "source": "guide",
+      "status": "PASS",
+      "duration_ms": null,
+      "command": "npm run license-check",
+      "exit_code": 0,
+      "notes": "Summary printed (MIT 1015, ISC 50, Apache-2.0 35, and others); no 'Found error' on stderr. license-checker was fetched by npx and is not pinned by the project. Duration not captured this run."
+    },
+    {
+      "id": "sonar",
+      "source": "guide",
+      "status": "SKIPPED",
+      "duration_ms": null,
+      "command": "npm run sonar-local",
+      "exit_code": null,
+      "notes": "Skip-if held: SONAR_TOKEN is unset in the process environment (presence check only; value not printed), so the gate was not run. To run locally: export SONAR_TOKEN and make the Sonar host reachable, then run npm run sonar-local. The pre-commit hook also runs this command and sources .env.local, which was not inspected. Only CI or a local scan settles the Sonar quality gate."
+    },
+    {
+      "id": "check-generated-types",
+      "source": "guide",
+      "status": "PASS",
+      "duration_ms": null,
+      "command": "npm run check:generated-types",
+      "exit_code": 0,
+      "notes": "Regenerated src/types/generated/marketplaceManagement.ts (69 schemas, 17 paths); git diff --exit-code clean. Duration not captured this run."
+    },
+    {
+      "id": "test-harness",
+      "source": "guide",
+      "status": "SKIPPED",
+      "deferred_to": "feature-verification",
+      "duration_ms": null,
+      "command": "npm run test-harness",
+      "exit_code": null,
+      "notes": "needs the running app"
+    },
+    {
+      "id": "ui",
+      "source": "guide",
+      "status": "SKIPPED",
+      "duration_ms": null,
+      "command": "none (no UI test script configured)",
+      "exit_code": null,
+      "notes": "UI surface changed but no configured UI test script; end-to-end proof belongs to feature-verification, which runs for every behaviour change."
+    },
+    {
+      "id": "license-headers",
+      "source": "hook",
+      "status": "PASS",
+      "duration_ms": null,
+      "command": "npm run license-headers:check",
+      "exit_code": 0,
+      "notes": "Checked 3107 files, 0 missing license headers. Duration not captured this run."
+    },
+    {
+      "id": "lint-staged",
+      "source": "hook",
+      "status": "SKIPPED",
+      "duration_ms": null,
+      "command": "npx lint-staged",
+      "exit_code": null,
+      "notes": "Ran; output 'No staged files found.' with exit 0, so no tasks executed. Prettier and eslint --fix only apply to staged files, so they are not checked by any gate here; run the hook after staging to cover them."
+    },
+    {
+      "id": "mr-pipeline",
+      "source": "ci",
+      "status": "N/A",
+      "duration_ms": null,
+      "command": "MR pipeline (.gitlab-ci.yml::wait-ci-init)",
+      "exit_code": null,
+      "notes": "External pre-ci-guard template (epm-cdme/codemie-gitlab-templates@0.1.2) that waits on the ci-pipeline and compliance-report contexts; cannot run locally."
+    },
+    {
+      "id": "test-aggregates",
+      "source": "guide",
+      "status": "N/A",
+      "duration_ms": null,
+      "command": "npm test; npm run test:coverage",
+      "exit_code": null,
+      "notes": "Full runs table aggregates over the same unit and integration projects already run as separate gates; not run again."
+    }
+  ],
+  "failures": {}
+}

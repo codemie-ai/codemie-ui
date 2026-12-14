@@ -57,6 +57,8 @@ import UsersManagementBulkActions from './usersManagement/components/UsersManage
 import UsersManagementFilters from './usersManagement/components/UsersManagementFilters'
 import { useUsersManagementFilters } from './usersManagement/hooks/useUsersManagementFilters'
 
+const SELECTED_MEMBER_MISSING_HINT = 'Selected user is not on this page, refine the search'
+
 const createCustomColumn = (key: string, label: string, width: string): ColumnDefinition => ({
   key,
   label,
@@ -93,7 +95,7 @@ const UsersManagementPage: FC = () => {
   const { user: currentUser } = useSnapshot(userStore)
   const { idpManagedEnabled, isAppInfoLoaded } = useSnapshot(appInfoStore)
   const idpLocked = idpManagedEnabled || !isAppInfoLoaded
-  const { filters, handleFilterChange } = useUsersManagementFilters()
+  const { filters, handleFilterChange, highlightedUserId } = useUsersManagementFilters()
   const isAdmin = currentUser?.isAdmin ?? false
   const isMaintainer = currentUser?.isMaintainer ?? false
   const isAuditor = currentUser?.isAuditor ?? false
@@ -310,6 +312,9 @@ const UsersManagementPage: FC = () => {
     loadUsers(0, perPageRef.current, effectiveFilters)
   }, [effectiveFilters, loadUsers])
 
+  const isSelectedMemberMissing =
+    !!highlightedUserId && !isLoading && !users.some((u) => u.id === highlightedUserId)
+
   const handlePageChange = useCallback(
     (page: number, newPerPage?: number) => {
       const perPage = newPerPage ?? pagination.perPage
@@ -326,6 +331,11 @@ const UsersManagementPage: FC = () => {
           className="min-w-0 max-w-full text-xs font-medium break-words"
         >
           {item.name || item.username || '-'}
+          {highlightedUserId != null && item.id === highlightedUserId && (
+            <span className="block mt-1 text-xs-1 font-semibold text-text-secondary">
+              Selected member
+            </span>
+          )}
           {item.is_active === false && (
             <StatusBadge status={StatusEnum.Warning} text="Deactivated" className="mt-1" />
           )}
@@ -467,6 +477,7 @@ const UsersManagementPage: FC = () => {
       handleOpenDetailsPopup,
       handleOpenBudgetModal,
       setResetBudgetUser,
+      highlightedUserId,
     ]
   )
 
@@ -516,6 +527,11 @@ const UsersManagementPage: FC = () => {
           </div>
 
           <div className="relative">
+            <output aria-live="polite" className="block">
+              {isSelectedMemberMissing && (
+                <p className="mb-2 text-sm text-text-tertiary">{SELECTED_MEMBER_MISSING_HINT}</p>
+              )}
+            </output>
             <Table
               idPath="id"
               {...selection}
@@ -523,6 +539,7 @@ const UsersManagementPage: FC = () => {
               selected={selected}
               columnDefinitions={effectiveColumnDefinitions}
               customRenderColumns={customRenderColumns}
+              isRowHighlighted={(u) => highlightedUserId != null && u.id === highlightedUserId}
               loading={isLoading}
               pagination={pagination}
               onPaginationChange={handlePageChange}

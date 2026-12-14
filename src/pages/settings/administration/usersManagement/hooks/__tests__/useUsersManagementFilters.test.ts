@@ -138,3 +138,81 @@ describe('useUsersManagementFilters — is_active', () => {
     expect(checkEmptyFilters({ ...FILTER_INITIAL_STATE, is_active: null })).toBe(true)
   })
 })
+
+describe('useUsersManagementFilters — highlighted user id', () => {
+  beforeEach(() => {
+    userStore.user = { userId: 'filters-user' } as never
+    const store = new Map<string, unknown>()
+    vi.mocked(storage.put).mockImplementation((_user, key, value) => {
+      store.set(key, JSON.parse(JSON.stringify(value)))
+    })
+    vi.mocked(storage.getObject).mockImplementation(
+      ((_user: string, key: string) => store.get(key) ?? {}) as never
+    )
+    window.history.replaceState({}, '', '/')
+  })
+
+  it('returns the seeded user id and keeps user_id out of the filters', () => {
+    window.history.replaceState({}, '', '/?search=jane%40epam.com&user_id=u-1')
+
+    const { result } = renderHook(() => useUsersManagementFilters())
+
+    expect(result.current.highlightedUserId).toBe('u-1')
+    expect(result.current.filters).toEqual({ ...FILTER_INITIAL_STATE, search: 'jane@epam.com' })
+    expect(result.current.filters).not.toHaveProperty('user_id')
+  })
+
+  it('returns null for user_id without a search seed', () => {
+    window.history.replaceState({}, '', '/?user_id=u-1')
+
+    const { result } = renderHook(() => useUsersManagementFilters())
+
+    expect(result.current.highlightedUserId).toBeNull()
+  })
+
+  it('returns null when the URL has a search seed but no user_id', () => {
+    window.history.replaceState({}, '', '/?search=jane')
+
+    const { result } = renderHook(() => useUsersManagementFilters())
+
+    expect(result.current.highlightedUserId).toBeNull()
+  })
+
+  it('clears the highlighted user id when a filter is applied', () => {
+    window.history.replaceState({}, '', '/?search=jane&user_id=u-1')
+    const { result } = renderHook(() => useUsersManagementFilters())
+
+    act(() => result.current.handleFilterChange({ ...result.current.filters, search: 'bob' }))
+
+    expect(result.current.highlightedUserId).toBeNull()
+  })
+
+  it('clears the highlighted user id when filters are reset', () => {
+    window.history.replaceState({}, '', '/?search=jane&user_id=u-1')
+    const { result } = renderHook(() => useUsersManagementFilters())
+
+    act(() => result.current.handleFilterChange({ ...FILTER_INITIAL_STATE }))
+
+    expect(result.current.highlightedUserId).toBeNull()
+  })
+
+  it('never persists user_id as a stored filter', () => {
+    window.history.replaceState({}, '', '/?search=jane&user_id=u-1')
+    const first = renderHook(() => useUsersManagementFilters())
+
+    act(() =>
+      first.result.current.handleFilterChange({ ...first.result.current.filters, is_active: false })
+    )
+
+    expect(USERS_FILTER_KEYS.simple).not.toContain('user_id')
+    expect(FILTER_INITIAL_STATE).not.toHaveProperty('user_id')
+    expect(getFilters(FILTER_ENTITY.USERS_MANAGEMENT, USERS_FILTER_KEYS)).not.toHaveProperty(
+      'user_id'
+    )
+
+    window.history.replaceState({}, '', '/')
+    const second = renderHook(() => useUsersManagementFilters())
+    expect(second.result.current.highlightedUserId).toBeNull()
+    expect(second.result.current.filters).not.toHaveProperty('user_id')
+  })
+})

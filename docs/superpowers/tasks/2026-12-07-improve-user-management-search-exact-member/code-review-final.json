@@ -1,0 +1,172 @@
+{
+  "schema": "sdlc-factory/code-review-final@1",
+  "passed": true,
+  "decision": "approve",
+  "gate_decision": {
+    "gate": "code-review.check",
+    "decision": "approve",
+    "source": "hitl",
+    "rationale": "User approved check round; CR-002 resolved"
+  },
+  "gates": [
+    {
+      "gate": "code-review.final",
+      "decision": "request-changes",
+      "source": "hitl",
+      "rationale": "Fix all chosen: CR-002 fix-now, CR-001 accept (question)"
+    },
+    {
+      "gate": "code-review.check",
+      "decision": "approve",
+      "source": "hitl",
+      "rationale": "User approved check round; CR-002 resolved"
+    }
+  ],
+  "reviewed_head": "b1fa0f1a211c44a1f35bdf51fa7fde2654cc2b10",
+  "rounds": [
+    "final",
+    "check"
+  ],
+  "rationale": "Prior verdict had no blocking findings; the one fix-set advisory (CR-002) is resolved at HEAD diff: Details now pushes an empty query instead of search ''. Edge-case lens gap from the final round is not re-audited here.",
+  "confidence": "low",
+  "check_confidence": "medium",
+  "risk_flags": [],
+  "open": 0,
+  "closed": {
+    "fixed": 0,
+    "moot": 0,
+    "decided": 0,
+    "wont_fix": 0
+  },
+  "findings": [
+    {
+      "id": "CR-001",
+      "kind": "code",
+      "severity": "minor",
+      "triage": "advisory",
+      "type": "question",
+      "file": "src/pages/settings/administration/UsersManagementPage.tsx",
+      "line": 520,
+      "title": "Hint wording for unmatched selected user",
+      "problem": "The hint 'Selected user is not on this page, refine the search' shows whenever the seeded id is absent from the current page's users, including when the user no longer exists or the list is empty/errored. Wording implies paging is the cause.",
+      "impact": "Cosmetic and non-blocking; narrow trigger (deleted user or search miss). Reachability confirmed from the condition at page:519-523.",
+      "recommendation": "Is the current wording intended? Consider neutral text such as 'Selected user was not found in these results'.",
+      "status": "wont-fix",
+      "disposition": {
+        "rationale": "recommended action accepted",
+        "source": "hitl",
+        "action": "accept"
+      }
+    },
+    {
+      "id": "CR-002",
+      "kind": "code",
+      "severity": "minor",
+      "triage": "advisory",
+      "file": "src/pages/settings/administration/projectsManagement/ProjectMembersManager.tsx",
+      "line": 1005,
+      "title": "Details pushes empty search without identifier",
+      "problem": "When a member has no email, name or username, the else branch pushes query { search: '' } instead of omitting it.",
+      "impact": "Narrow trigger: a member with none of the three fields; result is an unfiltered Users list without highlight.",
+      "recommendation": "Omit the query (or use { user_id } alone) when no search string exists.",
+      "status": "resolved",
+      "check_notes": "ProjectMembersManager.tsx:1005 now pushes {} when no search string; test asserts no search and no user_id keys",
+      "fix": {
+        "change": "Details omits the search key when no email, name or username exists; pushes an empty query instead of { search: '' }",
+        "test": "ProjectMembersDetails.integration.test.tsx: omits user_id when no email, name or username is available"
+      },
+      "disposition": {
+        "rationale": "fix all chosen",
+        "source": "hitl",
+        "action": "fix-now"
+      }
+    }
+  ],
+  "deferred": [],
+  "coverage_graded_at": "final",
+  "business_review": [
+    {
+      "kind": "story-ac",
+      "item": "AC1: Details navigates with search = email/name/username and user_id = member id",
+      "status": "pass",
+      "notes": "ProjectMembersManager.tsx:1002-1005; test asserts push args"
+    },
+    {
+      "kind": "story-ac",
+      "item": "AC2: Row whose id equals user_id is visibly highlighted among lookalikes",
+      "status": "pending-stage-7",
+      "notes": "Wired at UsersManagementPage.tsx:531 and tested; visual colour check in both themes is Stage 7"
+    },
+    {
+      "kind": "story-ac",
+      "item": "AC3: Highlighted row is the selected member; no other row highlighted",
+      "status": "pass",
+      "notes": "Strict id equality; test asserts exactly one highlighted row"
+    },
+    {
+      "kind": "story-ac",
+      "item": "AC4: Editing search/filter, reset or saved filters clears highlight and hint",
+      "status": "pass",
+      "notes": "handleFilterChange clears highlight; hook and integration tests cover it"
+    },
+    {
+      "kind": "story-ac",
+      "item": "AC5: Missing user_id gives plain list; unmatched gives non-blocking hint, not while loading",
+      "status": "pass",
+      "notes": "Hint condition at page:519-523; tests cover cases"
+    },
+    {
+      "kind": "story-ac",
+      "item": "AC6: hasUsersTabAccess gating, route name and other navigation unchanged",
+      "status": "pass",
+      "notes": "Only the query argument changed"
+    },
+    {
+      "kind": "spec",
+      "item": "Approach 3: user_id read once at init via URL helper, exposed as highlightedUserId",
+      "status": "pass",
+      "notes": "useUsersManagementFilters.ts lazy useState init"
+    },
+    {
+      "kind": "spec",
+      "item": "Approach 4: user_id not a filter, not persisted or sent to getUsers",
+      "status": "pass",
+      "notes": "Constants untouched; hook test asserts"
+    },
+    {
+      "kind": "spec",
+      "item": "Approach 7 and Non-goals: no Table or backend change, no pinning, no error state",
+      "status": "pass",
+      "notes": "Diff limited to page, manager, hook and tests"
+    },
+    {
+      "kind": "spec",
+      "item": "Risks/tests: push-arg assertion updated, highlight and hint clearing covered",
+      "status": "pass",
+      "notes": "Tests added including loading guard and hostile user_id"
+    }
+  ],
+  "standards_review": [
+    {
+      "kind": "commit-format",
+      "status": "pass",
+      "notes": "3 subjects match the documented EPMCDME-<n>: <Capitalised summary> format with a non-zero ticket number"
+    },
+    {
+      "kind": "code-quality",
+      "status": "na",
+      "notes": "no .ai-run/guides/standards/code-quality.md in the repo and no ref passed; absent standard"
+    },
+    {
+      "kind": "security",
+      "status": "pass",
+      "notes": "security-patterns.md checked against changed files: no HTML sinks, redirects, postMessage or secrets; user_id only compared to row ids"
+    }
+  ],
+  "final_round": {
+    "decision": "approve",
+    "rationale": "Edge-case lens failed (no artifact), so coverage is partial and confidence is low; no blocking findings, 2 advisory, 0 deferred, 8 dismissed as noise (see code-review-dismissed.local.md). AC2 visual check is pending Stage 7.",
+    "confidence": "low",
+    "risk_flags": []
+  }
+}

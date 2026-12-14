@@ -1,0 +1,36 @@
+{
+  "schema": 1,
+  "task": "Make the Project Members Details action open User Management with the exact selected member identified by a unique identifier (user id or email) instead of a non-unique name search (EPMCDME-18146).",
+  "generated": "2026-12-07T00:00:00Z",
+  "dimensions": {
+    "component_scope":      { "score": 4, "label": "L" },
+    "requirements_clarity": { "score": 4, "label": "L" },
+    "technical_risk":       { "score": 5, "label": "XL" },
+    "file_change_estimate": { "score": 3, "label": "M" },
+    "dependencies":         { "score": 1, "label": "XS" },
+    "affected_layers":      { "score": 3, "label": "M" }
+  },
+  "total": 21,
+  "size": "L",
+  "size_legend": {
+    "XS": "6-9 — < half day — plan directly",
+    "S": "10-14 — 1 day — plan directly",
+    "M": "15-20 — 2-3 days — brainstorm first",
+    "L": "21-26 — 4-5 days — brainstorm first",
+    "XL": "27-31 — > 1 sprint — recommend splitting",
+    "XXL": "32-36 — > 1 sprint — must split"
+  },
+  "routing": "brainstorming",
+  "key_reasoning": [
+    { "dimension": "component_scope", "reason": "Touches ProjectMembersManager (Details menu item), the useUsersManagementFilters hook, the URL filter schema in utils/filters.ts and usersManagement/constants.ts, UsersManagementPage/UsersManagementFilters, and store/user.ts getUsers. That is 4+ components across the UI, state and util layers." },
+    { "dimension": "requirements_clarity", "reason": "Acceptance criteria are clear on the goal, but the design is open: how a unique id or email is carried into User Management is not decided (URL query key vs router state), and whether the backend v1/admin/users accepts an id or email filter is unverified. The AC says 'where available', which leaves the fallback behaviour undefined." },
+    { "dimension": "technical_risk", "reason": "Scored XL. The closest precedent is the budgets URL seed (BudgetsManagementPage.tsx), so the frontend pattern is known. The uplift comes from the backend search semantics being outside the repo and unverified, and from AC 2 enumerating a similar-name edge case (trailing numbers) with no existing disambiguation test template (coverage gap in technical-analysis.md Section 4). This is the bump the rubric requires for enumerated edge cases without a matching test template. Email or id in the URL is also visible in the address bar, which is noted but not a listed red flag." },
+    { "dimension": "file_change_estimate", "reason": "About 6-8 modified files across projectsManagement, usersManagement (hooks, constants, components, page), utils and store, with no new files. Tests that assert exact push args and filter seeds would also need updating. Band M." },
+    { "dimension": "dependencies", "reason": "No new packages or version changes. No config or env additions are needed." },
+    { "dimension": "affected_layers", "reason": "UI (menu and filters), state/hook layer, util (URL filter parsing) and the API contract to v1/admin/users. No schema or migration work. Band M." }
+  ],
+  "red_flags_applied": [
+    "Technical Risk bumped from L to XL: AC 2 enumerates a specific similar-name edge case (names differentiated by trailing numbers) and no existing test template covers disambiguation for it."
+  ],
+  "split_recommendation": null
+}
