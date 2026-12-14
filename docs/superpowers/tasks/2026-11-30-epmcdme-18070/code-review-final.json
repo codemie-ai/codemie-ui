@@ -1,0 +1,61 @@
+{
+  "schema": "sdlc-factory/code-review-final@1",
+  "passed": true,
+  "decision": "approve",
+  "gate_decision": {
+    "gate": "code-review.final",
+    "decision": "approve",
+    "source": "hitl",
+    "rationale": "User replied 'continue' to the review approve-or-abort question; 0 findings, empty fix set"
+  },
+  "gates": [
+    {
+      "gate": "code-review.final",
+      "decision": "approve",
+      "source": "hitl",
+      "rationale": "User replied 'continue' to the review approve-or-abort question; 0 findings, empty fix set"
+    }
+  ],
+  "reviewed_head": "4bdc6a5913345b02b2fdac93894dccc984740bce",
+  "rounds": [
+    "final"
+  ],
+  "rationale": "Edge-case lens ran clean (zero findings); acceptance did not run (no spec), so story criteria were not audited and confidence is low. 0 deferred, 0 dismissed; no standards audit expected for the compact profile. Brief at code-review-brief.local.md.",
+  "confidence": "low",
+  "check_confidence": null,
+  "risk_flags": [],
+  "open": 0,
+  "closed": {
+    "fixed": 0,
+    "moot": 0,
+    "decided": 0,
+    "wont_fix": 0
+  },
+  "findings": [],
+  "deferred": [],
+  "coverage_graded_at": "final",
+  "business_review": [],
+  "standards_review": [
+    {
+      "kind": "commit-format",
+      "status": "na",
+      "notes": "No standards audit expected for this profile."
+    },
+    {
+      "kind": "code-quality",
+      "status": "na",
+      "notes": "No standards audit expected for this profile."
+    },
+    {
+      "kind": "security",
+      "status": "na",
+      "notes": "No standards audit expected for this profile."
+    }
+  ],
+  "final_round": {
+    "decision": "approve",
+    "rationale": "Edge-case lens ran clean (zero findings); acceptance did not run (no spec), so story criteria were not audited and confidence is low. 0 deferred, 0 dismissed; no standards audit expected for the compact profile. Brief at code-review-brief.local.md.",
+    "confidence": "low",
+    "risk_flags": []
+  }
+}

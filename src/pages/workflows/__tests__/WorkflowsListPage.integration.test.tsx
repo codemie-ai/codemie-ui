@@ -251,8 +251,9 @@ describe('WorkflowsListPage - Integration', () => {
       renderPage('/workflows/all')
 
       await waitFor(() => {
-        expect(screen.getByText(/5 total uses/i)).toBeInTheDocument()
+        expect(screen.getByText('5 uses')).toBeInTheDocument()
       })
+      expect(screen.getByLabelText('5 total uses')).toBeInTheDocument()
     })
 
     it('does not show marketplace usage for private workflows', async () => {
@@ -266,7 +267,8 @@ describe('WorkflowsListPage - Integration', () => {
 
       await waitForWorkflowLoaded('Test Workflow')
 
-      expect(screen.queryByText(/total uses/i)).not.toBeInTheDocument()
+      expect(screen.queryByText(/^\d+ uses?$/)).not.toBeInTheDocument()
+      expect(screen.queryByRole('status', { name: /total uses?/i })).not.toBeInTheDocument()
     })
 
     it('shows Shared with Project text when workflow is shared', async () => {
@@ -334,7 +336,7 @@ describe('WorkflowsListPage - Integration', () => {
       })
     })
 
-    it('shows singular "1 total use" for one use', async () => {
+    it('shows singular "1 use" for one use', async () => {
       mockAPI(
         'GET',
         'v1/workflows',
@@ -344,8 +346,9 @@ describe('WorkflowsListPage - Integration', () => {
       renderPage('/workflows/all')
 
       await waitFor(() => {
-        expect(screen.getByText('1 total use')).toBeInTheDocument()
+        expect(screen.getByText('1 use')).toBeInTheDocument()
       })
+      expect(screen.getByLabelText('1 total use')).toBeInTheDocument()
     })
   })
 

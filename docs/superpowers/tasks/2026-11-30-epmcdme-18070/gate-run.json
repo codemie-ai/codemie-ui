@@ -1,0 +1,25 @@
+{
+  "schema": 1,
+  "branch": "EPMCDME-18070_use-shared-uses-label",
+  "head": "4bdc6a5913345b02b2fdac93894dccc984740bce",
+  "runner": "npm",
+  "started_at": "2026-11-30T17:35:12Z",
+  "completed_at": "2026-11-30T17:57:00Z",
+  "status": "BLOCKED",
+  "drift_detected": false,
+  "gates": [
+    {"id": "lint", "source": "guide", "status": "PASS", "duration_ms": 93523, "command": "npm run lint", "exit_code": 0},
+    {"id": "typecheck", "source": "guide", "status": "PASS", "duration_ms": 31807, "command": "npm run typecheck", "exit_code": 0},
+    {"id": "unit-tests", "source": "guide", "status": "PASS", "duration_ms": 678795, "command": "npm run test:unit:slnt", "exit_code": 0, "notes": "Test Files  1019 passed (1019); Tests  11133 passed | 1 skipped (11134)"},
+    {"id": "integration-tests", "source": "guide", "status": "PASS", "duration_ms": 374945, "command": "npm run test:integration:slnt", "exit_code": 0, "notes": "Test Files  92 passed (92); Tests  1109 passed | 1 skipped (1110)"},
+    {"id": "secrets", "source": "guide", "status": "PASS", "duration_ms": 18879, "command": "npm run secrets:check", "exit_code": 0, "notes": "gitleaks: no leaks found"},
+    {"id": "license", "source": "guide", "status": "FAIL", "duration_ms": 4144, "command": "npm run license-check", "exit_code": 1, "notes": "Failed twice via npm run on this Windows host: Package \"@adobe/css-tools@4.5.0\" is licensed under \"MIT\" which is not permitted. Likely cause: npm runs scripts via cmd.exe, where the single quotes around the --onlyAllow list are literal, so 'MIT; never matches MIT. The identical npx license-checker invocation run directly from bash exited 0 with a licence summary. Environment/quoting artifact suspected, not a licence violation; caller to rule."},
+    {"id": "sonar", "source": "guide", "status": "SKIPPED", "duration_ms": 0, "command": "npm run sonar-local", "notes": "Guide Skip-if met: SONAR_TOKEN unset. Set SONAR_TOKEN (and reach the Sonar host) to run locally; CI/Sonar will still analyse."},
+    {"id": "license-headers", "source": "hook", "status": "PASS", "duration_ms": 1786, "command": "npm run license-headers:check", "exit_code": 0, "notes": "Checked 2981 files, 0 missing license headers"},
+    {"id": "lint-staged", "source": "hook", "status": "N/A", "command": "npx lint-staged", "notes": "Operates on staged files only; nothing staged. Its prettier/eslint/tsc parts are covered by lint and typecheck."},
+    {"id": "mr-pipeline", "source": "ci", "status": "N/A", "command": "MR pipeline (.gitlab-ci.yml wait-ci-init)", "notes": "External pre-ci-guard waiting on ci-pipeline and compliance-report contexts defined outside this repo; cannot run locally."}
+  ],
+  "failures": {
+    "license": "> ai-assistant@0.0.0 license-check\n> npx license-checker --summary --onlyAllow 'MIT;Apache-2.0;ISC;BSD-2-Clause;BSD-3-Clause;0BSD;CC0-1.0;Unlicense;BlueOak-1.0.0;Python-2.0;CC-BY-4.0;Apache*;(MIT OR CC0-1.0);MulanPSL-2.0;MPL-2.0;LGPL-3.0-only;UNLICENSED'\n\nPackage \"@adobe/css-tools@4.5.0\" is licensed under \"MIT\" which is not permitted by the --onlyAllow flag. Exiting."
+  }
+}

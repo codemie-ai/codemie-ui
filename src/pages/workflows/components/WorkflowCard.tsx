@@ -25,6 +25,7 @@ import Avatar from '@/components/Avatar/Avatar'
 import Button from '@/components/Button'
 import FavoriteButton from '@/components/FavoriteButton/FavoriteButton'
 import RemoveFavoriteConfirmPopup from '@/components/FavoriteButton/RemoveFavoriteConfirmPopup'
+import MarketplaceUsesLabel from '@/components/MarketplaceUsesLabel'
 import Tooltip from '@/components/Tooltip'
 import { AvatarType } from '@/constants/avatar'
 import { CHATS, VIEW_WORKFLOW } from '@/constants/routes'
@@ -40,7 +41,6 @@ import { workflowsStore } from '@/store/workflows'
 import { cn } from '@/utils/utils'
 
 import WorkflowActions from './WorkflowActions'
-import WorkflowMarketplace from './WorkflowMarketplace'
 import WorkflowShared from './WorkflowShared'
 import { WorkflowTemplate } from './WorkflowTemplates'
 import WorkflowStartExecutionPopup from '../details/popups/WorkflowStartExecutionPopup'
@@ -309,7 +309,7 @@ const WorkflowCard: React.FC<WorkflowCardProps> = ({
             {!isTemplate && (
               <div className="flex flex-row ml-auto items-center text-xs gap-3">
                 {workflow.is_global ? (
-                  <WorkflowMarketplace uniqueUsersCount={workflow.unique_users_count} />
+                  <MarketplaceUsesLabel count={workflow.unique_users_count ?? 0} />
                 ) : (
                   <WorkflowShared workflow={workflow} />
                 )}

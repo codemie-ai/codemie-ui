@@ -1,0 +1,31 @@
+{
+  "schema": 1,
+  "task": "Replace the in-file label and PrimeReact tooltip in AssistantCard/StatusLabel.tsx (GLOBAL branch) and WorkflowMarketplace in WorkflowCard.tsx with the shared MarketplaceUsesLabel, delete WorkflowMarketplace and its test, and update/add tests (codemie-ui only, EPMCDME-18070).",
+  "generated": "2026-11-30T00:00:00Z",
+  "dimensions": {
+    "component_scope":      { "score": 2, "label": "S" },
+    "requirements_clarity": { "score": 2, "label": "S" },
+    "technical_risk":       { "score": 2, "label": "S" },
+    "file_change_estimate": { "score": 3, "label": "M" },
+    "dependencies":         { "score": 2, "label": "S" },
+    "affected_layers":      { "score": 1, "label": "XS" }
+  },
+  "total": 12,
+  "size": "S",
+  "size_legend": {
+    "XS": "6-9 — < half day — plan directly",
+    "S": "10-14 — 1 day — plan directly",
+    "M": "15-20 — 2-3 days — brainstorm first",
+    "L": "21-26 — 4-5 days — brainstorm first",
+    "XL": "27-31 — > 1 sprint — recommend splitting",
+    "XXL": "32-36 — > 1 sprint — must split"
+  },
+  "routing": "writing-plans",
+  "key_reasoning": [
+    { "dimension": "file_change_estimate", "reason": "About 5-6 modified files (StatusLabel.tsx, WorkflowCard.tsx, StatusLabel.test.tsx, WorkflowsListPage.integration.test.tsx, WorkflowCard.test.tsx, possibly AssistantCard.test.tsx) plus 2 deletions (WorkflowMarketplace.tsx and its test), no new files, in two page directories (assistants, workflows). Scored M." },
+    { "dimension": "technical_risk", "reason": "The closest pattern is HostedApplicationCard consuming MarketplaceUsesLabel, and StatusLabel already renders the same output (compact/exact helpers, gap-1, output element). The tooltip engine changes from PrimeReact to the global react-tooltip, which is a minor behaviour delta. The shared label does not coerce strings or undefined, so callers must pass a number. The existing StatusLabel and MarketplaceUsesLabel tests already cover the 0/1/1200 variants, so no edge-case bump applies. No security surface is involved. Rollback is trivial." },
+    { "dimension": "component_scope", "reason": "Two leaf presentational components (StatusLabel GLOBAL branch, WorkflowCard global branch) consume an existing shared component, all in the UI layer. The shared label is not modified." }
+  ],
+  "red_flags_applied": [],
+  "split_recommendation": null
+}

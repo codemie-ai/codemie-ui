@@ -13,14 +13,12 @@
 // limitations under the License.
 //
 
-import React, { useMemo } from 'react'
+import React from 'react'
 
-import DiagramSvg from '@/assets/icons/diagram.svg?react'
 import NotSharedSvg from '@/assets/icons/shared-no.svg?react'
 import SharedSvg from '@/assets/icons/shared-yes.svg?react'
-import Tooltip from '@/components/Tooltip'
+import MarketplaceUsesLabel from '@/components/MarketplaceUsesLabel'
 import { Assistant } from '@/types/entity/assistant'
-import { formatExactCount, formatMetricCount } from '@/utils/helpers'
 
 interface StatusLabelProps {
   assistant: Assistant
@@ -30,7 +28,6 @@ interface StatusLabelProps {
 }
 
 const STATUS_TEXT = {
-  GLOBAL: 'total uses',
   SHARED: 'Shared with project',
   NOT_SHARED: 'Not shared with project',
   UNKNOWN: 'Unknown',
@@ -60,10 +57,9 @@ const StatusLabel: React.FC<StatusLabelProps> = ({
   const statusType = getStatusType()
   const count = Number(assistant.unique_users_count ?? 0)
 
-  const tooltipTargetClass = useMemo(() => {
-    const id = assistant.id || assistant.slug
-    return 'status-tooltip-target-' + id
-  }, [assistant.id, assistant.slug])
+  if (statusType === StatusType.GLOBAL) {
+    return <MarketplaceUsesLabel count={count} />
+  }
 
   // Unreachable today (getStatusType only returns OWNED when isOwned is true); kept defensive
   // for a future caller that passes isOwned=false with no isShared flag.
@@ -83,8 +79,6 @@ const StatusLabel: React.FC<StatusLabelProps> = ({
 
   const getStatusText = (type: StatusType): string => {
     switch (type) {
-      case StatusType.GLOBAL:
-        return `${formatMetricCount(count)} ${count === 1 ? 'use' : 'uses'}`
       case StatusType.SHARED:
         return STATUS_TEXT.SHARED
       case StatusType.OWNED:
@@ -95,37 +89,20 @@ const StatusLabel: React.FC<StatusLabelProps> = ({
     }
   }
 
-  const getExactStatusText = (type: StatusType): string => {
-    if (type === StatusType.GLOBAL) {
-      return `${formatExactCount(count)} ${count === 1 ? 'total use' : 'total uses'}`
-    }
-    return getStatusText(type)
-  }
-
   const getStatusIcon = () => {
-    if (statusType === StatusType.GLOBAL) {
-      return <DiagramSvg />
-    }
-
     if (statusType === StatusType.SHARED) {
       return <SharedSvg />
     }
     return <NotSharedSvg />
   }
 
-  const isGlobal = statusType === StatusType.GLOBAL
-
   return (
     <output
-      aria-label={getExactStatusText(statusType)}
-      className={`flex flex-row items-center text-xs ${
-        isGlobal ? 'gap-1' : 'gap-3'
-      } whitespace-nowrap ${isGlobal ? tooltipTargetClass : ''}`}
-      data-pr-tooltip={isGlobal ? getExactStatusText(statusType) : undefined}
+      aria-label={getStatusText(statusType)}
+      className="flex flex-row items-center gap-3 whitespace-nowrap text-xs"
     >
       {getStatusIcon()}
       {getStatusText(statusType)}
-      {isGlobal && <Tooltip target={'.' + tooltipTargetClass} position="top" showDelay={100} />}
     </output>
   )
 }

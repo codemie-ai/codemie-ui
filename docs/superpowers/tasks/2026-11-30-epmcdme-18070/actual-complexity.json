@@ -1,0 +1,23 @@
+{
+  "schema": 1,
+  "generated": "2026-11-30T00:00:00Z",
+  "dimensions": {
+    "component_scope":      { "score": 2, "label": "S" },
+    "requirements_clarity": { "score": 2, "label": "S" },
+    "technical_risk":       { "score": 1, "label": "XS" },
+    "file_change_estimate": { "score": 4, "label": "L" },
+    "dependencies":         { "score": 1, "label": "XS" },
+    "affected_layers":      { "score": 1, "label": "XS" }
+  },
+  "total": 11,
+  "size": "S",
+  "band_range": "10-14",
+  "files_changed": 7,
+  "routing": "writing-plans",
+  "key_reasoning": [
+    { "dimension": "file_change_estimate", "reason": "7 files per diffstat (4 source/deletion, 3 test files); maps to L by file count, but the net change is small (+66/-107) and spread across two sibling directories of the UI layer." },
+    { "dimension": "component_scope", "reason": "Two card components (assistant StatusLabel, WorkflowCard) swap in the existing shared MarketplaceUsesLabel; WorkflowMarketplace deleted. No new abstractions, single UI layer." }
+  ],
+  "red_flags_applied": [],
+  "split_recommendation": null
+}

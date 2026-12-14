@@ -14,15 +14,11 @@
 //
 
 import { render, screen } from '@testing-library/react'
-import { expect, describe, it, vi } from 'vitest'
+import { expect, describe, it } from 'vitest'
 
 import { Assistant } from '@/types/entity/assistant'
 
 import StatusLabel from '../StatusLabel'
-
-vi.mock('@/components/Tooltip', () => ({
-  default: () => null,
-}))
 
 describe('StatusLabel', () => {
   const createMockAssistant = (isGlobal = false): Assistant =>
@@ -87,7 +83,8 @@ describe('StatusLabel', () => {
     const statusElement = screen.getByRole('status')
     expect(statusElement).toHaveTextContent('20.9K uses')
     expect(statusElement).toHaveAttribute('aria-label', '20,900 total uses')
-    expect(statusElement).toHaveAttribute('data-pr-tooltip', '20,900 total uses')
+    expect(statusElement).toHaveAttribute('data-tooltip-content', '20,900 total uses')
+    expect(statusElement).not.toHaveAttribute('data-pr-tooltip')
   })
 
   it('has a 4px gap between icon and value for the GLOBAL status', () => {

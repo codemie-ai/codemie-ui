@@ -62,4 +62,51 @@ describe('WorkflowCard', () => {
     render(<WorkflowCard workflow={makeWorkflow({ shared: true })} />)
     expect(screen.getByText('Shared with Project')).toBeInTheDocument()
   })
+
+  describe('uses label', () => {
+    const renderGlobal = (unique_users_count?: number) =>
+      render(<WorkflowCard workflow={makeWorkflow({ is_global: true, unique_users_count })} />)
+
+    it('shows the compact caption with the exact count in aria-label and tooltip', () => {
+      renderGlobal(1200)
+
+      expect(screen.getByText('1.2K uses')).toBeInTheDocument()
+      const label = screen.getByLabelText('1,200 total uses')
+      expect(label).toHaveAttribute('data-tooltip-content', '1,200 total uses')
+    })
+
+    it('shows plural wording for a small count', () => {
+      renderGlobal(5)
+
+      expect(screen.getByText('5 uses')).toBeInTheDocument()
+      expect(screen.getByLabelText('5 total uses')).toBeInTheDocument()
+    })
+
+    it('shows singular wording for one use', () => {
+      renderGlobal(1)
+
+      expect(screen.getByText('1 use')).toBeInTheDocument()
+      expect(screen.getByLabelText('1 total use')).toBeInTheDocument()
+    })
+
+    it('shows zero uses for a count of 0', () => {
+      renderGlobal(0)
+
+      expect(screen.getByText('0 uses')).toBeInTheDocument()
+      expect(screen.getByLabelText('0 total uses')).toBeInTheDocument()
+    })
+
+    it('shows "0 uses" when the count is missing', () => {
+      renderGlobal()
+
+      expect(screen.getByText('0 uses')).toBeInTheDocument()
+    })
+
+    it('shows no uses label for a non-global workflow', () => {
+      render(<WorkflowCard workflow={makeWorkflow({ is_global: false, unique_users_count: 7 })} />)
+
+      expect(screen.queryByRole('status')).not.toBeInTheDocument()
+      expect(screen.queryByText(/^\d+ uses?$/)).not.toBeInTheDocument()
+    })
+  })
 })
