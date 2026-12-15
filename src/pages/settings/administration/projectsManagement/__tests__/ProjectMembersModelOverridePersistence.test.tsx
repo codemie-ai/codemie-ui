@@ -13,7 +13,7 @@
 // limitations under the License.
 //
 
-import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
+import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 import ProjectMembersManager from '@/pages/settings/administration/projectsManagement/ProjectMembersManager'
@@ -111,6 +111,41 @@ const openOverrideModalForRow = async (userName: string) => {
   fireEvent.click(overrideItem)
   await screen.findByTestId('model-override-modal')
 }
+
+const overrideRecord = (userId: string) => ({
+  id: `ov-${userId}`,
+  user_id: userId,
+  project_name: 'Test Project',
+  allowed_models: ['gpt-4'],
+  default_model: 'gpt-4',
+  created_at: '',
+  updated_at: '',
+})
+const ALL_PROJECT = { 'gpt-4': 'project', 'claude-3': 'project', llama: 'project' } as const
+const AVAILABILITY = { 'gpt-4': true, 'claude-3': true, llama: true }
+const SOME_OVERRIDES = { 'gpt-4': 'project', 'claude-3': 'disabled', llama: 'project' } as const
+
+const selectBothAndOpenBulkModal = async (container: HTMLElement) => {
+  await screen.findByText('Custom User')
+  await screen.findByText('Project User')
+  await waitFor(() => expect(userModelOverridesStore.listUserModelOverrides).toHaveBeenCalled())
+  const checkboxes = getRowCheckboxes(container)
+  fireEvent.click(checkboxes[0])
+  fireEvent.click(checkboxes[1])
+  fireEvent.click(await screen.findByText('Bulk Actions'))
+  fireEvent.click(await screen.findByText('Override models'))
+  await screen.findByTestId('model-override-modal')
+}
+
+const twoUsers = () =>
+  vi
+    .fn()
+    .mockResolvedValue(
+      usersResponse([
+        buildUser('u-1', 'Custom User', 'custom@epam.com'),
+        buildUser('u-2', 'Project User', 'project@epam.com'),
+      ])
+    )
 
 describe('ProjectMembersManager — model override persistence', () => {
   afterEach(cleanup)
@@ -530,40 +565,6 @@ describe('ProjectMembersManager — model override persistence', () => {
   })
 
   describe('reset to project settings', () => {
-    const overrideRecord = (userId: string) => ({
-      id: `ov-${userId}`,
-      user_id: userId,
-      project_name: 'Test Project',
-      allowed_models: ['gpt-4'],
-      default_model: 'gpt-4',
-      created_at: '',
-      updated_at: '',
-    })
-    const ALL_PROJECT = { 'gpt-4': 'project', 'claude-3': 'project', llama: 'project' } as const
-    const AVAILABILITY = { 'gpt-4': true, 'claude-3': true, llama: true }
-
-    const selectBothAndOpenBulkModal = async (container: HTMLElement) => {
-      await screen.findByText('Custom User')
-      await screen.findByText('Project User')
-      await waitFor(() => expect(userModelOverridesStore.listUserModelOverrides).toHaveBeenCalled())
-      const checkboxes = getRowCheckboxes(container)
-      fireEvent.click(checkboxes[0])
-      fireEvent.click(checkboxes[1])
-      fireEvent.click(await screen.findByText('Bulk Actions'))
-      fireEvent.click(await screen.findByText('Override models'))
-      await screen.findByTestId('model-override-modal')
-    }
-
-    const twoUsers = () =>
-      vi
-        .fn()
-        .mockResolvedValue(
-          usersResponse([
-            buildUser('u-1', 'Custom User', 'custom@epam.com'),
-            buildUser('u-2', 'Project User', 'project@epam.com'),
-          ])
-        )
-
     it('deletes the override of a single user', async () => {
       userStore.getUsers = vi
         .fn()
@@ -711,5 +712,209 @@ describe('ProjectMembersManager — model override persistence', () => {
       expect(toaster.error).toHaveBeenCalledWith(expect.stringContaining('still loading'))
     )
     expect(screen.queryByTestId('model-override-modal')).not.toBeInTheDocument()
+  })
+
+  describe('selection after applying from the bulk bar', () => {
+    const renderTwoUsers = () => {
+      userStore.getUsers = twoUsers()
+      return render(<ProjectMembersManager project={mockProject} isUserModelOverrideEnabled />)
+    }
+
+    const expectSelectionCleared = async (container: HTMLElement) => {
+      await waitFor(() => expect(screen.queryByText(/^\d{1,4} selected$/)).not.toBeInTheDocument())
+      expect(getRowCheckboxes(container).every((checkbox) => !checkbox.checked)).toBe(true)
+    }
+
+    const selectUsersAndOpenFromRow = async (container: HTMLElement, indexes: number[]) => {
+      await screen.findByText('Custom User')
+      await screen.findByText('Project User')
+      await waitFor(() => expect(userModelOverridesStore.listUserModelOverrides).toHaveBeenCalled())
+      indexes.forEach((index) => fireEvent.click(getRowCheckboxes(container)[index]))
+    }
+
+    it('clears the selection after a bulk grant', async () => {
+      const { container } = renderTwoUsers()
+      await selectBothAndOpenBulkModal(container)
+      expect(screen.getByText('2 selected')).toBeInTheDocument()
+
+      await latestOnApply!({ ...SOME_OVERRIDES }, 'gpt-4', false, AVAILABILITY)
+
+      expect(userModelOverridesStore.batchUserModelOverrides).toHaveBeenCalled()
+      await expectSelectionCleared(container)
+    })
+
+    it('clears the selection after a bulk revoke', async () => {
+      userModelOverridesStore.listUserModelOverrides = vi
+        .fn()
+        .mockResolvedValue([overrideRecord('u-1'), overrideRecord('u-2')])
+      const { container } = renderTwoUsers()
+      await selectBothAndOpenBulkModal(container)
+
+      await latestOnApply!({ ...ALL_PROJECT }, 'gpt-4', false, AVAILABILITY)
+
+      expect(userModelOverridesStore.batchUserModelOverrides).toHaveBeenCalledWith(
+        'Test Project',
+        { operation: 'revoke', user_ids: ['u-1', 'u-2'] },
+        true
+      )
+      await expectSelectionCleared(container)
+    })
+
+    it('clears the selection after a revoke that has nothing to revoke', async () => {
+      const { container } = renderTwoUsers()
+      await selectBothAndOpenBulkModal(container)
+
+      await latestOnApply!({ ...ALL_PROJECT }, 'gpt-4', false, AVAILABILITY)
+
+      expect(userModelOverridesStore.batchUserModelOverrides).not.toHaveBeenCalled()
+      expect(userModelOverridesStore.deleteUserModelOverride).not.toHaveBeenCalled()
+      await expectSelectionCleared(container)
+    })
+
+    it('clears the selection when the save succeeds but the refresh fails', async () => {
+      vi.spyOn(console, 'error').mockImplementation(() => {})
+      const { container } = renderTwoUsers()
+      await selectBothAndOpenBulkModal(container)
+      userModelOverridesStore.listUserModelOverrides = vi
+        .fn()
+        .mockRejectedValue(new Error('network'))
+
+      await latestOnApply!({ ...SOME_OVERRIDES }, 'gpt-4', false, AVAILABILITY)
+
+      expect(toaster.error).toHaveBeenCalledWith(expect.stringContaining('could not be refreshed'))
+      await expectSelectionCleared(container)
+    })
+
+    it('keeps the selection and the modal when the save fails', async () => {
+      vi.spyOn(console, 'error').mockImplementation(() => {})
+      userModelOverridesStore.batchUserModelOverrides = vi.fn().mockRejectedValue(new Error('boom'))
+      const { container } = renderTwoUsers()
+      await selectBothAndOpenBulkModal(container)
+
+      await latestOnApply!({ ...SOME_OVERRIDES }, 'gpt-4', false, AVAILABILITY)
+
+      expect(toaster.error).toHaveBeenCalled()
+      expect(screen.getByTestId('model-override-modal')).toBeInTheDocument()
+      expect(screen.getByText('2 selected')).toBeInTheDocument()
+      expect(getRowCheckboxes(container).every((checkbox) => checkbox.checked)).toBe(true)
+    })
+
+    it('clears the selection when one user is selected and applied from the bar', async () => {
+      const { container } = renderTwoUsers()
+      await selectUsersAndOpenFromRow(container, [0])
+      fireEvent.click(await screen.findByText('Bulk Actions'))
+      fireEvent.click(await screen.findByText('Override models'))
+      await screen.findByTestId('model-override-modal')
+      expect(screen.getByText('1 selected')).toBeInTheDocument()
+
+      await latestOnApply!({ ...SOME_OVERRIDES }, 'gpt-4', false, AVAILABILITY)
+
+      expect(userModelOverridesStore.setUserModelOverride).toHaveBeenCalled()
+      await expectSelectionCleared(container)
+    })
+
+    it('leaves the selection empty when applying from the row menu with nothing selected', async () => {
+      const { container } = renderTwoUsers()
+      await screen.findByText('Custom User')
+      await screen.findByText('Project User')
+      await waitFor(() => expect(userModelOverridesStore.listUserModelOverrides).toHaveBeenCalled())
+      await openOverrideModalForRow('Custom User')
+
+      await latestOnApply!({ ...SOME_OVERRIDES }, 'gpt-4', false, AVAILABILITY)
+
+      expect(userModelOverridesStore.setUserModelOverride).toHaveBeenCalled()
+      await expectSelectionCleared(container)
+      expect(toaster.error).not.toHaveBeenCalled()
+    })
+
+    it('keeps the sole selected user selected when applying from the row menu', async () => {
+      const { container } = renderTwoUsers()
+      await selectUsersAndOpenFromRow(container, [0])
+      await openOverrideModalForRow('Custom User')
+
+      await latestOnApply!({ ...SOME_OVERRIDES }, 'gpt-4', false, AVAILABILITY)
+
+      expect(userModelOverridesStore.setUserModelOverride).toHaveBeenCalled()
+      await waitFor(() =>
+        expect(screen.queryByTestId('model-override-modal')).not.toBeInTheDocument()
+      )
+      expect(screen.getByText('1 selected')).toBeInTheDocument()
+      expect(getRowCheckboxes(container)[0].checked).toBe(true)
+    })
+
+    describe('origin does not leak between popup sessions', () => {
+      const openFromBar = async () => {
+        fireEvent.click(await screen.findByText('Bulk Actions'))
+        fireEvent.click(await screen.findByText('Override models'))
+        await screen.findByTestId('model-override-modal')
+      }
+
+      const cancelModal = async () => {
+        act(() => latestModalProps.onClose())
+        await waitFor(() =>
+          expect(screen.queryByTestId('model-override-modal')).not.toBeInTheDocument()
+        )
+      }
+
+      it('keeps the sole selected user after bar open, cancel, then row-menu apply', async () => {
+        const { container } = renderTwoUsers()
+        await selectUsersAndOpenFromRow(container, [0])
+        await openFromBar()
+        await cancelModal()
+
+        await openOverrideModalForRow('Custom User')
+        await latestOnApply!({ ...SOME_OVERRIDES }, 'gpt-4', false, AVAILABILITY)
+
+        await waitFor(() =>
+          expect(screen.queryByTestId('model-override-modal')).not.toBeInTheDocument()
+        )
+        expect(screen.getByText('1 selected')).toBeInTheDocument()
+        expect(getRowCheckboxes(container)[0].checked).toBe(true)
+      })
+
+      it('keeps the sole selected user after bar save error, cancel, then row-menu apply', async () => {
+        vi.spyOn(console, 'error').mockImplementation(() => {})
+        userModelOverridesStore.setUserModelOverride = vi
+          .fn()
+          .mockRejectedValueOnce(new Error('boom'))
+          .mockResolvedValue({})
+        const { container } = renderTwoUsers()
+        await selectUsersAndOpenFromRow(container, [0])
+        await openFromBar()
+
+        await latestOnApply!({ ...SOME_OVERRIDES }, 'gpt-4', false, AVAILABILITY)
+        expect(toaster.error).toHaveBeenCalled()
+        expect(screen.getByTestId('model-override-modal')).toBeInTheDocument()
+        await cancelModal()
+
+        await openOverrideModalForRow('Custom User')
+        await latestOnApply!({ ...SOME_OVERRIDES }, 'gpt-4', false, AVAILABILITY)
+
+        await waitFor(() =>
+          expect(screen.queryByTestId('model-override-modal')).not.toBeInTheDocument()
+        )
+        expect(userModelOverridesStore.setUserModelOverride).toHaveBeenCalledTimes(2)
+        expect(screen.getByText('1 selected')).toBeInTheDocument()
+        expect(getRowCheckboxes(container)[0].checked).toBe(true)
+      })
+
+      it('selects nothing and raises no error for a row-menu apply after a cleared bar apply', async () => {
+        const { container } = renderTwoUsers()
+        await selectUsersAndOpenFromRow(container, [0])
+        await openFromBar()
+        await latestOnApply!({ ...SOME_OVERRIDES }, 'gpt-4', false, AVAILABILITY)
+        await expectSelectionCleared(container)
+
+        await openOverrideModalForRow('Project User')
+        await latestOnApply!({ ...SOME_OVERRIDES }, 'gpt-4', false, AVAILABILITY)
+
+        await waitFor(() =>
+          expect(screen.queryByTestId('model-override-modal')).not.toBeInTheDocument()
+        )
+        expect(userModelOverridesStore.setUserModelOverride).toHaveBeenCalledTimes(2)
+        await expectSelectionCleared(container)
+        expect(toaster.error).not.toHaveBeenCalled()
+      })
+    })
   })
 })

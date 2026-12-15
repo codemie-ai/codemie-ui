@@ -1,0 +1,88 @@
+{
+  "schema": 1,
+  "branch": "EPMCDME-17879_fix-issue",
+  "head": "7eaebade6d54f14b3351b7d225923b62028d8b82",
+  "runner": "npm",
+  "started_at": "2026-12-10T10:31:32.619448+00:00",
+  "completed_at": "2026-12-10T10:31:32.619448+00:00",
+  "status": "BLOCKED",
+  "drift_detected": false,
+  "gates": [
+    {
+      "id": "lint",
+      "source": "guide",
+      "status": "FAIL",
+      "duration_ms": 52947,
+      "command": "npm run lint",
+      "exit_code": 1,
+      "notes": "1 eslint import/order error in src/pages/dataSources/components/DataSourceDetails.tsx, a file not in the branch diff. Auto-fix (npm run lint:fix) NOT run: it would rewrite source outside run_dir, which this runner may not write."
+    },
+    {
+      "id": "typecheck",
+      "source": "guide",
+      "status": "PASS",
+      "duration_ms": 26397,
+      "command": "npm run typecheck",
+      "exit_code": 0
+    },
+    {
+      "id": "unit-tests",
+      "source": "guide",
+      "status": "FAIL",
+      "duration_ms": 497761,
+      "command": "npm run test:unit:slnt",
+      "exit_code": 1,
+      "notes": "Test Files  1 failed | 1120 passed (1121); Tests 16 failed | 12331 passed. All failures in src/authentication/keycloak-theme/login/__tests__/literals.test.ts (vendor-literal check), unrelated to branch diff."
+    },
+    {
+      "id": "integration-tests",
+      "source": "guide",
+      "status": "PASS",
+      "duration_ms": 235315,
+      "command": "npm run test:integration:slnt",
+      "exit_code": 0,
+      "notes": "Test Files  94 passed (94); Tests 1273 passed | 1 skipped"
+    },
+    {
+      "id": "secrets",
+      "source": "guide",
+      "status": "PASS",
+      "duration_ms": 15145,
+      "command": "npm run secrets:check",
+      "exit_code": 0,
+      "notes": "gitleaks: no leaks found"
+    },
+    {
+      "id": "license",
+      "source": "guide",
+      "status": "FAIL",
+      "duration_ms": 3292,
+      "command": "npm run license-check",
+      "exit_code": 1,
+      "notes": "Verbatim npm script fails on Windows: Package @adobe/css-tools@4.5.0 is licensed under MIT which is not permitted by --onlyAllow (cmd.exe passes single quotes literally, so first allow entry becomes 'MIT). The same npx license-checker command run directly in bash exits 0 with a summary. Environmental, not a real licence violation."
+    },
+    {
+      "id": "sonar",
+      "source": "guide",
+      "status": "SKIPPED",
+      "duration_ms": 0,
+      "command": "npm run sonar-local",
+      "exit_code": null,
+      "notes": "Skip if SONAR_TOKEN unset: it is unset locally. Set SONAR_TOKEN and reach the Sonar host to run it."
+    },
+    {
+      "id": "license-headers",
+      "source": "hook",
+      "status": "PASS",
+      "duration_ms": 1625,
+      "command": "npm run license-headers:check",
+      "exit_code": 0,
+      "notes": "Checked 3138 files, 0 missing license headers."
+    }
+  ],
+  "failures": {
+    "lint": "npm notice run ai-assistant@0.0.0 lint\nnpm notice run eslint . --ext .js,.jsx,.cjs,.mjs,.tsx,.ts --ignore-path .gitignore\n\nC:\\Dev\\codemie-dev\\codemie-ui\\src\\pages\\dataSources\\components\\DataSourceDetails.tsx\n  75:1  error  `../utils/canCloneDataSource` import should occur before import of `./DataSourceForm/IndexTypeField/IndexTypeSharePoint`  import/order\n\n\u2716 1 problem (1 error, 0 warnings)\n  1 error and 0 warnings potentially fixable with the `--fix` option.\n\n",
+    "unit-tests": "AssertionError: expected '// Copyright 2026 EPAM Systems, Inc. \u2026' not to match /codemie|epam|ai\\/run/run\n\n- Expected:\n/codemie|epam|ai\\/run/i\n\n+ Received:\n\"// Copyright 2026 EPAM Systems, Inc. (\\\"EPAM\\\")\n//\n// Licensed under the Apache License, Version 2.0 (the \\\"License\\\");\n// you may not use this file except in compliance with the License.\n// You may obtain a copy of the License at\n//\n//     http://www.apache.org/licenses/LICENSE-2.0\n//\n// Unless required by applicable law or agreed to in writing, software\n// distributed under the License is distributed on an \\\"AS IS\\\" BASIS,\n// WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.\n// See the License for the specific language governing permissions and\n// limitations under the License.\nimport faviconIco from '@/assets/images/favicons/favicon.ico'\nimport faviconSvg from '@/assets/images/favicons/favicon.svg'\n\n\nexport const VENDOR_DEFAULT_THEME_NAME = 'codemie'\nexport const VENDOR_DEFAULT_PRODUCT_NAME = 'CodeMie'\nexport const VENDOR_DEFAULT_TAB_TITLE = 'EPAM AI/Run CodeMie'\nexport const VENDOR_DEFAULT_FAVICON = faviconIco\nexport const VENDOR_DEFAULT_FAVICON_SVG = faviconSvg\n\"\n\n \u276f src/authentication/keycloak-theme/login/__tests__/literals.test.ts:61:22\n     59|       text = text.split(ALLOWED_THEME_ID.literal).join('')\n     60|     }\n     61|     expect(text).not.toMatch(VENDOR)\n       |                      ^\n     62|   })\n     63| })\n\n\u23af\u23af\u23af\u23af\u23af\u23af\u23af\u23af\u23af\u23af\u23af\u23af\u23af\u23af\u23af\u23af\u23af\u23af\u23af\u23af\u23af\u23af[16/32]\u23af\n\n\n Test Files  1 failed | 1120 passed (1121)\n      Tests  16 failed | 12331 passed | 1 skipped (12348)\n   Start at  10:15:22\n   Duration  492.47s (environment 29%, tests 26%, import 25%, setup 12%, transform 8%)\n\nEnvironment  |unit| jsdom was created 1121 times \u00b7 382.67s total, 29% of tracked time\n             create it once per worker with pool: 'vmThreads' (keeps per-file isolation) or isolate: false (shares it across files)\n             learn more: https://vitest.dev/guide/improving-performance#test-environments\n\n",
+    "license": "npm notice run ai-assistant@0.0.0 license-check\nnpm notice run npx license-checker --summary --onlyAllow 'MIT;Apache-2.0;ISC;BSD-2-Clause;BSD-3-Clause;0BSD;CC0-1.0;Unlicense;BlueOak-1.0.0;Python-2.0;CC-BY-4.0;Apache*;(MIT OR CC0-1.0);MulanPSL-2.0;MPL-2.0;LGPL-3.0-only;UNLICENSED'\nnpm notice run ai-assistant@0.0.0 npx\nnpm notice run ^\"license-checker^\" --summary --onlyAllow 'MIT;Apache-2.0;ISC;BSD-2-Clause;BSD-3-Clause;0BSD;CC0-1.0;Unlicense;BlueOak-1.0.0;Python-2.0;CC-BY-4.0;Apache*;(MIT OR CC0-1.0);MulanPSL-2.0;MPL-2.0;LGPL-3.0-only;UNLICENSED'\nPackage \"@adobe/css-tools@4.5.0\" is licensed under \"MIT\" which is not permitted by the --onlyAllow flag. Exiting.\n"
+  }
+}

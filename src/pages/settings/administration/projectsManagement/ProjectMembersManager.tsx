@@ -380,6 +380,7 @@ const ProjectMembersManager: FC<ProjectMembersManagerProps> = ({
     category: BudgetCategory | null
   } | null>(null)
   const [modelOverrideUsers, setModelOverrideUsers] = useState<UserListItem[]>([])
+  const [modelOverrideFromBar, setModelOverrideFromBar] = useState(false)
   const [modelOverrides, setModelOverrides] = useState<Record<string, ModelOverrideMap>>({})
   const [modelDefaults, setModelDefaults] = useState<Record<string, string>>({})
   const [modelOverrideEnabled, setModelOverrideEnabled] = useState<Record<string, boolean>>({})
@@ -831,7 +832,7 @@ const ProjectMembersManager: FC<ProjectMembersManagerProps> = ({
   )
 
   const openModelOverrides = useCallback(
-    (members: UserListItem[]) => {
+    (members: UserListItem[], fromBar = false) => {
       // An empty map from a pending or failed load would make Apply revoke or overwrite real overrides.
       if (modelOverridesStatus !== 'ready') {
         toaster.error(
@@ -842,9 +843,15 @@ const ProjectMembersManager: FC<ProjectMembersManagerProps> = ({
         return
       }
       setModelOverrideUsers(members)
+      setModelOverrideFromBar(fromBar)
     },
     [modelOverridesStatus]
   )
+
+  const closeModelOverrides = useCallback(() => {
+    setModelOverrideUsers([])
+    setModelOverrideFromBar(false)
+  }, [])
 
   // Returns false only when the overrides could not be (re)loaded.
   const loadModelOverrides = useCallback(async (): Promise<boolean> => {
@@ -1018,7 +1025,7 @@ const ProjectMembersManager: FC<ProjectMembersManagerProps> = ({
           {
             title: 'Override models',
             icon: <AiGenerateSvg className="w-[18px] h-[18px]" />,
-            onClick: () => openModelOverrides([user]),
+            onClick: () => openModelOverrides([user], false),
             hidden: !isUserModelOverrideEnabled,
             disabled: selected.length > 1 || (selected.length === 1 && selected[0].id !== user.id),
           }
@@ -1128,7 +1135,7 @@ const ProjectMembersManager: FC<ProjectMembersManagerProps> = ({
               refresh={refreshFromFirstPage}
               onSuccess={onMembersChanged}
               onBudgetsChanged={refreshBudgets}
-              onOverrideModels={() => openModelOverrides(selected)}
+              onOverrideModels={() => openModelOverrides(selected, true)}
               isUserModelOverrideEnabled={isUserModelOverrideEnabled}
               analyticsHref={bulkAnalyticsHref}
               analyticsDisabled={!budgetsLoaded || isBulkAnalyticsOverLimit}
@@ -1258,8 +1265,9 @@ const ProjectMembersManager: FC<ProjectMembersManagerProps> = ({
           modelOverrideUsers.length === 1 ? modelDefaults[modelOverrideUsers[0].id] : undefined
         }
         defaultModelsByUser={modelDefaults}
-        onClose={() => setModelOverrideUsers([])}
+        onClose={closeModelOverrides}
         onApply={async (overrides, defaultModel, hasCustomDefault, projectAvailability) => {
+          const clearAfterSave = modelOverrideFromBar
           const hasExplicitOverrides = Object.keys(getExplicitModelOverrides(overrides)).length > 0
           const userIds = modelOverrideUsers.map((user) => user.id)
           const shouldPersist = hasExplicitOverrides || hasCustomDefault
@@ -1283,8 +1291,9 @@ const ProjectMembersManager: FC<ProjectMembersManagerProps> = ({
                 await revokeModelOverrides(project.name, userIdsWithOverride)
               }
             }
+            if (clearAfterSave) clearSelection()
             const reloaded = await loadModelOverrides()
-            setModelOverrideUsers([])
+            closeModelOverrides()
             if (reloaded) {
               toaster.info('Model overrides updated')
             } else {

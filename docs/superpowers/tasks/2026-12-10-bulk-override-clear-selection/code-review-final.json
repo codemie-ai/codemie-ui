@@ -1,0 +1,104 @@
+{
+  "schema": "sdlc-factory/code-review-final@1",
+  "passed": true,
+  "decision": "approve",
+  "gate_decision": {
+    "gate": "code-review.final",
+    "decision": "approve",
+    "source": "hitl",
+    "rationale": "User approved; 0 findings, compact profile roster complete."
+  },
+  "gates": [
+    {
+      "gate": "code-review.final",
+      "decision": "approve",
+      "source": "hitl",
+      "rationale": "User approved; 0 findings, compact profile roster complete."
+    }
+  ],
+  "reviewed_head": "7eaebade6d54f14b3351b7d225923b62028d8b82",
+  "rounds": [
+    "final"
+  ],
+  "rationale": "Compact profile: edge-case and acceptance lenses both ran with parseable output; edge-case returned no findings and all six acceptance criteria pass, so nothing needed reachability checks. 0 deferred, 0 advisory, 0 dismissed; lint/tsc/test execution is pending-stage-7.",
+  "confidence": "high",
+  "check_confidence": null,
+  "risk_flags": [],
+  "open": 0,
+  "closed": {
+    "fixed": 0,
+    "moot": 0,
+    "decided": 0,
+    "wont_fix": 0
+  },
+  "findings": [],
+  "deferred": [],
+  "coverage_graded_at": "final",
+  "business_review": [
+    {
+      "kind": "story-ac",
+      "item": "1. After a successful bulk apply (grant, revoke, revoke no-op, saved with refresh failure) from the bar, no rows selected and select-all unchecked",
+      "status": "pass",
+      "notes": "clearSelection() runs after the persist/revoke step and before loadModelOverrides, covering all four branches; tests added."
+    },
+    {
+      "kind": "story-ac",
+      "item": "2. The bulk bar is no longer shown once nothing is selected",
+      "status": "pass",
+      "notes": "Bar derives state from the selection; clearSelection empties it; test asserts no '\\d+ selected' text."
+    },
+    {
+      "kind": "story-ac",
+      "item": "3. If saving fails, the selection and the popup are kept",
+      "status": "pass",
+      "notes": "clearSelection and closeModelOverrides sit after the awaited save inside the try; a throw skips both. Test covers this."
+    },
+    {
+      "kind": "story-ac",
+      "item": "4. Applying from the row menu leaves the selection unchanged, including the sole selected user",
+      "status": "pass",
+      "notes": "Row menu calls openModelOverrides([user], false); closeModelOverrides resets the flag on cancel and success. Tests cover it."
+    },
+    {
+      "kind": "story-ac",
+      "item": "5. A one-user selection applied from the bar is cleared",
+      "status": "pass",
+      "notes": "Bar callback passes true regardless of selection size. Test added."
+    },
+    {
+      "kind": "story-ac",
+      "item": "6. Change Role, Unassign, Budget override, add user, import and other selection behavior unchanged",
+      "status": "pass",
+      "notes": "Diff touches only the model-override open, close and apply paths."
+    },
+    {
+      "kind": "story-ac",
+      "item": "Verification gates (lint, type-check, test run)",
+      "status": "pending-stage-7",
+      "notes": "Lint, tsc and vitest execution are not evidenced by the diff."
+    }
+  ],
+  "standards_review": [
+    {
+      "kind": "commit-format",
+      "status": "na",
+      "notes": "No standards audit expected for the compact profile."
+    },
+    {
+      "kind": "code-quality",
+      "status": "na",
+      "notes": "No standards audit expected for the compact profile."
+    },
+    {
+      "kind": "security",
+      "status": "na",
+      "notes": "No standards audit expected for the compact profile."
+    }
+  ],
+  "final_round": {
+    "decision": "approve",
+    "rationale": "Compact profile: edge-case and acceptance lenses both ran with parseable output; edge-case returned no findings and all six acceptance criteria pass, so nothing needed reachability checks. 0 deferred, 0 advisory, 0 dismissed; lint/tsc/test execution is pending-stage-7.",
+    "confidence": "high",
+    "risk_flags": []
+  }
+}

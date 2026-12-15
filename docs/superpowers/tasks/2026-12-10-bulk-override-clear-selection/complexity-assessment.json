@@ -1,0 +1,30 @@
+{
+  "schema": 1,
+  "task": "Clear the project members row selection after a successful bulk Override models apply (EPMCDME-17879), keeping it on failure and leaving other actions unchanged.",
+  "generated": "2026-12-10T00:00:00Z",
+  "dimensions": {
+    "component_scope":      { "score": 2, "label": "S" },
+    "requirements_clarity": { "score": 3, "label": "M" },
+    "technical_risk":       { "score": 3, "label": "M" },
+    "file_change_estimate": { "score": 1, "label": "XS" },
+    "dependencies":         { "score": 1, "label": "XS" },
+    "affected_layers":      { "score": 1, "label": "XS" }
+  },
+  "total": 11,
+  "size": "S",
+  "size_legend": {
+    "XS": "6-9 — < half day — plan directly",
+    "S": "10-14 — 1 day — plan directly",
+    "M": "15-20 — 2-3 days — brainstorm first",
+    "L": "21-26 — 4-5 days — brainstorm first",
+    "XL": "27-31 — > 1 sprint — recommend splitting",
+    "XXL": "32-36 — > 1 sprint — must split"
+  },
+  "routing": "writing-plans",
+  "key_reasoning": [
+    { "dimension": "requirements_clarity", "reason": "Acceptance criteria are clear, but the 'only when opened from the bulk bar' point is unspecified: the row menu and the bar share openModelOverrides/modelOverrideUsers, and a sole-selected-user row apply looks identical to a one-user bar apply. This is a minor open decision, not an architectural one." },
+    { "dimension": "technical_risk", "reason": "The closest pattern is the bar's closePopup(true) clear plus the useTableSelection clearSelection hook. The model-override popup is owned by ProjectMembersManager and bypasses that pattern. Four success branches (grant, revoke, no-op revoke, saved with failed reload) share one handler tail. Backend atomicity is unverified. The Model Settings filter effect already clears selection as a side effect. No security or performance implications." }
+  ],
+  "red_flags_applied": [],
+  "split_recommendation": null
+}
