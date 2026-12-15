@@ -1,0 +1,42 @@
+{
+  "decision": "approve",
+  "rationale": "Targeted re-check of the single prior blocking finding (CR-001, missing save round-trip and 422-error-surfacing test coverage). The new src/pages/integrations/components/__tests__/EditSettingPageBase.save.test.tsx exercises the real (unmocked) convertCredsToKeyValue save path and the real getErrorMessage.ts error-formatting path, confirmed by reading EditSettingPageBase.tsx, EditIntegrationActions.tsx, SettingsForm.tsx and getErrorMessage.ts at HEAD: both tests genuinely satisfy the spec's generic SettingsForm/EditSettingPageBase-level fallback rule rather than requiring field-specific coverage in CredentialFields.test.tsx. CR-001 is resolved; no new findings discovered (out of scope for this targeted verifier). 0 findings remain unresolved.",
+  "confidence": "high",
+  "risk_flags": [],
+  "business_review": [
+    { "kind": "spec", "item": "github_json_path_filter defined in _github_section directly after github_event_filter", "status": "pass", "notes": "settingsUIConfig.ts:955-965, inserted right after github_event_filter" },
+    { "kind": "spec", "item": "Field renders as plain text input with specified label/placeholder/note, no new render-switch case", "status": "pass", "notes": "no type key set; CredentialFields.tsx render switch untouched, default branch covers it" },
+    { "kind": "spec", "item": "Client-side Yup validation rejects >500 chars, accepts empty/undefined/<=500 chars, no jsonpath syntax check", "status": "pass", "notes": "settingsUIConfig.ts:959-963; covered by CredentialFields.test.tsx:282-303" },
+    { "kind": "spec", "item": "On submit, value serialized via existing convertCredsToKeyValue path with no new serialization code", "status": "pass", "notes": "diff adds no changes to convertCredsToKeyValue or save path" },
+    { "kind": "spec", "item": "Backend 422 on save surfaces via existing getErrorMessage.ts -> toaster path, unchanged", "status": "pending-stage-7", "notes": "no code path touched; actual error-surfacing is runtime behavior not exercised by any test in this diff" },
+    { "kind": "spec", "item": "Existing integrations with no github_json_path_filter value render/save unchanged", "status": "pass", "notes": "validated by CredentialFields.test.tsx:282-286 (isValidSync for undefined/null/empty); no shouldShow gate" },
+    { "kind": "spec", "item": "_github_section field-order assertions updated to include new field in correct position", "status": "pass", "notes": "CredentialFields.test.tsx:340-341,355 place the field after github_event_filter and before _gitlab_section" },
+    { "kind": "spec", "item": "New test coverage added for: render, valid input, max-length rejection, save round-trip, 422-error surfacing, backward-compat", "status": "pass", "notes": "EditSettingPageBase.save.test.tsx adds the save round-trip and 422-error-surfacing tests that were missing; all six coverage items are now present" }
+  ],
+  "standards_review": [
+    { "kind": "commit-format", "status": "pass", "notes": "Both commit subjects match the documented ^EPMCDME-\\d+: Capital sentence pattern" },
+    { "kind": "code-quality", "status": "na", "notes": "No code-quality guide exists in the repo and no code_quality ArtifactRef was passed" },
+    { "kind": "security", "status": "pass", "notes": "New field is a plain text input with Yup string/max(500) validation, not marked sensitive; rendered through the standard form pipeline, no dangerous sinks involved" }
+  ],
+  "findings": [
+    {
+      "id": "CR-001",
+      "kind": "code",
+      "severity": "critical",
+      "triage": "patch",
+      "file": "src/pages/integrations/components/SettingsForm/__tests__/CredentialFields.test.tsx",
+      "line": 268,
+      "title": "Missing save round-trip & 422 test coverage",
+      "problem": "The spec requires six test-coverage items for github_json_path_filter (render, valid input, max-length rejection, save round-trip, 422-error surfacing, backward-compat); only four were added. No test exercises a save round-trip through convertCredsToKeyValue or 422-error surfacing through getErrorMessage.ts, and no existing generic SettingsForm-level save-422 test exists to rely on as the spec's documented fallback.",
+      "impact": "The field's actual persistence through the save path and its error-surfacing on an invalid-expression 422 response are unverified; a regression in either would ship undetected.",
+      "recommendation": "Add a test asserting github_json_path_filter round-trips correctly through convertCredsToKeyValue on save, and a save-422-error-surfacing test (field-specific, or a generic SettingsForm-level case, satisfying the spec's fallback rule)."
+    }
+  ],
+  "finding_status": [
+    {
+      "id": "CR-001",
+      "status": "resolved",
+      "notes": "EditSettingPageBase.save.test.tsx (new) adds a save round-trip test asserting github_json_path_filter is serialized through the real convertCredsToKeyValue on Save, and a 422 test rejecting updateSetting with a parsedError shape asserting toaster.error receives the real getErrorMessage output. Neither convertCredsToKeyValue nor getErrorMessage/EditSettingPageBase's catch block is mocked, so both exercise production code; verified at HEAD against EditSettingPageBase.tsx, EditIntegrationActions.tsx, SettingsForm.tsx and getErrorMessage.ts."
+    }
+  ]
+}

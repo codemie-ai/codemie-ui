@@ -1056,6 +1056,16 @@ export const CREDENTIAL_UI_MAPPING: CredentialUIMap = {
         placeholder:
           'GitHub Event Filter: Optional field, comma-separated events, e.g. "pull_request,push"',
       },
+      github_json_path_filter: {
+        label: 'GitHub JSON Path Filter',
+        placeholder:
+          'GitHub JSON Path Filter: Optional field, jsonpath-ng expression, e.g. "$[?(@.pull_request.draft==false)]"',
+        note: "A plain path (e.g. $.pull_request.draft) only checks that the key exists in the payload, not its value; use a comparison such as $[?(@.action=='opened')] to filter on a value. Do not apply a filter directly to an object field ($.pull_request[?(@.draft==false)] never matches). Requires GitHub Webhook Secret. ANDed with the GitHub Event Filter above — both must match (or be left blank) for the workflow to run.",
+        validation: Yup.string()
+          .nullable()
+          .optional()
+          .max(500, 'GitHub JSON Path Filter must be 500 characters or fewer.'),
+      },
       _gitlab_section: {
         type: CredentialComponentType.sectionHeader,
         label: 'GitLab',

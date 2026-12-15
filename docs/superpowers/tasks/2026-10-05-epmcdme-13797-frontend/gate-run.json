@@ -1,0 +1,98 @@
+{
+  "schema": 1,
+  "branch": "EPMCDME-13797_github-webhook-filtering-ui",
+  "head": "6a300f0eec17e922d78d96a3307bb70f3a4f325e",
+  "runner": "npm",
+  "started_at": "2026-10-05T16:11:25Z",
+  "completed_at": "2026-10-06T07:21:18Z",
+  "status": "BLOCKED",
+  "drift_detected": false,
+  "gates": [
+    {
+      "id": "lint",
+      "source": "guide",
+      "status": "PASS",
+      "duration_ms": 544615,
+      "command": "npm run lint",
+      "exit_code": 0
+    },
+    {
+      "id": "typecheck",
+      "source": "guide",
+      "status": "PASS",
+      "duration_ms": 298809,
+      "command": "npm run typecheck",
+      "exit_code": 0
+    },
+    {
+      "id": "license-check",
+      "source": "guide",
+      "status": "SKIPPED",
+      "duration_ms": 130992,
+      "command": "npm run license-check",
+      "exit_code": 1,
+      "notes": "Skip if: no dependency was added, removed, or moved in this diff (confirmed: no package.json/package-lock.json change). Ran anyway for completeness; it exited 1 on a pre-existing, unrelated allow-list mismatch for @adobe/css-tools@4.5.0 (transitive dependency, not touched by this branch)."
+    },
+    {
+      "id": "secrets",
+      "source": "guide",
+      "status": "PASS",
+      "duration_ms": 592507,
+      "command": "npm run secrets:check",
+      "exit_code": 0,
+      "notes": "gitleaks: 'no leaks found' (scanned ~35.86 MB)."
+    },
+    {
+      "id": "unit",
+      "source": "guide",
+      "status": "FAIL",
+      "duration_ms": 1495430,
+      "command": "npm run test:unit:slnt",
+      "exit_code": 1,
+      "notes": "2 of 641 test files fail: Popup.test.tsx (focus trap in stacked dialogs) and modalSurfaces.guard.test.ts. Neither file is in the diff (src/pages/integrations/... , src/utils/settingsUIConfig.ts); appears to be a pre-existing, unrelated failure. First unit run attempt crashed with Windows worker access violations (exit 3221225794) under heavy local resource contention; this result is from a clean rerun. Reinstall via npm ci was performed before any gate ran."
+    },
+    {
+      "id": "integration",
+      "source": "guide",
+      "status": "FAIL",
+      "duration_ms": 2203900,
+      "command": "npm run test:integration:slnt",
+      "exit_code": 1,
+      "notes": "1 of 48 test files fails: FavoritesPagePagination.integration.test.tsx, 'Error: Test timed out in 30000ms'. Not in the diff and reproduced identically on a second standalone run of the same file, so per the CI-vs-local timeout guidance this is a genuine failure (fails on every run, not coverage overhead) rather than a flake — pre-existing and unrelated to the webhook-filtering changes."
+    },
+    {
+      "id": "license-headers",
+      "source": "hook",
+      "status": "PASS",
+      "duration_ms": 44195,
+      "command": "npm run license-headers:check",
+      "exit_code": 0,
+      "notes": "Pre-commit hook step not covered by the guide's gate list. Checked 2254 files, 0 missing license headers."
+    },
+    {
+      "id": "sonar-local",
+      "source": "hook",
+      "status": "SKIPPED",
+      "duration_ms": 25376,
+      "command": "npm run sonar-local",
+      "exit_code": 0,
+      "notes": "Self-skip: '[sonar-local] Skipping Sonar scan because SONAR_TOKEN is not set.' Exit 0 is not evidence it ran. Set SONAR_TOKEN locally to enable; otherwise this check is only exercised by CI/the pre-commit hook on a machine that has the token."
+    },
+    {
+      "id": "ui",
+      "source": "guide",
+      "status": "SKIPPED",
+      "notes": "UI surface changed but no configured UI test script; browser verification is a separate caller decision. Diff contains .tsx test files (CredentialFields.test.tsx, EditSettingPageBase.save.test.tsx) matching the ui_globs extension pattern, but package.json defines no test:ui script."
+    },
+    {
+      "id": "pre-ci-guard",
+      "source": "ci",
+      "status": "N/A",
+      "notes": ".gitlab-ci.yml only wires the shared pre-ci-guard template (wait-ci-init / EXPECTED_CONTEXTS: ci-pipeline, compliance-report), which polls live GitLab MR pipeline status for a merge-request event targeting main. No local gate corresponds to this; it requires the live GitLab CI/MR environment and cannot be reached from this checkout."
+    }
+  ],
+  "failures": {
+    "unit": "Expected element with focus:\n  <button\n  aria-label=\"Close\"\n  class=\"p-dialog-header-icon p-dialog-header-close p-link\"\n  data-pc-section=\"closebutton\"\n  type=\"button\"\n>\n  <span\n    aria-label=\"close icon\"\n  />\n</button>\nReceived element with focus:\n  <input\n  data-testid=\"folder-name\"\n  placeholder=\"Folder name\"\n/>\n \u2771 src/components/Popup/__tests__/Popup.test.tsx:276:27\n    274|\n    275|     await user.tab() // wraps to first\n    276|     expect(innerCloseBtn).toHaveFocus()\n       |                           ^\n    277|\n    278|     // Shift+Tab backward: Close \u2192 Create \u2192 Cancel \u2192 Folder name \u2192 Clo\u2026\n\n\u2771\u2771\u2771\u2771\u2771\u2771\u2771\u2771\u2771\u2771\u2771\u2771\u2771\u2771\u2771\u2771\u2771\u2771\u2771\u2771\u2771\u2771\u2771\u2771\u2771[2/4]\u2771\n\n FAIL  |unit| src/components/appLevel/ToasterAnnouncer/__tests__/modalSurfaces.guard.test.ts > modal surfaces host the live region > recognises the surfaces that already carry the host\n FAIL  |unit| src/components/appLevel/ToasterAnnouncer/__tests__/modalSurfaces.guard.test.ts > modal surfaces host the live region > recognises the surfaces that already carry the host\nAssertionError: expected [ \u2026(2) ] to include 'components/Popup/Popup.tsx'\n \u2771 src/components/appLevel/ToasterAnnouncer/__tests__/modalSurfaces.guard.test.ts:73:23\n     71|       .map(({ path }) => path)\n     72|\n     73|     expect(declaring).toContain('components/Popup/Popup.tsx')\n       |                       ^\n     74|     expect(declaring).toContain('components/Navigation/NavigationProfi\u2026\n     75|   })\n\n\u2771\u2771\u2771\u2771\u2771\u2771\u2771\u2771\u2771\u2771\u2771\u2771\u2771\u2771\u2771\u2771\u2771\u2771\u2771\u2771\u2771\u2771\u2771\u2771\u2771[3/4]\u2771\n\n\n Test Files  2 failed | 639 passed (641)\n      Tests  2 failed | 6652 passed | 1 skipped (6655)\n   Start at  10:52:42\n   Duration  1495.43s (import 51%, environment 22%, tests 10%, setup 9%, transform 8%)\n\n     Import  |unit| 2829 modules were evaluated 368709 times \u00b7 2141.47s total, 51% of tracked time\n             ~700.59s faster with isolate: false \u2014 shared modules are evaluated once per worker instead of once per file\n             learn more: https://vitest.dev/guide/improving-performance#test-isolation\n\nEXIT:1",
+    "integration": " RUN  v5.0.2 C:/Users/Artur_Kuznetsov1/codemie-dev/codemie-ui\n      Running tests with seed \"1791217769772\"\n\n\nwarn - As of Tailwind CSS v3.3, the `@tailwindcss/line-clamp` plugin is now included by default.\nwarn - Remove it from the `plugins` array in your configuration to eliminate this warning.\n \u2771 |integration| src/pages/favorites/__tests__/FavoritesPagePagination.integration.test.tsx (4 tests | 1 failed) 207030ms\n   \u2771 FavoritesPage - Pagination (narrowed: no pagination UI in production) (4)\n     \u00d7 never shows pagination controls and always fetches fixed page=0&per_page=12 for the \"all\" view 133730ms (retry x1)\n\n\u2771\u2771\u2771\u2771\u2771\u2771\u2771 Failed Tests 1 \u2771\u2771\u2771\u2771\u2771\u2771\u2771\n\n FAIL  |integration| src/pages/favorites/__tests__/FavoritesPagePagination.integration.test.tsx > FavoritesPage - Pagination (narrowed: no pagination UI in production) > never shows pagination controls and always fetches fixed page=0&per_page=12 for the \"all\" view\n FAIL  |integration| src/pages/favorites/__tests__/FavoritesPagePagination.integration.test.tsx > FavoritesPage - Pagination (narrowed: no pagination UI in production) > never shows pagination controls and always fetches fixed page=0&per_page=12 for the \"all\" view\nError: Test timed out in 30000ms.\nIf this is a long-running test, pass a timeout value as the last argument or configure it globally with \"testTimeout\".\n \u2771 src/pages/favorites/__tests__/FavoritesPagePagination.integration.test.tsx:88:3\n     86|   })\n     87|\n     88|   it('never shows pagination controls and always fetches fixed page=0&\u2026\n       |   ^\n     89|     mockAPI('GET', 'v1/preferences/test-user-id/favorites/assistants',\u2026\n     90|       data: createItems(createAssistantFixture, 25, 'Assistant'),\n\n\u2771\u2771\u2771\u2771\u2771\u2771\u2771\u2771\u2771\u2771\u2771\u2771\u2771\u2771\u2771\u2771\u2771\u2771\u2771[1/2]\u2771\n\n\n Test Files  1 failed | 47 passed (48)\n      Tests  1 failed | 549 passed | 1 skipped (551)\n   Start at  20:30:26\n   Duration  2096.21s (tests 43%, transform 27%, import 24%, environment 4%, setup 2%)\n\n  Transform  |integration| transforming modules took 1570.17s \u00b7 27% of tracked time, re-done on every run\n             persist transforms across runs with fsModuleCache: true\n             learn more: https://vitest.dev/guide/improving-performance#caching-between-reruns\n"
+  }
+}

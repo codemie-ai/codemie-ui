@@ -18,6 +18,7 @@ import userEvent from '@testing-library/user-event'
 import { useState } from 'react'
 import { useForm } from 'react-hook-form'
 import { describe, it, expect, vi } from 'vitest'
+import * as Yup from 'yup'
 
 import { CredentialComponentType, CredentialFieldConfig } from '@/types/settingsUI'
 import { CREDENTIAL_UI_MAPPING } from '@/utils/settingsUIConfig'
@@ -264,6 +265,56 @@ describe('gitlab_event_filter Yup validation', () => {
   })
 })
 
+describe('github_json_path_filter field', () => {
+  const field = CREDENTIAL_UI_MAPPING.webhook.fields.github_json_path_filter
+  const validation = field.validation as Yup.StringSchema
+
+  it('declares the expected label, placeholder, and note', () => {
+    expect(field.label).toBe('GitHub JSON Path Filter')
+    expect(field.placeholder).toContain('jsonpath-ng expression')
+    expect(field.note).toContain('ANDed with the GitHub Event Filter above')
+  })
+
+  it('is always visible once the GitHub section is expanded (no shouldShow gate)', () => {
+    expect(field.shouldShow).toBeUndefined()
+  })
+
+  it('accepts an absent, null, or empty value (backward compatibility)', () => {
+    expect(validation.isValidSync(undefined)).toBe(true)
+    expect(validation.isValidSync(null)).toBe(true)
+    expect(validation.isValidSync('')).toBe(true)
+  })
+
+  it('accepts a value at or under the 500-character limit', () => {
+    expect(validation.isValidSync('$.pull_request.draft')).toBe(true)
+    expect(validation.isValidSync('a'.repeat(500))).toBe(true)
+  })
+
+  it('rejects a value over the 500-character limit with the exact message', () => {
+    expect(validation.isValidSync('a'.repeat(501))).toBe(false)
+    try {
+      validation.validateSync('a'.repeat(501))
+      throw new Error('expected validateSync to throw')
+    } catch (err) {
+      expect((err as Yup.ValidationError).message).toBe(
+        'GitHub JSON Path Filter must be 500 characters or fewer.'
+      )
+    }
+  })
+
+  it('accepts any value at or under the 500-character limit without client-side syntax checking', () => {
+    // No jsonpath syntax validation client-side: the backend parses with
+    // jsonpath-ng.ext, a different grammar than any JS JSONPath library, so a
+    // client-side check can only disagree with the backend in both directions
+    // (see settingsUIConfig.ts github_json_path_filter note). Syntax errors are
+    // caught by the backend's compile_filter and reported via the existing
+    // 422 -> toaster path at save time (EditSettingPageBase.save.test.tsx).
+    expect(validation.isValidSync('$[?(@.pull_request.draft==false)]')).toBe(true)
+    expect(validation.isValidSync("$[?(@.action=='opened')]")).toBe(true)
+    expect(validation.isValidSync("$[?(@.action=='opened)]")).toBe(true)
+  })
+})
+
 describe('webhook form section grouping', () => {
   const { fields } = CREDENTIAL_UI_MAPPING.webhook
 
@@ -298,7 +349,8 @@ describe('webhook form section grouping', () => {
     expect(idx('secure_header_value')).toBeLessThan(idx('_github_section'))
     // GitHub
     expect(idx('github_require_sha256')).toBeGreaterThan(idx('_github_section'))
-    expect(idx('github_event_filter')).toBeLessThan(idx('_gitlab_section'))
+    expect(idx('github_json_path_filter')).toBeGreaterThan(idx('github_event_filter'))
+    expect(idx('github_json_path_filter')).toBeLessThan(idx('_gitlab_section'))
     // GitLab
     expect(idx('gitlab_webhook_token')).toBeGreaterThan(idx('_gitlab_section'))
     expect(idx('gitlab_event_filter')).toBeLessThan(idx('_target_section'))
@@ -313,6 +365,7 @@ describe('webhook form section grouping', () => {
       'github_require_sha256',
       'github_webhook_secret',
       'github_event_filter',
+      'github_json_path_filter',
       'gitlab_webhook_token',
     ]
     providerKeys.forEach((k) => expect(fields[k].shouldShow).toBeUndefined())
