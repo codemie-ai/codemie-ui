@@ -92,6 +92,18 @@ describe('UsersManagementPage — exact project member highlight', () => {
     expect(screen.queryByText(HINT)).toBeNull()
   })
 
+  it('shows no highlight when the search finds only the seeded user', async () => {
+    mockAPI('GET', 'v1/admin/users', usersResponse([janeDoe]))
+    const path = seedUrl({ search: 'jane@epam.com', user_id: 'jane-1' })
+
+    renderPage(path)
+
+    await screen.findByText('Jane Doe')
+    expect(highlightedRows()).toHaveLength(0)
+    expect(screen.queryByText('Selected member')).toBeNull()
+    expect(screen.queryByText(HINT)).toBeNull()
+  })
+
   it('shows no highlight and no hint without a user_id seed', async () => {
     mockAPI('GET', 'v1/admin/users', usersResponse([janeDoe, janeDough]))
     const path = seedUrl({ search: 'jane' })

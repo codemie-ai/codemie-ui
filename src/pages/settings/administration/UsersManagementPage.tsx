@@ -312,6 +312,8 @@ const UsersManagementPage: FC = () => {
     loadUsers(0, perPageRef.current, effectiveFilters)
   }, [effectiveFilters, loadUsers])
 
+  const highlightedRowId = pagination.totalCount > 1 ? highlightedUserId : null
+
   const isSelectedMemberMissing =
     !!highlightedUserId && !isLoading && !users.some((u) => u.id === highlightedUserId)
 
@@ -331,7 +333,7 @@ const UsersManagementPage: FC = () => {
           className="min-w-0 max-w-full text-xs font-medium break-words"
         >
           {item.name || item.username || '-'}
-          {highlightedUserId != null && item.id === highlightedUserId && (
+          {highlightedRowId != null && item.id === highlightedRowId && (
             <span className="block mt-1 text-xs-1 font-semibold text-text-secondary">
               Selected member
             </span>
@@ -477,7 +479,7 @@ const UsersManagementPage: FC = () => {
       handleOpenDetailsPopup,
       handleOpenBudgetModal,
       setResetBudgetUser,
-      highlightedUserId,
+      highlightedRowId,
     ]
   )
 
@@ -539,7 +541,7 @@ const UsersManagementPage: FC = () => {
               selected={selected}
               columnDefinitions={effectiveColumnDefinitions}
               customRenderColumns={customRenderColumns}
-              isRowHighlighted={(u) => highlightedUserId != null && u.id === highlightedUserId}
+              isRowHighlighted={(u) => highlightedRowId != null && u.id === highlightedRowId}
               loading={isLoading}
               pagination={pagination}
               onPaginationChange={handlePageChange}
