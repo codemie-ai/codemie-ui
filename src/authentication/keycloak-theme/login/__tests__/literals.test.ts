@@ -13,7 +13,7 @@
 // limitations under the License.
 //
 import { readdirSync, readFileSync, statSync } from 'fs'
-import { join, relative, resolve } from 'path'
+import { join, relative, resolve, sep } from 'path'
 
 import { describe, expect, it } from 'vitest'
 
@@ -26,6 +26,9 @@ const VENDOR = /codemie|epam|ai\/run/i
 const VENDOR_DEFAULT_FILE = 'login/vendorDefault.ts'
 
 const ALLOWED_THEME_ID = { file: 'login/i18n.ts', literal: "'codemie'" }
+
+/** Paths use a backslash on Windows: compare them with forward slashes on every OS. */
+const toPosix = (file: string) => file.split(sep).join('/')
 
 const stripComments = (source: string) =>
   source
@@ -41,7 +44,7 @@ const collect = (dir: string): string[] =>
     if (statSync(full).isDirectory()) return name === '__tests__' ? [] : collect(full)
     return /\.(tsx?|html|ftl|properties)$/.test(name) &&
       name !== 'kc.gen.tsx' &&
-      !full.endsWith(VENDOR_DEFAULT_FILE)
+      !toPosix(full).endsWith(VENDOR_DEFAULT_FILE)
       ? [full]
       : []
   })
@@ -55,7 +58,7 @@ describe('Keycloak sources contain no vendor literal', () => {
 
   it.each(files.map((file) => [relative(ROOT, file), file]))('%s', (_name, file) => {
     let text = stripComments(readFileSync(file, 'utf8'))
-    if (file.endsWith(ALLOWED_THEME_ID.file)) {
+    if (toPosix(file).endsWith(ALLOWED_THEME_ID.file)) {
       text = text.split(ALLOWED_THEME_ID.literal).join('')
     }
     expect(text).not.toMatch(VENDOR)
