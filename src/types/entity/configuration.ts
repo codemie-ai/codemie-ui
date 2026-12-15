@@ -94,6 +94,10 @@ export interface LLMRouterOption {
   cliOnly?: boolean
 }
 
+export interface SpeechConfig {
+  [key: string]: any
+}
+
 export interface ChatDisclaimer {
   enabled: boolean
   text: string

@@ -24,7 +24,12 @@ import {
 import { RawRelease, Release } from '@/pages/releaseNotes/types'
 import { normalizeRelease } from '@/pages/releaseNotes/utils/normalizeRelease'
 import { profileSettingsStore } from '@/store/userProfileSettings'
-import { ModelOption, LLMRouterOption, ConfigItem } from '@/types/entity/configuration'
+import {
+  ModelOption,
+  LLMRouterOption,
+  SpeechConfig,
+  ConfigItem,
+} from '@/types/entity/configuration'
 import api from '@/utils/api'
 import { isCoreAvailable } from '@/utils/coreAvailability'
 
@@ -96,6 +101,7 @@ export interface AppInfoStoreType {
   sttModels: ModelOption[]
   sttModelsLoaded: boolean
   selectedSttModel: string
+  speechConfig: SpeechConfig
   navigationExpanded: boolean
   sidebarExpanded: boolean
   // Mobile/tablet shell (below the `lg` breakpoint). Not persisted: both overlays start closed.
@@ -109,6 +115,7 @@ export interface AppInfoStoreType {
 
   loadAppInfo: () => Promise<void>
   loadReleaseNotes: () => Promise<Release[]>
+  loadSpeechConfig: () => Promise<SpeechConfig>
   setViewedAppVersion: (version: string) => Promise<void>
   isAppReleaseNew: () => boolean
   isReleasePopupDisabled: () => boolean
@@ -304,6 +311,7 @@ export const appInfoStore = proxy<AppInfoStoreType>({
   sttModels: [],
   sttModelsLoaded: false,
   selectedSttModel: localStorage.getItem(STT_MODEL_KEY) ?? '',
+  speechConfig: {},
   toolFieldDefaults: {},
   toolFieldPlaceholders: {},
 
@@ -362,6 +370,18 @@ export const appInfoStore = proxy<AppInfoStoreType>({
       console.error('Error fetching deployment versions:', error)
     }
     return this.appReleases
+  },
+
+  async loadSpeechConfig() {
+    try {
+      const response = await api.get('v1/speech/config')
+      const data = await response.json()
+      this.speechConfig = data
+      return this.speechConfig
+    } catch (error) {
+      console.error('Failed to fetch speech config:', error)
+      return {}
+    }
   },
 
   async setViewedAppVersion(version: string): Promise<void> {

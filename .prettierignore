@@ -37,6 +37,9 @@ Thumbs.db
 # Public assets (if they're generated/vendored)
 public/assets/vendor
 
+# Vendor libraries (third-party unmodified code)
+src/assets/vendor/speechSdk.js
+
 # Helm templates (contain Go template syntax incompatible with Prettier)
 deploy-templates/
 
