@@ -1,0 +1,23 @@
+{
+  "schema": 1,
+  "generated": "2026-11-06T00:00:00Z",
+  "dimensions": {
+    "component_scope":      { "score": 4, "label": "L" },
+    "requirements_clarity": { "score": 2, "label": "S" },
+    "technical_risk":       { "score": 3, "label": "M" },
+    "file_change_estimate": { "score": 4, "label": "L" },
+    "dependencies":         { "score": 1, "label": "XS" },
+    "affected_layers":      { "score": 2, "label": "S" }
+  },
+  "total": 16,
+  "size": "M",
+  "band_range": "15-20",
+  "files_changed": 10,
+  "routing": "brainstorming",
+  "key_reasoning": [
+    { "dimension": "component_scope", "reason": "mcpStore (new explicit sort arg, per-list request sequencing, separate marketplace list), useMCPManagement (controlled useTableFilters), MCPManagementPage, MCP marketplace modal hook and modal, mcp constants." },
+    { "dimension": "file_change_estimate", "reason": "10 files per diffstat (5 source, 5 test), 733 insertions, 82 deletions, across constants, store, settings page/hooks and assistant toolkit directories." }
+  ],
+  "red_flags_applied": [],
+  "split_recommendation": null
+}

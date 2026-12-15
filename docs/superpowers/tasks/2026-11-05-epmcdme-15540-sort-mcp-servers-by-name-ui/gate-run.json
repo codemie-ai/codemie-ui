@@ -1,0 +1,111 @@
+{
+  "schema": 1,
+  "branch": "EPMCDME-15540_sort-mcp-servers-by-name-tmp",
+  "head": "0533a0ef2053ac5d0ee075bba3deb382721c7cde",
+  "runner": "npm",
+  "started_at": "2026-11-06T12:51:05Z",
+  "completed_at": "2026-11-06T13:23:28Z",
+  "status": "BLOCKED",
+  "drift_detected": false,
+  "gates": [
+    {
+      "id": "npm-ci",
+      "source": "guide",
+      "status": "PASS",
+      "duration_ms": 0,
+      "command": "npm ci",
+      "exit_code": 0,
+      "notes": "duration not recorded; exit 0"
+    },
+    {
+      "id": "lint",
+      "source": "guide",
+      "status": "PASS",
+      "duration_ms": 36489,
+      "command": "npm run lint",
+      "exit_code": 0
+    },
+    {
+      "id": "typecheck",
+      "source": "guide",
+      "status": "PASS",
+      "duration_ms": 25947,
+      "command": "npm run typecheck",
+      "exit_code": 0
+    },
+    {
+      "id": "license-check",
+      "source": "guide",
+      "status": "PASS",
+      "duration_ms": 2479,
+      "command": "npm run license-check",
+      "exit_code": 0
+    },
+    {
+      "id": "secrets",
+      "source": "guide",
+      "status": "PASS",
+      "duration_ms": 4379,
+      "command": "npm run secrets:check",
+      "exit_code": 0,
+      "notes": "output: no leaks found"
+    },
+    {
+      "id": "unit",
+      "source": "guide",
+      "status": "PASS",
+      "duration_ms": 361972,
+      "command": "npm run test:unit:slnt",
+      "exit_code": 0,
+      "notes": "Test Files 831 passed (831); Tests 8483 passed | 1 skipped"
+    },
+    {
+      "id": "integration",
+      "source": "guide",
+      "status": "PASS",
+      "duration_ms": 280314,
+      "command": "npm run test:integration:slnt",
+      "exit_code": 0,
+      "notes": "Test Files 58 passed (58); Tests 653 passed | 1 skipped"
+    },
+    {
+      "id": "test-harness",
+      "source": "guide",
+      "status": "FAIL",
+      "duration_ms": 1909924,
+      "command": "uvx codemie-test-harness run sanity-ui -n 1",
+      "exit_code": 1,
+      "notes": "Override: -n 1 instead of package.json -n 8. Summary: 3 failed, 86 passed, 2 errors, 13 rerun in 1901.51s (0:31:41). File-upload POST /v1/index/knowledge_base/file returned 500 in setup of errored tests."
+    },
+    {
+      "id": "lint-staged",
+      "source": "hook",
+      "status": "SKIPPED",
+      "duration_ms": 2147,
+      "command": "npx lint-staged",
+      "exit_code": 0,
+      "notes": "Self-skip: 'No staged files found.' Runs on staged files at commit time."
+    },
+    {
+      "id": "license-headers",
+      "source": "hook",
+      "status": "PASS",
+      "duration_ms": 2433,
+      "command": "npm run license-headers:check",
+      "exit_code": 0,
+      "notes": "Checked 2600 files, 0 missing"
+    },
+    {
+      "id": "sonar-local",
+      "source": "hook",
+      "status": "SKIPPED",
+      "duration_ms": 1087,
+      "command": "npm run sonar-local",
+      "exit_code": 0,
+      "notes": "Self-skip: '[sonar-local] Skipping Sonar scan because SONAR_TOKEN is not set.' Set SONAR_TOKEN to run locally."
+    }
+  ],
+  "failures": {
+    "test-harness": "E                   - text: Created\nE                   - img\nE               - columnheader \"Updated\":\nE                 - button \"Updated\":\nE                   - text: Updated\nE                   - img\nE               - columnheader \"Shared\"\nE               - columnheader \"Status\"\nE               - columnheader \"Actions\"\nE           - rowgroup:\nE             - row \"No data available\":\nE               - cell \"No data available\"\nE         - status: codemie-onboarding removed\nE       - status\n\ntests/ui/pageobject/datasources/datasource_page.py:334: AssertionError\n------------------------------ Captured log setup ------------------------------\nINFO     codemie_sdk.utils.http:http.py:33 Successfully processed GET request to /v1/user\n---------------------------- Captured log teardown -----------------------------\nINFO     reportportal_logger:rp_guard.py:64 Test failed - Screenshot captured: test_zip_file_datasource_shows_extracted_files_after_creation[chromium]\nINFO     codemie_sdk.utils.http:http.py:33 Successfully processed GET request to /v1/assistants\nINFO     codemie_sdk.utils.http:http.py:33 Successfully processed GET request to /v1/conversations\n------------------------------ Captured log setup ------------------------------\nINFO     codemie_sdk.utils.http:http.py:33 Successfully processed GET request to /v1/user\n---------------------------- Captured log teardown -----------------------------\nINFO     reportportal_logger:rp_guard.py:64 Test failed - Screenshot captured: test_zip_file_datasource_shows_extracted_files_after_creation[chromium]\nINFO     codemie_sdk.utils.http:http.py:33 Successfully processed GET request to /v1/assistants\nINFO     codemie_sdk.utils.http:http.py:33 Successfully processed GET request to /v1/conversations\n------------------------------ Captured log setup ------------------------------\nINFO     codemie_sdk.utils.http:http.py:33 Successfully processed GET request to /v1/user\n---------------------------- Captured log teardown -----------------------------\nINFO     reportportal_logger:rp_guard.py:64 Test failed - Screenshot captured: test_zip_file_datasource_shows_extracted_files_after_creation[chromium]\nINFO     codemie_sdk.utils.http:http.py:33 Successfully processed GET request to /v1/assistants\nINFO     codemie_sdk.utils.http:http.py:33 Successfully processed GET request to /v1/conversations\n---------------------------- Captured log teardown -----------------------------\nINFO     reportportal_logger:rp_guard.py:64 Test failed - Screenshot captured: test_zip_file_datasource_shows_extracted_files_after_creation[chromium]\nINFO     codemie_sdk.utils.http:http.py:33 Successfully processed GET request to /v1/assistants\nINFO     codemie_sdk.utils.http:http.py:33 Successfully processed GET request to /v1/conversations\n---------------------------- Captured log teardown -----------------------------\nINFO     reportportal_logger:rp_guard.py:64 Test failed - Screenshot captured: test_zip_file_datasource_shows_extracted_files_after_creation[chromium]\nINFO     codemie_sdk.utils.http:http.py:33 Successfully processed GET request to /v1/assistants\nINFO     codemie_sdk.utils.http:http.py:33 Successfully processed GET request to /v1/conversations\n- generated xml file: /home/botonddenes/Repos/codemie-dev/codemie-ui/codemie-test-reports/junit.xml -\n=========================== short test summary info ============================\nFAILED tests/ui/chats/test_chat_input_field.py::test_chat_input_file_attachment[chromium]\nFAILED tests/ui/datasource/test_create_datasource.py::test_create_file_datasource[chromium]\nFAILED tests/ui/datasource/test_zip_file_datasource.py::test_zip_file_datasource_shows_extracted_files_after_creation[chromium]\nERROR tests/ui/datasource/test_datasource_page.py::test_datasource_page_elements_visibility[chromium]\nERROR tests/ui/integrations/test_webhook_resource_isolation.py::test_resource_dropdown_shows_only_project_scoped_resources[chromium]\n======== 3 failed, 86 passed, 2 errors, 13 rerun in 1901.51s (0:31:41) ========="
+  }
+}

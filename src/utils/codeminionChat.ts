@@ -94,7 +94,7 @@ export const codeminionLifecycle = (
   state: ConversationState | null | undefined
 ): CodeMinionLifecycle | null => {
   const status = state?.sources?.codeminion?.status
-  const {recovery} = codeminionDetail(state)
+  const { recovery } = codeminionDetail(state)
   const snapshotTime = recovery?.snapshot_time ?? null
   if (status === 'sleeping' || status === 'waking') return { kind: status, snapshotTime: null }
   if (status === 'recovering') return { kind: 'recovering', snapshotTime }

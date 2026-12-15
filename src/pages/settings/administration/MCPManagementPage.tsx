@@ -29,7 +29,7 @@ import { useMcpEnabled } from '@/hooks/useFeatureFlags'
 import SettingsLayout from '@/pages/settings/components/SettingsLayout'
 import { mcpStore } from '@/store/mcp'
 import { userStore } from '@/store/user'
-import { ColumnDefinition, DefinitionTypes, SortState } from '@/types/table'
+import { ColumnDefinition, DefinitionTypes } from '@/types/table'
 
 import MCPServerDetails from './components/MCPServerDetails'
 import MCPServerModal from './components/MCPServerModal'
@@ -92,7 +92,7 @@ const MCPManagementPage: FC = () => {
   const tableColumns = useMemo(
     () =>
       columnDefinitions.map((col) =>
-        col.key === 'assignments' || col.key === 'name' ? { ...col, sortable: canSort } : col
+        col.key === 'assignments' ? { ...col, sortable: canSort } : col
       ),
     [canSort]
   )
@@ -110,14 +110,14 @@ const MCPManagementPage: FC = () => {
     cloneSource,
     activeCloneId,
     detailsServer,
-    usageSort,
+    sort,
+    onSort,
+    handlePageChange,
     searchText,
     setSearchText,
     clearSearch,
     activeSearch,
-    loadConfigs,
     retryLoad,
-    handleSort,
     handleAddMCPServer,
     handleEditServer,
     handleModalClose,
@@ -129,12 +129,6 @@ const MCPManagementPage: FC = () => {
     handleEditFromDetails,
     handleDeleteFromDetails,
   } = useMCPManagement()
-
-  // Name is the backend's default order, so it is the active sort until a usage sort is chosen.
-  const defaultSort: SortState = { sortKey: 'name', sortOrder: 'asc' }
-  const usageSortState: SortState = { sortKey: 'assignments', sortOrder: usageSort }
-  let tableSort: SortState | undefined
-  if (canSort) tableSort = usageSort ? usageSortState : defaultSort
 
   // Keyed off the applied search, the value the list was requested with, so the message matches the list on screen.
   const isSearching = activeSearch !== undefined
@@ -151,14 +145,6 @@ const MCPManagementPage: FC = () => {
     isSearching && !loading && !listError && configs.length === 0
       ? `No MCP servers match "${activeSearch}".`
       : ''
-
-  const handlePageChange = useCallback(
-    (page: number, newPerPage?: number) => {
-      // noinspection JSIgnoredPromiseFromCall
-      loadConfigs(page, newPerPage ?? pagination.perPage)
-    },
-    [loadConfigs, pagination.perPage]
-  )
 
   // Wrap async handlers to ensure void return type
   const handleDeleteServerWrapper = useCallback(
@@ -251,8 +237,8 @@ const MCPManagementPage: FC = () => {
         <Table
           items={listError ? [] : configs}
           columnDefinitions={tableColumns}
-          sort={tableSort}
-          onSort={handleSort}
+          sort={sort}
+          onSort={onSort}
           customRenderColumns={customRenderColumns}
           loading={loading}
           pagination={{

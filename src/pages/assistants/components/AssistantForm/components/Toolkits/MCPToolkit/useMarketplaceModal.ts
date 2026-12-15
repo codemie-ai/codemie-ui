@@ -19,7 +19,7 @@ import { useState, useEffect, useMemo, useCallback, useRef } from 'react'
 import { MCP_SEARCH_DEBOUNCE_MS, MCP_MARKETPLACE_PER_PAGE } from '@/constants/mcp'
 import { useEscapeKey } from '@/hooks/useEscapeKey'
 import { useFocusOnVisible } from '@/hooks/useFocusOnVisible'
-import { mcpStore } from '@/store/mcp'
+import { mcpMarketplaceStore } from '@/store/mcp'
 import { MCPConfig, MCP_CATEGORY_OPTIONS } from '@/types/entity/mcp'
 
 export const useMarketplaceModal = (
@@ -85,7 +85,7 @@ export const useMarketplaceModal = (
     }
 
     // Reset to first page when filters change, use store's perPage
-    mcpStore.indexConfigs(filters, 0, MCP_MARKETPLACE_PER_PAGE).catch((error) => {
+    mcpMarketplaceStore.indexConfigs(filters, 0, MCP_MARKETPLACE_PER_PAGE).catch((error) => {
       console.error('Failed to fetch MCP configs:', error)
     })
   }, [visible, searchQuery, selectedCategory])
@@ -131,7 +131,7 @@ export const useMarketplaceModal = (
       }
 
       // Call store to fetch with new page/perPage
-      mcpStore
+      mcpMarketplaceStore
         .indexConfigs(filters, newPage, newPerPage ?? MCP_MARKETPLACE_PER_PAGE)
         .catch((error) => {
           console.error('Failed to fetch MCP configs:', error)

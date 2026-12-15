@@ -91,13 +91,13 @@ describe('MCPManagementPage - search', () => {
     render(<MCPManagementPage />)
 
     await typeSearch('git')
-    expect(lastCall()).toEqual([{ search: 'git' }, 0, 10])
+    expect(lastCall()).toEqual([{ search: 'git' }, 0, 10, { sortKey: 'name', sortOrder: 'asc' }])
 
     fireEvent.click(screen.getByRole('button', { name: 'Clear search' }))
     await advanceDebounce()
 
     expect(screen.getByLabelText('Search')).toHaveValue('')
-    expect(lastCall()).toEqual([{}, 0, 10])
+    expect(lastCall()).toEqual([{}, 0, 10, { sortKey: 'name', sortOrder: 'asc' }])
   })
 
   it('shows the clear button only while the search box has text', () => {

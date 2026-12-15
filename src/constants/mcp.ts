@@ -13,6 +13,8 @@
 // limitations under the License.
 //
 
+import { SortState } from '@/types/table'
+
 /**
  * MCP Feature Constants
  * Centralized constants for MCP server management
@@ -31,6 +33,9 @@ export const MCP_DEFAULT_FILTERS = {
   is_public: true,
   active_only: true,
 }
+
+// Sort Defaults
+export const MCP_DEFAULT_SORT: SortState = { sortKey: 'name', sortOrder: 'asc' }
 
 // Pagination Options for Dropdown
 export const MCP_PAGINATION_OPTIONS = [

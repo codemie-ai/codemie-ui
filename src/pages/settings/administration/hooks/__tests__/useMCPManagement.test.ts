@@ -53,6 +53,8 @@ vi.mock('@/utils/toaster', () => ({
 
 const mockUseSnapshot = vi.mocked(useSnapshot)
 
+const nameAsc = { sortKey: 'name', sortOrder: 'asc' }
+
 const baseServer: MCPConfig = {
   id: 'server-1',
   name: 'Server One',
@@ -133,6 +135,97 @@ describe('useMCPManagement - clone flow', () => {
   })
 })
 
+describe('useMCPManagement - sort', () => {
+  beforeEach(() => {
+    vi.clearAllMocks()
+    mockUseSnapshot.mockReturnValue(mcpStore as unknown as typeof mcpStore)
+    vi.mocked(mcpStore.indexConfigs).mockResolvedValue([])
+  })
+
+  it('loads on mount with the default name ascending sort', () => {
+    const { result } = renderHook(() => useMCPManagement())
+
+    expect(mcpStore.indexConfigs).toHaveBeenCalledWith({}, 0, 10, {
+      sortKey: 'name',
+      sortOrder: 'asc',
+    })
+    expect(result.current.sort).toEqual({ sortKey: 'name', sortOrder: 'asc' })
+  })
+
+  it('resets to the default page on mount when the store holds a stale page', () => {
+    mockUseSnapshot.mockReturnValue({
+      ...mcpStore,
+      pagination: { ...mcpStore.pagination, page: 3 },
+    } as unknown as typeof mcpStore)
+
+    renderHook(() => useMCPManagement())
+
+    expect(mcpStore.indexConfigs).toHaveBeenCalledTimes(1)
+    expect(mcpStore.indexConfigs).toHaveBeenCalledWith({}, 0, 10, {
+      sortKey: 'name',
+      sortOrder: 'asc',
+    })
+  })
+
+  it('cycles the name sort asc -> desc -> none -> asc, always requesting page 0', () => {
+    const { result } = renderHook(() => useMCPManagement())
+    vi.mocked(mcpStore.indexConfigs).mockClear()
+
+    act(() => {
+      result.current.onSort('name')
+    })
+    expect(mcpStore.indexConfigs).toHaveBeenLastCalledWith({}, 0, 10, {
+      sortKey: 'name',
+      sortOrder: 'desc',
+    })
+    expect(result.current.sort).toEqual({ sortKey: 'name', sortOrder: 'desc' })
+
+    act(() => {
+      result.current.onSort('name')
+    })
+    expect(mcpStore.indexConfigs).toHaveBeenLastCalledWith({}, 0, 10, {
+      sortKey: undefined,
+      sortOrder: undefined,
+    })
+    expect(result.current.sort.sortKey).toBeUndefined()
+    expect(result.current.sort.sortOrder).toBeUndefined()
+
+    act(() => {
+      result.current.onSort('name')
+    })
+    expect(mcpStore.indexConfigs).toHaveBeenLastCalledWith({}, 0, 10, {
+      sortKey: 'name',
+      sortOrder: 'asc',
+    })
+    expect(result.current.sort).toEqual({ sortKey: 'name', sortOrder: 'asc' })
+  })
+
+  it('keeps the active sort when the page changes', () => {
+    const { result } = renderHook(() => useMCPManagement())
+
+    act(() => {
+      result.current.onSort('name')
+    })
+    vi.mocked(mcpStore.indexConfigs).mockClear()
+
+    act(() => {
+      result.current.handlePageChange(2)
+    })
+    expect(mcpStore.indexConfigs).toHaveBeenLastCalledWith({}, 2, 10, {
+      sortKey: 'name',
+      sortOrder: 'desc',
+    })
+
+    act(() => {
+      result.current.handlePageChange(0, 50)
+    })
+    expect(mcpStore.indexConfigs).toHaveBeenLastCalledWith({}, 0, 50, {
+      sortKey: 'name',
+      sortOrder: 'desc',
+    })
+  })
+})
+
 describe('useMCPManagement - submit warnings', () => {
   beforeEach(() => {
     vi.clearAllMocks()
@@ -178,6 +271,92 @@ describe('useMCPManagement - submit warnings', () => {
     })
 
     expect(toaster.info).not.toHaveBeenCalled()
+  })
+})
+
+describe('useMCPManagement - refetch after save', () => {
+  beforeEach(() => {
+    vi.clearAllMocks()
+    mockUseSnapshot.mockReturnValue(mcpStore as unknown as typeof mcpStore)
+    vi.mocked(mcpStore.indexConfigs).mockResolvedValue([])
+  })
+
+  it('refetches with the active sort after create', async () => {
+    vi.mocked(mcpStore.createConfig).mockResolvedValue({ ...baseServer })
+    const { result } = renderHook(() => useMCPManagement())
+    vi.mocked(mcpStore.indexConfigs).mockClear()
+
+    await act(async () => {
+      await result.current.handleModalSubmit({ name: 'New' })
+    })
+
+    expect(mcpStore.indexConfigs).toHaveBeenLastCalledWith({}, 0, 10, nameAsc)
+  })
+
+  it('refetches with the active sort after clone', async () => {
+    vi.mocked(mcpStore.cloneConfigFromForm).mockResolvedValue({ ...baseServer, id: 'server-2' })
+    const { result } = renderHook(() => useMCPManagement())
+    act(() => {
+      result.current.handleCloneMenuClick(baseServer)
+    })
+    vi.mocked(mcpStore.indexConfigs).mockClear()
+
+    await act(async () => {
+      await result.current.handleModalSubmit({ name: 'My Clone' })
+    })
+
+    expect(mcpStore.indexConfigs).toHaveBeenLastCalledWith({}, 0, 10, nameAsc)
+  })
+
+  it('reloads the current page through the store refresh after edit', async () => {
+    vi.mocked(mcpStore.updateConfig).mockResolvedValue({ ...baseServer })
+    const { result } = renderHook(() => useMCPManagement())
+    act(() => {
+      result.current.handleEditServer(baseServer)
+    })
+    vi.mocked(mcpStore.indexConfigs).mockClear()
+
+    await act(async () => {
+      await result.current.handleModalSubmit({ name: 'Server One' })
+    })
+
+    expect(mcpStore.refreshConfigs).toHaveBeenLastCalledWith({ search: undefined }, nameAsc)
+    expect(mcpStore.indexConfigs).not.toHaveBeenCalled()
+  })
+
+  it('refetches with the changed sort after a sort change', async () => {
+    vi.mocked(mcpStore.createConfig).mockResolvedValue({ ...baseServer })
+    const { result } = renderHook(() => useMCPManagement())
+    act(() => {
+      result.current.onSort('name')
+    })
+    vi.mocked(mcpStore.indexConfigs).mockClear()
+
+    await act(async () => {
+      await result.current.handleModalSubmit({ name: 'New' })
+    })
+
+    expect(mcpStore.indexConfigs).toHaveBeenLastCalledWith({}, 0, 10, {
+      sortKey: 'name',
+      sortOrder: 'desc',
+    })
+  })
+
+  it('still resolves and closes the modal when the refetch fails', async () => {
+    vi.spyOn(console, 'error').mockImplementation(() => {})
+    vi.mocked(mcpStore.createConfig).mockResolvedValue({ ...baseServer })
+    const { result } = renderHook(() => useMCPManagement())
+    act(() => {
+      result.current.handleAddMCPServer()
+    })
+    expect(result.current.showModal).toBe(true)
+    vi.mocked(mcpStore.indexConfigs).mockRejectedValueOnce(new Error('network'))
+
+    await act(async () => {
+      await expect(result.current.handleModalSubmit({ name: 'New' })).resolves.toBeUndefined()
+    })
+
+    expect(result.current.showModal).toBe(false)
   })
 })
 
@@ -309,7 +488,7 @@ describe('useMCPManagement search', () => {
     })
 
     expect(mcpStore.indexConfigs).toHaveBeenCalledTimes(2)
-    expect(mcpStore.indexConfigs).toHaveBeenLastCalledWith({ search: 'abc' }, 0, 10)
+    expect(mcpStore.indexConfigs).toHaveBeenLastCalledWith({ search: 'abc' }, 0, 10, nameAsc)
   })
 
   it('applies only the last text typed inside one debounce window', () => {
@@ -336,7 +515,7 @@ describe('useMCPManagement search', () => {
   it('returns to page 0 when a search is applied from a later page', async () => {
     const { result } = renderHook(() => useMCPManagement())
     await act(async () => {
-      await result.current.loadConfigs(2, 10)
+      await result.current.handlePageChange(2, 10)
     })
 
     act(() => {
@@ -346,7 +525,7 @@ describe('useMCPManagement search', () => {
       vi.advanceTimersByTime(delay)
     })
 
-    expect(mcpStore.indexConfigs).toHaveBeenLastCalledWith({ search: 'abc' }, 0, 10)
+    expect(mcpStore.indexConfigs).toHaveBeenLastCalledWith({ search: 'abc' }, 0, 10, nameAsc)
   })
 
   it('sends no search when the text is whitespace only', () => {
@@ -368,7 +547,7 @@ describe('useMCPManagement search', () => {
     const last = vi.mocked(mcpStore.indexConfigs).mock.calls.at(-1)
     expect(last?.[0]?.search).toBeUndefined()
     expect(last?.[1]).toBe(0)
-    expect(mcpStore.indexConfigs).toHaveBeenLastCalledWith({}, 0, 10)
+    expect(mcpStore.indexConfigs).toHaveBeenLastCalledWith({}, 0, 10, nameAsc)
   })
 
   it('sends search for a non-admin user and never sends sort_by_usage', () => {
@@ -396,13 +575,14 @@ describe('useMCPManagement search', () => {
     })
 
     act(() => {
-      result.current.handleSort('assignments')
+      result.current.onSort('assignments')
     })
 
     expect(mcpStore.indexConfigs).toHaveBeenLastCalledWith(
       { sort_by_usage: 'asc', search: 'abc' },
       0,
-      10
+      10,
+      undefined
     )
   })
 
@@ -420,9 +600,10 @@ describe('useMCPManagement search', () => {
   })
 })
 
-describe('useMCPManagement usage sort retention', () => {
+describe('useMCPManagement usage sort', () => {
   beforeEach(() => {
     vi.clearAllMocks()
+    mockUseSnapshot.mockReturnValue(mcpStore as unknown as typeof mcpStore)
     vi.mocked(mcpStore.indexConfigs).mockResolvedValue([])
     userStore.user = { isAdmin: true } as any
   })
@@ -431,20 +612,64 @@ describe('useMCPManagement usage sort retention', () => {
     userStore.user = null
   })
 
-  it('keeps sort_by_usage when loadConfigs refreshes the list after the sort is set', async () => {
+  it('sends sort_by_usage instead of sort_by for the assignments column, keeping it across pages', async () => {
     const { result } = renderHook(() => useMCPManagement())
 
     await act(async () => {
-      result.current.handleSort('assignments')
+      result.current.onSort('assignments')
     })
-    expect(mcpStore.indexConfigs).toHaveBeenLastCalledWith({ sort_by_usage: 'asc' }, 0, 10)
+    expect(mcpStore.indexConfigs).toHaveBeenLastCalledWith(
+      { sort_by_usage: 'asc' },
+      0,
+      10,
+      undefined
+    )
 
-    vi.mocked(mcpStore.indexConfigs).mockClear()
     await act(async () => {
-      await result.current.loadConfigs(0, 10)
+      result.current.handlePageChange(2)
+    })
+    expect(mcpStore.indexConfigs).toHaveBeenLastCalledWith(
+      { sort_by_usage: 'asc' },
+      2,
+      10,
+      undefined
+    )
+  })
+
+  it('cycles assignments asc -> desc -> none', async () => {
+    const { result } = renderHook(() => useMCPManagement())
+
+    await act(async () => {
+      result.current.onSort('assignments')
+    })
+    await act(async () => {
+      result.current.onSort('assignments')
+    })
+    expect(mcpStore.indexConfigs).toHaveBeenLastCalledWith(
+      { sort_by_usage: 'desc' },
+      0,
+      10,
+      undefined
+    )
+
+    await act(async () => {
+      result.current.onSort('assignments')
+    })
+    expect(mcpStore.indexConfigs).toHaveBeenLastCalledWith({}, 0, 10, {
+      sortKey: undefined,
+      sortOrder: undefined,
+    })
+  })
+
+  it('never sends sort_by_usage for a user who is neither admin nor maintainer', async () => {
+    userStore.user = { isAdmin: false, isMaintainer: false } as any
+    const { result } = renderHook(() => useMCPManagement())
+
+    await act(async () => {
+      result.current.onSort('assignments')
     })
 
-    expect(mcpStore.indexConfigs).toHaveBeenCalledWith({ sort_by_usage: 'asc' }, 0, 10)
+    expect(mcpStore.indexConfigs).toHaveBeenLastCalledWith({}, 0, 10, undefined)
   })
 })
 
@@ -518,8 +743,13 @@ describe('useMCPManagement post-mutation reload', () => {
       rows = rows.filter((item) => item.id !== id)
     })
     // Mirrors the store action: reload the store's current page with the given filters.
-    vi.mocked(mcpStore.refreshConfigs).mockImplementation((filters) =>
-      mcpStore.indexConfigs(filters ?? {}, mcpStore.pagination.page, mcpStore.pagination.perPage)
+    vi.mocked(mcpStore.refreshConfigs).mockImplementation((filters, sort) =>
+      mcpStore.indexConfigs(
+        filters ?? {},
+        mcpStore.pagination.page,
+        mcpStore.pagination.perPage,
+        sort
+      )
     )
   })
 
@@ -527,14 +757,14 @@ describe('useMCPManagement post-mutation reload', () => {
     rows = numberedRows(21)
     const { result } = renderHook(() => useMCPManagement())
     await act(async () => {
-      await result.current.loadConfigs(1, perPage)
+      await result.current.handlePageChange(1, perPage)
     })
 
     await act(async () => {
       await result.current.handleDeleteServer(mcpStore.configs[0])
     })
 
-    expect(mcpStore.refreshConfigs).toHaveBeenCalledWith({ search: undefined })
+    expect(mcpStore.refreshConfigs).toHaveBeenCalledWith({ search: undefined }, nameAsc)
   })
 
   it('reloads the full catalog when the search is cleared while a delete is still in flight', async () => {
@@ -572,7 +802,7 @@ describe('useMCPManagement post-mutation reload', () => {
       await deletion
     })
 
-    expect(mcpStore.refreshConfigs).toHaveBeenLastCalledWith({ search: undefined })
+    expect(mcpStore.refreshConfigs).toHaveBeenLastCalledWith({ search: undefined }, nameAsc)
     expect(mcpStore.configs.map((item) => item.id)).toEqual(['2'])
   })
 
@@ -616,7 +846,12 @@ describe('useMCPManagement post-mutation reload', () => {
       vi.advanceTimersByTime(debounceDelay)
     })
 
-    expect(mcpStore.indexConfigs).toHaveBeenLastCalledWith({ search: undefined }, 0, perPage)
+    expect(mcpStore.indexConfigs).toHaveBeenLastCalledWith(
+      { search: undefined },
+      0,
+      perPage,
+      nameAsc
+    )
     expect(mcpStore.configs.map((item) => item.id)).toEqual(['1', '2'])
     expect(result.current.activeSearch).toBeUndefined()
   })
@@ -639,7 +874,7 @@ describe('useMCPManagement post-mutation reload', () => {
       await result.current.handleModalSubmit({ name: 'Slack Clone' })
     })
 
-    expect(mcpStore.indexConfigs).toHaveBeenLastCalledWith({ search: 'git' }, 0, perPage)
+    expect(mcpStore.indexConfigs).toHaveBeenLastCalledWith({ search: 'git' }, 0, perPage, nameAsc)
     expect(mcpStore.configs.map((item) => item.name)).toEqual(['GitHub Server'])
     expect(mcpStore.pagination.totalCount).toBe(1)
   })
@@ -649,7 +884,7 @@ describe('useMCPManagement post-mutation reload', () => {
     const { result } = renderHook(() => useMCPManagement())
     applySearchText(result, 'git')
     act(() => {
-      result.current.handleSort('assignments')
+      result.current.onSort('assignments')
     })
     vi.mocked(mcpStore.indexConfigs).mockClear()
 
@@ -663,7 +898,8 @@ describe('useMCPManagement post-mutation reload', () => {
     expect(mcpStore.indexConfigs).toHaveBeenLastCalledWith(
       { sort_by_usage: 'asc', search: 'git' },
       0,
-      perPage
+      perPage,
+      undefined
     )
     expect(mcpStore.configs.map((item) => item.name)).toEqual(['GitHub Clone', 'GitHub Server'])
     expect(mcpStore.pagination.totalCount).toBe(2)
@@ -682,7 +918,7 @@ describe('useMCPManagement post-mutation reload', () => {
       await result.current.handleModalSubmit({ name: 'Slack Server' })
     })
 
-    expect(mcpStore.indexConfigs).toHaveBeenLastCalledWith({ search: 'git' }, 0, perPage)
+    expect(mcpStore.indexConfigs).toHaveBeenLastCalledWith({ search: 'git' }, 0, perPage, nameAsc)
     expect(mcpStore.configs).toEqual([])
     expect(mcpStore.pagination.totalCount).toBe(0)
   })
@@ -691,7 +927,7 @@ describe('useMCPManagement post-mutation reload', () => {
     rows = numberedRows(21)
     const { result } = renderHook(() => useMCPManagement())
     await act(async () => {
-      await result.current.loadConfigs(1, perPage)
+      await result.current.handlePageChange(1, perPage)
     })
 
     act(() => {
@@ -701,7 +937,7 @@ describe('useMCPManagement post-mutation reload', () => {
       await result.current.handleModalSubmit({ name: 'Renamed Server' })
     })
 
-    expect(mcpStore.indexConfigs).toHaveBeenLastCalledWith({}, 1, perPage)
+    expect(mcpStore.indexConfigs).toHaveBeenLastCalledWith({}, 1, perPage, nameAsc)
     expect(mcpStore.pagination.page).toBe(1)
     expect(mcpStore.configs.map((item) => item.name)).toContain('Renamed Server')
   })
@@ -710,14 +946,14 @@ describe('useMCPManagement post-mutation reload', () => {
     rows = numberedRows(25)
     const { result } = renderHook(() => useMCPManagement())
     await act(async () => {
-      await result.current.loadConfigs(1, perPage)
+      await result.current.handlePageChange(1, perPage)
     })
 
     await act(async () => {
       await result.current.handleDeleteServer(mcpStore.configs[0])
     })
 
-    expect(mcpStore.indexConfigs).toHaveBeenLastCalledWith({}, 1, perPage)
+    expect(mcpStore.indexConfigs).toHaveBeenLastCalledWith({}, 1, perPage, nameAsc)
     expect(mcpStore.pagination.page).toBe(1)
     expect(mcpStore.pagination.totalPages).toBe(3)
     expect(mcpStore.configs).toHaveLength(perPage)

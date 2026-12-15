@@ -1,0 +1,23 @@
+{
+  "schema": 1,
+  "generated": "2026-12-09T00:00:00Z",
+  "dimensions": {
+    "component_scope":      { "score": 2, "label": "S" },
+    "requirements_clarity": { "score": 1, "label": "XS" },
+    "technical_risk":       { "score": 2, "label": "S" },
+    "file_change_estimate": { "score": 2, "label": "S" },
+    "dependencies":         { "score": 1, "label": "XS" },
+    "affected_layers":      { "score": 1, "label": "XS" }
+  },
+  "total": 9,
+  "size": "XS",
+  "band_range": "6-9",
+  "files_changed": 2,
+  "routing": "writing-plans",
+  "key_reasoning": [
+    { "dimension": "component_scope", "reason": "Single hook (useMCPManagement.handleModalSubmit) gains one awaited fetchConfigs call after a successful create/clone/edit; the rest of the diff is the matching hook test file. No layer boundary crossed." },
+    { "dimension": "technical_risk", "reason": "Reuses the existing fetchConfigs loader already used by mount, sort and pagination. Edit stays on the current page and create/clone go to the first page. No security or performance implications, and a revert is trivial." }
+  ],
+  "red_flags_applied": [],
+  "split_recommendation": null
+}

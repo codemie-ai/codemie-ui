@@ -24,7 +24,7 @@ import Pagination from '@/components/Pagination'
 import Popup from '@/components/Popup'
 import Spinner from '@/components/Spinner'
 import { MCP_PAGINATION_OPTIONS } from '@/constants/mcp'
-import { mcpStore } from '@/store/mcp'
+import { mcpMarketplaceStore } from '@/store/mcp'
 import { MCPConfig } from '@/types/entity/mcp'
 
 import MCPMarketplaceCard from './MCPMarketplaceCard'
@@ -85,7 +85,7 @@ const MCPMarketplaceModal: React.FC<MCPMarketplaceModalProps> = ({
   onSelectConfig,
   existingServerNames,
 }) => {
-  const { configs, loading, pagination } = useSnapshot(mcpStore)
+  const { configs, loading, pagination } = useSnapshot(mcpMarketplaceStore)
 
   const {
     searchInputRef,

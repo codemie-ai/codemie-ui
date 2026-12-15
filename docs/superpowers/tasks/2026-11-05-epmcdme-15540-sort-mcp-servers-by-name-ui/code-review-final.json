@@ -1,0 +1,92 @@
+{
+  "schema": "sdlc-factory/code-review-final@1",
+  "passed": false,
+  "decision": "request-changes",
+  "gate_decision": {
+    "gate": "code-review.final",
+    "decision": "approve",
+    "source": "hitl",
+    "rationale": "Fixes CR-002 (42baa3d52) and CR-001 (0533a0ef2) reviewed; user approved for handoff"
+  },
+  "gates": [
+    {
+      "gate": "code-review.final",
+      "decision": "approve",
+      "source": "hitl",
+      "rationale": "Fixes CR-002 (42baa3d52) and CR-001 (0533a0ef2) reviewed; user approved for handoff"
+    }
+  ],
+  "reviewed_head": "0533a0ef2053ac5d0ee075bba3deb382721c7cde",
+  "rounds": [
+    "final"
+  ],
+  "rationale": "No spec exists, so acceptance never ran and the compact profile left edge-case as the only applicable lens; confidence is low. The three edge-case candidates reduce to two findings: the unsequenced store fetch is CR-002 (the hook range useMCPManagement.ts:311-319 does not exist, so the real sort and page handlers at lines 35-43 and 92-99 were used), and CR-001's cross-page overwrite is reachability-unconfirmed and capped at major. Zero deferred, zero dismissed, no decision_needed.",
+  "confidence": "low",
+  "check_confidence": null,
+  "risk_flags": [],
+  "open": 1,
+  "closed": {
+    "fixed": 1,
+    "moot": 0,
+    "decided": 0,
+    "wont_fix": 0
+  },
+  "findings": [
+    {
+      "id": "CR-001",
+      "kind": "code",
+      "severity": "major",
+      "triage": "patch",
+      "file": "src/pages/assistants/components/AssistantForm/components/Toolkits/MCPToolkit/useMarketplaceModal.ts",
+      "line": 88,
+      "title": "Marketplace fetch overwrites shared unsorted configs",
+      "problem": "useMarketplaceModal calls mcpStore.indexConfigs without a sort argument, so its results replace the store's shared configs unsorted. The management page's Name sort lives in its hook, not the store, so a marketplace write landing after the page loads leaves rows unsorted under an active Name header. Cross-page reachability is unconfirmed.",
+      "impact": "The management list can show unsorted rows while the header shows Name sort active. Reachability is unconfirmed, so severity is capped at major.",
+      "recommendation": "Pass the sort explicitly from the marketplace (MCP_DEFAULT_SORT) or keep marketplace results in separate store state so they never write the management list's configs.",
+      "status": "fixed",
+      "fix": {
+        "change": "Marketplace list moved to its own mcpMarketplaceStore proxy (configs/pagination/loading/error and its own request sequence); useMarketplaceModal and MCPMarketplaceModal read and write it; management fetch path and CR-002 guard unchanged",
+        "test": "src/store/__tests__/mcp.test.ts: marketplace fetch leaves management configs/pagination/loading untouched; management fetch leaves marketplace list untouched; marketplace params and overlap guard"
+      }
+    },
+    {
+      "id": "CR-002",
+      "kind": "code",
+      "severity": "major",
+      "triage": "patch",
+      "file": "src/store/mcp.ts",
+      "line": 111,
+      "title": "Overlapping config fetches resolve out of order",
+      "problem": "indexConfigs has no request sequencing. The sort handler, page handler and mount load in useMCPManagement (handleSortChange lines 35-43, handlePageChange lines 92-99) can have calls in flight together, and whichever resolves last writes configs and pagination, so an earlier response can overwrite the list.",
+      "impact": "Rows can disagree with the active sort header and pagination stays stale until the next fetch. Ordinary rapid clicks reach this path, so severity is major.",
+      "recommendation": "Track a monotonically increasing request sequence inside indexConfigs and skip the configs and pagination writes from superseded calls, still returning data to callers.",
+      "status": "not-rechecked"
+    }
+  ],
+  "deferred": [],
+  "coverage_graded_at": "final",
+  "business_review": [],
+  "standards_review": [
+    {
+      "kind": "commit-format",
+      "status": "na",
+      "notes": "Standards audit not expected for compact profile; not audited."
+    },
+    {
+      "kind": "code-quality",
+      "status": "na",
+      "notes": "Standards audit not expected for compact profile; not audited."
+    },
+    {
+      "kind": "security",
+      "status": "na",
+      "notes": "Standards audit not expected for compact profile; not audited."
+    }
+  ],
+  "final_round": {
+    "decision": "request-changes",
+    "rationale": "No spec exists, so acceptance never ran and the compact profile left edge-case as the only applicable lens; confidence is low. The three edge-case candidates reduce to two findings: the unsequenced store fetch is CR-002 (the hook range useMCPManagement.ts:311-319 does not exist, so the real sort and page handlers at lines 35-43 and 92-99 were used), and CR-001's cross-page overwrite is reachability-unconfirmed and capped at major. Zero deferred, zero dismissed, no decision_needed.",
+    "confidence": "low",
+    "risk_flags": []
+  }
+}

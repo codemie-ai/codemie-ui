@@ -16,31 +16,29 @@
 import { useState, useEffect, useCallback, useMemo, useRef } from 'react'
 import { useSnapshot } from 'valtio'
 
-import { MCP_DEFAULT_PAGE } from '@/constants/mcp'
+import { MCP_DEFAULT_PAGE, MCP_DEFAULT_SORT } from '@/constants/mcp'
+import { useTableFilters } from '@/hooks/useTableFilters'
 import { mcpStore } from '@/store/mcp'
 import { userStore } from '@/store/user'
 import { MCPConfig, MCPConfigRequest, MCPFilters } from '@/types/entity/mcp'
+import { SortState } from '@/types/table'
 import toaster from '@/utils/toaster'
 
 import { useMCPManagementSearch } from './useMCPManagementSearch'
 import { formatDeleteError } from '../utils/formatDeleteError'
 
-const USAGE_SORT_CYCLE: Record<string, MCPFilters['sort_by_usage']> = {
-  none: 'asc',
-  asc: 'desc',
-  desc: undefined,
-}
-
 // Only admins and maintainers may sort by usage; everyone else never sends the param.
 const canSortByUsage = () => !!(userStore.user?.isAdmin || userStore.user?.isMaintainer)
 
-const buildFilters = (
-  sort: MCPFilters['sort_by_usage'],
-  search: string | undefined
-): MCPFilters => ({
-  ...(sort && canSortByUsage() ? { sort_by_usage: sort } : {}),
-  search,
-})
+// Assignments is sent as the sort_by_usage filter; any other key goes to the store as sort_by/sort_order.
+const buildRequest = (sort: SortState, search: string | undefined) => {
+  const byUsage = sort.sortKey === 'assignments'
+  const filters: MCPFilters = {
+    ...(byUsage && sort.sortOrder && canSortByUsage() ? { sort_by_usage: sort.sortOrder } : {}),
+    search,
+  }
+  return { filters, nameSort: byUsage ? undefined : sort }
+}
 
 const loadSafely = async (load: () => Promise<unknown>) => {
   try {
@@ -85,23 +83,24 @@ export const useMCPManagement = () => {
     ? liveDetailsServer ?? lastKnownDetailsServerRef.current
     : null
 
-  const [usageSort, setUsageSort] = useState<MCPFilters['sort_by_usage']>(undefined)
+  // Server-side sort owned here so every fetch the page makes carries it. Kept out of
+  // mcpStore.filters, which the marketplace modal shares.
+  const [sort, setSort] = useState<SortState>(MCP_DEFAULT_SORT)
   // Latest sort and search, read by callbacks that can run after a newer change (e.g. a delete that
   // resolves after the search was cleared). Set where they change, and kept in step on each render.
-  const latestRef = useRef<{
-    usageSort: MCPFilters['sort_by_usage']
-    activeSearch: string | undefined
-  }>({ usageSort, activeSearch: undefined })
-  latestRef.current.usageSort = usageSort
+  const latestRef = useRef<{ sort: SortState; activeSearch: string | undefined }>({
+    sort,
+    activeSearch: undefined,
+  })
+  latestRef.current.sort = sort
 
-  // Single loader used by mount, pagination, search and any refresh, so the sort and search are never dropped.
+  // Single loader used by mount, sorting, pagination, search and any refresh, so the sort and search
+  // are never dropped.
   const fetchConfigs = useCallback(
-    (
-      page: number,
-      perPage: number,
-      sort: MCPFilters['sort_by_usage'],
-      search: string | undefined
-    ) => loadSafely(() => mcpStore.indexConfigs(buildFilters(sort, search), page, perPage)),
+    (page: number, perPage: number, nextSort: SortState, search: string | undefined) => {
+      const { filters, nameSort } = buildRequest(nextSort, search)
+      return loadSafely(() => mcpStore.indexConfigs(filters, page, perPage, nameSort))
+    },
     []
   )
 
@@ -110,7 +109,7 @@ export const useMCPManagement = () => {
     (search: string | undefined) => {
       latestRef.current.activeSearch = search
       // noinspection JSIgnoredPromiseFromCall
-      fetchConfigs(MCP_DEFAULT_PAGE, pagination.perPage, latestRef.current.usageSort, search)
+      fetchConfigs(MCP_DEFAULT_PAGE, pagination.perPage, latestRef.current.sort, search)
     },
     [fetchConfigs, pagination.perPage]
   )
@@ -118,16 +117,33 @@ export const useMCPManagement = () => {
     useMCPManagementSearch(onSearchApplied)
   latestRef.current.activeSearch = activeSearch
 
-  const loadConfigs = useCallback(
-    (page: number, perPage: number) => fetchConfigs(page, perPage, usageSort, activeSearch),
-    [fetchConfigs, usageSort, activeSearch]
+  const handleSortChange = useCallback(
+    (nextSort: SortState) => {
+      setSort(nextSort)
+      latestRef.current.sort = nextSort
+      // noinspection JSIgnoredPromiseFromCall
+      fetchConfigs(MCP_DEFAULT_PAGE, pagination.perPage, nextSort, latestRef.current.activeSearch)
+    },
+    [fetchConfigs, pagination.perPage]
   )
+  // Controlled mode: the uncontrolled variant invokes the callback inside a state updater.
+  // The hook's own pagination is ignored; page state lives in mcpStore.pagination.
+  const { onSort } = useTableFilters({ sort, onSortCallback: handleSortChange })
 
   // Load configs on mount
   useEffect(() => {
+    // Page resets to the default because sort is local state and restarts on every mount
     // noinspection JSIgnoredPromiseFromCall
-    loadConfigs(pagination.page, pagination.perPage)
+    fetchConfigs(MCP_DEFAULT_PAGE, pagination.perPage, sort, activeSearch)
   }, [])
+
+  const handlePageChange = useCallback(
+    (page: number, newPerPage?: number) => {
+      // noinspection JSIgnoredPromiseFromCall
+      fetchConfigs(page, newPerPage ?? pagination.perPage, sort, activeSearch)
+    },
+    [fetchConfigs, pagination.perPage, sort, activeSearch]
+  )
 
   // A save or delete can finish after the admin leaves the page; the refresh is skipped then, so it
   // does not overwrite the list for another consumer of the shared store.
@@ -139,34 +155,21 @@ export const useMCPManagement = () => {
     }
   }, [])
 
-  // Assignments cycles asc -> desc -> none; Name returns to the backend's default (name) order.
-  // Either way, reload from the first page.
-  const handleSort = useCallback(
-    (key: string) => {
-      if ((key !== 'assignments' && key !== 'name') || !canSortByUsage()) return
-      // Name is already the active order when no usage sort is set, so there is nothing to reload.
-      if (key === 'name' && !usageSort) return
-      const next = key === 'name' ? undefined : USAGE_SORT_CYCLE[usageSort ?? 'none']
-      setUsageSort(next)
-      latestRef.current.usageSort = next
-      // noinspection JSIgnoredPromiseFromCall
-      fetchConfigs(MCP_DEFAULT_PAGE, pagination.perPage, next, latestRef.current.activeSearch)
-    },
-    [usageSort, fetchConfigs, pagination.perPage]
-  )
-
   // Reloads the list after a create, clone, update or delete, with the search and sort on screen when
-  // it runs (not when the save or delete started). The store steps a page past the end back.
+  // it runs (not when the save or delete started). A saved item may now belong at a different position
+  // under the active sort, so create and clone land on the first page; edit and delete stay on the
+  // current page, and the store steps a page past the end back.
   const reloadAfterMutation = useCallback(
-    () =>
-      isMountedRef.current
-        ? loadSafely(() =>
-            mcpStore.refreshConfigs(
-              buildFilters(latestRef.current.usageSort, latestRef.current.activeSearch)
-            )
-          )
-        : Promise.resolve(),
-    []
+    (toFirstPage = false) => {
+      if (!isMountedRef.current) return Promise.resolve()
+      const { sort: latestSort, activeSearch: latestSearch } = latestRef.current
+      if (toFirstPage) {
+        return fetchConfigs(MCP_DEFAULT_PAGE, mcpStore.pagination.perPage, latestSort, latestSearch)
+      }
+      const { filters, nameSort } = buildRequest(latestSort, latestSearch)
+      return loadSafely(() => mcpStore.refreshConfigs(filters, nameSort))
+    },
+    [fetchConfigs]
   )
 
   // Repeats the failed list request with its own search, sort and page.
@@ -195,9 +198,11 @@ export const useMCPManagement = () => {
   const handleModalSubmit = useCallback(
     async (data: Partial<MCPConfigRequest>) => {
       let response: MCPConfig
+      let isEdit = false
       if (modalMode === 'clone' && cloneSource) {
         response = await mcpStore.cloneConfigFromForm(cloneSource.id, data)
       } else if (editingServer) {
+        isEdit = true
         response = await mcpStore.updateConfig(editingServer.id, data)
       } else {
         // Type assertion: form validation ensures required fields are present for creation
@@ -212,7 +217,7 @@ export const useMCPManagement = () => {
       }
 
       handleModalClose()
-      await reloadAfterMutation()
+      await reloadAfterMutation(!isEdit)
     },
     [editingServer, modalMode, cloneSource, handleModalClose, reloadAfterMutation]
   )
@@ -279,15 +284,15 @@ export const useMCPManagement = () => {
     cloneSource,
     activeCloneId,
     detailsServer,
-    usageSort,
     searchText,
     setSearchText,
     clearSearch,
     activeSearch,
     // Sort / pagination
-    loadConfigs,
+    sort,
+    onSort,
+    handlePageChange,
     retryLoad,
-    handleSort,
     // Modal handlers
     handleAddMCPServer,
     handleEditServer,

@@ -77,13 +77,13 @@ describe('MCPManagementPage - Assignments sort', () => {
     render(<MCPManagementPage />)
 
     await act(async () => fireEvent.click(screen.getByText('sort-assignments')))
-    expect(lastCall()).toEqual([{ sort_by_usage: 'asc' }, 0, 10])
+    expect(lastCall()).toEqual([{ sort_by_usage: 'asc' }, 0, 10, undefined])
 
     await act(async () => fireEvent.click(screen.getByText('sort-assignments')))
-    expect(lastCall()).toEqual([{ sort_by_usage: 'desc' }, 0, 10])
+    expect(lastCall()).toEqual([{ sort_by_usage: 'desc' }, 0, 10, undefined])
 
     await act(async () => fireEvent.click(screen.getByText('sort-assignments')))
-    expect(lastCall()).toEqual([{}, 0, 10])
+    expect(lastCall()).toEqual([{}, 0, 10, { sortKey: undefined, sortOrder: undefined }])
 
     expect(mockMcpStore.setFilters).not.toHaveBeenCalled()
     expect(mockMcpStore.filters).not.toHaveProperty('sort_by_usage')
@@ -93,10 +93,10 @@ describe('MCPManagementPage - Assignments sort', () => {
     render(<MCPManagementPage />)
     await act(async () => fireEvent.click(screen.getByText('sort-assignments')))
     await act(async () => fireEvent.click(screen.getByText('page-3')))
-    expect(lastCall()).toEqual([{ sort_by_usage: 'asc' }, 2, 10])
+    expect(lastCall()).toEqual([{ sort_by_usage: 'asc' }, 2, 10, undefined])
   })
 
-  it('shows Name as the active (default) order until a usage sort is set', async () => {
+  it('shows Name as the active (default) order until another sort is set', async () => {
     render(<MCPManagementPage />)
     expect(screen.getByTestId('sort-state')).toHaveTextContent('asc')
     expect(screen.getByTestId('sort-key')).toHaveTextContent('name')
@@ -105,30 +105,20 @@ describe('MCPManagementPage - Assignments sort', () => {
     expect(screen.getByTestId('sort-key')).toHaveTextContent('assignments')
   })
 
-  it('Name returns to the default order from a usage sort and resets to page 0', async () => {
+  it('switching from Assignments to Name requests the name sort from page 0', async () => {
     render(<MCPManagementPage />)
     await act(async () => fireEvent.click(screen.getByText('sort-assignments')))
-    await act(async () => fireEvent.click(screen.getByText('sort-assignments')))
-    expect(lastCall()).toEqual([{ sort_by_usage: 'desc' }, 0, 10])
 
     await act(async () => fireEvent.click(screen.getByText('sort-name')))
-    expect(lastCall()).toEqual([{}, 0, 10])
+    expect(lastCall()).toEqual([{}, 0, 10, { sortKey: 'name', sortOrder: 'asc' }])
     expect(screen.getByTestId('sort-key')).toHaveTextContent('name')
   })
 
-  it('Name click does nothing when the default order is already active', async () => {
-    render(<MCPManagementPage />)
-    mockMcpStore.indexConfigs.mockClear()
-    await act(async () => fireEvent.click(screen.getByText('sort-name')))
-    expect(mockMcpStore.indexConfigs).not.toHaveBeenCalled()
-  })
-
-  it('has no sortable headers for non-admin non-maintainer', () => {
+  it('hides the Assignments sort but keeps the Name sort for non-admin non-maintainer', () => {
     mockUserStore.user = { isAdmin: false, isMaintainer: false }
     render(<MCPManagementPage />)
     expect(screen.queryByText('sort-assignments')).not.toBeInTheDocument()
-    expect(screen.queryByText('sort-name')).not.toBeInTheDocument()
-    expect(screen.getByTestId('sort-state')).toHaveTextContent('off')
+    expect(screen.getByText('sort-name')).toBeInTheDocument()
   })
 
   it('shows the Assignments and Name sorts for a maintainer', () => {

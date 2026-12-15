@@ -15,11 +15,40 @@
 
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
-import { mcpStore } from '@/store/mcp'
+import { mcpMarketplaceStore, mcpStore } from '@/store/mcp'
 
 const mockApiGet = vi.fn()
 const mockApiPost = vi.fn()
 const mockApiDelete = vi.fn()
+
+const baseConfig = (id: string, name: string) => ({
+  id,
+  name,
+  categories: [],
+  config: { command: 'npx', args: [] },
+  required_env_vars: [],
+  user_id: 'u',
+  project: 'p',
+  is_public: true,
+  is_system: false,
+  usage_count: 0,
+  is_active: true,
+  linked_assistants_count: null,
+  linked_skills_count: null,
+  linked_workflows_count: null,
+})
+
+const respond = (body: unknown) => ({ json: async () => body })
+
+const deferred = <T>() => {
+  let resolve!: (value: T) => void
+  let reject!: (reason: unknown) => void
+  const promise = new Promise<T>((res, rej) => {
+    resolve = res
+    reject = rej
+  })
+  return { promise, resolve, reject }
+}
 
 vi.mock('@/utils/api', () => ({
   default: {
@@ -110,14 +139,14 @@ describe('mcpStore.indexConfigs', () => {
       }),
     })
 
-    // Step 3: Call indexConfigs (simulating marketplace search)
-    await mcpStore.indexConfigs({ search: 'test' })
+    // Step 3: Call the marketplace list fetch (simulating marketplace search)
+    await mcpMarketplaceStore.indexConfigs({ search: 'test' })
 
-    // Step 4: Assert configs shows only search results (not existing-1)
-    expect(mcpStore.configs).toHaveLength(2)
-    expect(mcpStore.configs.find((c) => c.id === 'search-1')).toBeDefined()
-    expect(mcpStore.configs.find((c) => c.id === 'search-2')).toBeDefined()
-    expect(mcpStore.configs.find((c) => c.id === 'existing-1')).toBeUndefined()
+    // Step 4: Assert the marketplace list shows only search results (not existing-1)
+    expect(mcpMarketplaceStore.configs).toHaveLength(2)
+    expect(mcpMarketplaceStore.configs.find((c) => c.id === 'search-1')).toBeDefined()
+    expect(mcpMarketplaceStore.configs.find((c) => c.id === 'search-2')).toBeDefined()
+    expect(mcpMarketplaceStore.configs.find((c) => c.id === 'existing-1')).toBeUndefined()
 
     // Step 5: Assert existing config is still in cache
     expect(mcpStore.getCachedConfig('existing-1')).toBeDefined()
@@ -178,6 +207,290 @@ describe('mcpStore.indexConfigs', () => {
     expect(mcpStore.configs).toHaveLength(1)
     expect(mcpStore.configs[0].name).toBe('New Name')
     expect(mcpStore.configs[0].description).toBe('Updated description')
+  })
+})
+
+describe('mcpStore.indexConfigs sort', () => {
+  beforeEach(() => {
+    vi.clearAllMocks()
+    mcpStore.configs = []
+    mcpStore.loading = false
+    mcpStore.error = null
+    mockApiGet.mockResolvedValue({
+      json: async () => ({ configs: [], total: 0, page: 0, per_page: 20 }),
+    })
+  })
+
+  afterEach(() => {
+    vi.clearAllMocks()
+  })
+
+  const requestedParams = (): URLSearchParams => {
+    const url = mockApiGet.mock.calls[0][0] as string
+    return new URLSearchParams(url.split('?')[1])
+  }
+
+  it('sends sort_by and sort_order alongside store filters and search when sort is set', async () => {
+    await mcpStore.indexConfigs({ search: 'git' }, 0, 20, { sortKey: 'name', sortOrder: 'desc' })
+
+    const params = requestedParams()
+    expect(params.get('sort_by')).toBe('name')
+    expect(params.get('sort_order')).toBe('desc')
+    expect(params.get('is_public')).toBe('true')
+    expect(params.get('active_only')).toBe('true')
+    expect(params.get('search')).toBe('git')
+  })
+
+  it('omits sort_by and sort_order when sort is undefined', async () => {
+    await mcpStore.indexConfigs({}, 0, 20, undefined)
+
+    const params = requestedParams()
+    expect(params.has('sort_by')).toBe(false)
+    expect(params.has('sort_order')).toBe(false)
+  })
+
+  it('omits sort_by and sort_order when sort carries no sortKey', async () => {
+    await mcpStore.indexConfigs({}, 0, 20, {})
+
+    const params = requestedParams()
+    expect(params.has('sort_by')).toBe(false)
+    expect(params.has('sort_order')).toBe(false)
+  })
+
+  it('never writes sort into the shared store filters', async () => {
+    await mcpStore.indexConfigs({}, 0, 20, { sortKey: 'name', sortOrder: 'asc' })
+
+    expect('sort_by' in mcpStore.filters).toBe(false)
+    expect('sort_order' in mcpStore.filters).toBe(false)
+  })
+})
+
+describe('mcpStore.indexConfigs overlapping requests', () => {
+  beforeEach(() => {
+    vi.clearAllMocks()
+    mcpStore.configs = []
+    mcpStore.loading = false
+    mcpStore.error = null
+    mcpStore.pagination = { page: 0, perPage: 20, totalPages: 0, totalCount: 0 }
+    mcpStore.clearCache()
+  })
+
+  afterEach(() => {
+    vi.clearAllMocks()
+  })
+
+  it('keeps configs and pagination from the newer call when the older response resolves last', async () => {
+    const older = deferred<unknown>()
+    const newer = deferred<unknown>()
+    mockApiGet.mockReturnValueOnce(older.promise).mockReturnValueOnce(newer.promise)
+
+    const olderCall = mcpStore.indexConfigs({ search: 'old' }, 0, 20)
+    const newerCall = mcpStore.indexConfigs({ search: 'new' }, 1, 20)
+
+    newer.resolve(
+      respond({ configs: [baseConfig('new-1', 'New')], page: 1, per_page: 20, total: 41 })
+    )
+    await newerCall
+    older.resolve(
+      respond({ configs: [baseConfig('old-1', 'Old')], page: 0, per_page: 20, total: 3 })
+    )
+    await olderCall
+
+    expect(mcpStore.configs.map((c) => c.id)).toEqual(['new-1'])
+    expect(mcpStore.pagination).toEqual({ page: 1, perPage: 20, totalPages: 3, totalCount: 41 })
+  })
+
+  it('still returns the superseded call its own data', async () => {
+    const older = deferred<unknown>()
+    const newer = deferred<unknown>()
+    mockApiGet.mockReturnValueOnce(older.promise).mockReturnValueOnce(newer.promise)
+
+    const olderCall = mcpStore.indexConfigs({ search: 'old' }, 0, 20)
+    const newerCall = mcpStore.indexConfigs({ search: 'new' }, 1, 20)
+
+    newer.resolve(
+      respond({ configs: [baseConfig('new-1', 'New')], page: 1, per_page: 20, total: 41 })
+    )
+    await newerCall
+    older.resolve(
+      respond({ configs: [baseConfig('old-1', 'Old')], page: 0, per_page: 20, total: 3 })
+    )
+
+    await expect(olderCall).resolves.toEqual([baseConfig('old-1', 'Old')])
+  })
+
+  it('does not set error when a superseded call fails after the newer call succeeded', async () => {
+    const older = deferred<unknown>()
+    const newer = deferred<unknown>()
+    mockApiGet.mockReturnValueOnce(older.promise).mockReturnValueOnce(newer.promise)
+
+    const olderCall = mcpStore.indexConfigs({ search: 'old' }, 0, 20)
+    const newerCall = mcpStore.indexConfigs({ search: 'new' }, 1, 20)
+
+    newer.resolve(
+      respond({ configs: [baseConfig('new-1', 'New')], page: 1, per_page: 20, total: 41 })
+    )
+    await newerCall
+    older.reject(new Error('stale failure'))
+
+    await expect(olderCall).rejects.toThrow('stale failure')
+    expect(mcpStore.error).toBeNull()
+    expect(mcpStore.configs.map((c) => c.id)).toEqual(['new-1'])
+  })
+
+  it('sets error when the latest call fails', async () => {
+    const older = deferred<unknown>()
+    const newer = deferred<unknown>()
+    mockApiGet.mockReturnValueOnce(older.promise).mockReturnValueOnce(newer.promise)
+
+    const olderCall = mcpStore.indexConfigs({ search: 'old' }, 0, 20)
+    const newerCall = mcpStore.indexConfigs({ search: 'new' }, 1, 20)
+
+    older.resolve(
+      respond({ configs: [baseConfig('old-1', 'Old')], page: 0, per_page: 20, total: 1 })
+    )
+    await olderCall
+    newer.reject(new Error('latest failure'))
+
+    await expect(newerCall).rejects.toThrow('latest failure')
+    expect(mcpStore.error).toContain('latest failure')
+  })
+
+  it('keeps loading set while the latest call is still in flight', async () => {
+    const older = deferred<unknown>()
+    const newer = deferred<unknown>()
+    mockApiGet.mockReturnValueOnce(older.promise).mockReturnValueOnce(newer.promise)
+
+    const olderCall = mcpStore.indexConfigs({ search: 'old' }, 0, 20)
+    const newerCall = mcpStore.indexConfigs({ search: 'new' }, 1, 20)
+
+    older.resolve(
+      respond({ configs: [baseConfig('old-1', 'Old')], page: 0, per_page: 20, total: 1 })
+    )
+    await olderCall
+    expect(mcpStore.loading).toBe(true)
+
+    newer.resolve(
+      respond({ configs: [baseConfig('new-1', 'New')], page: 1, per_page: 20, total: 1 })
+    )
+    await newerCall
+    expect(mcpStore.loading).toBe(false)
+  })
+})
+
+describe('marketplace list state is separate from the management list', () => {
+  const resetStores = () => {
+    mcpStore.configs = []
+    mcpStore.loading = false
+    mcpStore.error = null
+    mcpStore.pagination = { page: 0, perPage: 20, totalPages: 0, totalCount: 0 }
+    mcpMarketplaceStore.configs = []
+    mcpMarketplaceStore.loading = false
+    mcpMarketplaceStore.error = null
+    mcpMarketplaceStore.pagination = { page: 0, perPage: 20, totalPages: 0, totalCount: 0 }
+    mcpStore.clearCache()
+  }
+
+  beforeEach(() => {
+    vi.clearAllMocks()
+    resetStores()
+  })
+
+  afterEach(() => {
+    vi.clearAllMocks()
+  })
+
+  it('a marketplace fetch leaves management configs, pagination and loading untouched', async () => {
+    mcpStore.configs = [baseConfig('mgmt-1', 'Alpha')]
+    mcpStore.pagination = { page: 2, perPage: 10, totalPages: 5, totalCount: 42 }
+    const pending = deferred<unknown>()
+    mockApiGet.mockReturnValueOnce(pending.promise)
+
+    const call = mcpMarketplaceStore.indexConfigs({ search: 'market' }, 0, 20)
+
+    expect(mcpMarketplaceStore.loading).toBe(true)
+    expect(mcpStore.loading).toBe(false)
+
+    pending.resolve(
+      respond({ configs: [baseConfig('market-1', 'Zeta')], page: 0, per_page: 20, total: 1 })
+    )
+    await call
+
+    expect(mcpStore.configs.map((c) => c.id)).toEqual(['mgmt-1'])
+    expect(mcpStore.pagination).toEqual({ page: 2, perPage: 10, totalPages: 5, totalCount: 42 })
+    expect(mcpStore.loading).toBe(false)
+    expect(mcpMarketplaceStore.configs.map((c) => c.id)).toEqual(['market-1'])
+  })
+
+  it('a management fetch leaves the marketplace list, pagination and loading untouched', async () => {
+    mcpMarketplaceStore.configs = [baseConfig('market-1', 'Zeta')]
+    mcpMarketplaceStore.pagination = { page: 0, perPage: 20, totalPages: 1, totalCount: 1 }
+    const pending = deferred<unknown>()
+    mockApiGet.mockReturnValueOnce(pending.promise)
+
+    const call = mcpStore.indexConfigs({}, 0, 20, { sortKey: 'name', sortOrder: 'asc' })
+
+    expect(mcpStore.loading).toBe(true)
+    expect(mcpMarketplaceStore.loading).toBe(false)
+
+    pending.resolve(
+      respond({ configs: [baseConfig('mgmt-1', 'Alpha')], page: 0, per_page: 20, total: 1 })
+    )
+    await call
+
+    expect(mcpStore.configs.map((c) => c.id)).toEqual(['mgmt-1'])
+    expect(mcpMarketplaceStore.configs.map((c) => c.id)).toEqual(['market-1'])
+    expect(mcpMarketplaceStore.pagination).toEqual({
+      page: 0,
+      perPage: 20,
+      totalPages: 1,
+      totalCount: 1,
+    })
+    expect(mcpMarketplaceStore.loading).toBe(false)
+  })
+
+  it('marketplace requests keep the marketplace filters and send no sort params', async () => {
+    mockApiGet.mockResolvedValueOnce(respond({ configs: [], page: 0, per_page: 20, total: 0 }))
+
+    await mcpMarketplaceStore.indexConfigs({ search: 'git', category: 'AI' }, 1, 20)
+
+    const url = mockApiGet.mock.calls[0][0] as string
+    const params = new URLSearchParams(url.split('?')[1])
+    expect(params.get('page')).toBe('1')
+    expect(params.get('per_page')).toBe('20')
+    expect(params.get('is_public')).toBe('true')
+    expect(params.get('active_only')).toBe('true')
+    expect(params.get('search')).toBe('git')
+    expect(params.get('category')).toBe('AI')
+    expect(params.has('sort_by')).toBe(false)
+    expect(params.has('sort_order')).toBe(false)
+  })
+
+  it('keeps only the newest marketplace response when marketplace calls overlap', async () => {
+    const older = deferred<unknown>()
+    const newer = deferred<unknown>()
+    mockApiGet.mockReturnValueOnce(older.promise).mockReturnValueOnce(newer.promise)
+
+    const olderCall = mcpMarketplaceStore.indexConfigs({ search: 'old' }, 0, 20)
+    const newerCall = mcpMarketplaceStore.indexConfigs({ search: 'new' }, 1, 20)
+
+    newer.resolve(
+      respond({ configs: [baseConfig('new-1', 'New')], page: 1, per_page: 20, total: 41 })
+    )
+    await newerCall
+    older.resolve(
+      respond({ configs: [baseConfig('old-1', 'Old')], page: 0, per_page: 20, total: 3 })
+    )
+    await olderCall
+
+    expect(mcpMarketplaceStore.configs.map((c) => c.id)).toEqual(['new-1'])
+    expect(mcpMarketplaceStore.pagination).toEqual({
+      page: 1,
+      perPage: 20,
+      totalPages: 3,
+      totalCount: 41,
+    })
+    expect(mcpMarketplaceStore.loading).toBe(false)
   })
 })
 

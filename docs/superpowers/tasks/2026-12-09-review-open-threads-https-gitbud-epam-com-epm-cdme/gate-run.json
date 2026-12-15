@@ -1,0 +1,101 @@
+{
+  "schema": 1,
+  "branch": "EPMCDME-15540_sorting-mcp-servers-by-name",
+  "head": "3c8a9d4bfac3e5e330c040be64cc2c815adb814a",
+  "runner": "npm",
+  "started_at": "2026-12-09T11:39:57Z",
+  "completed_at": "2026-12-09T11:56:18Z",
+  "status": "BLOCKED",
+  "drift_detected": false,
+  "gates": [
+    {
+      "id": "lint",
+      "source": "guide",
+      "status": "FAIL",
+      "duration_ms": 44000,
+      "command": "npm run lint",
+      "exit_code": 1,
+      "notes": "Auto-fix (npm run lint:fix) ran once; it only swapped the import order in src/pages/dataSources/components/DataSourceDetails.tsx (flip-flopping import/order rule), re-run still exit 1. That file is not in the branch diff; the auto-fix edit was reverted with git checkout so the tree is as found."
+    },
+    {
+      "id": "typecheck",
+      "source": "guide",
+      "status": "PASS",
+      "duration_ms": 22000,
+      "command": "npm run typecheck",
+      "exit_code": 0
+    },
+    {
+      "id": "unit-tests",
+      "source": "guide",
+      "status": "FAIL",
+      "duration_ms": 475000,
+      "command": "npm run test:unit:slnt",
+      "exit_code": 1,
+      "notes": "Test Files  1 failed | 1120 passed (1121); Tests  12 failed | 12346 passed | 1 skipped (12359). Failing file: src/authentication/keycloak-theme/login/__tests__/literals.test.ts (not in branch diff)."
+    },
+    {
+      "id": "integration-tests",
+      "source": "guide",
+      "status": "PASS",
+      "duration_ms": 232000,
+      "command": "npm run test:integration:slnt",
+      "exit_code": 0,
+      "notes": "Test Files  95 passed (95); Tests  1276 passed | 1 skipped (1277)"
+    },
+    {
+      "id": "secrets",
+      "source": "guide",
+      "status": "PASS",
+      "duration_ms": 15700,
+      "command": "npm run secrets:check",
+      "exit_code": 0,
+      "notes": "gitleaks scanned ~52.44 MB: 'no leaks found'"
+    },
+    {
+      "id": "license",
+      "source": "guide",
+      "status": "FAIL",
+      "duration_ms": 2900,
+      "command": "npm run license-check",
+      "exit_code": 1,
+      "notes": "Package \"@adobe/css-tools@4.5.0\" is licensed under \"MIT\" which is not permitted by the --onlyAllow flag. Likely a Windows cmd quoting artefact: single quotes in the script are passed literally. The same npx license-checker invocation run directly from bash exited 0 with a licence summary (not recorded as the gate result)."
+    },
+    {
+      "id": "sonar",
+      "source": "guide",
+      "status": "SKIPPED",
+      "duration_ms": 0,
+      "command": "npm run sonar-local",
+      "notes": "Skip if SONAR_TOKEN unset: SONAR_TOKEN is unset and no .env.local exists. Set SONAR_TOKEN to run locally."
+    },
+    {
+      "id": "license-headers",
+      "source": "hook",
+      "status": "PASS",
+      "duration_ms": 1600,
+      "command": "npm run license-headers:check",
+      "exit_code": 0,
+      "notes": "Checked 3139 files, 0 missing license headers"
+    },
+    {
+      "id": "lint-staged",
+      "source": "hook",
+      "status": "N/A",
+      "command": "npx lint-staged",
+      "notes": "Operates on staged files only (nothing staged); its prettier/eslint/tsc steps are covered by lint and typecheck gates."
+    },
+    {
+      "id": "ci-wait-ci-init",
+      "source": "ci",
+      "status": "N/A",
+      "command": "external pre-ci-guard template",
+      "notes": "Waits on ci-pipeline and compliance-report contexts defined outside this repo; needs GitLab MR pipeline. Only CI can settle."
+    }
+  ],
+  "failures": {
+    "lint": "C:\\Dev\\codemie-dev\\codemie-ui\\src\\pages\\dataSources\\components\\DataSourceDetails.tsx\n  74:1  error  `./DataSourceStatus` import should occur before import of `../utils/canCloneDataSource`  import/order\n\n✖ 1 problem (1 error, 0 warnings)\n  1 error and 0 warnings potentially fixable with the `--fix` option.",
+    "unit-tests": "AssertionError: expected '...import faviconIco from '@/assets/images/favicons/favicon.ico' ... VENDOR_DEFAULT_PRODUCT_NAME = 'CodeMie' ...' not to match /codemie|epam|ai\\/run/i\n ❯ src/authentication/keycloak-theme/login/__tests__/literals.test.ts:61:22\n     61|       expect(text).not.toMatch(VENDOR)\n\n Test Files  1 failed | 1120 passed (1121)\n      Tests  12 failed | 12346 passed | 1 skipped (12359)\n   Duration  469.82s",
+    "license": "Package \"@adobe/css-tools@4.5.0\" is licensed under \"MIT\" which is not permitted by the --onlyAllow flag. Exiting."
+  }
+}

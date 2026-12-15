@@ -1,0 +1,182 @@
+{
+  "schema": "sdlc-factory/code-review-final@1",
+  "passed": true,
+  "decision": "approve",
+  "gate_decision": {
+    "gate": "code-review.final",
+    "decision": "approve",
+    "source": "hitl",
+    "rationale": "User accepted all recommended dispositions; no blocking findings"
+  },
+  "gates": [
+    {
+      "gate": "code-review.final",
+      "decision": "approve",
+      "source": "hitl",
+      "rationale": "User accepted all recommended dispositions; no blocking findings"
+    }
+  ],
+  "reviewed_head": "3c8a9d4bfac3e5e330c040be64cc2c815adb814a",
+  "rounds": [
+    "final"
+  ],
+  "rationale": "No blocking findings; the post-save refetch in 3c8a9d4bf is sound. Acceptance did not run (no spec), so confidence is low. 6 advisory findings (inside the total), 1 deferred (marketplace modal store wiring untested, see code-review-deferred.local.md), 12 dismissed as noise.",
+  "confidence": "low",
+  "check_confidence": null,
+  "risk_flags": [],
+  "open": 0,
+  "closed": {
+    "fixed": 0,
+    "moot": 0,
+    "decided": 0,
+    "wont_fix": 0
+  },
+  "findings": [
+    {
+      "id": "CR-001",
+      "kind": "code",
+      "severity": "minor",
+      "triage": "advisory",
+      "file": "src/pages/assistants/components/AssistantForm/components/Toolkits/MCPToolkit/MCPToolkit.tsx",
+      "line": 97,
+      "title": "Catalog map not recomputed after marketplace fetch",
+      "problem": "Marketplace fetches now go through mcpMarketplaceStore, so mcpStore.configs no longer changes when catalogCache entries (is_active/is_public) are refreshed. catalogMap and unavailableIds, memoized on mcpSnapshot.configs, keep the older cached entries.",
+      "impact": "Trigger is narrow: an already-selected server changes is_active/is_public between its first cache fill and a marketplace open; the unavailable-server warning then stays stale until mcpServers or the management list changes. Reachability unconfirmed beyond the memo deps.",
+      "recommendation": "Bump a catalog version counter on catalogCache writes and include it in the catalogMap useMemo deps.",
+      "status": "wont-fix",
+      "disposition": {
+        "rationale": "recommended action accepted",
+        "source": "hitl",
+        "action": "fix-later"
+      }
+    },
+    {
+      "id": "CR-002",
+      "kind": "code",
+      "severity": "minor",
+      "triage": "advisory",
+      "type": "question",
+      "file": "src/pages/settings/administration/MCPManagementPage.tsx",
+      "line": 87,
+      "title": "Is name sort for all users intended?",
+      "problem": "Non-admin, non-maintainer users previously had no sort; the Name column is now sortable for everyone and the old 'off' state assertion was removed. No spec or story states this.",
+      "impact": "No defect found on its face; only the author's intent is open.",
+      "recommendation": "Confirm that name sorting is meant to be available to every user, not only admins and maintainers.",
+      "status": "wont-fix",
+      "disposition": {
+        "rationale": "recommended action accepted",
+        "source": "hitl",
+        "action": "accept"
+      }
+    },
+    {
+      "id": "CR-003",
+      "kind": "code",
+      "severity": "minor",
+      "triage": "advisory",
+      "file": "src/pages/settings/administration/hooks/useMCPManagement.ts",
+      "line": 76,
+      "title": "Hook no longer guards assignments sort for non-privileged users",
+      "problem": "For a user who is neither admin nor maintainer, onSort('assignments') stores the sort in state while fetchConfigs sends no sort at all; the old handleSort returned early. The guard now lives only in the page, which sets the Assignments column sortable only for admins/maintainers (MCPManagementPage.tsx:87-93). The new hook test locks in the undefined-sort call.",
+      "impact": "Not reachable through the current UI because the header is not sortable for these users; only a future caller of the hook could show a sort indicator the request never applied.",
+      "recommendation": "In handleSortChange, return early when sortKey is 'assignments' and canSortByUsage() is false.",
+      "status": "wont-fix",
+      "disposition": {
+        "rationale": "recommended action accepted",
+        "source": "hitl",
+        "action": "fix-later"
+      }
+    },
+    {
+      "id": "CR-004",
+      "kind": "code",
+      "severity": "minor",
+      "triage": "advisory",
+      "type": "question",
+      "file": "src/pages/settings/administration/hooks/useMCPManagement.ts",
+      "line": 94,
+      "title": "Unsorted state vs backend default order",
+      "problem": "The third click of the sort cycle sends no sort_by/sort_order, so the backend default order applies. The removed comment said that default is name order, so the header shows no sort while the data may equal name-ascending.",
+      "impact": "The third click may appear to do nothing. Whether the backend default is name order is not visible from the frontend.",
+      "recommendation": "Confirm the backend default order; if it differs from the intended unsorted state, send an explicit order.",
+      "status": "wont-fix",
+      "disposition": {
+        "rationale": "recommended action accepted",
+        "source": "hitl",
+        "action": "accept"
+      }
+    },
+    {
+      "id": "CR-005",
+      "kind": "code",
+      "severity": "minor",
+      "triage": "advisory",
+      "file": "src/pages/settings/administration/hooks/useMCPManagement.ts",
+      "line": 156,
+      "title": "Post-save refetch uses closure sort and page",
+      "problem": "handleModalSubmit refetches with sort, pagination.page and perPage captured when the submit started. If sort or page changes while the create/update/clone request is in flight, the refetch is the newest call and overwrites the list with the older sort or page while the header shows the new sort.",
+      "impact": "Narrow trigger: the header is only reachable while the modal is open, and the form blocks that interaction in the usual case. Reachability unconfirmed.",
+      "recommendation": "Read the latest sort and pagination through refs inside handleModalSubmit before the refetch.",
+      "status": "wont-fix",
+      "disposition": {
+        "rationale": "recommended action accepted",
+        "source": "hitl",
+        "action": "fix-later"
+      }
+    },
+    {
+      "id": "CR-006",
+      "kind": "code",
+      "severity": "minor",
+      "triage": "advisory",
+      "file": "src/pages/settings/administration/hooks/useMCPManagement.ts",
+      "line": 156,
+      "title": "Failed refetch after save leaves list stale silently",
+      "problem": "fetchConfigs swallows errors with console.error, and handleModalSubmit now awaits it after closing the modal. A refetch that fails after a successful save leaves the list stale with no toast. The submit promise also stays pending for the length of the extra request.",
+      "impact": "Occurs only when the list request fails right after a successful save; the store sets its error field (store.ts:173) but whether the page shows it was not confirmed. A test covers the resolve-and-close behaviour.",
+      "recommendation": "Surface a refetch failure (toast or the store error) and consider not awaiting the refetch in the submit path.",
+      "status": "wont-fix",
+      "disposition": {
+        "rationale": "recommended action accepted",
+        "source": "hitl",
+        "action": "fix-later"
+      }
+    }
+  ],
+  "deferred": [
+    {
+      "id": "DF-001",
+      "severity": "major",
+      "file": "src/pages/assistants/components/AssistantForm/components/Toolkits/MCPToolkit/useMarketplaceModal.ts",
+      "line": 88,
+      "title": "Marketplace modal store wiring has no test",
+      "problem": "No test renders MCPMarketplaceModal or runs useMarketplaceModal against a store, so nothing fails if the modal is pointed back at mcpStore and overwrites the management page list.",
+      "preexisting": "Introduced by earlier MR commits, outside run commit 3c8a9d4bf; the task scopes MR-wide findings out of this run."
+    }
+  ],
+  "coverage_graded_at": "final",
+  "business_review": [],
+  "standards_review": [
+    {
+      "kind": "commit-format",
+      "status": "pass",
+      "notes": "git-workflow.md R1: all non-merge subjects match 'EPMCDME-<n>: <Capitalised summary>'; auto-generated merge subjects are not covered."
+    },
+    {
+      "kind": "code-quality",
+      "status": "na",
+      "notes": "no .ai-run/guides/standards/code-quality.md in the repo and no ref passed; absent standard, not a gap"
+    },
+    {
+      "kind": "security",
+      "status": "pass",
+      "notes": "adjudicated against .ai-run/guides/development/security-patterns.md; no HTML sinks, untrusted navigation, postMessage, env/config secrets or nosonar markers in changed src files"
+    }
+  ],
+  "final_round": {
+    "decision": "approve",
+    "rationale": "No blocking findings; the post-save refetch in 3c8a9d4bf is sound. Acceptance did not run (no spec), so confidence is low. 6 advisory findings (inside the total), 1 deferred (marketplace modal store wiring untested, see code-review-deferred.local.md), 12 dismissed as noise.",
+    "confidence": "low",
+    "risk_flags": []
+  }
+}

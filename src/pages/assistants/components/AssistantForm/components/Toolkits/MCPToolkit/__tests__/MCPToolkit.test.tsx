@@ -34,6 +34,12 @@ vi.mock('valtio', async (importOriginal) => {
 })
 vi.mock('@/store/mcp', () => ({
   mcpStore: { configs: [], getConfig: vi.fn(), getCachedConfig: vi.fn() },
+  mcpMarketplaceStore: {
+    configs: [],
+    loading: false,
+    pagination: { page: 0, perPage: 20, totalPages: 0, totalCount: 0 },
+    indexConfigs: vi.fn(),
+  },
 }))
 vi.mock('@/store/appInfo', () => ({
   appInfoStore: {
