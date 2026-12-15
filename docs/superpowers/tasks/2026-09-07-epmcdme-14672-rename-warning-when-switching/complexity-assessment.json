@@ -1,0 +1,33 @@
+{
+  "schema": 1,
+  "task": "Validate and complete the EPMCDME-14672 frontend behavior that previews Git repository rename conflicts and asks for confirmation when an existing assistant switches between a Code data source and Git toolkit repository, including URL add/change/clear cases, selected Git tools, fail-open preview errors, accept/decline state handling, and existing save flows.",
+  "generated": "2026-09-07T00:00:00Z",
+  "dimensions": {
+    "component_scope": { "score": 5, "label": "XL" },
+    "requirements_clarity": { "score": 3, "label": "M" },
+    "technical_risk": { "score": 4, "label": "L" },
+    "file_change_estimate": { "score": 4, "label": "L" },
+    "dependencies": { "score": 1, "label": "XS" },
+    "affected_layers": { "score": 3, "label": "M" }
+  },
+  "total": 20,
+  "size": "M",
+  "size_legend": {
+    "XS": "6-9 — < half day — plan directly",
+    "S": "10-14 — 1 day — plan directly",
+    "M": "15-20 — 2-3 days — brainstorm first",
+    "L": "21-26 — 4-5 days — brainstorm first",
+    "XL": "27-31 — > 1 sprint — recommend splitting",
+    "XXL": "32-36 — > 1 sprint — must split"
+  },
+  "routing": "brainstorming",
+  "key_reasoning": [
+    { "dimension": "component_scope", "reason": "The shared AssistantForm behavior coordinates a feature utility, asynchronous rename-conflict hook, assistant store preview API call, and multiple existing assistant save workflows." },
+    { "dimension": "technical_risk", "reason": "The promise-based accept/decline bridge and saved Code/Git state comparison are new behavior; the backend preview contract and fail-open behavior need validation, while unit patterns cover most listed edge cases." },
+    { "dimension": "file_change_estimate", "reason": "The researched implementation spans approximately eight files across assistant utility, hook, store, form, and co-located test directories." }
+  ],
+  "red_flags_applied": [
+    "Component Scope bumped from L to XL: affects multiple existing assistant workflows through the shared AssistantForm."
+  ],
+  "split_recommendation": null
+}

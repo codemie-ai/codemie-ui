@@ -1,0 +1,56 @@
+{
+  "decision": "request-changes",
+  "rationale": "All three review lenses ran (blind, edge-case, acceptance) and all 8 acceptance criteria pass per the acceptance-lens audit — no decision_needed items, no failed/partial criteria, no security or standards violations. Three major findings survive triage: an unhandled promise rejection in GitRepositoryDetails' async lookup, an unguarded assistant.project passed into the data-source query string, and two test assertions in GitRepositoryDetails.test.tsx that can never fail regardless of component behavior. Two additional concerns (normalizeRepositoryUrl stripping only one trailing slash; duplicated branch-trim logic; missing loading/error state; effect-dependency identity churn) were deferred as low-impact/non-blocking. Input-validation and rename-warning concerns raised by the blind lens were dismissed as explicitly out of scope per the ticket.",
+  "confidence": "high",
+  "risk_flags": [],
+  "business_review": [
+    {"kind": "story-ac", "item": "Add Repository URL (and optional Branch) field to Git toolkit settings in the assistant form", "status": "pass", "notes": "Toolkit.tsx:303-326, gated on toolkit.toolkit === TOOLKITS.Git, wired to updateGitToolkitRepositorySettings."},
+    {"kind": "story-ac", "item": "Fields visible for Git toolkit even with no Git integration/credential pinned", "status": "pass", "notes": "Gated only on toolkit.settings_config && selectedToolkit && !toolkit.is_external, independent of IntegrationSelector's pinned value."},
+    {"kind": "story-ac", "item": "Pass repository_url and branch through the assistant create/update DTO", "status": "pass", "notes": "transformAssistantToCreateDTO (src/store/utils/assistants.ts) maps both fields via normalizeRepositoryUrl and trim."},
+    {"kind": "story-ac", "item": "Normalize URL (trim, strip trailing slash, empty->undefined) before save and before unsaved-changes comparison", "status": "pass", "notes": "normalizeRepositoryUrl (src/utils/toolkit.ts) used identically in the DTO mapper and normalizeToolkitsForComparison.ts."},
+    {"kind": "story-ac", "item": "Pre-populate repository_url/branch on edit of an existing assistant", "status": "pass", "notes": "AssistantToolkit/ToolKitDetails carry the fields end-to-end; Toolkit.tsx reads selectedToolkit.repository_url/branch directly with no stripping on load."},
+    {"kind": "story-ac", "item": "Assistant details: toolkit repository_url wins over Code data-source link/branch when both present", "status": "pass", "notes": "GitRepositoryDetails.tsx: repositoryUrl = gitToolkit.repository_url || dataSourceRepo?.link; data-source lookup is skipped entirely when gitToolkit.repository_url is set."},
+    {"kind": "story-ac", "item": "Existing data-source-only assistants keep working unchanged / no spurious unsaved-changes prompts", "status": "pass", "notes": "normalizeToolkitsForComparison treats absent and empty-string repository_url/branch identically (both undefined)."},
+    {"kind": "spec", "item": "Provider detection stays backend-derived; out of scope items (backend model, rename-warning, URL validation, multi-repo) not implemented", "status": "pass", "notes": "No provider-detection, validation, rename-warning, or multi-repo logic added anywhere in the diff."}
+  ],
+  "standards_review": [
+    {"kind": "commit-format", "status": "pass", "notes": "All 6 commits follow 'EPMCDME-14660: Capital sentence' per .ai-run/guides/standards/git-workflow.md."},
+    {"kind": "code-quality", "status": "na", "notes": "No .ai-run/guides/standards/code-quality.md exists in this repo; no blocking code-quality guide to check against."},
+    {"kind": "security", "status": "pass", "notes": "No HTML sinks, navigation-from-untrusted-input, cross-window messages, or secrets introduced; checked against .ai-run/guides/development/security-patterns.md."}
+  ],
+  "findings": [
+    {
+      "id": "CR-001",
+      "severity": "major",
+      "triage": "patch",
+      "file": "src/pages/assistants/components/AssistantDetails/components/GitRepositoryDetails.tsx",
+      "line": 34,
+      "title": "Unhandled promise rejection in the data-source fallback lookup",
+      "problem": "The async `resolve()` function inside the `useEffect` calls `dataSourceStore.findDatasourceID(...)` and `dataSourceStore.getIndexDetails(...)` with no try/catch. If either rejects (network error, 404, etc.), it becomes an unhandled promise rejection.",
+      "impact": "A transient failure in the fallback lookup silently leaves `dataSourceRepo` at `null` forever with no retry and no error surfaced, while also throwing an unhandled rejection that can trigger global error handlers/console noise.",
+      "recommendation": "Wrap the `resolve()` body in try/catch (or add `.catch()`), leaving `dataSourceRepo` at `null` on failure without an unhandled rejection."
+    },
+    {
+      "id": "CR-002",
+      "severity": "major",
+      "triage": "patch",
+      "file": "src/pages/assistants/components/AssistantDetails/components/GitRepositoryDetails.tsx",
+      "line": 31,
+      "title": "assistant.project passed unguarded into the data-source query",
+      "problem": "`assistant.project` is optional on the `Assistant` type but is passed directly to `dataSourceStore.findDatasourceID(name, type, assistant.project)` with no guard.",
+      "impact": "For an assistant with no `project` set, `URLSearchParams` stringifies the value as the literal string `\"undefined\"`, sending `project_name=undefined` to the backend instead of skipping the lookup.",
+      "recommendation": "Guard the effect on `assistant.project` being present (e.g. add it to the early-return condition) before calling `findDatasourceID`."
+    },
+    {
+      "id": "CR-003",
+      "severity": "major",
+      "triage": "patch",
+      "file": "src/pages/assistants/components/AssistantDetails/components/__tests__/GitRepositoryDetails.test.tsx",
+      "line": 24,
+      "title": "\"Renders nothing\" assertions can never fail",
+      "problem": "Two tests assert `screen.queryByText('Active Git repository')` (no trailing colon), but the component's actual heading text is `'Active Git repository:'`. Testing Library's default text matcher requires an exact match, so this query never matches regardless of whether the heading is rendered.",
+      "impact": "The two tests intended to verify the component renders nothing (no Git toolkit; no repository_url and no data source) pass vacuously — they would not catch a regression where the component incorrectly renders the heading.",
+      "recommendation": "Match the exact rendered text (`'Active Git repository:'`) or use `{ exact: false }` with the substring, so the assertion actually exercises the render-nothing path."
+    }
+  ]
+}

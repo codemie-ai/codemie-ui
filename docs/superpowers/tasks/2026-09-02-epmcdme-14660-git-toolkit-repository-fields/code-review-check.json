@@ -1,0 +1,27 @@
+{
+  "decision": "approve",
+  "rationale": "All three prior blocking findings are resolved by the fix-up diff against reviewed_head 4ee77c92a: CR-001 (unhandled promise rejection) is fixed with a try/catch around the async lookup; CR-002 (unguarded assistant.project) is fixed by adding it to the early-return guard; CR-003 (vacuous test assertions) is fixed by matching the exact rendered heading text. The fix-up diff is small and mechanical (guard clause, try/catch, two string literals) with no new security, public-API, data-loss, or build/runtime-correctness surface, so no confirmation pass was needed. Targeted test run (5/5 pass) and full typecheck confirm the fixes land cleanly.",
+  "confidence": "high",
+  "risk_flags": [],
+  "business_review": [
+    {"kind": "story-ac", "item": "Add Repository URL (and optional Branch) field to Git toolkit settings in the assistant form", "status": "pass", "notes": "Toolkit.tsx:303-326, gated on toolkit.toolkit === TOOLKITS.Git, wired to updateGitToolkitRepositorySettings."},
+    {"kind": "story-ac", "item": "Fields visible for Git toolkit even with no Git integration/credential pinned", "status": "pass", "notes": "Gated only on toolkit.settings_config && selectedToolkit && !toolkit.is_external, independent of IntegrationSelector's pinned value."},
+    {"kind": "story-ac", "item": "Pass repository_url and branch through the assistant create/update DTO", "status": "pass", "notes": "transformAssistantToCreateDTO maps both fields via normalizeRepositoryUrl and trim."},
+    {"kind": "story-ac", "item": "Normalize URL (trim, strip trailing slash, empty->undefined) before save and before unsaved-changes comparison", "status": "pass", "notes": "normalizeRepositoryUrl used identically in the DTO mapper and normalizeToolkitsForComparison.ts."},
+    {"kind": "story-ac", "item": "Pre-populate repository_url/branch on edit of an existing assistant", "status": "pass", "notes": "AssistantToolkit/ToolKitDetails carry the fields end-to-end; Toolkit.tsx reads selectedToolkit.repository_url/branch directly with no stripping on load."},
+    {"kind": "story-ac", "item": "Assistant details: toolkit repository_url wins over Code data-source link/branch when both present", "status": "pass", "notes": "GitRepositoryDetails.tsx skips the data-source lookup entirely when gitToolkit.repository_url is set."},
+    {"kind": "story-ac", "item": "Existing data-source-only assistants keep working unchanged / no spurious unsaved-changes prompts", "status": "pass", "notes": "normalizeToolkitsForComparison treats absent and empty-string repository_url/branch identically."},
+    {"kind": "spec", "item": "Provider detection stays backend-derived; out of scope items not implemented", "status": "pass", "notes": "No provider-detection, validation, rename-warning, or multi-repo logic added."}
+  ],
+  "standards_review": [
+    {"kind": "commit-format", "status": "pass", "notes": "All commits follow 'EPMCDME-14660: Capital sentence'."},
+    {"kind": "code-quality", "status": "na", "notes": "No code-quality.md guide exists in this repo."},
+    {"kind": "security", "status": "pass", "notes": "No HTML sinks, navigation-from-untrusted-input, cross-window messages, or secrets introduced."}
+  ],
+  "findings": [],
+  "finding_status": [
+    {"id": "CR-001", "status": "resolved", "notes": "resolve() body now wrapped in try/catch; on error, dataSourceRepo is set to null (guarded by cancelled) instead of an unhandled rejection."},
+    {"id": "CR-002", "status": "resolved", "notes": "Early-return guard now includes !assistant.project, so findDatasourceID is never called with an undefined project."},
+    {"id": "CR-003", "status": "resolved", "notes": "Both queryByText assertions now use the exact rendered text 'Active Git repository:'; verified the targeted test file still passes (5/5)."}
+  ]
+}

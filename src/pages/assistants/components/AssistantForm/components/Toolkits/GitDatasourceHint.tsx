@@ -17,21 +17,52 @@ import StatusBadge, { StatusEnum } from '@/components/StatusBadge'
 import { TOOLKITS } from '@/constants/assistants'
 import { AssistantContext, AssistantToolkit, ContextType } from '@/types/entity/assistant'
 
-// Git tools need a CODE datasource to know which repository to work with.
+// Without a CODE datasource, Git tools act on the repository named in each call and need exactly
+// one Git integration (on the toolkit, else on its tools): none selected, or different ones,
+// leave the tools unusable. The backend applies the same rule.
+const selectedGitIntegrationIds = (gitToolkits: AssistantToolkit[]): Set<string> => {
+  const ids = new Set<string>()
+  gitToolkits.forEach((toolkit) => {
+    if (toolkit.settings?.id) {
+      ids.add(toolkit.settings.id)
+      return
+    }
+    toolkit.tools.forEach((tool) => {
+      if (tool.settings?.id) ids.add(tool.settings.id)
+    })
+  })
+  return ids
+}
+
+export type GitConfigurationHint = 'none' | 'conflicting' | null
+
+const HINT_TEXT: Record<'none' | 'conflicting', string> = {
+  none: 'Select a Git integration',
+  conflicting: 'Select one Git integration',
+}
+
 // An undefined context means the form has not loaded it yet, so no hint is shown.
-export const isGitDatasourceMissing = (
+export const getGitConfigurationHint = (
   toolkits: AssistantToolkit[],
   context: AssistantContext[] | undefined
-): boolean => {
-  if (!Array.isArray(context)) return false
-  const hasGitTools = toolkits.some(
+): GitConfigurationHint => {
+  if (!Array.isArray(context)) return null
+  if (context.some((c) => c.context_type === ContextType.CODE)) return null
+  const gitToolkits = toolkits.filter(
     (tk) => tk.toolkit === TOOLKITS.Git && (tk.tools?.length ?? 0) > 0
   )
-  return hasGitTools && !context.some((c) => c.context_type === ContextType.CODE)
+  if (gitToolkits.length === 0) return null
+  const selected = selectedGitIntegrationIds(gitToolkits).size
+  if (selected === 0) return 'none'
+  return selected > 1 ? 'conflicting' : null
 }
 
 // Same warning badge as the premium-model marker, minus the state dot: the hint
 // marks a missing configuration, not a live status.
-export const GitDatasourceHint = () => (
-  <StatusBadge status={StatusEnum.Warning} text="Git datasource required" showDot={false} />
+interface GitDatasourceHintProps {
+  reason: 'none' | 'conflicting'
+}
+
+export const GitDatasourceHint = ({ reason }: GitDatasourceHintProps) => (
+  <StatusBadge status={StatusEnum.Warning} text={HINT_TEXT[reason]} showDot={false} />
 )

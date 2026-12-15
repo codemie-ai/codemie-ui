@@ -1,0 +1,77 @@
+{
+  "task": "Add Repository URL / Branch fields to the Git toolkit in the assistant form, thread them through the create/update DTO with normalization, and surface the active repository (toolkit wins over Code data source) in assistant details.",
+  "generated": "2026-09-03T00:00:00Z",
+  "dimensions": {
+    "component_scope": {
+      "score": 5,
+      "label": "XL",
+      "affected": "Toolkit.tsx (form UI for Repository URL/Branch inputs), ToolsConfiguration.tsx (prop wiring), useToolkitSelection.ts (updateGitToolkitRepositorySettings action), GitRepositoryDetails.tsx (new details display + data-source fallback), AssistantDetailsMainSections.tsx (wiring), normalizeToolkitsForComparison.ts (dirty-check normalization), toolkit.ts (normalizeRepositoryUrl shared helper), assistants.ts (transformAssistantToCreateDTO), assistant.ts (AssistantToolkit/ToolKitDetails/CreateAssistantDto types)",
+      "layers": "UI, Hook/State, Shared Utils, DTO/API-contract, Types"
+    },
+    "requirements_clarity": {
+      "score": 2,
+      "label": "S",
+      "status": "Clear",
+      "gaps": "Minor: exact UX behavior when the async data-source lookup fails or returns no repository was not specified in the ticket; implementation silently falls back to no display, a reasonable but unstated choice"
+    },
+    "technical_risk": {
+      "score": 3,
+      "label": "M",
+      "risk_factors": "New precedence logic (toolkit repository_url always overrides the linked Code data source's repository when both are present), async effect in GitRepositoryDetails that resolves a data source by name/project and can race across renders, backward-compatibility requirement for pre-existing data-source-only assistants",
+      "mitigation": "Precedence and normalization isolated in small, unit-tested pure functions (normalizeRepositoryUrl, normalizeToolkitsForComparison); async effect uses a cancelled-flag guard consistent with existing patterns elsewhere in the codebase (e.g. UserMapping visibility logic); no new external dependency, reuses existing dataSourceStore methods"
+    },
+    "file_change_estimate": {
+      "score": 5,
+      "label": "XL",
+      "modified_files": 12,
+      "modified_file_list": [
+        "src/hooks/useToolkitSelection.ts",
+        "src/hooks/__tests__/useToolkitSelection.test.ts",
+        "src/pages/assistants/components/AssistantDetails/components/AssistantDetailsMainSections.tsx",
+        "src/pages/assistants/components/AssistantForm/components/Toolkits/Toolkit.tsx",
+        "src/pages/assistants/components/AssistantForm/components/Toolkits/ToolsConfiguration.tsx",
+        "src/pages/assistants/utils/normalizeToolkitsForComparison.ts",
+        "src/pages/assistants/utils/__tests__/normalizeToolkitsForComparison.test.ts",
+        "src/store/utils/assistants.ts",
+        "src/store/utils/__tests__/assistants.test.ts",
+        "src/types/entity/assistant.ts",
+        "src/utils/toolkit.ts",
+        "src/utils/__tests__/toolkit.test.ts"
+      ],
+      "new_files": 3,
+      "new_file_list": [
+        "src/pages/assistants/components/AssistantDetails/components/GitRepositoryDetails.tsx",
+        "src/pages/assistants/components/AssistantDetails/components/__tests__/GitRepositoryDetails.test.tsx",
+        "src/pages/assistants/components/AssistantForm/components/Toolkits/__tests__/ToolkitGitRepository.test.tsx"
+      ],
+      "affected_dirs": ["src/hooks", "src/pages", "src/store", "src/types", "src/utils"]
+    },
+    "dependencies": {
+      "score": 1,
+      "label": "XS",
+      "new_packages": [],
+      "version_changes": []
+    },
+    "affected_layers": {
+      "score": 3,
+      "label": "M",
+      "layers_changed": ["UI", "Hook/State", "DTO/API-contract"],
+      "schema_migration": false,
+      "cross_system": false
+    }
+  },
+  "total": 19,
+  "size": "M",
+  "band_range": "15-20",
+  "files_changed": 15,
+  "routing": "brainstorming",
+  "key_reasoning": [
+    { "dimension": "component_scope", "reason": "9 distinct components touched across form UI, details UI, a shared hook, two shared normalization utilities, the DTO builder, and shared type definitions — bumped further by the core-shared-utilities red flag" },
+    { "dimension": "file_change_estimate", "reason": "15 files changed (12 modified + 3 new) per the diffstat, mapping to the XL band under the actual-mode file-count rule" },
+    { "dimension": "technical_risk", "reason": "New precedence rule between toolkit repository and Code data source, plus an async fallback lookup with cancellation handling, though built on established patterns" }
+  ],
+  "red_flags_applied": [
+    "Component Scope bumped from L (4) to XL (5): touches core shared utilities (normalizeToolkitsForComparison.ts and toolkit.ts's normalizeRepositoryUrl, both consumed by the broader toolkit comparison/DTO pipeline)"
+  ],
+  "split_recommendation": null
+}

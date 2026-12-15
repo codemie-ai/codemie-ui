@@ -1,0 +1,37 @@
+{
+  "schema": 1,
+  "generated": "2026-09-08T00:00:00Z",
+  "dimensions": {
+    "component_scope": { "score": 4, "label": "L" },
+    "requirements_clarity": { "score": 3, "label": "M" },
+    "technical_risk": { "score": 4, "label": "L" },
+    "file_change_estimate": { "score": 5, "label": "XL" },
+    "dependencies": { "score": 1, "label": "XS" },
+    "affected_layers": { "score": 2, "label": "S" }
+  },
+  "total": 19,
+  "size": "M",
+  "band_range": "15-20",
+  "files_changed": 11,
+  "routing": "brainstorming",
+  "key_reasoning": [
+    {
+      "dimension": "component_scope",
+      "reason": "AssistantForm, rename-conflict hook, detector utility, and assistant-store API client span UI and API-client concerns."
+    },
+    {
+      "dimension": "technical_risk",
+      "reason": "A new promise-bridge confirmation flow coordinates async preview results with submit cancellation and fail-open API handling; no exact existing promise-resolver pattern is present."
+    },
+    {
+      "dimension": "file_change_estimate",
+      "reason": "The supplied diffstat contains 11 changed files across form, hook, utility, store, tests, and documentation."
+    },
+    {
+      "dimension": "requirements_clarity",
+      "reason": "The implementation and tests cover the main URL-change, unchanged, new-assistant, clear, and preview-failure cases, with the backend contract still represented only by the client-side integration."
+    }
+  ],
+  "red_flags_applied": [],
+  "split_recommendation": null
+}

@@ -121,7 +121,7 @@ import HeadroomConfigField, { DEFAULT_HEADROOM_CONFIG } from './components/Headr
 import HedgingConfigField from './components/HedgingConfig'
 import InteractiveFeaturesAccordion from './components/InteractiveFeaturesAccordion'
 import RefineWithAIPromptPopup from './components/RefineWithAIPromptPopup'
-import { GitDatasourceHint, isGitDatasourceMissing } from './components/Toolkits/GitDatasourceHint'
+import { getGitConfigurationHint, GitDatasourceHint } from './components/Toolkits/GitDatasourceHint'
 import ToolsConfiguration from './components/Toolkits/ToolsConfiguration'
 import ToolOutputVisibilitySection from './components/ToolOutputVisibilitySection'
 import { TOOL_PERMISSIONS_LABEL } from './constants'
@@ -982,6 +982,11 @@ const AssistantForm = forwardRef<AssistantFormRef, AssistantFormProps>(
       trigger('system_prompt')
     }, [promptVariables, trigger, getValues])
 
+    const gitConfigurationHint = getGitConfigurationHint(
+      toolkits,
+      watch('context') as AssistantContext[] | undefined
+    )
+
     return (
       <AssistantFormContext.Provider value={contextValue}>
         <form
@@ -1334,8 +1339,8 @@ const AssistantForm = forwardRef<AssistantFormRef, AssistantFormProps>(
               isAIGenerated={aiGeneratedFieldMarkers.toolkits}
               renderTitleExtra={renderToolsHeaderExtra}
               renderHint={
-                isGitDatasourceMissing(toolkits, watch('context') as AssistantContext[] | undefined)
-                  ? GitDatasourceHint
+                gitConfigurationHint
+                  ? () => <GitDatasourceHint reason={gitConfigurationHint} />
                   : undefined
               }
               context={watch('context') as AssistantContext[]}

@@ -1,0 +1,106 @@
+{
+  "schema": 1,
+  "branch": "EPMCDME-14672_rename-warning-when-switching",
+  "head": "79ea3faa96e6f069ec9ab3fe3b8c20d1b3011142",
+  "runner": "npm",
+  "started_at": "2026-09-08T09:18:00+03:00",
+  "completed_at": "2026-09-08T09:21:00+03:00",
+  "status": "PASSED",
+  "drift_detected": false,
+  "gates": [
+    {
+      "id": "lint",
+      "source": "guide",
+      "status": "PASS",
+      "duration_ms": 11000,
+      "command": "npm run lint",
+      "exit_code": 0
+    },
+    {
+      "id": "typecheck",
+      "source": "guide",
+      "status": "PASS",
+      "duration_ms": 8000,
+      "command": "npm run typecheck",
+      "exit_code": 0
+    },
+    {
+      "id": "license-check",
+      "source": "guide",
+      "status": "SKIPPED",
+      "duration_ms": 0,
+      "command": "npm run license-check",
+      "notes": "No dependency manifest or lockfile changes detected."
+    },
+    {
+      "id": "secrets",
+      "source": "guide",
+      "status": "SKIPPED",
+      "duration_ms": 0,
+      "command": "npm run secrets:check",
+      "exit_code": 1,
+      "notes": "Docker daemon is not running; run 'colima start' to enable secrets detection locally."
+    },
+    {
+      "id": "unit",
+      "source": "guide",
+      "status": "PASS",
+      "duration_ms": 47000,
+      "command": "npm run test:unit",
+      "exit_code": 0,
+      "notes": "Test Files 502 passed (502); Tests 5255 passed | 1 skipped (5256)."
+    },
+    {
+      "id": "integration",
+      "source": "guide",
+      "status": "PASS",
+      "duration_ms": 31000,
+      "command": "npm run test:integration",
+      "exit_code": 0,
+      "notes": "Test Files 40 passed (40); Tests 500 passed | 1 skipped (501)."
+    },
+    {
+      "id": "ui",
+      "source": "guide",
+      "status": "SKIPPED",
+      "duration_ms": 0,
+      "command": "",
+      "notes": "UI surface changed but no configured UI test script; browser verification was explicitly not run."
+    },
+    {
+      "id": "lint-staged",
+      "source": "hook",
+      "status": "SKIPPED",
+      "duration_ms": 1000,
+      "command": "npx lint-staged",
+      "exit_code": 0,
+      "notes": "No staged files found; stage files to run staged lint/format checks."
+    },
+    {
+      "id": "license-headers",
+      "source": "hook",
+      "status": "PASS",
+      "duration_ms": 0,
+      "command": "npm run license-headers:check",
+      "exit_code": 0
+    },
+    {
+      "id": "sonar-local",
+      "source": "hook",
+      "status": "SKIPPED",
+      "duration_ms": 0,
+      "command": "npm run sonar-local",
+      "exit_code": 0,
+      "notes": "Skipped because SONAR_TOKEN is not set; provide SONAR_TOKEN to run the local Sonar scan."
+    },
+    {
+      "id": "ci-pipeline",
+      "source": "ci",
+      "status": "N/A",
+      "duration_ms": 0,
+      "command": "GitLab external pre-ci-guard template",
+      "notes": "Requires the GitLab CI environment and external codemie-gitlab-templates project; not runnable locally."
+    }
+  ],
+  "failures": {}
+}

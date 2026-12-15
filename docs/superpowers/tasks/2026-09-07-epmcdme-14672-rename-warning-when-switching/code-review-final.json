@@ -1,0 +1,9 @@
+{
+  "decision": "request-changes",
+  "rationale": "All applicable review subagent dispatches failed to initialize: the review-agent transport returned 401 Unauthorized, so the review could not run.",
+  "confidence": "low",
+  "risk_flags": [],
+  "business_review": [],
+  "standards_review": [],
+  "findings": []
+}
