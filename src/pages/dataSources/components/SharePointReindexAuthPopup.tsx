@@ -33,6 +33,7 @@ interface SharePointItemData {
 
 interface Props {
   item: SharePointItemData
+  readOnly?: boolean
   visible: boolean
   onHide: () => void
   onSuccess: (accessToken: string) => void
@@ -51,7 +52,7 @@ const getSharePointOAuthCredentials = (
   }
 }
 
-const SharePointReindexAuthPopup: FC<Props> = ({ item, visible, onHide, onSuccess }) => {
+const SharePointReindexAuthPopup: FC<Props> = ({ item, readOnly, visible, onHide, onSuccess }) => {
   const [status, setStatus] = useState<OAuthStatus>(OAuthStatus.IDLE)
   const [error, setError] = useState('')
   const [deviceCode, setDeviceCode] = useState<DeviceCodeState | null>(null)
@@ -114,7 +115,8 @@ const SharePointReindexAuthPopup: FC<Props> = ({ item, visible, onHide, onSucces
     try {
       const data = await dataSourceStore.initiateSharePointDeviceCode(
         customClientId,
-        customTenantId
+        customTenantId,
+        readOnly
       )
       const dc: DeviceCodeState = {
         userCode: data.user_code,
@@ -160,7 +162,7 @@ const SharePointReindexAuthPopup: FC<Props> = ({ item, visible, onHide, onSucces
       setStatus(OAuthStatus.ERROR)
       setError('Failed to initiate authentication. Please try again.')
     }
-  }, [customClientId, customTenantId, stopPolling, onSuccess, onHide])
+  }, [customClientId, customTenantId, readOnly, stopPolling, onSuccess, onHide])
 
   const startPKCEAuth = useCallback(async () => {
     stopPolling()
@@ -177,7 +179,11 @@ const SharePointReindexAuthPopup: FC<Props> = ({ item, visible, onHide, onSucces
     )
 
     try {
-      const data = await dataSourceStore.initiateSharePointOAuth(pkceClientId, pkceTenantId)
+      const data = await dataSourceStore.initiateSharePointOAuth(
+        pkceClientId,
+        pkceTenantId,
+        readOnly
+      )
 
       const popup = window.open(data.auth_url, '_blank', 'width=600,height=700')
       popupRef.current = popup
@@ -221,7 +227,7 @@ const SharePointReindexAuthPopup: FC<Props> = ({ item, visible, onHide, onSucces
       setStatus(OAuthStatus.ERROR)
       setError('Failed to initiate authentication. Please try again.')
     }
-  }, [authType, item, stopPolling, onSuccess, onHide])
+  }, [authType, item, readOnly, stopPolling, onSuccess, onHide])
 
   const startAuth = isDeviceCodeFlow ? startDeviceCodeAuth : startPKCEAuth
   const retryAuth = isDeviceCodeFlow ? startDeviceCodeAuth : startPKCEAuth

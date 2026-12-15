@@ -17,7 +17,12 @@ import { describe, it, expect, vi } from 'vitest'
 
 import { DataSource } from '@/types/entity/dataSource'
 
-import { canFullReindex, canForceReindex, performFullReindex } from '../dataSourceUtils'
+import {
+  canFullReindex,
+  canForceReindex,
+  getSharePointAccessLabel,
+  performFullReindex,
+} from '../dataSourceUtils'
 
 vi.mock('@/utils/entity', () => ({ canEdit: () => true }))
 
@@ -61,6 +66,28 @@ describe('xWiki reindex capabilities', () => {
     expect(canForceReindex(buildXWikiDataSource({ completed: true }))).toBe(false)
   })
 
+  it('does not echo the displayed read_only mode in a SharePoint integration full reindex', () => {
+    const updateKBIndex = vi.fn()
+    const item = {
+      index_type: 'knowledge_base_sharepoint',
+      repo_name: 'sp-source',
+      project_name: 'p',
+      sharepoint: { site_url: 'https://contoso.sharepoint.com/sites/a', read_only: true },
+    } as never
+
+    performFullReindex(item, vi.fn(), updateKBIndex, vi.fn(), vi.fn())
+
+    expect(updateKBIndex).toHaveBeenCalledWith(
+      'knowledge_base_sharepoint',
+      {
+        name: 'sp-source',
+        project_name: 'p',
+        site_url: 'https://contoso.sharepoint.com/sites/a',
+      },
+      true
+    )
+  })
+
   it('still dispatches performFullReindex to updateKBIndex with item.index_type for xWiki (unaffected by the Git FAQ branch)', () => {
     const updateKBIndex = vi.fn()
     const item = buildXWikiDataSource()
@@ -99,5 +126,45 @@ describe('Git FAQ reindex capabilities', () => {
     expect(reIndexKBIndex).toHaveBeenCalledWith(item.index_type, item.project_name, item.repo_name)
     expect(updateKBIndex).not.toHaveBeenCalled()
     expect(updateApplicationIndex).not.toHaveBeenCalled()
+  })
+})
+
+describe('getSharePointAccessLabel', () => {
+  it('returns null when the mode is unknown', () => {
+    expect(getSharePointAccessLabel({ sharepoint: {} })).toBeNull()
+  })
+
+  it('returns Read/write for a full-access source', () => {
+    expect(getSharePointAccessLabel({ sharepoint: { read_only: false } })).toBe('Read/write')
+  })
+
+  it('shows plain Read-only only when enforcement is confirmed', () => {
+    expect(
+      getSharePointAccessLabel({ sharepoint: { read_only: true }, read_only_enforced: true })
+    ).toBe('Read-only')
+  })
+
+  it('does not claim enforcement when the status is missing', () => {
+    expect(getSharePointAccessLabel({ sharepoint: { read_only: true } })).toBe(
+      'Read-only (not verified)'
+    )
+  })
+
+  it('names integration credentials only for an integration source', () => {
+    expect(
+      getSharePointAccessLabel({
+        sharepoint: { read_only: true, auth_type: 'integration' },
+        read_only_enforced: false,
+      })
+    ).toBe('Read-only (not enforced by integration credentials)')
+  })
+
+  it('does not blame integration credentials for a Microsoft sign-in source', () => {
+    expect(
+      getSharePointAccessLabel({
+        sharepoint: { read_only: true, auth_type: 'oauth_codemie' },
+        read_only_enforced: false,
+      })
+    ).toBe('Read-only (not verified)')
   })
 })

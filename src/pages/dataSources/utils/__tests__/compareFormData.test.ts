@@ -112,4 +112,42 @@ describe('compareFormData', () => {
       ).toBe(true)
     })
   })
+
+  describe('sharepointReadOnly', () => {
+    it('counts turning ON a legacy source with no stored read_only', () => {
+      expect(
+        compareFormData(
+          { ...base, sharepointReadOnly: undefined },
+          { ...base, sharepointReadOnly: true }
+        )
+      ).toBe(true)
+    })
+
+    it('ignores the value the switch already shows for a legacy source (OFF)', () => {
+      expect(
+        compareFormData(
+          { ...base, sharepointReadOnly: undefined },
+          { ...base, sharepointReadOnly: false }
+        )
+      ).toBe(false)
+    })
+
+    it('ignores an unset current value against the UI default baseline', () => {
+      expect(
+        compareFormData(
+          { ...base, sharepointReadOnly: true },
+          { ...base, sharepointReadOnly: undefined }
+        )
+      ).toBe(false)
+    })
+
+    it('counts an explicit toggle between booleans', () => {
+      expect(
+        compareFormData(
+          { ...base, sharepointReadOnly: true },
+          { ...base, sharepointReadOnly: false }
+        )
+      ).toBe(true)
+    })
+  })
 })

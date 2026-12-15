@@ -276,6 +276,7 @@ const DataSourceActions: FC<Props> = ({ item }) => {
 
       <SharePointReindexAuthPopup
         item={item}
+        readOnly={item.sharepoint?.read_only}
         visible={spOauthVisible}
         onHide={() => setSpOauthVisible(false)}
         onSuccess={handleSpOauthSuccess}

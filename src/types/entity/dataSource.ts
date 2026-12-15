@@ -222,7 +222,10 @@ export interface DataSource {
     auth_type?: SharePointAuthType
     oauth_client_id?: string
     oauth_tenant_id?: string
+    read_only?: boolean
   }
+  read_only?: boolean | null
+  read_only_enforced?: boolean
   cron_expression?: string | null
   timezone?: string | null
   vcs_type?: string
@@ -279,6 +282,7 @@ export interface DataSourceDetailsResponse {
     auth_type?: SharePointAuthType
     oauth_client_id?: string
     oauth_tenant_id?: string
+    read_only?: boolean
   }
   is_fetching: boolean
   is_queued: boolean
@@ -295,6 +299,8 @@ export interface DataSourceDetailsResponse {
   processing_info: { unique_extensions: Array<string> } & Record<string, unknown>
   provider_fields: any
   guardrail_assignments: EntityGuardrailAssignment[]
+  read_only?: boolean | null
+  read_only_enforced?: boolean
   cron_expression?: string | null
   timezone?: string | null
   vcs_type?: string

@@ -96,4 +96,51 @@ describe('editingSchema - SharePoint recovery token', () => {
     await expect(validate({ ...changed, sharepointFetching: false })).resolves.toBeTruthy()
     await expect(validate({ ...changed, sharepointFetching: true })).rejects.toThrow(TOKEN_ERR)
   })
+
+  it('requires a token when only the read-only mode changed on an OAuth source', async () => {
+    await expect(
+      validate({
+        sharepointFetching: false,
+        sharepointReadOnly: true,
+        sharepointStored: { ...stored, sharepointReadOnly: false },
+      })
+    ).rejects.toThrow(TOKEN_ERR)
+  })
+
+  it('accepts an empty token when the read-only mode is unchanged', async () => {
+    await expect(
+      validate({
+        sharepointFetching: false,
+        sharepointReadOnly: true,
+        sharepointStored: { ...stored, sharepointReadOnly: true },
+      })
+    ).resolves.toBeTruthy()
+  })
+
+  it('treats a legacy unset stored mode as off', async () => {
+    await expect(
+      validate({
+        sharepointFetching: false,
+        sharepointReadOnly: false,
+        sharepointStored: { ...stored, sharepointReadOnly: null },
+      })
+    ).resolves.toBeTruthy()
+  })
+
+  it('accepts an empty token for integration auth when the read-only mode changed', async () => {
+    const integrationStored = {
+      ...stored,
+      sharepointAuthType: SHAREPOINT_AUTH_TYPES.INTEGRATION,
+      sharepointReadOnly: false,
+    }
+    await expect(
+      validate({
+        sharepointFetching: false,
+        sharepointAuthType: SHAREPOINT_AUTH_TYPES.INTEGRATION,
+        sharepointStored: integrationStored,
+        sharepointReadOnly: true,
+        setting_id: 'integration-id',
+      })
+    ).resolves.toBeTruthy()
+  })
 })

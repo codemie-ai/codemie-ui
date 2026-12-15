@@ -51,6 +51,8 @@ import DataSourceTypeIcon from '@/pages/dataSources/components/DataSourceTypeIco
 import {
   canFullReindex,
   canIncrementalReindex,
+  getSharedProjectSuffix,
+  getSharePointAccessLabel,
   isSharePointMicrosoftAuth,
   performIncrementalReindex,
   performFullReindex,
@@ -368,6 +370,8 @@ const DataSourceDetails: React.FC<DataSourceDetailsProps> = ({ dataSource }) => 
     return <div />
   }, [tabs, activeTabId, processingSummary, dataSource, processedFilesData])
 
+  const sharePointAccessLabel = getSharePointAccessLabel(dataSource)
+
   const showFullReindexConfirmation = () => {
     if (isSharePointMicrosoftAuth(dataSource)) {
       setSpReindexVisible(true)
@@ -442,6 +446,7 @@ const DataSourceDetails: React.FC<DataSourceDetailsProps> = ({ dataSource }) => 
                 <span className="flex items-center gap-1">
                   <SharedYesIcon className="inline w-3 h-3 mr-1 mb-0.5" />
                   Shared with project
+                  {getSharedProjectSuffix(dataSource.project_name)}
                 </span>
               ) : (
                 <span className="flex items-center gap-1">
@@ -645,6 +650,12 @@ const DataSourceDetails: React.FC<DataSourceDetailsProps> = ({ dataSource }) => 
                           'Integration'}
                       </span>
                     </div>
+                    {sharePointAccessLabel && (
+                      <div className={styles.row}>
+                        <span className={styles.propertyLabel}>Access:</span>
+                        <span className={styles.propertyValue}>{sharePointAccessLabel}</span>
+                      </div>
+                    )}
                     <div className={styles.row}>
                       <span className={styles.propertyLabel}>Include Pages:</span>
                       <span className={styles.propertyValue}>
@@ -896,6 +907,7 @@ const DataSourceDetails: React.FC<DataSourceDetailsProps> = ({ dataSource }) => 
       />
       <SharePointReindexAuthPopup
         item={dataSource}
+        readOnly={dataSource.sharepoint?.read_only}
         visible={spReindexVisible}
         onHide={() => setSpReindexVisible(false)}
         onSuccess={handleSpOauthSuccess}

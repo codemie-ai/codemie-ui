@@ -13,6 +13,8 @@
 // limitations under the License.
 //
 
+import { SHAREPOINT_AUTH_TYPES } from '@/constants/dataSources'
+
 export interface SharePointStoredValues {
   siteUrl?: string | null
   includePages?: boolean | null
@@ -22,6 +24,7 @@ export interface SharePointStoredValues {
   sharepointAuthType?: string | null
   sharepointCustomClientId?: string | null
   sharepointTenantId?: string | null
+  sharepointReadOnly?: boolean | null
 }
 
 export interface SharePointRecoveryValues extends SharePointStoredValues {
@@ -48,6 +51,7 @@ export const pickSharePointStored = (values: SharePointStoredValues): SharePoint
   sharepointAuthType: values.sharepointAuthType ?? '',
   sharepointCustomClientId: values.sharepointCustomClientId ?? '',
   sharepointTenantId: values.sharepointTenantId ?? '',
+  sharepointReadOnly: values.sharepointReadOnly ?? null,
 })
 
 /**
@@ -65,3 +69,21 @@ export const isSharePointRecoveryEdit = (values: SharePointRecoveryValues): bool
 
   return stringChanged || booleanChanged
 }
+
+/**
+ * A changed access mode on an OAuth source is validated against a token issued for that mode,
+ * so the edit needs a fresh sign-in. It does not make the edit a recovery reindex.
+ */
+export const isSharePointReadOnlyChanged = (values: SharePointRecoveryValues): boolean => {
+  if (!values.sharepointStored) return false
+  return !!values.sharepointReadOnly !== !!values.sharepointStored.sharepointReadOnly
+}
+
+/**
+ * On a Microsoft sign-in source the backend applies a changed access mode only with Save & Reindex,
+ * because only that installs the new sign-in. A plain save is rejected, so the form blocks it up front.
+ */
+export const isSharePointOAuthReadOnlyChanged = (values: SharePointRecoveryValues): boolean =>
+  !!values.sharepointAuthType &&
+  values.sharepointAuthType !== SHAREPOINT_AUTH_TYPES.INTEGRATION &&
+  isSharePointReadOnlyChanged(values)

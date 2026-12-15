@@ -17,6 +17,7 @@ import { Control, Controller, FieldErrors, UseFormSetValue, UseFormWatch } from 
 
 import Input from '@/components/form/Input'
 import RadioGroup from '@/components/form/RadioGroup/RadioGroup'
+import Switch from '@/components/form/Switch'
 import { SHAREPOINT_AUTH_TYPES } from '@/constants/dataSources'
 import { FEATURE_FLAGS } from '@/constants/featureFlags'
 import { useFeatureFlag } from '@/hooks/useFeatureFlags'
@@ -123,11 +124,13 @@ const IndexTypeSharePoint: FC<Props> = ({
     handleSignIn,
     onAuthMethodChange,
     initForEditMode,
+    resetSignIn,
   } = useSharePointOAuth({
     projectName,
     setValue,
     initialAuthType: isEditing ? storedAuthType : INTEGRATION,
     authType: authMethod,
+    readOnly: watch('sharepointReadOnly') ?? undefined,
   })
 
   // Sync authMethod when editing an existing datasource (storedAuthType populated from defaults).
@@ -205,6 +208,27 @@ const IndexTypeSharePoint: FC<Props> = ({
       <SharePointContentTypesSection control={control} />
 
       <EmbeddingsModelField control={control} embeddingModels={embeddingModels} />
+
+      <Controller
+        name="sharepointReadOnly"
+        control={control}
+        render={({ field }) => (
+          <Switch
+            id="sharepointReadOnly"
+            label="Read-only"
+            hint="Limits this data source to read-only SharePoint access. Not enforced for integration credentials."
+            value={!!field.value}
+            error={errors.sharepointReadOnly?.message}
+            onChange={(e) => {
+              field.onChange(e.target.checked)
+              // A token or a sign-in still in flight was issued for the previous scope
+              resetSignIn()
+            }}
+            onBlur={field.onBlur}
+            className="mb-2 mt-4"
+          />
+        )}
+      />
 
       <div className="mb-4 mt-4">
         <p className="mb-2 text-xs text-text-tertiary">Authentication Method:</p>

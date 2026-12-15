@@ -65,6 +65,7 @@ import Divider from './Divider'
 import { useIndexCreation } from './hooks/useCreateIndex'
 import { useEditPopup } from './hooks/useEditPopup'
 import { FormValues, useEditPopupForm } from './hooks/useEditPopupForm'
+import { isSharePointOAuthReadOnlyChanged } from './utils/sharepointRecovery'
 import { compareFormData } from '../../utils/compareFormData'
 import { HealthCheckMessage } from '../HealthCheckMessage'
 import { DataSourceTypeSelector } from '../index'
@@ -238,6 +239,17 @@ const DataSourceForm = forwardRef<DataSourceFormRef, Props>((props, ref) => {
       })
       return
     }
+    if (
+      index &&
+      values.indexType === INDEX_TYPES.SHAREPOINT &&
+      values.reindexOnEdit !== FULL_REINDEX &&
+      isSharePointOAuthReadOnlyChanged(values)
+    ) {
+      setError('sharepointReadOnly', {
+        message: 'Use Save & Reindex to change read-only access.',
+      })
+      return
+    }
     const results = await Promise.all(childSubmitHandlers.map((handler) => handler()))
     if (results.some((result) => result === false)) return
     const childValues = Object.assign({}, ...results)
@@ -247,17 +259,19 @@ const DataSourceForm = forwardRef<DataSourceFormRef, Props>((props, ref) => {
   const onSubmitFullReIndex = useCallback(async () => {
     const isModelEdit = !!index && MODEL_REINDEX_INDEX_TYPES.includes(getValues('indexType'))
     if (isModelEdit) clearErrors('embeddingsModel')
+    clearErrors('sharepointReadOnly')
     setValue('reindexOnEdit', FULL_REINDEX)
     try {
       await handleSubmit(onSubmit)()
     } finally {
-      if (isModelEdit) setValue('reindexOnEdit', '')
+      setValue('reindexOnEdit', '')
     }
   }, [clearErrors, getValues, handleSubmit, index, onSubmit, setValue])
 
   const submit = useCallback(async () => {
+    clearErrors('sharepointReadOnly')
+    setValue('reindexOnEdit', '')
     if (index && MODEL_REINDEX_INDEX_TYPES.includes(getValues('indexType'))) {
-      setValue('reindexOnEdit', '')
       clearErrors('embeddingsModel')
     }
     await handleSubmit(onSubmit)()

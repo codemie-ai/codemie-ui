@@ -274,3 +274,25 @@ export const performResumeIndexing = (
     })
   }
 }
+
+export const getSharedProjectSuffix = (projectName?: string): string =>
+  projectName ? `: ${projectName}` : ''
+
+/**
+ * Access mode label for a SharePoint data source; null when the mode is unknown (older sources).
+ * Plain "Read-only" is reserved for a mode the backend confirms as enforced. Otherwise the label
+ * says it is not verified, and names integration credentials only when the source uses them.
+ */
+export const getSharePointAccessLabel = (item: {
+  sharepoint?: { read_only?: boolean; auth_type?: string }
+  read_only?: boolean | null
+  read_only_enforced?: boolean
+}): string | null => {
+  const readOnly = item.sharepoint?.read_only ?? item.read_only
+  if (readOnly === undefined || readOnly === null) return null
+  if (!readOnly) return 'Read/write'
+  if (item.read_only_enforced === true) return 'Read-only'
+  return item.sharepoint?.auth_type === SHAREPOINT_AUTH_TYPES.INTEGRATION
+    ? 'Read-only (not enforced by integration credentials)'
+    : 'Read-only (not verified)'
+}

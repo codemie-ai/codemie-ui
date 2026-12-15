@@ -70,6 +70,7 @@ interface CreateSharePointIndexOptions {
   access_token?: string
   oauth_client_id?: string
   oauth_tenant_id?: string
+  read_only?: boolean
 }
 
 const DEFAULT_SORT_KEY = 'date'
@@ -538,11 +539,13 @@ export const dataSourceStore = proxy({
 
   async initiateSharePointOAuth(
     clientId?: string,
-    tenantId?: string
+    tenantId?: string,
+    readOnly?: boolean
   ): Promise<SharePointOAuthInitiateResponse> {
-    const body: Record<string, string> = {}
+    const body: Record<string, string | boolean> = {}
     if (clientId) body.client_id = clientId
     if (tenantId) body.tenant_id = tenantId
+    if (readOnly !== undefined) body.read_only = readOnly
     const response = await api.post('v1/sharepoint/oauth/initiate', body)
     return response.json()
   },
@@ -556,11 +559,13 @@ export const dataSourceStore = proxy({
 
   async initiateSharePointDeviceCode(
     clientId?: string,
-    tenantId?: string
+    tenantId?: string,
+    readOnly?: boolean
   ): Promise<SharePointDeviceCodeInitiateResponse> {
-    const body: Record<string, string> = {}
+    const body: Record<string, string | boolean> = {}
     if (clientId) body.client_id = clientId
     if (tenantId) body.tenant_id = tenantId
+    if (readOnly !== undefined) body.read_only = readOnly
     const response = await api.post('v1/sharepoint/oauth/device/initiate', body)
     return response.json()
   },

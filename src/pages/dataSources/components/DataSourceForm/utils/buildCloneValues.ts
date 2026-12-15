@@ -75,6 +75,11 @@ export const buildCloneValues = (
     values.indexType = providerSchema.id
   }
 
+  // A source stored without a mode is cloned as full access, the same explicit OFF a blank form sends.
+  if (values.indexType === INDEX_TYPES.SHAREPOINT && values.sharepointReadOnly == null) {
+    values.sharepointReadOnly = false
+  }
+
   return {
     ...values,
     name: '',

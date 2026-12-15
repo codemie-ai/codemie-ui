@@ -51,7 +51,11 @@ import {
 } from '../../../constants'
 import { buildCloneValues } from '../utils/buildCloneValues'
 import { mapDetailsToFormValues } from '../utils/mapDetailsToFormValues'
-import { isSharePointRecoveryEdit, SharePointStoredValues } from '../utils/sharepointRecovery'
+import {
+  isSharePointReadOnlyChanged,
+  isSharePointRecoveryEdit,
+  SharePointStoredValues,
+} from '../utils/sharepointRecovery'
 
 const DESCRIPTION_REQUIRED_ERR = 'Description is required'
 const CQL_REQUIRED_ERR = 'CQL is required'
@@ -158,13 +162,17 @@ export const makeBaseValidationSchema = (maxFiles: number) =>
         const values = this.parent
         if (values.indexType !== INDEX_TYPES.SHAREPOINT) return true
         if (values.sharepointAuthType === SHAREPOINT_AUTH_TYPES.INTEGRATION) return true
-        const tokenRequired = values.isEditing === false || isSharePointRecoveryEdit(values)
+        const tokenRequired =
+          values.isEditing === false ||
+          isSharePointRecoveryEdit(values) ||
+          isSharePointReadOnlyChanged(values)
         return !tokenRequired || !!value
       }
     ),
     sharepointFetching: Yup.boolean().notRequired(),
     sharepointStored: Yup.mixed<SharePointStoredValues>().notRequired(),
     sharepointFilesFilter: Yup.string().notRequired(),
+    sharepointReadOnly: Yup.boolean().notRequired(),
 
     files: Yup.array().when(['indexType'], {
       is: (indexType) => indexType === INDEX_TYPES.FILE,
@@ -450,6 +458,7 @@ export const useEditPopupForm = (
       sharepointAccessToken: '',
       sharepointFilesFilter: '',
       sharepointFetching: false,
+      sharepointReadOnly: false,
     },
     mode: 'onChange',
   })
