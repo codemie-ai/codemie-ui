@@ -23,6 +23,7 @@ import EditSvg from '@/assets/icons/edit.svg?react'
 import NavigationMore from '@/components/NavigationMore'
 import BulkActions from '@/components/Table/BulkActions'
 import { projectBudgetsStore } from '@/store/projectBudgets'
+import { projectsStore } from '@/store/projects'
 import { BudgetCategory } from '@/types/entity/budget'
 import {
   BulkMemberOverrideClearItem,
@@ -49,6 +50,7 @@ interface ProjectMembersBulkActionsProps {
   canManageBudgets: boolean
   // Roles and membership are controlled by the identity provider: hide Change Role and Unassign
   membershipLocked?: boolean
+  canSetDefaultProject?: boolean
   onClearSelection: () => void
   refresh: () => void
   onSuccess?: () => void
@@ -75,6 +77,7 @@ const ProjectMembersBulkActions: FC<ProjectMembersBulkActionsProps> = ({
   isProjectAdmin,
   canManageBudgets,
   membershipLocked = false,
+  canSetDefaultProject = false,
   onClearSelection,
   refresh,
   onSuccess,
@@ -140,6 +143,18 @@ const ProjectMembersBulkActions: FC<ProjectMembersBulkActionsProps> = ({
     }
   }, [onBudgetsChanged, closePopup])
 
+  const handleSetDefaultProject = useCallback(async () => {
+    try {
+      await projectsStore.bulkSetDefaultProject(
+        projectName,
+        selectedUsers.map((user) => user.id)
+      )
+      closePopup(true)
+    } catch {
+      // The store already showed the failure toast
+    }
+  }, [projectName, selectedUsers, closePopup])
+
   const bulkActionItems = useMemo(
     () => [
       ...(analyticsHref
@@ -180,6 +195,15 @@ const ProjectMembersBulkActions: FC<ProjectMembersBulkActionsProps> = ({
             },
           ]
         : []),
+      ...(canSetDefaultProject
+        ? [
+            {
+              title: 'Set project budget as default',
+              icon: <ConfigureSvg className="icon" />,
+              onClick: handleSetDefaultProject,
+            },
+          ]
+        : []),
       ...(membershipLocked
         ? []
         : [
@@ -196,6 +220,8 @@ const ProjectMembersBulkActions: FC<ProjectMembersBulkActionsProps> = ({
       analyticsDisabled,
       analyticsInfoTooltip,
       canManageBudgets,
+      canSetDefaultProject,
+      handleSetDefaultProject,
       isUserModelOverrideEnabled,
       membershipLocked,
       onOverrideModels,
@@ -213,7 +239,7 @@ const ProjectMembersBulkActions: FC<ProjectMembersBulkActionsProps> = ({
         <NavigationMore
           renderInRoot
           hideOnClickInside
-          menuClassName="!w-[240px] !min-w-[240px]"
+          menuClassName="!min-w-[240px]"
           customIcon={
             <span className="flex items-center gap-2 whitespace-nowrap">
               Bulk Actions

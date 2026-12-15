@@ -12,7 +12,7 @@
 // See the License for the specific language governing permissions and
 // limitations under the License.
 
-import { useCallback, useEffect, useState } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 import { useSnapshot } from 'valtio'
 
 import Button from '@/components/Button'
@@ -104,6 +104,10 @@ const ProjectDetailsPage = () => {
   const [isEditPopupVisible, setIsEditPopupVisible] = useState(false)
   const [isHistoryOpen, setIsHistoryOpen] = useState(false)
   const [budgets, setBudgets] = useState<ProjectBudget[]>([])
+  // 'ready' only after a successful budget load in the current Members visit: `budgets` can still
+  // hold the previous visit's list while the reload is in flight.
+  const [budgetStatus, setBudgetStatus] = useState<'loading' | 'ready' | 'error'>('loading')
+  const budgetsRequestId = useRef(0)
 
   const isPersonalProject = project?.project_type === ProjectType.PERSONAL
   const isAdmin = currentUser?.isAdmin ?? false
@@ -159,16 +163,30 @@ const ProjectDetailsPage = () => {
   }, [loadProject])
 
   const loadBudgets = useCallback(async () => {
+    budgetsRequestId.current += 1
+    const requestId = budgetsRequestId.current
+    // Every load, in-place refreshes included, hides the item until it succeeds; `budgets` keeps
+    // the old list meanwhile for the budget column.
+    setBudgetStatus('loading')
     try {
-      setBudgets(await projectBudgetsStore.listProjectBudgets({ projectName }))
+      const list = await projectBudgetsStore.listProjectBudgets({ projectName })
+      if (requestId !== budgetsRequestId.current) return
+      setBudgets(list)
+      setBudgetStatus('ready')
     } catch (error) {
       console.error('Failed to load project budgets for members:', error)
+      if (requestId === budgetsRequestId.current) setBudgetStatus('error')
     }
   }, [projectName])
 
   useEffect(() => {
     if (activeTab === ProjectDetailsTab.Members && canViewBudgets && projectName) {
       loadBudgets()
+    }
+    // Leaving the Members visit drops its status and any response still in flight
+    return () => {
+      budgetsRequestId.current += 1
+      setBudgetStatus('loading')
     }
   }, [activeTab, canViewBudgets, projectName, loadBudgets])
 
@@ -280,6 +298,7 @@ const ProjectDetailsPage = () => {
             project={project}
             onMembersChanged={loadProject}
             budgets={isMaintainer || isProjectAdmin ? budgets : undefined}
+            hasAssignedBudget={budgetStatus === 'ready' && budgets.length > 0}
             onBudgetsChanged={isMaintainer || isProjectAdmin ? loadBudgets : undefined}
             isUserModelOverrideEnabled={isUserModelOverrideEnabled}
           />

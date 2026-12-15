@@ -34,6 +34,9 @@ export const USER_TYPE_SERVICE_ACCOUNT = 'service_account'
 /** Bulk "View analytics" puts one `users` query key per member in the URL; keep it below URL limits. */
 export const MAX_BULK_ANALYTICS_USERS = 100
 
+/** Most users the bulk "set project budget as default" request accepts at once. */
+export const MAX_DEFAULT_PROJECT_USERS = 100
+
 export const INDEX_VALIDATION_REGEX_PATTERN = {
   beginsWith: /^(?![_-])/,
   containsChars: /^[a-zA-Z0-9][a-zA-Z0-9_-]*$/,

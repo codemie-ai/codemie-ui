@@ -20,6 +20,7 @@ import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest'
 import { FEATURE_FLAGS } from '@/constants/featureFlags'
 import ProjectDetailsPage from '@/pages/settings/administration/ProjectDetailsPage'
 import { save as saveCodeMinions } from '@/store/codeminionsAdmin'
+import { projectBudgetsStore } from '@/store/projectBudgets'
 import { projectDisplayNamesStore } from '@/store/projectDisplayNames'
 import { projectsStore } from '@/store/projects'
 import { userStore } from '@/store/user'
@@ -704,6 +705,134 @@ describe('budgetsAccess — project-admin access control (EPMCDME-13962)', () =>
       await renderBudgetsTab()
       expect(lastSectionProps().onBudgetsChanged).toBeUndefined()
       expect(lastSectionProps().access).toBe('distribution')
+    })
+
+    describe('hasAssignedBudget', () => {
+      beforeEach(() => {
+        budgetManagementFlag.mockReturnValue([true, true])
+      })
+      afterEach(() => {
+        budgetManagementFlag.mockReturnValue([false, true])
+      })
+
+      it('is false before the fetch resolves, true after a non-empty list, never flipping back', async () => {
+        let resolveList: (value: any[]) => void = () => {}
+        vi.spyOn(projectBudgetsStore, 'listProjectBudgets').mockReturnValue(
+          new Promise((resolve) => {
+            resolveList = resolve
+          })
+        )
+        mockUserStore.user = user({ applicationsAdmin: ['Test Project'] })
+
+        await renderMembersTab()
+        const flags = () => projectMembersManagerMock.mock.calls.map(([p]) => p.hasAssignedBudget)
+        expect(flags().every((f) => f === false)).toBe(true)
+
+        await act(async () => resolveList([{ id: 'b-1' }]))
+        await waitFor(() => expect(lastMembersProps().hasAssignedBudget).toBe(true))
+        const all = flags()
+        expect(all.lastIndexOf(false)).toBeLessThan(all.indexOf(true))
+      })
+
+      it('is false after a refresh returns an empty list', async () => {
+        const listSpy = vi
+          .spyOn(projectBudgetsStore, 'listProjectBudgets')
+          .mockResolvedValueOnce([{ id: 'b-1' }] as any)
+          .mockResolvedValue([])
+        mockUserStore.user = user({ applicationsAdmin: ['Test Project'] })
+
+        await renderMembersTab()
+        await waitFor(() => expect(lastMembersProps().hasAssignedBudget).toBe(true))
+
+        await act(async () => {
+          await lastMembersProps().onBudgetsChanged()
+        })
+        await waitFor(() => expect(lastMembersProps().hasAssignedBudget).toBe(false))
+        expect(listSpy).toHaveBeenCalledTimes(2)
+      })
+
+      it('stays false for a revisit until its own load succeeds, not showing the previous list', async () => {
+        let resolveRevisit: (value: any[]) => void = () => {}
+        vi.spyOn(projectBudgetsStore, 'listProjectBudgets')
+          .mockResolvedValueOnce([{ id: 'b-1' }] as any)
+          .mockReturnValueOnce(
+            new Promise((resolve) => {
+              resolveRevisit = resolve
+            })
+          )
+        mockUserStore.user = user({ applicationsAdmin: ['Test Project'] })
+
+        routeState.name = 'projects-management-members'
+        const { rerender } = render(<ProjectDetailsPage />)
+        await waitFor(() => expect(lastMembersProps().hasAssignedBudget).toBe(true))
+
+        routeState.name = 'projects-management-overview'
+        rerender(<ProjectDetailsPage />)
+        await waitFor(() =>
+          expect(screen.queryByTestId('project-members-manager')).not.toBeInTheDocument()
+        )
+
+        projectMembersManagerMock.mockClear()
+        routeState.name = 'projects-management-members'
+        rerender(<ProjectDetailsPage />)
+        await waitFor(() => expect(projectMembersManagerMock).toHaveBeenCalled())
+        expect(projectMembersManagerMock.mock.calls.every(([p]) => !p.hasAssignedBudget)).toBe(true)
+
+        await act(async () => resolveRevisit([]))
+        await waitFor(() => expect(lastMembersProps().budgets).toEqual([]))
+        expect(lastMembersProps().hasAssignedBudget).toBe(false)
+      })
+
+      it('hides the item during an in-place refresh while keeping the old budgets list', async () => {
+        let resolveRefresh: (value: any[]) => void = () => {}
+        vi.spyOn(projectBudgetsStore, 'listProjectBudgets')
+          .mockResolvedValueOnce([{ id: 'b-1' }] as any)
+          .mockReturnValueOnce(
+            new Promise((resolve) => {
+              resolveRefresh = resolve
+            })
+          )
+        mockUserStore.user = user({ applicationsAdmin: ['Test Project'] })
+
+        await renderMembersTab()
+        await waitFor(() => expect(lastMembersProps().hasAssignedBudget).toBe(true))
+
+        let refresh: Promise<void> = Promise.resolve()
+        act(() => {
+          refresh = lastMembersProps().onBudgetsChanged()
+        })
+        await waitFor(() => expect(lastMembersProps().hasAssignedBudget).toBe(false))
+        expect(lastMembersProps().budgets).toEqual([{ id: 'b-1' }])
+
+        await act(async () => {
+          resolveRefresh([{ id: 'b-2' }])
+          await refresh
+        })
+        await waitFor(() => expect(lastMembersProps().hasAssignedBudget).toBe(true))
+        expect(lastMembersProps().budgets).toEqual([{ id: 'b-2' }])
+      })
+
+      it('is false when the budget load fails', async () => {
+        vi.spyOn(console, 'error').mockImplementation(() => {})
+        vi.spyOn(projectBudgetsStore, 'listProjectBudgets').mockRejectedValue(new Error('boom'))
+        mockUserStore.user = user({ applicationsAdmin: ['Test Project'] })
+
+        await renderMembersTab()
+        await waitFor(() => expect(projectBudgetsStore.listProjectBudgets).toHaveBeenCalled())
+        await act(async () => {})
+        expect(lastMembersProps().hasAssignedBudget).toBe(false)
+      })
+
+      it('keeps budgets undefined for an admin who is neither maintainer nor project admin', async () => {
+        vi.spyOn(projectBudgetsStore, 'listProjectBudgets').mockResolvedValue([
+          { id: 'b-1' },
+        ] as any)
+        mockUserStore.user = user({ isAdmin: true })
+
+        await renderMembersTab()
+        await waitFor(() => expect(lastMembersProps().hasAssignedBudget).toBe(true))
+        expectMemberBudgetPropsWithheld()
+      })
     })
 
     it('grants member budgets when the project admin user resolves after the project loads', async () => {

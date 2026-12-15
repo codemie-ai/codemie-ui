@@ -15,11 +15,16 @@
 
 import { proxy } from 'valtio'
 
+import { MAX_DEFAULT_PROJECT_USERS } from '@/constants'
 import { PaginatedResponse, Pagination } from '@/types/common'
 import { BudgetCategory } from '@/types/entity/budget'
 import { Project, ProjectRequest } from '@/types/entity/project'
 import { ProjectDetail } from '@/types/entity/projectManagement'
 import api from '@/utils/api'
+import toaster from '@/utils/toaster'
+
+const projectDefaultAssignmentPath = (projectName: string) =>
+  `v1/projects/${encodeURIComponent(projectName)}/assignments/default`
 
 interface ImportUserRow {
   email: string
@@ -83,6 +88,10 @@ interface ProjectsStore {
     projectName: string,
     assignments: Array<{ userId: string; isAdmin: boolean }>
   ) => Promise<void>
+  bulkSetDefaultProject: (
+    projectName: string,
+    userIds: string[]
+  ) => Promise<{ project: string; updated: number }>
   bulkRemoveUsersFromProject: (projectName: string, userIds: string[]) => Promise<void>
   validateImportUsers: (projectId: string, formData: FormData) => Promise<ImportValidationResult>
   importUsers: (projectId: string, formData: FormData) => Promise<ImportUsersResult>
@@ -490,6 +499,37 @@ export const projectsStore = proxy<ProjectsStore>({
       const contextualError = error.response?.data?.message ?? error.message
       this.error = `Failed to bulk assign users: ${contextualError}`
       console.error('Projects Store Error (bulkAssignUsersToProject):', error)
+      throw error
+    } finally {
+      this.loading = false
+    }
+  },
+
+  // Toasts the outcome here and rethrows, so callers only react to the rejection.
+  async bulkSetDefaultProject(projectName: string, userIds: string[]) {
+    this.loading = true
+    this.error = null
+
+    try {
+      if (userIds.length > MAX_DEFAULT_PROJECT_USERS) {
+        throw new Error(
+          `You can set the default project for at most ${MAX_DEFAULT_PROJECT_USERS} users at a time`
+        )
+      }
+      const response = await api.post(
+        projectDefaultAssignmentPath(projectName),
+        { user_ids: userIds },
+        { skipErrorHandling: true }
+      )
+      const result = (await response.json()) as { project: string; updated: number }
+      toaster.success(`Default project set for ${result.updated} user(s)`)
+      return result
+    } catch (error: any) {
+      const message =
+        error?.parsedError?.message ?? error?.message ?? 'Failed to set default project'
+      this.error = message
+      console.error('Projects Store Error (bulkSetDefaultProject):', error)
+      toaster.error(message)
       throw error
     } finally {
       this.loading = false

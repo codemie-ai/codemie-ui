@@ -58,6 +58,7 @@ import ProjectMembersBulkActions from '@/pages/settings/administration/component
 import { analyticsStore } from '@/store/analytics'
 import { appInfoStore } from '@/store/appInfo'
 import { projectBudgetsStore } from '@/store/projectBudgets'
+import { projectsStore } from '@/store/projects'
 import { userStore } from '@/store/user'
 import { userModelOverridesStore } from '@/store/userModelOverrides'
 import { BudgetCategory } from '@/types/entity/budget'
@@ -234,10 +235,17 @@ const stopRowPropagationProps = {
   onKeyDown: (e: KeyboardEvent) => e.stopPropagation(),
 }
 
+const isDefaultProjectSettable = (
+  canManageProject: boolean,
+  isPersonal: boolean,
+  hasAssignedBudget?: boolean
+): boolean => canManageProject && !isPersonal && !!hasAssignedBudget
+
 interface ProjectMembersManagerProps {
   project: ProjectDetail
   onMembersChanged?: () => Promise<void> | void
   budgets?: ProjectBudget[]
+  hasAssignedBudget?: boolean
   onBudgetsChanged?: () => void | Promise<void>
   isUserModelOverrideEnabled?: boolean
 }
@@ -345,6 +353,7 @@ const ProjectMembersManager: FC<ProjectMembersManagerProps> = ({
   project,
   onMembersChanged,
   budgets,
+  hasAssignedBudget,
   onBudgetsChanged,
   isUserModelOverrideEnabled: isModelOverrideFlagEnabled = false,
 }) => {
@@ -426,6 +435,11 @@ const ProjectMembersManager: FC<ProjectMembersManagerProps> = ({
 
   const showBudgets = !!budgets?.length
   const canManageBudgets = showBudgets && (!!currentUser?.isMaintainer || canManageProject)
+  const canSetDefaultProject = isDefaultProjectSettable(
+    canManageProject,
+    isPersonal,
+    hasAssignedBudget
+  )
 
   const budgetAllocationLookup = useMemo(() => {
     if (!budgets?.length) return null
@@ -734,6 +748,17 @@ const ProjectMembersManager: FC<ProjectMembersManagerProps> = ({
     }
   }, [pendingRoleChange, project.name, selected, selection, handlePageChange, onMembersChanged])
 
+  const handleSetDefaultProject = useCallback(
+    async (user: UserListItem) => {
+      try {
+        await projectsStore.bulkSetDefaultProject(project.name, [user.id])
+      } catch {
+        // The store already showed the failure toast
+      }
+    },
+    [project.name]
+  )
+
   const handleDeleteUser = useCallback((user: UserListItem) => {
     setDeletingUser(user)
   }, [])
@@ -1028,15 +1053,20 @@ const ProjectMembersManager: FC<ProjectMembersManagerProps> = ({
             onClick: () => openModelOverrides([user], false),
             hidden: !isUserModelOverrideEnabled,
             disabled: selected.length > 1 || (selected.length === 1 && selected[0].id !== user.id),
+          },
+          {
+            title: 'Set project budget as default',
+            icon: <CurrencySvg className="w-[18px] h-[18px]" />,
+            onClick: () => handleSetDefaultProject(user),
+            hidden: !canSetDefaultProject,
+          },
+          {
+            title: 'Unassign from Project',
+            icon: <DeleteSvg className="w-[18px] h-[18px]" />,
+            onClick: () => handleDeleteUser(user),
+            hidden: unassignHidden,
           }
         )
-
-        menuItems.push({
-          title: 'Unassign from Project',
-          icon: <DeleteSvg className="w-[18px] h-[18px]" />,
-          onClick: () => handleDeleteUser(user),
-          hidden: unassignHidden,
-        })
 
         return (
           <div className="flex items-center justify-end" {...stopRowPropagationProps}>
@@ -1068,6 +1098,8 @@ const ProjectMembersManager: FC<ProjectMembersManagerProps> = ({
       handleRoleChange,
       budgets,
       canManageBudgets,
+      canSetDefaultProject,
+      handleSetDefaultProject,
       modelOverrideEnabled,
       isUserModelOverrideEnabled,
       selected,
@@ -1130,6 +1162,7 @@ const ProjectMembersManager: FC<ProjectMembersManagerProps> = ({
               canManageProject={canManageProject}
               isProjectAdmin={isProjectAdmin}
               canManageBudgets={canManageBudgets}
+              canSetDefaultProject={canSetDefaultProject}
               membershipLocked={membershipLocked}
               onClearSelection={clearSelection}
               refresh={refreshFromFirstPage}

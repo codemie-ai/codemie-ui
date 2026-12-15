@@ -823,6 +823,118 @@ describe('projectsStore', () => {
     })
   })
 
+  describe('bulkSetDefaultProject', () => {
+    it('posts user ids to the encoded default-assignment endpoint and returns the body', async () => {
+      mockPost.mockResolvedValue({ json: async () => ({ project: 'my project', updated: 2 }) })
+
+      const { projectsStore } = await import('@/store/projects')
+      const result = await projectsStore.bulkSetDefaultProject('my project', ['u1', 'u2'])
+
+      expect(mockPost).toHaveBeenCalledWith(
+        'v1/projects/my%20project/assignments/default',
+        { user_ids: ['u1', 'u2'] },
+        { skipErrorHandling: true }
+      )
+      expect(result).toEqual({ project: 'my project', updated: 2 })
+    })
+
+    it('toasts the updated count once on success', async () => {
+      const toaster = (await import('@/utils/toaster')).default
+      mockPost.mockResolvedValue({ json: async () => ({ project: 'p', updated: 3 }) })
+
+      const { projectsStore } = await import('@/store/projects')
+      await projectsStore.bulkSetDefaultProject('p', ['u1', 'u2', 'u3'])
+
+      expect(toaster.success).toHaveBeenCalledTimes(1)
+      expect(toaster.success).toHaveBeenCalledWith('Default project set for 3 user(s)')
+      expect(toaster.error).not.toHaveBeenCalled()
+    })
+
+    it('toasts the server message once and rethrows the API error', async () => {
+      const toaster = (await import('@/utils/toaster')).default
+      const apiError = Object.assign(new Error('conflict'), {
+        parsedError: { message: 'Project is deleted' },
+      })
+      mockPost.mockRejectedValue(apiError)
+
+      const { projectsStore } = await import('@/store/projects')
+      await expect(projectsStore.bulkSetDefaultProject('p', ['u1'])).rejects.toBe(apiError)
+      expect(toaster.error).toHaveBeenCalledTimes(1)
+      expect(toaster.error).toHaveBeenCalledWith('Project is deleted')
+      expect(toaster.success).not.toHaveBeenCalled()
+      expect(projectsStore.loading).toBe(false)
+    })
+
+    it('records the server message as the store error and uses the error message as fallback', async () => {
+      const toaster = (await import('@/utils/toaster')).default
+      const { projectsStore } = await import('@/store/projects')
+
+      mockPost.mockRejectedValueOnce({ parsedError: { message: 'Project is deleted' } })
+      await expect(projectsStore.bulkSetDefaultProject('p', ['u1'])).rejects.toBeDefined()
+      expect(projectsStore.error).toBe('Project is deleted')
+
+      mockPost.mockRejectedValueOnce(new Error('boom'))
+      await expect(projectsStore.bulkSetDefaultProject('p', ['u1'])).rejects.toThrow('boom')
+      expect(projectsStore.error).toBe('boom')
+      expect(toaster.error).toHaveBeenLastCalledWith('boom')
+    })
+
+    it('falls back to a generic message when the error carries none', async () => {
+      const toaster = (await import('@/utils/toaster')).default
+      mockPost.mockRejectedValue({})
+
+      const { projectsStore } = await import('@/store/projects')
+      await expect(projectsStore.bulkSetDefaultProject('p', ['u1'])).rejects.toBeDefined()
+      expect(projectsStore.error).toBe('Failed to set default project')
+      expect(toaster.error).toHaveBeenCalledWith('Failed to set default project')
+    })
+
+    it('allows exactly 100 users', async () => {
+      mockPost.mockResolvedValue({ json: async () => ({ project: 'p', updated: 100 }) })
+
+      const { projectsStore } = await import('@/store/projects')
+      await projectsStore.bulkSetDefaultProject(
+        'p',
+        Array.from({ length: 100 }, (_, i) => `u${i}`)
+      )
+      expect(mockPost).toHaveBeenCalledTimes(1)
+    })
+
+    it('rejects 101 users with a toast and without a request', async () => {
+      const toaster = (await import('@/utils/toaster')).default
+
+      const { projectsStore } = await import('@/store/projects')
+      await expect(
+        projectsStore.bulkSetDefaultProject(
+          'p',
+          Array.from({ length: 101 }, (_, i) => `u${i}`)
+        )
+      ).rejects.toThrow(/100/)
+      expect(mockPost).not.toHaveBeenCalled()
+      expect(toaster.error).toHaveBeenCalledTimes(1)
+      expect(toaster.error).toHaveBeenCalledWith(expect.stringContaining('100'))
+      expect(projectsStore.error).toEqual(expect.stringContaining('100'))
+      expect(projectsStore.loading).toBe(false)
+    })
+
+    it('resets a previous error before a request, including when the limit rejects it', async () => {
+      const { projectsStore } = await import('@/store/projects')
+      projectsStore.error = 'stale'
+      mockPost.mockResolvedValue({ json: async () => ({ project: 'p', updated: 1 }) })
+      await projectsStore.bulkSetDefaultProject('p', ['u1'])
+      expect(projectsStore.error).toBeNull()
+
+      projectsStore.error = 'stale'
+      await expect(
+        projectsStore.bulkSetDefaultProject(
+          'p',
+          Array.from({ length: 101 }, (_, i) => `u${i}`)
+        )
+      ).rejects.toThrow()
+      expect(projectsStore.error).not.toBe('stale')
+    })
+  })
+
   describe('getProject', () => {
     it('lets the global error handler run by default', async () => {
       mockGet.mockResolvedValue({ json: async () => ({ name: 'p1' }) })

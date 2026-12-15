@@ -1,0 +1,67 @@
+{
+  "decision": "request-changes",
+  "rationale": "Spec Tests requirement is only partly met (no per-role unchanged-behavior comparison). 2 advisory stale-budgets issues kept (reachability unconfirmed); 3 dismissed as noise (double-click idempotence allowed by spec, shared loading flag matches existing store pattern); 0 deferred. Edge-case and acceptance ran; blind and verification-gap not in balanced profile.",
+  "confidence": "medium",
+  "risk_flags": [],
+  "business_review": [
+    {"kind": "spec", "item": "AC1: platform admin or project admin on non-personal project with assigned budget sees the item in member Actions menu", "status": "pass", "notes": "Row menu gate canSetDefaultProject; integration test covers admin/project admin"},
+    {"kind": "spec", "item": "AC2: bulk menu has the same item under the same conditions", "status": "pass", "notes": "canSetDefaultProject prop adds item; bulk test covers it"},
+    {"kind": "spec", "item": "AC3: hidden with no assigned budget, personal project, budget management off, maintainer-only or plain member", "status": "pass", "notes": "Gate tested for maintainer-only, plain member, no budget, personal"},
+    {"kind": "spec", "item": "AC4: success toasts updated count and clears bulk selection", "status": "pass", "notes": "notifyDefaultProjectSet then closePopup(true) in bulk handler"},
+    {"kind": "spec", "item": "AC5: rejection shows server message error toast, selection and list unchanged", "status": "pass", "notes": "notifyDefaultProjectFailed; closePopup not called on catch"},
+    {"kind": "spec", "item": "AC6: request only to current project, no picker", "status": "pass", "notes": "bulkSetDefaultProject(projectName, ids) called directly"},
+    {"kind": "spec", "item": "AC7: selection over 100 shows limit message and sends no request", "status": "pass", "notes": "checkDefaultProjectLimit shared; 101 and 100 tests"},
+    {"kind": "spec", "item": "AC8: no flicker while loading; empty refresh hides item", "status": "pass", "notes": "hasAssignedBudget={budgets.length > 0}; page tests"},
+    {"kind": "spec", "item": "AC9: User Management flow and all other Members-tab items unchanged for every role", "status": "pass", "notes": "Budget expressions and userStore untouched in diff"},
+    {"kind": "spec", "item": "Tests: per-role manager/bulk suites, IDP on, success, error, over 100, per-role unchanged-behavior check, page test, store test", "status": "partial", "notes": "Per-role unchanged-behavior comparison of other items/budget column missing for maintainer, project admin, plain member"},
+    {"kind": "spec", "item": "Plan note: click the item twice against the backend to check idempotence", "status": "pending-stage-7", "notes": "Manual backend verification"},
+    {"kind": "spec", "item": "hasAssignedBudget prop passed as budgets.length > 0; manager does not read showBudgets/canManageBudgets for the gate", "status": "pass", "notes": "ProjectDetailsPage.tsx:283"},
+    {"kind": "spec", "item": "Row item has no membershipLocked condition; bulk item not tied to membershipLocked", "status": "pass", "notes": "Tested with membershipLocked true"},
+    {"kind": "spec", "item": "Store method: encodeURIComponent, rethrows, no toast", "status": "pass", "notes": "projects.ts bulkSetDefaultProject; store test"},
+    {"kind": "spec", "item": "Label 'Set project budget as default' literal in both components", "status": "pass", "notes": "Literal title in both"},
+    {"kind": "spec", "item": "NG1-NG4 and no-reset/no-confirmation non-goals", "status": "pass", "notes": "Nothing out of scope in diff"}
+  ],
+  "standards_review": [
+    {"kind": "commit-format", "status": "pass", "notes": "5 subjects in range match the documented EPMCDME-<n>: <Capitalised summary> format with non-zero ticket number"},
+    {"kind": "code-quality", "status": "na", "notes": "guide .ai-run/guides/standards/code-quality.md is absent from the repo and no ref was passed"},
+    {"kind": "security", "status": "na", "notes": "guide .ai-run/guides/security/security-practices.md is absent from the repo and no ref was passed; no concrete security issue observed in the setDefaultProject.ts helper (static toast text, no HTML sinks)"}
+  ],
+  "findings": [
+    {
+      "id": "CR-001",
+      "kind": "code",
+      "severity": "critical",
+      "triage": "patch",
+      "file": "src/pages/settings/administration/projectsManagement/__tests__/ProjectMembersManager.setDefault.integration.test.tsx",
+      "title": "Missing per-role unchanged-behavior tests",
+      "problem": "The spec requires a per-role check that other Members-tab items and canManageBudgets-driven behavior are unchanged. The diff only asserts 'Override budgets' is absent for a platform admin without the maintainer flag, and that the page withholds budgets for a non-maintainer, non-project-admin admin. No test compares other menu items or the budget column for maintainer, project admin or plain member.",
+      "impact": "A regression in existing Members-tab items or budget column for those roles caused by the new gate would go undetected; the spec's Tests requirement is only partly met.",
+      "recommendation": "Add per-role (maintainer, project admin, plain member) assertions that the other row/bulk menu items and the budget column match pre-change behavior with and without hasAssignedBudget."
+    },
+    {
+      "id": "CR-002",
+      "kind": "code",
+      "severity": "minor",
+      "triage": "advisory",
+      "file": "src/pages/settings/administration/ProjectDetailsPage.tsx",
+      "line": 162,
+      "title": "Stale budgets kept after refresh failure",
+      "problem": "loadBudgets only logs on rejection, so a previous non-empty budgets list is retained and hasAssignedBudget stays true after a failed refresh.",
+      "impact": "Set-default item may show for a project whose budget was removed; the server rejects and an error toast is shown (cheap workaround, narrow trigger: refresh failure after budgets removal). Reachability unconfirmed.",
+      "recommendation": "Clear budgets in the catch (setBudgets([])) or accept the server-side rejection."
+    },
+    {
+      "id": "CR-003",
+      "kind": "code",
+      "severity": "minor",
+      "triage": "advisory",
+      "file": "src/pages/settings/administration/ProjectDetailsPage.tsx",
+      "line": 283,
+      "title": "Budgets not reset on project change",
+      "problem": "When projectName changes while the page stays mounted, budgets state keeps the previous project's list until the refetch resolves, so hasAssignedBudget reflects the wrong project briefly (the project effect already resets project state on route change).",
+      "impact": "Set-default item may briefly show for a project with no budget; server rejects with an error toast. Narrow trigger; reachability unconfirmed.",
+      "recommendation": "Reset budgets to [] when projectName changes, e.g. useEffect(() => { setBudgets([]) }, [projectName])."
+    }
+  ],
+  "deferred": []
+}

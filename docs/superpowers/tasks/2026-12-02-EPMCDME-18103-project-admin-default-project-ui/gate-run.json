@@ -1,0 +1,85 @@
+{
+  "schema": 1,
+  "branch": "EPMCDME-18103_project-admin-default-project-ui",
+  "head": "99150bdb724ab7643b69ff4c184a1480a38199ea",
+  "runner": "npm",
+  "started_at": "2026-12-03T07:41:32.728Z",
+  "completed_at": "2026-12-03T08:58:12.726Z",
+  "status": "BLOCKED",
+  "drift_detected": false,
+  "gates": [
+    {
+      "id": "lint",
+      "source": "guide",
+      "status": "PASS",
+      "duration_ms": 220970,
+      "command": "npm run lint",
+      "exit_code": 0
+    },
+    {
+      "id": "typecheck",
+      "source": "guide",
+      "status": "PASS",
+      "duration_ms": 126252,
+      "command": "npm run typecheck",
+      "exit_code": 0
+    },
+    {
+      "id": "unit-tests",
+      "source": "guide",
+      "status": "FAIL",
+      "duration_ms": 1458352,
+      "command": "npm run test:unit:slnt",
+      "exit_code": 1,
+      "notes": "Real result FAIL: Test Files 1 failed | 1096 passed (1097); Tests 2 failed | 11905 passed | 1 skipped (11908). Only failures are literals.test.ts cases login/i18n.ts and login/vendorDefault.ts. USER-APPROVED WAIVER (not rewritten as PASS): pre-existing Windows-only failure; fails identically on main a4199b6ac (2 failed, 18 passed) and on branch 99150bdb7; branch diff touches nothing under src/authentication; cause is forward-slash endsWith checks against Windows backslash paths. No other failure exists."
+    },
+    {
+      "id": "integration-tests",
+      "source": "guide",
+      "status": "PASS",
+      "duration_ms": 785804,
+      "command": "npm run test:integration:slnt",
+      "exit_code": 0,
+      "notes": "Test Files 94 passed (94); Tests 1146 passed | 1 skipped (1147)"
+    },
+    {
+      "id": "secrets",
+      "source": "guide",
+      "status": "PASS",
+      "duration_ms": 42716,
+      "command": "npm run secrets:check",
+      "exit_code": 0,
+      "notes": "gitleaks: no leaks found (scanned 42.10 MB); scan ran, not self-skipped"
+    },
+    {
+      "id": "license",
+      "source": "guide",
+      "status": "PASS",
+      "duration_ms": 5426,
+      "command": "npx license-checker --summary --onlyAllow '<allow list from package.json license-check script>'",
+      "exit_code": 0,
+      "notes": "Run in Git Bash with POSIX quoting per user instruction (script body run directly; `npm run license-check` itself goes through cmd.exe on Windows and fails on literal single quotes: first run exit 1 'Package @adobe/css-tools@4.5.0 is licensed under MIT which is not permitted'). Summary printed, no 'Found error'."
+    },
+    {
+      "id": "sonar",
+      "source": "guide",
+      "status": "SKIPPED",
+      "duration_ms": 0,
+      "command": "npm run sonar-local",
+      "exit_code": null,
+      "notes": "Skip if: SONAR_TOKEN unset (confirmed unset in this shell); sonar-local would exit 0 without scanning. Set SONAR_TOKEN and Sonar host reachability to run locally."
+    },
+    {
+      "id": "license-headers",
+      "source": "hook",
+      "status": "PASS",
+      "duration_ms": 2959,
+      "command": "npm run license-headers:check",
+      "exit_code": 0,
+      "notes": "Checked 3101 files, 0 missing license headers"
+    }
+  ],
+  "failures": {
+    "unit-tests": "     × src\\authentication\\keycloak-theme\\login\\i18n.ts 22ms (retry x1)\n     × src\\authentication\\keycloak-theme\\login\\vendorDefault.ts 4ms (retry x1)\n FAIL  |unit| src/authentication/keycloak-theme/login/__tests__/literals.test.ts > Keycloak sources contain no vendor literal > src\\authentication\\keycloak-theme\\login\\i18n.ts\n FAIL  |unit| src/authentication/keycloak-theme/login/__tests__/literals.test.ts > Keycloak sources contain no vendor literal > src\\authentication\\keycloak-theme\\login\\i18n.ts\n FAIL  |unit| src/authentication/keycloak-theme/login/__tests__/literals.test.ts > Keycloak sources contain no vendor literal > src\\authentication\\keycloak-theme\\login\\vendorDefault.ts\n FAIL  |unit| src/authentication/keycloak-theme/login/__tests__/literals.test.ts > Keycloak sources contain no vendor literal > src\\authentication\\keycloak-theme\\login\\vendorDefault.ts\n Test Files  1 failed | 1096 passed (1097)\n      Tests  2 failed | 11905 passed | 1 skipped (11908)"
+  }
+}

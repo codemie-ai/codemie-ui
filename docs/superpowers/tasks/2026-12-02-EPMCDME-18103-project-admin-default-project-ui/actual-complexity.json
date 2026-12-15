@@ -1,0 +1,23 @@
+{
+  "schema": 1,
+  "generated": "2026-12-03T00:00:00Z",
+  "dimensions": {
+    "component_scope":      { "score": 3, "label": "M" },
+    "requirements_clarity": { "score": 2, "label": "S" },
+    "technical_risk":       { "score": 3, "label": "M" },
+    "file_change_estimate": { "score": 4, "label": "L" },
+    "dependencies":         { "score": 1, "label": "XS" },
+    "affected_layers":      { "score": 2, "label": "S" }
+  },
+  "total": 15,
+  "size": "M",
+  "band_range": "15-20",
+  "files_changed": 10,
+  "routing": "brainstorming",
+  "key_reasoning": [
+    { "dimension": "file_change_estimate", "reason": "10 files changed (4 source, 6 test), 3 of them new (setDefaultProject helper plus two new test files), across pages/settings/administration and store directories." },
+    { "dimension": "component_scope", "reason": "ProjectMembersBulkActions, ProjectMembersManager, ProjectDetailsPage, the setDefaultProject helper and projects store bulk action; two layers (UI and store) with a clear existing pattern." }
+  ],
+  "red_flags_applied": [],
+  "split_recommendation": null
+}
