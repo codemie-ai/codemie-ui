@@ -1,0 +1,289 @@
+{
+  "schema": "sdlc-factory/code-review-final@1",
+  "passed": true,
+  "decision": "approve",
+  "gate_decision": {
+    "gate": "code-review.final",
+    "decision": "approve",
+    "source": "hitl",
+    "rationale": "User approved the check round (CR-001 and CR-002 fixed, check verdict approve, 0 blocking); fix-up committed as 92dc6dc95. Proceed to QA gates."
+  },
+  "gates": [
+    {
+      "gate": "code-review.final",
+      "decision": "approve",
+      "source": "hitl",
+      "rationale": "User approved the check round (CR-001 and CR-002 fixed, check verdict approve, 0 blocking); fix-up committed as 92dc6dc95. Proceed to QA gates."
+    }
+  ],
+  "reviewed_head": "92dc6dc95ae7eabc4ba5e64d93954e24d518b736",
+  "rounds": [
+    "final",
+    "check"
+  ],
+  "rationale": "CR-001 (critical, patch) is resolved: the list, detail and linked-projects tests now assert the dash for empty-string and whitespace-only creator names, and the shipped renderers map those values to the dash through resolveCreatorName. CR-002 (advisory) is resolved: resolveCreatorName guards non-string input with typeof, covered by new tests for a number and an object. The targeted verifier read source at HEAD only; the test suites were not executed here and remain Stage 7 evidence.",
+  "confidence": "high",
+  "check_confidence": "high",
+  "risk_flags": [],
+  "open": 0,
+  "closed": {
+    "fixed": 1,
+    "moot": 0,
+    "decided": 0,
+    "wont_fix": 0
+  },
+  "findings": [
+    {
+      "id": "CR-001",
+      "kind": "code",
+      "severity": "critical",
+      "triage": "patch",
+      "file": "src/pages/settings/administration/__tests__/CostCenterDetailsPage.test.tsx",
+      "title": "Created by tests miss empty-string and whitespace dash cases",
+      "problem": "The spec's Tests section requires each view to assert that empty-string, null and whitespace-only creator names render the dash. CostCentersManagementPage.test.tsx and CostCenterProjectsManager.test.tsx cover null and whitespace but no empty string. CostCenterDetailsPage.test.tsx covers a known name and null only. Shipped code maps empty and whitespace to the dash through resolveCreatorName, so the shipped behaviour is correct; the required assertions are missing.",
+      "impact": "The spec requirement is partial, which blocks under the spec-requirement rule. A regression on the empty-string path in any of the three views would ship with no failing test.",
+      "recommendation": "Add an empty-string case (created_by_name: '') asserting the '—' dash in CostCentersManagementPage.test.tsx and CostCenterProjectsManager.test.tsx, and add a whitespace-only case ('   ') asserting the dash in CostCenterDetailsPage.test.tsx.",
+      "status": "resolved",
+      "check_notes": "Source at HEAD: resolveCreatorName maps '' and whitespace to null and all three renderers fall back to the dash. Tests added: '' and '   ' in the detail view, '' in the list and linked-projects views; the shipped behaviour matches the spec.",
+      "fix": {
+        "change": "Added empty-string dash cases to the list and linked-projects tests, and empty-string and whitespace dash cases to the detail test",
+        "test": "CostCentersManagementPage.test.tsx; CostCenterDetailsPage.test.tsx (it.each); CostCenterProjectsManager.test.tsx"
+      },
+      "disposition": {
+        "rationale": "recommended action accepted",
+        "source": "hitl",
+        "action": "fix-now"
+      }
+    },
+    {
+      "id": "CR-002",
+      "kind": "code",
+      "severity": "minor",
+      "triage": "advisory",
+      "file": "src/utils/creatorDisplay.ts",
+      "line": 20,
+      "title": "Non-string created_by_name would throw at trim call",
+      "problem": "`name?.trim()` at line 20 throws a TypeError if the API sends a non-string value (object or number) for created_by_name. The helper has no typeof guard, so the list, detail and linked-projects views would fail to render. The edge lens's guard snippet was not present in the code.",
+      "impact": "Narrow trigger: the backend must violate its typed contract (created_by_name: string | null). Reachability at the API boundary is not confirmed. Does not block.",
+      "recommendation": "Guard the input type inside the helper, e.g. `typeof name === 'string' ? name.trim() || null : null`, or validate created_by_name as string | null where the API response is parsed.",
+      "status": "resolved",
+      "check_notes": "creatorDisplay.ts now guards with typeof name === 'string' before trim; new tests assert null for 42 and an object.",
+      "fix": {
+        "change": "resolveCreatorName guards non-string input with typeof before trim, returning null",
+        "test": "src/utils/__tests__/creatorDisplay.test.ts non-string name it.each (RED: TypeError at creatorDisplay.ts:20)"
+      },
+      "disposition": {
+        "rationale": "fix all chosen",
+        "source": "hitl",
+        "action": "fix-now"
+      }
+    }
+  ],
+  "deferred": [],
+  "coverage_graded_at": "final",
+  "business_review": [
+    {
+      "kind": "story-ac",
+      "item": "Types: optional created_by_name on CostCenterListItem (inherited by CostCenterDetail) and ProjectListItem",
+      "status": "pass",
+      "notes": "costCenter.ts and projectManagement.ts add created_by_name; CostCenterDetail extends CostCenterListItem"
+    },
+    {
+      "kind": "story-ac",
+      "item": "Shared creator helper generalizes getBudgetCreatorDisplay; no System label for cost centers or projects; missing, null, empty or whitespace shows dash",
+      "status": "pass",
+      "notes": "creatorDisplay.ts resolveCreatorName trims and returns null; budget.ts uses it; cost-center cells use CREATOR_EMPTY_DISPLAY with no System branch"
+    },
+    {
+      "kind": "story-ac",
+      "item": "CostCentersManagementPage Created by column uses the resolved name",
+      "status": "pass",
+      "notes": "column type Custom with created_by renderer in customRenderColumns"
+    },
+    {
+      "kind": "story-ac",
+      "item": "CostCenterDetailsPage Created by field uses the resolved name",
+      "status": "pass",
+      "notes": "displayValue(created_by) replaced with resolveCreatorName ?? CREATOR_EMPTY_DISPLAY"
+    },
+    {
+      "kind": "story-ac",
+      "item": "CostCenterProjectsManager Created by column uses the resolved name",
+      "status": "pass",
+      "notes": "column type Custom and created_by renderer added"
+    },
+    {
+      "kind": "story-ac",
+      "item": "CostCenterProjectsManager client-side search matches created_by_name and not created_by",
+      "status": "pass",
+      "notes": "haystack uses resolveCreatorName(project.created_by_name) ?? ''"
+    },
+    {
+      "kind": "story-ac",
+      "item": "Auditor, maintainer and administrator roles see names with no errors and no new role gate",
+      "status": "pass",
+      "notes": "no role branch in creator cells; auditor test added; maintainer and administrator not asserted separately"
+    },
+    {
+      "kind": "story-ac",
+      "item": "Tests assert rendered Created by text (known name, dash for null) in all three views; linked-project search tested by name",
+      "status": "pass",
+      "notes": "list, detail and linked-projects tests added; search-by-name test present"
+    },
+    {
+      "kind": "spec",
+      "item": "Name resolution: a created_by_name non-empty after trimming is shown as is; anything else takes the fallback",
+      "status": "pass",
+      "notes": "creatorDisplay.test.ts covers null, empty, whitespace and padded name"
+    },
+    {
+      "kind": "spec",
+      "item": "Budgets: getBudgetCreatorDisplay output unchanged for non-whitespace input; whitespace-only name takes the fallback",
+      "status": "pass",
+      "notes": "budget.ts:324-328; BudgetsManagementPage.createdBy.test.tsx has whitespace cases"
+    },
+    {
+      "kind": "spec",
+      "item": "Cost centers and linked projects: fallback is always dash, never created_by, System, blank or error",
+      "status": "pass",
+      "notes": "CREATOR_EMPTY_DISPLAY used in list, detail and linked-projects renderers; no created_by fallback path"
+    },
+    {
+      "kind": "spec",
+      "item": "Cost-center list column uses a custom renderer in customRenderColumns, marked Custom; Table String default unchanged",
+      "status": "pass",
+      "notes": "column type and renderer changed; no Table component change"
+    },
+    {
+      "kind": "spec",
+      "item": "Cost-center detail replaces displayValue(created_by) with the shared helper",
+      "status": "pass",
+      "notes": "CostCenterDetailsPage.tsx replaces the call"
+    },
+    {
+      "kind": "spec",
+      "item": "Linked projects: same treatment as the list column",
+      "status": "pass",
+      "notes": "CostCenterProjectsManager.tsx column and renderer changes"
+    },
+    {
+      "kind": "spec",
+      "item": "Search matches created_by_name only; searching by user ID no longer matches",
+      "status": "pass",
+      "notes": "created_by removed from haystack; test asserts uuid-1 does not match"
+    },
+    {
+      "kind": "spec",
+      "item": "Types: created_by_name added to CostCenterListItem and ProjectListItem",
+      "status": "pass",
+      "notes": "costCenter.ts and projectManagement.ts diffs"
+    },
+    {
+      "kind": "spec",
+      "item": "Project created_by remains an ID; ownership, membership and ProjectOverviewSection logic unchanged",
+      "status": "pass",
+      "notes": "no diff hunks in ProjectsManagementFull, ProjectMembersManager or ProjectOverviewSection"
+    },
+    {
+      "kind": "spec",
+      "item": "Store src/store/costCenters.ts unchanged",
+      "status": "pass",
+      "notes": "store file absent from changed_files"
+    },
+    {
+      "kind": "spec",
+      "item": "Roles: no new gate and no new error path",
+      "status": "pass",
+      "notes": "no permission or error code added"
+    },
+    {
+      "kind": "spec",
+      "item": "Acceptance 2: one shared name-resolution path serves budgets and cost centers",
+      "status": "pass",
+      "notes": "budget.ts and cost-center views both call resolveCreatorName"
+    },
+    {
+      "kind": "spec",
+      "item": "Acceptance 3: list, detail and linked-project Created by render resolved value; search matches created_by_name",
+      "status": "pass",
+      "notes": "see the three view rows"
+    },
+    {
+      "kind": "spec",
+      "item": "Acceptance 4: auditor, maintainer and administrator render names without errors; no new role gate",
+      "status": "pass",
+      "notes": "no role-dependent branch; maintainer and administrator not asserted separately in tests"
+    },
+    {
+      "kind": "spec",
+      "item": "Non-goal: no System label on cost centers or linked projects",
+      "status": "pass",
+      "notes": "no System literal in cost-center or project renderers"
+    },
+    {
+      "kind": "spec",
+      "item": "Non-goal: no change to other empty-value displays in these tables",
+      "status": "pass",
+      "notes": "only the creator columns changed"
+    },
+    {
+      "kind": "spec",
+      "item": "Non-goal: no backend, API, schema, mock-server or store changes",
+      "status": "pass",
+      "notes": "changed_files contains only src/ paths"
+    },
+    {
+      "kind": "spec",
+      "item": "Tests: each of the three views asserts known name, null, empty string and whitespace-only each render the dash",
+      "status": "partial",
+      "notes": "list: null and whitespace, no empty string; detail: name and null only; linked projects: name, null and whitespace, no empty string"
+    },
+    {
+      "kind": "spec",
+      "item": "Tests: shared name step unit tests cover whitespace, empty and padded names",
+      "status": "pass",
+      "notes": "src/utils/__tests__/creatorDisplay.test.ts"
+    },
+    {
+      "kind": "spec",
+      "item": "Tests: budget unit test covers whitespace creator name showing dash and System for a preconfigured budget",
+      "status": "pass",
+      "notes": "BudgetsManagementPage.createdBy.test.tsx getBudgetCreatorDisplay block"
+    },
+    {
+      "kind": "spec",
+      "item": "Tests: linked-project search tested by name and not by user ID",
+      "status": "pass",
+      "notes": "CostCenterProjectsManager.test.tsx search test"
+    },
+    {
+      "kind": "spec",
+      "item": "Tests: existing budget creator tests unchanged and green",
+      "status": "pass",
+      "notes": "budget test file only appended; execution result is Stage 7 evidence"
+    }
+  ],
+  "standards_review": [
+    {
+      "kind": "commit-format",
+      "status": "pass",
+      "notes": "All 5 commit subjects in the range match the documented EPMCDME-<n>: <Capitalised summary> format (git-workflow.md R1)"
+    },
+    {
+      "kind": "code-quality",
+      "status": "na",
+      "notes": "No code-quality guide found at .ai-run/guides/standards/code-quality.md and none passed by the caller; no standard to adjudicate against"
+    },
+    {
+      "kind": "security",
+      "status": "na",
+      "notes": "No security-practices guide found and none passed by the caller; no documented rule to adjudicate against. No concrete security issue observed: names render as React text, no innerHTML."
+    }
+  ],
+  "final_round": {
+    "decision": "request-changes",
+    "rationale": "CR-001 (critical): the spec's Tests requirement is partial. The list, detail and linked-projects tests lack the empty-string dash case, and the detail test also lacks the whitespace case; shipped code already maps empty and whitespace to the dash. CR-002 (advisory): a non-string created_by_name would throw at creatorDisplay.ts:20; the edge lens's guard was not present in the code, so the trigger was confirmed by reading the helper. Standards code-quality and security had no guide (n/a, not a gap). Deferred 0, dismissed 0.",
+    "confidence": "high",
+    "risk_flags": []
+  }
+}

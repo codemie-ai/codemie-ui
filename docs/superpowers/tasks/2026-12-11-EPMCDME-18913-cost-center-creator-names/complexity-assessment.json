@@ -1,0 +1,36 @@
+{
+  "schema": 1,
+  "task": "Cost Centers: display creator names (created_by_name, fallback '—') instead of raw user IDs in the cost-centers list, cost-center detail and linked-projects 'Created by' columns, with type additions, a generalized creator helper without the 'System' label, creator-name search on linked projects, and tests for the three views.",
+  "generated": "2026-12-11T00:00:00Z",
+  "dimensions": {
+    "component_scope":      { "score": 4, "label": "L" },
+    "requirements_clarity": { "score": 4, "label": "L" },
+    "technical_risk":       { "score": 3, "label": "M" },
+    "file_change_estimate": { "score": 3, "label": "M" },
+    "dependencies":         { "score": 1, "label": "XS" },
+    "affected_layers":      { "score": 2, "label": "S" }
+  },
+  "total": 17,
+  "size": "M",
+  "size_legend": {
+    "XS": "6-9 — < half day — plan directly",
+    "S": "10-14 — 1 day — plan directly",
+    "M": "15-20 — 2-3 days — brainstorm first",
+    "L": "21-26 — 4-5 days — brainstorm first",
+    "XL": "27-31 — > 1 sprint — recommend splitting",
+    "XXL": "32-36 — > 1 sprint — must split"
+  },
+  "routing": "brainstorming",
+  "key_reasoning": [
+    { "dimension": "component_scope", "reason": "Three cost-center pages (CostCentersManagementPage.tsx, CostCenterDetailsPage.tsx, projectsManagement/CostCenterProjectsManager.tsx) plus the shared creator helper in types/entity/budget.ts, which has two budget consumers (BudgetsManagementPage.tsx, BudgetDetailsPopup.tsx) that must keep their output. Shared utility touched, so scored L." },
+    { "dimension": "requirements_clarity", "reason": "Acceptance criteria are specific, but design points are open: whether the helper is generalized by a parameter or a separate path (the budget helper's 'System' branch cannot be reused unchanged), the '—' versus '-' empty glyph split across the same tables, and the backend contract for created_by_name on cost-center and project list/detail is unverified in this repo (technical-analysis.md Section 2, Section 6)." },
+    { "dimension": "technical_risk", "reason": "Closest pattern is the budget creator-name mechanism (getBudgetCreatorDisplay, BudgetsManagementPage.createdBy.test.tsx), so the approach is largely reuse. Scored M for regression risk on shared helper output, the search semantics change (created_by to created_by_name), and no existing assertions on creator text in the cost-center tests. Edge cases (null, empty) are covered by an existing budget test template. No security-sensitive or performance-critical path." },
+    { "dimension": "file_change_estimate", "reason": "About 6 modified source files (3 pages, 2 type files, budget.ts helper) plus about 3-4 test files across pages/settings/administration and projectsManagement; 2-3 directories. Within the M band (5-7 modified, 1-2 new)." },
+    { "dimension": "dependencies", "reason": "No new packages or version changes; additive optional fields only." },
+    { "dimension": "affected_layers", "reason": "Types and UI pages over the existing store passthrough (store/costCenters.ts unchanged). Backend contract dependency is external to this repo and not counted as a layer change here." }
+  ],
+  "red_flags_applied": [
+    "Component Scope bumped to L: touches a shared utility (getBudgetCreatorDisplay) with existing budget consumers"
+  ],
+  "split_recommendation": null
+}

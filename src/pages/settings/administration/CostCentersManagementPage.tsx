@@ -30,6 +30,7 @@ import Table from '@/components/Table'
 import { ButtonSize, ButtonType, DECIMAL_PAGINATION_OPTIONS, InfoWarningType } from '@/constants'
 import { useVueRouter } from '@/hooks/useVueRouter'
 import CostCenterFormPopup from '@/pages/settings/administration/components/CostCenterFormPopup'
+import CreatorNameCell from '@/pages/settings/administration/components/CreatorNameCell'
 import NameLinkCell from '@/pages/settings/administration/components/NameLinkCell'
 import ResourceCounterBadge from '@/pages/settings/administration/projectsManagement/ResourceCounterBadge'
 import SettingsLayout from '@/pages/settings/components/SettingsLayout'
@@ -60,7 +61,7 @@ const columnDefinitions: ColumnDefinition[] = [
   {
     key: 'created_by',
     label: 'Created by',
-    type: DefinitionTypes.String,
+    type: DefinitionTypes.Custom,
     headClassNames: 'w-[16%]',
   },
   { key: 'created_at', label: 'Created at', type: DefinitionTypes.Date, headClassNames: 'w-[10%]' },
@@ -96,6 +97,10 @@ const renderProjectCountColumn =
   (buildProjectsLink: (costCenter: CostCenterListItem) => string) =>
   (costCenter: CostCenterListItem) =>
     <ProjectCountCell costCenter={costCenter} projectsLink={buildProjectsLink(costCenter)} />
+
+const renderCreatedByColumn = (costCenter: CostCenterListItem) => (
+  <CreatorNameCell name={costCenter.created_by_name} />
+)
 
 const CostCentersManagementPage = () => {
   const router = useVueRouter()
@@ -202,6 +207,7 @@ const CostCentersManagementPage = () => {
         </span>
       ),
       project_count: renderProjectCountColumn(buildProjectsLink),
+      created_by: renderCreatedByColumn,
       actions: (costCenter: CostCenterListItem) => {
         const menuItems: NavigationItem[] = [
           {

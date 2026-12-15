@@ -17,6 +17,7 @@ import { render, screen } from '@testing-library/react'
 import { MemoryRouter } from 'react-router'
 import { describe, it, expect, vi } from 'vitest'
 
+import { getBudgetCreatorDisplay } from '@/types/entity/budget'
 import api from '@/utils/api'
 
 import BudgetsManagementPage from '../BudgetsManagementPage'
@@ -118,5 +119,52 @@ describe('BudgetsManagementPage Created By column', () => {
       expect.stringContaining('v1/admin/users'),
       expect.anything()
     )
+  })
+})
+
+describe('getBudgetCreatorDisplay', () => {
+  const base = { created_by: 'user-1', is_preconfigured: false }
+
+  it.each([
+    ['Jane Doe', 'Jane Doe'],
+    ['  Jane Doe  ', 'Jane Doe'],
+  ])('shows the trimmed creator name for %p', (name, expected) => {
+    expect(getBudgetCreatorDisplay({ ...base, created_by_name: name })).toBe(expected)
+  })
+
+  it.each([[undefined], [null], [''], ['   ']])(
+    'shows the em dash for a non-system budget with name %p',
+    (name) => {
+      expect(getBudgetCreatorDisplay({ ...base, created_by_name: name })).toBe('—')
+    }
+  )
+
+  it.each([[undefined], [null], [''], ['   ']])(
+    'shows System for a preconfigured budget with name %p',
+    (name) => {
+      expect(
+        getBudgetCreatorDisplay({ ...base, is_preconfigured: true, created_by_name: name })
+      ).toBe('System')
+    }
+  )
+
+  it('shows System for a system-created budget without a name', () => {
+    expect(
+      getBudgetCreatorDisplay({
+        created_by: 'system',
+        is_preconfigured: false,
+        created_by_name: null,
+      })
+    ).toBe('System')
+  })
+
+  it('prefers a valid creator name over System', () => {
+    expect(
+      getBudgetCreatorDisplay({
+        created_by: 'system',
+        is_preconfigured: true,
+        created_by_name: 'Jane Doe',
+      })
+    ).toBe('Jane Doe')
   })
 })

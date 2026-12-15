@@ -77,6 +77,7 @@ export interface CostCenterListItem {
   name: string
   description?: string | null
   created_by?: string | null
+  created_by_name?: string | null
   created_at?: string | null
   project_count: number
 }

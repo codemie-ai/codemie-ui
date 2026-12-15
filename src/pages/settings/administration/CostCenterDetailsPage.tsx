@@ -29,6 +29,7 @@ import SettingsLayout from '@/pages/settings/components/SettingsLayout'
 import { costCentersStore } from '@/store/costCenters'
 import { userStore } from '@/store/user'
 import { CostCenterDetail } from '@/types/entity/costCenter'
+import { formatCreatorDisplay } from '@/utils/creatorDisplay'
 import { formatDateTime } from '@/utils/helpers'
 import toaster from '@/utils/toaster'
 import { displayValue } from '@/utils/utils'
@@ -153,7 +154,7 @@ const CostCenterDetailsPage = () => {
                   </div>
                   <div>
                     <div className="text-xs text-text-quaternary mb-1">Created by</div>
-                    <div>{displayValue(costCenter.created_by)}</div>
+                    <div>{formatCreatorDisplay(costCenter.created_by_name)}</div>
                   </div>
                   <div className="col-span-2">
                     <div className="text-xs text-text-quaternary mb-1">Created at</div>

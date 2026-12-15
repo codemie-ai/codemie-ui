@@ -56,6 +56,7 @@ vi.mock('@/components/Table', () => ({
       {items.map((item: any) => (
         <div key={item.id} data-testid={`row-${item.id}`}>
           {customRenderColumns?.project_count?.(item)}
+          {customRenderColumns?.created_by?.(item)}
         </div>
       ))}
     </div>
@@ -76,6 +77,7 @@ const costCenterWithProjects: CostCenterListItem = {
   name: 'Cost Center 1',
   description: 'Has projects',
   created_by: 'admin@epam.com',
+  created_by_name: 'Jane Doe',
   created_at: '2026-03-19T10:00:00Z',
   project_count: 3,
 }
@@ -99,6 +101,27 @@ describe('CostCentersManagementPage — project-count badge navigation (EPMCDME-
     vi.clearAllMocks()
     vi.mocked(costCentersStore.getCostCenters).mockResolvedValue(mockResponse)
     userStore.user = { userId: 'admin-1', isAdmin: true } as never
+  })
+
+  it('shows the creator name, never the creator ID, and an em dash when the name is missing or blank', async () => {
+    vi.mocked(costCentersStore.getCostCenters).mockResolvedValue({
+      data: [
+        { ...costCenterWithProjects, id: 'cc-n', created_by_name: 'Jane Doe' },
+        { ...costCenterWithProjects, id: 'cc-null', created_by_name: null },
+        { ...costCenterWithProjects, id: 'cc-blank', created_by_name: '   ' },
+        { ...costCenterWithProjects, id: 'cc-empty', created_by_name: '' },
+      ],
+      pagination: { page: 0, per_page: 20, total: 4, pages: 1 },
+    })
+    render(
+      <MemoryRouter>
+        <CostCentersManagementPage />
+      </MemoryRouter>
+    )
+
+    expect(await screen.findByText('Jane Doe')).toBeInTheDocument()
+    expect(screen.getAllByText('—')).toHaveLength(3)
+    expect(screen.queryByText('admin@epam.com')).not.toBeInTheDocument()
   })
 
   it('renders a clickable badge linking to the filtered Project Management page for a cost center with projects', async () => {

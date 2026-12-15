@@ -26,12 +26,14 @@ import { ButtonSize, ButtonType, DECIMAL_PAGINATION_OPTIONS } from '@/constants'
 import { useTableSelection } from '@/hooks/useTableSelection'
 import { useVueRouter } from '@/hooks/useVueRouter'
 import BudgetSpendCell from '@/pages/settings/administration/components/BudgetSpendCell'
+import CreatorNameCell from '@/pages/settings/administration/components/CreatorNameCell'
 import { costCentersStore } from '@/store/costCenters'
 import { projectsStore } from '@/store/projects'
 import { userStore } from '@/store/user'
 import { hasUnknownSpend, LinkedProjectBudget } from '@/types/entity/costCenter'
 import { ProjectListItem } from '@/types/entity/projectManagement'
 import { ColumnDefinition, DefinitionTypes } from '@/types/table'
+import { resolveCreatorName } from '@/utils/creatorDisplay'
 import { formatSpend } from '@/utils/currency'
 import { getProjectDisplayName } from '@/utils/projectDisplayName'
 import toaster from '@/utils/toaster'
@@ -53,6 +55,10 @@ type BudgetStatus = 'loading' | 'ready' | 'error'
 const PAGE_SIZE = 10
 
 // Spend outlives a removed budget: an unassigned project with known spend still shows it.
+const renderCreatedByColumn = (project: ProjectListItem) => (
+  <CreatorNameCell name={project.created_by_name} />
+)
+
 const renderBudgets = (row?: LinkedProjectBudget) => {
   if (!row) return <span className="text-text-quaternary">-</span>
   const rowSpendUnknown = hasUnknownSpend(row)
@@ -125,7 +131,7 @@ const getColumnDefinitions = (canManage: boolean, showBudget: boolean): ColumnDe
     {
       key: 'created_by',
       label: 'Created by',
-      type: DefinitionTypes.String,
+      type: DefinitionTypes.Custom,
       headClassNames: 'w-[9%]',
     },
     {
@@ -204,7 +210,7 @@ const CostCenterProjectsManager: FC<CostCenterProjectsManagerProps> = ({
         project.name,
         project.description || '',
         project.project_type || '',
-        project.created_by || '',
+        resolveCreatorName(project.created_by_name) ?? '',
       ]
         .join(' ')
         .toLowerCase()
@@ -280,6 +286,7 @@ const CostCenterProjectsManager: FC<CostCenterProjectsManagerProps> = ({
         </button>
       ),
       budgets: (project: ProjectListItem) => renderBudgets(budgetRows.get(project.name)),
+      created_by: renderCreatedByColumn,
       actions: (project: ProjectListItem) => (
         <div className="flex justify-end" onClick={(e) => e.stopPropagation()}>
           <Button

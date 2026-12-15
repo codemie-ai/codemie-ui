@@ -86,6 +86,51 @@ describe('CostCenterDetailsPage', () => {
     userStore.user = { userId: 'admin-1', isAdmin: true } as never
   })
 
+  it('shows the creator name in Created by, never the creator ID', async () => {
+    vi.mocked(costCentersStore.getCostCenter).mockResolvedValue({
+      ...mockCostCenter,
+      created_by_name: 'Jane Doe',
+    })
+
+    render(<CostCenterDetailsPage />)
+
+    expect(await screen.findByText('Jane Doe')).toBeInTheDocument()
+    expect(screen.queryByText('admin@epam.com')).not.toBeInTheDocument()
+  })
+
+  it('shows an em dash in Created by when the creator name is missing', async () => {
+    vi.mocked(costCentersStore.getCostCenter).mockResolvedValue({
+      ...mockCostCenter,
+      created_by_name: null,
+    })
+
+    render(<CostCenterDetailsPage />)
+
+    await waitFor(() => {
+      expect(screen.getByText('Engineering')).toBeInTheDocument()
+    })
+    expect(screen.getByText('Created by').parentElement).toHaveTextContent('—')
+    expect(screen.queryByText('admin@epam.com')).not.toBeInTheDocument()
+  })
+
+  it.each([[''], ['   ']])(
+    'shows an em dash in Created by when the creator name is %p',
+    async (name) => {
+      vi.mocked(costCentersStore.getCostCenter).mockResolvedValue({
+        ...mockCostCenter,
+        created_by_name: name,
+      })
+
+      render(<CostCenterDetailsPage />)
+
+      await waitFor(() => {
+        expect(screen.getByText('Engineering')).toBeInTheDocument()
+      })
+      expect(screen.getByText('Created by').parentElement).toHaveTextContent('—')
+      expect(screen.queryByText('admin@epam.com')).not.toBeInTheDocument()
+    }
+  )
+
   it('does not render the budget rollup card when budgetManagement is disabled', async () => {
     budgetManagementFlag.mockReturnValue([false, true])
 

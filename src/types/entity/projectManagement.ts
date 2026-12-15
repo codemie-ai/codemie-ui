@@ -36,6 +36,7 @@ export interface ProjectListItem {
   description?: string | null
   project_type: string
   created_by?: string | null
+  created_by_name?: string | null
   created_at?: string | null
   user_count: number
   admin_count: number

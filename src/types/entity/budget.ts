@@ -13,6 +13,8 @@
 // limitations under the License.
 //
 
+import { formatCreatorDisplay, resolveCreatorName } from '@/utils/creatorDisplay'
+
 export type BudgetCategory = 'platform' | 'cli' | 'premium_models'
 export type BudgetCategoryFilter = BudgetCategory | 'all'
 
@@ -99,8 +101,9 @@ export const SYSTEM_BUDGET_CREATOR = 'system'
 export const getBudgetCreatorDisplay = (
   budget: Pick<Budget, 'created_by' | 'created_by_name' | 'is_preconfigured'>
 ): string => {
-  if (budget.created_by_name) return budget.created_by_name
-  return budget.is_preconfigured || budget.created_by === SYSTEM_BUDGET_CREATOR ? 'System' : '—'
+  const isSystemBudget = budget.is_preconfigured || budget.created_by === SYSTEM_BUDGET_CREATOR
+  if (!resolveCreatorName(budget.created_by_name) && isSystemBudget) return 'System'
+  return formatCreatorDisplay(budget.created_by_name)
 }
 
 /**

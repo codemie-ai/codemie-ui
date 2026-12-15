@@ -56,6 +56,7 @@ vi.mock('@/components/Table', () => ({
         <div key={item.name} data-testid={`project-${item.name}`}>
           {item.name}
           <span data-testid={`budgets-${item.name}`}>{customRenderColumns.budgets(item)}</span>
+          <span data-testid={`creator-${item.name}`}>{customRenderColumns.created_by?.(item)}</span>
           {onToggleExpand && (
             <button data-testid={`toggle-${item.name}`} onClick={() => onToggleExpand(item.name)} />
           )}
@@ -457,5 +458,56 @@ describe('CostCenterProjectsManager budget columns', () => {
 
     expect(getCostCenterProjectBudgets).not.toHaveBeenCalled()
     expect(screen.queryByTestId('toggle-team-2')).not.toBeInTheDocument()
+  })
+})
+
+describe('CostCenterProjectsManager creator name', () => {
+  it('shows the creator name, and an em dash when it is missing or blank', () => {
+    const projects = [
+      { ...createProject('p-named'), created_by: 'uuid-1', created_by_name: 'Jane Doe' },
+      { ...createProject('p-null'), created_by: 'uuid-2', created_by_name: null },
+      { ...createProject('p-blank'), created_by: 'uuid-3', created_by_name: '   ' },
+      { ...createProject('p-empty'), created_by: 'uuid-4', created_by_name: '' },
+    ]
+
+    render(
+      <CostCenterProjectsManager
+        costCenterId="cc-1"
+        projects={projects}
+        isBudgetManagementEnabled
+      />
+    )
+
+    expect(screen.getByTestId('creator-p-named')).toHaveTextContent('Jane Doe')
+    expect(screen.getByTestId('creator-p-null')).toHaveTextContent('—')
+    expect(screen.getByTestId('creator-p-blank')).toHaveTextContent('—')
+    expect(screen.getByTestId('creator-p-empty')).toHaveTextContent('—')
+    expect(screen.queryByText('uuid-1')).not.toBeInTheDocument()
+  })
+
+  it('searches by creator name and not by creator ID', async () => {
+    const projects = [
+      { ...createProject('alpha'), created_by: 'uuid-1', created_by_name: 'Jane Doe' },
+      { ...createProject('beta'), created_by: 'uuid-2', created_by_name: 'Bob Smith' },
+    ]
+    const user = userEvent.setup()
+
+    render(
+      <CostCenterProjectsManager
+        costCenterId="cc-1"
+        projects={projects}
+        isBudgetManagementEnabled
+      />
+    )
+
+    const search = screen.getByTestId('search-input')
+    await user.type(search, 'Jane')
+    expect(screen.getByTestId('project-alpha')).toBeInTheDocument()
+    expect(screen.queryByTestId('project-beta')).not.toBeInTheDocument()
+
+    await user.clear(search)
+    await user.type(search, 'uuid-1')
+    expect(screen.queryByTestId('project-alpha')).not.toBeInTheDocument()
+    expect(screen.queryByTestId('project-beta')).not.toBeInTheDocument()
   })
 })

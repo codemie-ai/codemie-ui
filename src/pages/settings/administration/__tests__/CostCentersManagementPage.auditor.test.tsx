@@ -46,6 +46,7 @@ vi.mock('@/components/Table', () => ({
     <div>
       {items.map((item: any) => (
         <div key={item.id} data-testid={`row-${item.id}`}>
+          {customRenderColumns?.created_by?.(item)}
           {customRenderColumns?.actions?.(item)}
         </div>
       ))}
@@ -77,6 +78,7 @@ const costCenter: CostCenterListItem = {
   name: 'Cost Center 1',
   description: 'desc',
   created_by: 'admin@epam.com',
+  created_by_name: 'Jane Doe',
   created_at: '2026-03-19T10:00:00Z',
   project_count: 0,
 }
@@ -104,6 +106,8 @@ describe('CostCentersManagementPage — write controls by role (EPMCDME-17380)',
 
     const row = await renderPage()
 
+    expect(row).toHaveTextContent('Jane Doe')
+    expect(row).not.toHaveTextContent('admin@epam.com')
     expect(screen.getByText('View')).toBeInTheDocument()
     expect(row).not.toHaveTextContent('Edit')
     expect(row).not.toHaveTextContent('Delete')
