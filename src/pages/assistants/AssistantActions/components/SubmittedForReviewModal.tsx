@@ -43,8 +43,8 @@ const SubmittedForReviewModal: React.FC<Props> = ({ isOpen, onClose }) => {
       footerContent={footerContent}
     >
       <p className="text-sm text-text-quaternary">
-        Your assistant has been sent for manual review and is now pending approval — it will not be
-        visible in the Marketplace until approved.
+        Your assistant has been submitted for manual review and is pending approval. The review can
+        take up to 24 hours. Until it&apos;s approved, it won&apos;t appear in the Marketplace.
       </p>
     </Popup>
   )
