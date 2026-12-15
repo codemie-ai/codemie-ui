@@ -15,13 +15,14 @@
 
 import { proxy } from 'valtio'
 
+import { HOSTED_APPS_FAVORITES_KEY } from '@/constants/favorites'
 import { UserPreferences } from '@/types/entity/favorites'
 import api from '@/utils/api'
 
 const EMPTY_PREFERENCES = (userId: string): UserPreferences => ({
   user_id: userId,
   pinned_assistants: [],
-  favorites: { assistants: [], workflows: [], skills: [] },
+  favorites: { assistants: [], workflows: [], skills: [], [HOSTED_APPS_FAVORITES_KEY]: [] },
 })
 
 interface PreferencesStoreType {

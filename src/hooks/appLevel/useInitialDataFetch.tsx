@@ -19,7 +19,8 @@ import { HTTP_STATUS } from '@/constants'
 import { assistantsStore, chatsStore, userStore } from '@/store'
 import { appInfoStore } from '@/store/appInfo'
 import { applicationsStore } from '@/store/applications'
-import { hostedApplicationsStore } from '@/store/hostedApplications'
+import { favoritesStore } from '@/store/favorites'
+import { hostedApplicationsStore, hostedAuthenticationGeneration } from '@/store/hostedApplications'
 import { preferencesStore } from '@/store/preferences'
 import { skillsStore } from '@/store/skills'
 import { profileSettingsStore } from '@/store/userProfileSettings'
@@ -37,7 +38,9 @@ const useInitialDataFetch = () => {
         throw error
       }
       // Hosted applications keep state per signed-in person: another user starts over.
+      const generation = hostedAuthenticationGeneration()
       hostedApplicationsStore.followUser(userStore.user!.userId)
+      if (hostedAuthenticationGeneration() !== generation) favoritesStore.resetHostedApps()
 
       await Promise.all([
         preferencesStore.fetchPreferences(userStore.user!.userId),

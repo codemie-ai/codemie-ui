@@ -18,6 +18,7 @@ import ApplicationsSvg from '@/assets/icons/applications.svg?react'
 import ExploreSvg from '@/assets/icons/explore.svg?react'
 import PluginSvg from '@/assets/icons/plugin.svg?react'
 import ShareSvg from '@/assets/icons/share.svg?react'
+import StarFilledSvg from '@/assets/icons/star-filled.svg?react'
 import OwnedIcon from '@/components/OwnedIcon'
 
 import {
@@ -61,6 +62,12 @@ export const APPLICATION_COLLECTIONS: Record<ApplicationCollectionId, Applicatio
     label: 'Shared with me',
     icon: <ShareSvg />,
     subtitle: 'Applications that colleagues shared with you.',
+    provider: 'hosted',
+  },
+  favorites: {
+    label: 'Favorites',
+    icon: <StarFilledSvg />,
+    subtitle: 'Hosted applications you starred.',
     provider: 'hosted',
   },
   platform: {

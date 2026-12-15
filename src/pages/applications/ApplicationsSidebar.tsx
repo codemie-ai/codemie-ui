@@ -17,6 +17,7 @@ import { useSnapshot } from 'valtio'
 
 import Sidebar from '@/components/Sidebar'
 import SidebarNavigation from '@/components/SidebarNavigation'
+import { useHostedFavoritesEnabled } from '@/hooks/useAssistantPreferenceFlags'
 import { hostedApplicationsStore as store } from '@/store/hostedApplications'
 
 import { APPLICATION_COLLECTIONS } from './applicationCollections'
@@ -35,18 +36,21 @@ interface Props {
 const ApplicationsSidebar = ({ activeCollection, children }: Props) => {
   const state = useSnapshot(store)
   const canView = !!state.capabilities?.view
+  const hostedFavoritesEnabled = useHostedFavoritesEnabled()
 
   const tabs = useMemo(
     () =>
       APPLICATION_COLLECTION_IDS.filter(
-        (id) => canView || APPLICATION_COLLECTIONS[id].provider !== 'hosted'
+        (id) =>
+          (canView || APPLICATION_COLLECTIONS[id].provider !== 'hosted') &&
+          (id !== 'favorites' || hostedFavoritesEnabled)
       ).map((id) => ({
         id,
         name: APPLICATION_COLLECTIONS[id].label,
         icon: APPLICATION_COLLECTIONS[id].icon,
         url: applicationsRoutes.collection(id),
       })),
-    [canView]
+    [canView, hostedFavoritesEnabled]
   )
 
   return (

@@ -92,7 +92,8 @@ vi.mock('@/hooks/useUnsavedChangesWarning', () => ({
 vi.mock('@/hooks/useVueRouter', () => ({ useVueRouter: () => ({ push: vi.fn() }) }))
 // The shared collection navigation pulls in the application router; pages are tested without it.
 vi.mock('@/components/SidebarNavigation', () => ({ default: () => null }))
-vi.mock('@/utils/utils', () => ({
+vi.mock('@/utils/utils', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('@/utils/utils')>()),
   cn: () => '',
   // The real labels, as the details overview shows them.
   getSharedValue: (isGlobal?: boolean, shared?: boolean) => {

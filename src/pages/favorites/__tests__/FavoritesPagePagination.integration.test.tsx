@@ -13,11 +13,13 @@
 // limitations under the License.
 //
 
-import { act, screen, waitFor } from '@testing-library/react'
-import { describe, it, expect, beforeEach } from 'vitest'
+import { act, fireEvent, screen, waitFor } from '@testing-library/react'
+import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest'
 
+import { favoritesStore } from '@/store/favorites'
 import { preferencesStore } from '@/store/preferences'
 import { renderPage, mockAPI } from '@/test-utils/integration'
+import { requestUrl } from '@/test-utils/requestUrl'
 
 const createAssistantFixture = (overrides: Record<string, unknown> = {}) => ({
   id: 'assistant-1',
@@ -79,7 +81,7 @@ const createItems = (
     factory({ id: `${namePrefix.toLowerCase()}-${i + 1}`, name: `${namePrefix} ${i + 1}` })
   )
 
-describe('FavoritesPage - Pagination (narrowed: no pagination UI in production)', () => {
+describe('FavoritesPage - Pagination (narrowed for assistants, skills and workflows: no pagination UI in production)', () => {
   beforeEach(() => {
     mockAPI('GET', 'v1/config', [])
   })
@@ -123,7 +125,7 @@ describe('FavoritesPage - Pagination (narrowed: no pagination UI in production)'
     expect(screen.queryByRole('button', { name: 'Page 2' })).not.toBeInTheDocument()
     expect(screen.queryByRole('button', { name: 'Previous page' })).not.toBeInTheDocument()
     expect(screen.queryByRole('button', { name: 'Next page' })).not.toBeInTheDocument()
-    expect(global.fetch).toHaveBeenCalledWith(
+    expect(globalThis.fetch).toHaveBeenCalledWith(
       expect.stringContaining('/favorites/assistants?page=0&per_page=12'),
       expect.anything()
     )
@@ -149,7 +151,7 @@ describe('FavoritesPage - Pagination (narrowed: no pagination UI in production)'
     expect(screen.queryByRole('button', { name: 'Page 2' })).not.toBeInTheDocument()
     expect(screen.queryByRole('button', { name: 'Previous page' })).not.toBeInTheDocument()
     expect(screen.queryByRole('button', { name: 'Next page' })).not.toBeInTheDocument()
-    expect(global.fetch).toHaveBeenCalledWith(
+    expect(globalThis.fetch).toHaveBeenCalledWith(
       expect.stringContaining('/favorites/assistants?page=0&per_page=12'),
       expect.anything()
     )
@@ -176,7 +178,7 @@ describe('FavoritesPage - Pagination (narrowed: no pagination UI in production)'
     expect(screen.queryByRole('button', { name: 'Page 2' })).not.toBeInTheDocument()
     expect(screen.queryByRole('button', { name: 'Previous page' })).not.toBeInTheDocument()
     expect(screen.queryByRole('button', { name: 'Next page' })).not.toBeInTheDocument()
-    expect(global.fetch).toHaveBeenCalledWith(
+    expect(globalThis.fetch).toHaveBeenCalledWith(
       expect.stringContaining('/favorites/skills?page=0&per_page=12'),
       expect.anything()
     )
@@ -202,7 +204,7 @@ describe('FavoritesPage - Pagination (narrowed: no pagination UI in production)'
     expect(screen.queryByRole('button', { name: 'Page 2' })).not.toBeInTheDocument()
     expect(screen.queryByRole('button', { name: 'Previous page' })).not.toBeInTheDocument()
     expect(screen.queryByRole('button', { name: 'Next page' })).not.toBeInTheDocument()
-    expect(global.fetch).toHaveBeenCalledWith(
+    expect(globalThis.fetch).toHaveBeenCalledWith(
       expect.stringContaining('/favorites/workflows?page=0&per_page=12'),
       expect.anything()
     )
@@ -282,5 +284,281 @@ describe('FavoritesPage - assistant status label', () => {
 
     await screen.findByText('Assistant 1')
     expect(screen.queryByText('Shared with project')).not.toBeInTheDocument()
+  })
+})
+
+describe('FavoritesPage - hosted apps paging', () => {
+  const FLAGS = [
+    { id: 'features:favorites', settings: { enabled: true } },
+    { id: 'features:hostedApplications', settings: { enabled: true } },
+  ]
+  const HOSTED_URL = 'v1/preferences/test-user-id/favorites/hosted-applications'
+  let originalFetchImpl: ((...args: unknown[]) => unknown) | undefined
+
+  const createHostedFixture = (overrides: Record<string, unknown> = {}) => ({
+    id: 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa',
+    name: 'Hosted app',
+    description: 'A hosted app',
+    artifact_kind: 'html',
+    publisher: { display_name: 'Pat' },
+    updated_at: '2026-10-05T12:00:00Z',
+    capabilities: { can_launch: true, can_manage: false },
+    user_abilities: ['read'],
+    has_active_version: true,
+    created_by: { id: 'u-2' },
+    ...overrides,
+  })
+
+  const hostedPage = (count: number, page: number, pages: number, total: number) => ({
+    data: createItems(createHostedFixture, count, 'Hosted').map((item, i) => ({
+      ...item,
+      id: `hosted-${page}-${i + 1}`,
+      name: `Hosted ${page}-${i + 1}`,
+    })),
+    page,
+    per_page: 12,
+    pages,
+    total,
+  })
+
+  afterEach(() => {
+    // The step-back test wraps globalThis.fetch; put the shared mock implementation back.
+    if (originalFetchImpl)
+      vi.mocked(globalThis.fetch).mockImplementation(originalFetchImpl as never)
+    originalFetchImpl = undefined
+  })
+
+  beforeEach(() => {
+    mockAPI('GET', 'v1/config', FLAGS)
+    mockAPI('GET', 'v1/hosted-applications/capabilities', { view: true })
+    mockAPI('GET', 'v1/preferences/test-user-id/favorites/assistants', { data: [], pages: 1 })
+    mockAPI('GET', 'v1/preferences/test-user-id/favorites/skills', { data: [], pages: 1 })
+    mockAPI('GET', 'v1/preferences/test-user-id/favorites/workflows', { data: [], pages: 1 })
+    mockAPI('GET', 'v1/user/reactions', { items: [] })
+  })
+
+  it('pages the Hosted apps section and requests the next page', async () => {
+    mockAPI('GET', HOSTED_URL, hostedPage(12, 0, 2, 13))
+
+    renderPage('/favorites')
+
+    expect(await screen.findByText('Hosted 0-1')).toBeInTheDocument()
+    mockAPI('GET', HOSTED_URL, hostedPage(1, 1, 2, 13))
+    fireEvent.click(screen.getByRole('button', { name: 'Next page' }))
+
+    expect(await screen.findByText('Hosted 1-1')).toBeInTheDocument()
+    expect(globalThis.fetch).toHaveBeenCalledWith(
+      expect.stringContaining('/favorites/hosted-applications?page=1&per_page=12'),
+      expect.anything()
+    )
+  })
+
+  it('requests the chosen items-per-page for the Hosted apps section and keeps it selected', async () => {
+    mockAPI('GET', HOSTED_URL, hostedPage(12, 0, 2, 13))
+
+    renderPage('/favorites')
+
+    expect(await screen.findByText('Hosted 0-1')).toBeInTheDocument()
+    mockAPI('GET', HOSTED_URL, { ...hostedPage(13, 0, 1, 13), per_page: 24 })
+    fireEvent.click(document.querySelector('#per-page') as HTMLElement)
+    fireEvent.click(screen.getByLabelText('24 items'))
+
+    expect(await screen.findByText('Hosted 0-13')).toBeInTheDocument()
+    expect(globalThis.fetch).toHaveBeenCalledWith(
+      expect.stringContaining('/favorites/hosted-applications?page=0&per_page=24'),
+      expect.anything()
+    )
+    expect(document.querySelector('option[value="24"][selected]')).toBeInTheDocument()
+  })
+
+  it('shows no page controls for a single page', async () => {
+    mockAPI('GET', HOSTED_URL, hostedPage(12, 0, 1, 12))
+
+    renderPage('/favorites')
+
+    expect(await screen.findByText('Hosted 0-1')).toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: 'Next page' })).not.toBeInTheDocument()
+  })
+
+  it('steps back to the previous page when the last item of a later page is removed', async () => {
+    const prefs = {
+      user_id: 'test-user-id',
+      pinned_assistants: [],
+      favorites: { assistants: [], workflows: [], skills: [], hosted_applications: ['hosted-1-1'] },
+    }
+    mockAPI('GET', 'v1/preferences/test-user-id', prefs)
+    mockAPI('PUT', 'v1/preferences/test-user-id', prefs)
+    mockAPI('GET', HOSTED_URL, hostedPage(12, 0, 2, 13))
+
+    renderPage('/favorites')
+    expect(await screen.findByText('Hosted 0-1')).toBeInTheDocument()
+
+    // Page 1 holds one item on its first load and is empty once that item is removed.
+    const original = vi.mocked(globalThis.fetch).getMockImplementation()!
+    originalFetchImpl = original as never
+    let page1Loads = 0
+    vi.mocked(globalThis.fetch).mockImplementation(async (input, init) => {
+      if (requestUrl(input).includes('/favorites/hosted-applications?page=1')) {
+        page1Loads += 1
+        return new Response(JSON.stringify(hostedPage(page1Loads === 1 ? 1 : 0, 1, 2, 13)), {
+          status: 200,
+          headers: { 'Content-Type': 'application/json' },
+        })
+      }
+      return original(input, init)
+    })
+
+    fireEvent.click(screen.getByRole('button', { name: 'Next page' }))
+    expect(await screen.findByText('Hosted 1-1')).toBeInTheDocument()
+
+    fireEvent.click(await screen.findByRole('button', { name: 'Remove from favorites' }))
+    fireEvent.click(await screen.findByRole('button', { name: 'Remove' }))
+
+    // The emptied page 1 is reloaded, found empty, and the pager steps back to page 0.
+    await waitFor(() => expect(page1Loads).toBe(2), { timeout: 5000 })
+    await waitFor(() => expect(screen.getByText('Hosted 0-1')).toBeInTheDocument(), {
+      timeout: 5000,
+    })
+    expect(screen.queryByText('Hosted 1-1')).not.toBeInTheDocument()
+    expect(globalThis.fetch).toHaveBeenCalledWith(
+      expect.stringContaining('/favorites/hosted-applications?page=0&per_page=12'),
+      expect.anything()
+    )
+  })
+
+  it('does not step back a page when the hosted fetch fails', async () => {
+    mockAPI('GET', HOSTED_URL, hostedPage(12, 0, 2, 13))
+
+    renderPage('/favorites')
+    expect(await screen.findByText('Hosted 0-1')).toBeInTheDocument()
+
+    // Let the initial load (which re-runs when the config flags arrive) settle.
+    await act(async () => {
+      await new Promise((resolve) => {
+        setTimeout(resolve, 300)
+      })
+    })
+    const callsBefore = vi.mocked(globalThis.fetch).mock.calls.length
+    const hostedCallsAfterClick = (query: string) =>
+      vi
+        .mocked(globalThis.fetch)
+        .mock.calls.slice(callsBefore)
+        .filter(([url]) => requestUrl(url).includes(`/favorites/hosted-applications?${query}`))
+
+    mockAPI('GET', HOSTED_URL, { detail: 'boom' }, 500)
+    fireEvent.click(screen.getByRole('button', { name: 'Next page' }))
+
+    await waitFor(() => expect(hostedCallsAfterClick('page=1&')).toHaveLength(1))
+    await act(async () => {
+      await new Promise((resolve) => {
+        setTimeout(resolve, 300)
+      })
+    })
+    expect(hostedCallsAfterClick('page=1&')).toHaveLength(1)
+    expect(hostedCallsAfterClick('page=0&')).toHaveLength(0)
+  })
+
+  it('renders the hosted items and tab on /favorites/hosted-apps', async () => {
+    mockAPI('GET', HOSTED_URL, hostedPage(3, 0, 1, 3))
+
+    renderPage('/favorites/hosted-apps')
+
+    expect(await screen.findByText('Hosted 0-1')).toBeInTheDocument()
+    expect(screen.getByText('Hosted 0-3')).toBeInTheDocument()
+    expect(screen.getAllByRole('button', { name: 'Applications' }).length).toBeGreaterThan(0)
+  })
+
+  it('offers hosted-app creators, not assistant creators, in the Hosted apps tab filters', async () => {
+    mockAPI('GET', HOSTED_URL, hostedPage(3, 0, 1, 3))
+    mockAPI('GET', 'v1/hosted-applications/users', [
+      { id: 'u1', name: 'Hosted Creator', username: 'hosted.creator' },
+    ])
+    mockAPI('GET', 'v1/assistants/users', [
+      { id: 'u2', name: 'Assistant Creator', username: 'assistant.creator' },
+    ])
+
+    renderPage('/favorites/hosted-apps')
+    await screen.findByText('Hosted 0-1')
+
+    await waitFor(() =>
+      expect(globalThis.fetch).toHaveBeenCalledWith(
+        expect.stringContaining('v1/hosted-applications/users'),
+        expect.anything()
+      )
+    )
+    expect(globalThis.fetch).not.toHaveBeenCalledWith(
+      expect.stringContaining('v1/assistants/users'),
+      expect.anything()
+    )
+  })
+
+  it('shows the project-sharing filter as "Shared with project", separate from the catalog scope', async () => {
+    mockAPI('GET', HOSTED_URL, hostedPage(3, 0, 1, 3))
+
+    renderPage('/favorites/hosted-apps')
+    await screen.findByText('Hosted 0-1')
+
+    expect(screen.getByText('SHARED WITH PROJECT')).toBeInTheDocument()
+    expect(screen.queryByText('SHARED')).not.toBeInTheDocument()
+    expect(screen.getByRole('radio', { name: 'Yes' })).toBeInTheDocument()
+    expect(screen.getByRole('radio', { name: 'No' })).toBeInTheDocument()
+  })
+
+  it('applies the hosted URL filters to the hosted favorites request', async () => {
+    mockAPI('GET', HOSTED_URL, hostedPage(3, 0, 1, 3))
+
+    renderPage('/favorites/hosted-apps?q=map&shared_with_project=true')
+    await screen.findByText('Hosted 0-1')
+
+    expect(globalThis.fetch).toHaveBeenCalledWith(
+      expect.stringContaining(
+        '/favorites/hosted-applications?page=0&per_page=12&search=map&shared=true'
+      ),
+      expect.anything()
+    )
+  })
+
+  it('shows the empty state on /favorites/hosted-apps when the hosted flag is off', async () => {
+    mockAPI('GET', 'v1/config', [FLAGS[0]])
+    mockAPI('GET', HOSTED_URL, hostedPage(3, 0, 1, 3))
+
+    renderPage('/favorites/hosted-apps')
+
+    expect(await screen.findByText('No favorites found.')).toBeInTheDocument()
+    expect(screen.queryByText('Hosted 0-1')).not.toBeInTheDocument()
+  })
+
+  it('shows no hosted items, without an error, when the hosted list answers 403', async () => {
+    mockAPI(
+      'GET',
+      HOSTED_URL,
+      { error: { message: 'Hosted applications are disabled', code: 'FEATURE_DISABLED' } },
+      403
+    )
+
+    renderPage('/favorites')
+
+    await waitFor(() =>
+      expect(globalThis.fetch).toHaveBeenCalledWith(
+        expect.stringContaining('/favorites/hosted-applications'),
+        expect.anything()
+      )
+    )
+    expect(favoritesStore.hostedApps).toEqual([])
+    expect(favoritesStore.error).toBeNull()
+  })
+
+  it('makes no hosted request and renders no tab when the hosted flag is off', async () => {
+    mockAPI('GET', 'v1/config', [FLAGS[0]])
+    mockAPI('GET', HOSTED_URL, hostedPage(12, 0, 1, 12))
+
+    renderPage('/favorites')
+
+    await waitFor(() => expect(globalThis.fetch).toHaveBeenCalled())
+    expect(screen.queryByRole('button', { name: 'Applications' })).not.toBeInTheDocument()
+    expect(globalThis.fetch).not.toHaveBeenCalledWith(
+      expect.stringContaining('/favorites/hosted-applications'),
+      expect.anything()
+    )
   })
 })

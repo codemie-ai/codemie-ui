@@ -79,6 +79,10 @@ export const useFavoritesEnabled = (): FeatureFlagResult => {
   return useFeatureFlag(FEATURE_FLAGS.FAVORITES)
 }
 
+export const useHostedApplicationsEnabled = (): FeatureFlagResult => {
+  return useFeatureFlag(FEATURE_FLAGS.HOSTED_APPLICATIONS)
+}
+
 export const usePinnedAssistantsEnabled = (): FeatureFlagResult => {
   return useFeatureFlag(FEATURE_FLAGS.PINNED_ASSISTANTS)
 }

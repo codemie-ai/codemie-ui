@@ -18,6 +18,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
 
 import { assistantsStore } from '@/store/assistants'
 import { hostedApplicationsStore as store } from '@/store/hostedApplications'
+import { preferencesStore } from '@/store/preferences'
 import type {
   HostedApplication,
   HostedVersion,
@@ -47,6 +48,20 @@ vi.mock('react-router', () => ({
   useHref: (to: string) => to,
   useSearchParams: () => [route.searchParams, route.setSearchParams],
   Link: ({ children, to }: any) => <a href={to}>{children}</a>,
+}))
+// The shared Button mock of this suite drops aria-label, so the star is stood in by a plain button.
+vi.mock('@/components/FavoriteButton/FavoriteButton', () => ({
+  default: ({ isFavorited, onToggle }: any) => (
+    <button
+      aria-label={isFavorited ? 'Remove from favorites' : 'Add to favorites'}
+      onClick={onToggle}
+    />
+  ),
+}))
+vi.mock('@/hooks/useFeatureFlags', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('@/hooks/useFeatureFlags')>()),
+  useFavoritesEnabled: () => [true, true],
+  useHostedApplicationsEnabled: () => [true, true],
 }))
 vi.mock('@/store/user', () => ({
   userStore: {
@@ -690,5 +705,43 @@ describe('details access model', () => {
     expect(await screen.findByText('Sam Doe')).toBeInTheDocument()
     expect(screen.getByText('People it is shared with can open this link.')).toBeInTheDocument()
     expect(load).toHaveBeenCalledTimes(2)
+  })
+})
+
+describe('details favorite star', () => {
+  const withFavorites = (hostedApps?: string[]) => {
+    preferencesStore.preferences = {
+      user_id: 'u-1',
+      pinned_assistants: [],
+      favorites: { assistants: [], workflows: [], skills: [], hosted_applications: hostedApps },
+    }
+    vi.spyOn(preferencesStore, 'putPreferences').mockImplementation(async (_id, update) => {
+      preferencesStore.preferences = { ...preferencesStore.preferences!, ...update }
+    })
+  }
+
+  beforeEach(() => {
+    vi.spyOn(store.sharing, 'loadSharedWith').mockResolvedValue([])
+  })
+
+  it('reads Remove from favorites for a starred app and asks before removing', async () => {
+    withFavorites([route.id])
+    show(make())
+    fireEvent.click(await screen.findByRole('button', { name: 'Remove from favorites' }))
+    expect(await screen.findByText('Confirm')).toBeInTheDocument()
+    expect(preferencesStore.putPreferences).not.toHaveBeenCalled()
+  })
+
+  it('adds the app when hosted_applications is absent and flips the label', async () => {
+    withFavorites()
+    show(make())
+    fireEvent.click(await screen.findByRole('button', { name: 'Add to favorites' }))
+    expect(await screen.findByRole('button', { name: 'Remove from favorites' })).toBeInTheDocument()
+    expect(preferencesStore.putPreferences).toHaveBeenCalledWith(
+      'u-1',
+      expect.objectContaining({
+        favorites: expect.objectContaining({ hosted_applications: [route.id] }),
+      })
+    )
   })
 })

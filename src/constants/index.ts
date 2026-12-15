@@ -175,5 +175,6 @@ export const ABSENT_VALUE_MARKER = '-'
 
 export const HTTP_STATUS = {
   UNAUTHORIZED: 401,
+  FORBIDDEN: 403,
   NOT_FOUND: 404,
 } as const

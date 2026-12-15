@@ -23,7 +23,7 @@ import {
 
 import type { ApplicationCollectionId } from '../applicationsRoutes'
 
-export type HostedCollectionId = Exclude<ApplicationCollectionId, 'platform'>
+export type HostedCollectionId = Exclude<ApplicationCollectionId, 'platform' | 'favorites'>
 
 const MAX_FILTER_LENGTH = 200
 

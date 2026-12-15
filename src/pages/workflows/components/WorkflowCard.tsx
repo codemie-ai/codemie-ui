@@ -29,15 +29,15 @@ import MarketplaceUsesLabel from '@/components/MarketplaceUsesLabel'
 import Tooltip from '@/components/Tooltip'
 import { AvatarType } from '@/constants/avatar'
 import { CHATS, VIEW_WORKFLOW } from '@/constants/routes'
+import { useFavoriteToggle } from '@/hooks/useFavorites'
 import { useFavoritesEnabled } from '@/hooks/useFeatureFlags'
 import { useGradientsEnabled } from '@/hooks/useGradientsEnabled'
 import { useIsTruncated } from '@/hooks/useIsTruncated'
-import { useIsWorkflowFavorited } from '@/hooks/useSkillWorkflowPreferenceFlags'
 import { useTheme } from '@/hooks/useTheme'
 import { useVueRouter } from '@/hooks/useVueRouter'
 import { chatsStore } from '@/store/chats'
-import { favoritesStore } from '@/store/favorites'
 import { workflowsStore } from '@/store/workflows'
+import { ResourceType } from '@/types/entity/favorites'
 import { cn } from '@/utils/utils'
 
 import WorkflowActions from './WorkflowActions'
@@ -107,11 +107,18 @@ const WorkflowCard: React.FC<WorkflowCardProps> = ({
   // Hooks must be called before any early returns
   const router = useVueRouter()
   const [isFavoritesEnabled] = useFavoritesEnabled()
-  const isFavorited = useIsWorkflowFavorited(workflow?.id) || workflow?.is_favorited === true
+  const favorite = useFavoriteToggle(
+    ResourceType.WORKFLOW,
+    workflow?.id ?? '',
+    workflow?.name ?? '',
+    {
+      onRemoved: reloadWorkflows,
+      assumeFavorited: workflow?.is_favorited === true,
+    }
+  )
   const showFavorite = isFavoritesEnabled && !isTemplate
   const { isDark } = useTheme()
   const isCardGradientEnabled = useGradientsEnabled()
-  const [showRemoveFavorite, setShowRemoveFavorite] = useState(false)
   const [showExecutionPopup, setShowExecutionPopup] = useState(false)
   const nameRef = useRef<HTMLDivElement>(null)
   const authorRef = useRef<HTMLDivElement>(null)
@@ -192,14 +199,7 @@ const WorkflowCard: React.FC<WorkflowCardProps> = ({
               onClick={(e) => e.stopPropagation()}
               onKeyDown={(e) => e.stopPropagation()}
             >
-              <FavoriteButton
-                isFavorited={isFavorited}
-                onToggle={() =>
-                  isFavorited
-                    ? setShowRemoveFavorite(true)
-                    : favoritesStore.addFavorite('workflow', workflow.id)
-                }
-              />
+              <FavoriteButton isFavorited={favorite.isFavorited} onToggle={favorite.toggle} />
             </div>
           )}
         </div>
@@ -319,14 +319,10 @@ const WorkflowCard: React.FC<WorkflowCardProps> = ({
         </div>
       </div>
       <RemoveFavoriteConfirmPopup
-        visible={showRemoveFavorite}
+        visible={favorite.showRemove}
         entityName={workflow.name}
-        onCancel={() => setShowRemoveFavorite(false)}
-        onConfirm={async () => {
-          await favoritesStore.removeFavorite('workflow', workflow.id)
-          setShowRemoveFavorite(false)
-          reloadWorkflows?.()
-        }}
+        onCancel={favorite.cancelRemove}
+        onConfirm={favorite.confirmRemove}
       />
       {showExecutionPopup && (
         <WorkflowStartExecutionPopup

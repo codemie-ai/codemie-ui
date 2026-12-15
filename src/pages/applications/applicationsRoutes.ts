@@ -22,6 +22,7 @@ export const APPLICATION_COLLECTION_IDS = [
   'marketplace',
   'shared',
   'platform',
+  'favorites',
 ] as const
 
 export type ApplicationCollectionId = (typeof APPLICATION_COLLECTION_IDS)[number]

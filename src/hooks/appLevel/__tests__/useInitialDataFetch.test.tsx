@@ -70,7 +70,11 @@ vi.mock('@/store/appInfo', () => ({
   },
 }))
 vi.mock('@/store/applications', () => ({ applicationsStore: { fetchApplications: vi.fn() } }))
-vi.mock('@/store/hostedApplications', () => ({ hostedApplicationsStore: boundary.hosted }))
+vi.mock('@/store/hostedApplications', () => ({
+  hostedApplicationsStore: boundary.hosted,
+  hostedAuthenticationGeneration: () => 0,
+}))
+vi.mock('@/store/favorites', () => ({ favoritesStore: { resetHostedApps: vi.fn() } }))
 vi.mock('@/store/preferences', () => ({
   preferencesStore: { fetchPreferences: boundary.fetchPreferences },
 }))

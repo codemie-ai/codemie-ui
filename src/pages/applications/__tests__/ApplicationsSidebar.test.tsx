@@ -38,6 +38,10 @@ vi.mock('@/components/SidebarNavigation', () => ({
     </ul>
   ),
 }))
+const favoritesEnabled = vi.hoisted(() => ({ value: false }))
+vi.mock('@/hooks/useAssistantPreferenceFlags', () => ({
+  useHostedFavoritesEnabled: () => favoritesEnabled.value,
+}))
 
 const renderSidebar = () =>
   render(
@@ -73,4 +77,16 @@ it('has no folder tree, Trash or Explore', () => {
   expect(screen.queryByRole('button', { name: 'New folder' })).not.toBeInTheDocument()
   expect(screen.queryByText('Trash')).not.toBeInTheDocument()
   expect(screen.queryByText('Explore')).not.toBeInTheDocument()
+})
+
+it('hides the Favorites tab when hosted favorites are disabled', () => {
+  favoritesEnabled.value = false
+  renderSidebar()
+  expect(screen.queryByRole('link', { name: 'Favorites' })).not.toBeInTheDocument()
+})
+
+it('shows the Favorites tab when hosted favorites are enabled', () => {
+  favoritesEnabled.value = true
+  renderSidebar()
+  expect(screen.getByRole('link', { name: 'Favorites' })).toBeInTheDocument()
 })

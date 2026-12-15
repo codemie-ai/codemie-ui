@@ -182,7 +182,11 @@ describe('AssistantCard', () => {
 
       fireEvent.click(screen.getByRole('button', { name: 'Add to favorites' }))
 
-      expect(favoritesStore.addFavorite).toHaveBeenCalledWith('assistant', mockAssistant.id)
+      expect(favoritesStore.addFavorite).toHaveBeenCalledWith(
+        'assistant',
+        mockAssistant.id,
+        mockAssistant.name
+      )
     })
   })
 

@@ -13,7 +13,26 @@
 // limitations under the License.
 //
 
-import { FavoritesFilters } from '@/types/entity/favorites'
+import { FavoritesFilters, ResourceType, UserPreferences } from '@/types/entity/favorites'
+
+/** Key of the hosted apps list in the user preferences `favorites` document and the list URL. */
+export const HOSTED_APPS_FAVORITES_KEY = 'hosted_applications' as const
+export const HOSTED_APPS_FAVORITES_PATH = 'hosted-applications' as const
+export const HOSTED_DEFAULT_PER_PAGE = 12
+
+/** Preferences key and favorites-store list key of each resource type. */
+export const RESOURCE_KEYS: Record<
+  ResourceType,
+  {
+    prefsKey: keyof UserPreferences['favorites']
+    storeKey: 'assistants' | 'skills' | 'workflows' | 'hostedApps'
+  }
+> = {
+  [ResourceType.ASSISTANT]: { prefsKey: 'assistants', storeKey: 'assistants' },
+  [ResourceType.SKILL]: { prefsKey: 'skills', storeKey: 'skills' },
+  [ResourceType.WORKFLOW]: { prefsKey: 'workflows', storeKey: 'workflows' },
+  [ResourceType.HOSTED_APP]: { prefsKey: HOSTED_APPS_FAVORITES_KEY, storeKey: 'hostedApps' },
+}
 
 export const FAVORITES_FILTER_INITIAL_STATE: FavoritesFilters = {
   search: '',

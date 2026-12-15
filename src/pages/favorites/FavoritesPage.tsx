@@ -13,15 +13,24 @@
 // limitations under the License.
 //
 
-import React, { useCallback, useEffect, useState } from 'react'
+import React, { useCallback, useEffect, useMemo, useState } from 'react'
+import { useSearchParams } from 'react-router'
 import { useSnapshot } from 'valtio'
 
+import Button from '@/components/Button'
 import PageLayout from '@/components/Layouts/Layout'
 import Sidebar from '@/components/Sidebar'
 import Spinner from '@/components/Spinner'
 import { ASSISTANT_INDEX_SCOPES } from '@/constants/assistants'
+import { HOSTED_DEFAULT_PER_PAGE } from '@/constants/favorites'
 import { SKILL_INDEX_SCOPES } from '@/constants/skills'
+import { useHostedFavoritesEnabled } from '@/hooks/useAssistantPreferenceFlags'
+import { useFavoritesPaging } from '@/hooks/useFavorites'
 import { useVueRouter } from '@/hooks/useVueRouter'
+import HostedFavoritesFilters, {
+  readHostedFavoritesSearch,
+} from '@/pages/applications/hosted/HostedFavoritesFilters'
+import HostedFavoritesGrid from '@/pages/applications/hosted/HostedFavoritesGrid'
 import AssistantActions from '@/pages/assistants/AssistantActions/AssistantActions'
 import AssistantCard from '@/pages/assistants/components/AssistantList/AssistantCard'
 import { getAssistantCardInfo } from '@/pages/assistants/components/AssistantList/AssistantCard/getAssistantCardInfo'
@@ -38,7 +47,12 @@ import { favoritesStore } from '@/store/favorites'
 import { userStore } from '@/store/user'
 import { workflowsStore } from '@/store/workflows'
 import { Assistant } from '@/types/entity/assistant'
-import { FavoriteFilter, FavoriteItem, FavoritesFilters } from '@/types/entity/favorites'
+import {
+  FavoriteFilter,
+  FavoriteItem,
+  FavoritesFilters,
+  ResourceType,
+} from '@/types/entity/favorites'
 import { Skill } from '@/types/entity/skill'
 import { FILTER_ENTITY, getFilters, setFilters } from '@/utils/filters'
 
@@ -56,7 +70,9 @@ const GRID_CLASS =
 const SECTION_TITLE_CLASS = 'flex-row px-1 w-full text-xs text-quaternary font-semibold mb-4'
 
 const FavoritesPage: React.FC<FavoritesPageProps> = ({ filter }) => {
-  const { favorites, assistants, skills, workflows, loading } = useSnapshot(favoritesStore)
+  const { favorites, assistants, skills, workflows, hostedApps, hostedAppsError, loading } =
+    useSnapshot(favoritesStore)
+  const hostedEnabled = useHostedFavoritesEnabled()
   const { user } = useSnapshot(userStore)
   const router = useVueRouter()
 
@@ -89,30 +105,54 @@ const FavoritesPage: React.FC<FavoritesPageProps> = ({ filter }) => {
     getFilters<Partial<FavoritesFilters>>('favorites.all')
   )
 
+  // The Hosted apps tab shares its filter bar, and its URL filters, with Applications → Favorites.
+  // Memoized on filter content (not just reference) so the object passed to the hook — and thus
+  // loadPage's identity — stays stable across unrelated re-renders.
+  const [searchParams] = useSearchParams()
+  const hostedFilters = useMemo(
+    () => (filter === 'hostedApp' ? readHostedFavoritesSearch(searchParams) : allFilters),
+    [filter, JSON.stringify(allFilters), searchParams.toString()]
+  )
+  const hostedPaging = useFavoritesPaging(ResourceType.HOSTED_APP, hostedFilters)
+
   useEffect(() => {
     if (filter === 'all') {
       favoritesStore.fetchFavorites(allFilters)
+      hostedPaging.resetPage(HOSTED_DEFAULT_PER_PAGE)
     } else if (filter === 'assistant') {
       favoritesStore.fetchFavoriteAssistants(assistantFilters)
     } else if (filter === 'skill') {
       favoritesStore.fetchFavoriteSkills(skillFilters)
     } else if (filter === 'workflow') {
       favoritesStore.fetchFavoriteWorkflows(workflowFilters)
+    } else if (filter === 'hostedApp') {
+      hostedPaging.loadPage(0, HOSTED_DEFAULT_PER_PAGE)
     }
   }, [
     filter,
+    hostedEnabled,
     JSON.stringify(allFilters),
+    JSON.stringify(hostedFilters),
     JSON.stringify(assistantFilters),
     JSON.stringify(skillFilters),
     JSON.stringify(workflowFilters),
   ])
 
-  const handleRefresh = useCallback(() => {
-    if (filter === 'all') favoritesStore.fetchFavorites(allFilters)
+  useEffect(() => {
+    // A saved link to the Applications tab outlives hosting being switched off.
+    if (filter === 'hostedApp' && !hostedEnabled) router.replace({ name: 'favorites' })
+  }, [filter, hostedEnabled])
+
+  const handleRefresh = useCallback(async () => {
+    if (filter === 'all') {
+      await favoritesStore.fetchFavorites(allFilters)
+      // The bundled fetch reloads hosted apps at the default page size; restore the chosen one.
+      await hostedPaging.loadPage(hostedPaging.page)
+    } else if (filter === 'hostedApp') await hostedPaging.loadPage(hostedPaging.page)
     else if (filter === 'assistant') favoritesStore.fetchFavoriteAssistants(assistantFilters)
     else if (filter === 'skill') favoritesStore.fetchFavoriteSkills(skillFilters)
     else if (filter === 'workflow') favoritesStore.fetchFavoriteWorkflows(workflowFilters)
-  }, [filter, allFilters, assistantFilters, skillFilters, workflowFilters])
+  }, [filter, allFilters, assistantFilters, skillFilters, workflowFilters, hostedPaging])
 
   const renderAssistantGrid = (items: readonly FavoriteItem[]) => (
     <div className={GRID_CLASS}>
@@ -167,7 +207,17 @@ const FavoritesPage: React.FC<FavoritesPageProps> = ({ filter }) => {
     </div>
   )
 
+  const renderHostedGrid = () => (
+    <HostedFavoritesGrid
+      items={hostedPaging.items}
+      onRefresh={handleRefresh}
+      pagination={hostedPaging.pagination}
+      onPageChange={hostedPaging.loadPage}
+    />
+  )
+
   const renderSidebarFilters = () => {
+    if (filter === 'hostedApp') return hostedEnabled ? <HostedFavoritesFilters /> : null
     if (filter === 'all') return <FavoritesAllFilters onFilterChange={setAllFilters} />
     if (filter === 'assistant') {
       return (
@@ -198,39 +248,89 @@ const FavoritesPage: React.FC<FavoritesPageProps> = ({ filter }) => {
     return null
   }
 
+  const renderHostedError = () =>
+    hostedEnabled && hostedAppsError ? (
+      <div
+        role="alert"
+        className="mb-4 flex flex-wrap items-center gap-2 rounded-lg border border-failed-secondary bg-failed-tertiary px-4 py-3 text-sm text-failed-secondary"
+      >
+        <span className="min-w-0 flex-1 break-words">Couldn&apos;t load your applications.</span>
+        <Button
+          variant="tertiary"
+          size="small"
+          onClick={() => hostedPaging.loadPage(hostedPaging.page)}
+        >
+          Retry
+        </Button>
+      </div>
+    ) : null
+
+  const renderAllView = () => {
+    const hasAny =
+      assistants.length > 0 ||
+      skills.length > 0 ||
+      workflows.length > 0 ||
+      (hostedEnabled && hostedApps.length > 0)
+    if (!hasAny) {
+      return (
+        <>
+          {renderHostedError()}
+          <p className="text-sm text-text-quaternary mt-8 text-center">No favorites found.</p>
+        </>
+      )
+    }
+    return (
+      <>
+        {renderHostedError()}
+        {assistants.length > 0 && (
+          <div className="mb-8">
+            <div className={SECTION_TITLE_CLASS}>ASSISTANTS</div>
+            {renderAssistantGrid(assistants)}
+          </div>
+        )}
+        {skills.length > 0 && (
+          <div className="mb-8">
+            <div className={SECTION_TITLE_CLASS}>SKILLS</div>
+            {renderSkillGrid(skills)}
+          </div>
+        )}
+        {workflows.length > 0 && (
+          <div className="mb-8">
+            <div className={SECTION_TITLE_CLASS}>WORKFLOWS</div>
+            {renderWorkflowGrid(workflows)}
+          </div>
+        )}
+        {hostedEnabled && hostedApps.length > 0 && (
+          <div className="mb-8">
+            <div className={SECTION_TITLE_CLASS}>APPLICATIONS</div>
+            {renderHostedGrid()}
+          </div>
+        )}
+      </>
+    )
+  }
+
+  const renderHostedTab = () => {
+    if (!hostedEnabled)
+      return <p className="text-sm text-text-quaternary mt-8 text-center">No favorites found.</p>
+    // Cards cached by an earlier visit are not shown while this visit's request is in flight.
+    if (!hostedPaging.ready) return <Spinner inline rootClassName="py-12" />
+    if (hostedApps.length === 0)
+      return (
+        <>
+          {renderHostedError()}
+          <p className="text-sm text-text-quaternary mt-8 text-center">No favorites found.</p>
+        </>
+      )
+    return renderHostedGrid()
+  }
+
   const renderContent = () => {
     if (loading) {
       return <Spinner inline rootClassName="py-12" />
     }
 
-    if (filter === 'all') {
-      const hasAny = assistants.length > 0 || skills.length > 0 || workflows.length > 0
-      if (!hasAny) {
-        return <p className="text-sm text-text-quaternary mt-8 text-center">No favorites found.</p>
-      }
-      return (
-        <>
-          {assistants.length > 0 && (
-            <div className="mb-8">
-              <div className={SECTION_TITLE_CLASS}>ASSISTANTS</div>
-              {renderAssistantGrid(assistants)}
-            </div>
-          )}
-          {skills.length > 0 && (
-            <div className="mb-8">
-              <div className={SECTION_TITLE_CLASS}>SKILLS</div>
-              {renderSkillGrid(skills)}
-            </div>
-          )}
-          {workflows.length > 0 && (
-            <div className="mb-8">
-              <div className={SECTION_TITLE_CLASS}>WORKFLOWS</div>
-              {renderWorkflowGrid(workflows)}
-            </div>
-          )}
-        </>
-      )
-    }
+    if (filter === 'all') return renderAllView()
 
     if (filter === 'assistant') {
       if (assistants.length === 0)
@@ -249,6 +349,8 @@ const FavoritesPage: React.FC<FavoritesPageProps> = ({ filter }) => {
         return <p className="text-sm text-text-quaternary mt-8 text-center">No favorites found.</p>
       return renderWorkflowGrid(workflows)
     }
+
+    if (filter === 'hostedApp') return renderHostedTab()
 
     if (favorites.length === 0)
       return <p className="text-sm text-text-quaternary mt-8 text-center">No favorites found.</p>

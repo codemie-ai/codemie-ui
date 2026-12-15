@@ -33,7 +33,8 @@ import UnpinAssistantConfirmPopup from '@/components/PinAssistantButton/UnpinAss
 import Tooltip from '@/components/Tooltip'
 import { AssistantType } from '@/constants/assistants'
 import { AvatarType } from '@/constants/avatar'
-import { useIsAssistantFavorited, useIsAssistantPinned } from '@/hooks/useAssistantPreferenceFlags'
+import { useIsAssistantPinned } from '@/hooks/useAssistantPreferenceFlags'
+import { useFavoriteToggle } from '@/hooks/useFavorites'
 import {
   useFavoritesEnabled,
   useMarketplaceApprovalGateEnabled,
@@ -51,6 +52,7 @@ import { assistantsStore } from '@/store/assistants'
 import { chatsStore } from '@/store/chats'
 import { favoritesStore } from '@/store/favorites'
 import { Assistant } from '@/types/entity/assistant'
+import { ResourceType } from '@/types/entity/favorites'
 import { formatCompactCount, createdBy } from '@/utils/helpers'
 
 import StatusLabel from './StatusLabel'
@@ -87,9 +89,10 @@ const AssistantCard: React.FC<AssistantCardProps> = ({
   const [isFavoritesEnabled] = useFavoritesEnabled()
   const [isPinnedAssistantsEnabled] = usePinnedAssistantsEnabled()
   const isPinned = useIsAssistantPinned(assistant.id)
-  const isFavorited = useIsAssistantFavorited(assistant.id)
+  const favorite = useFavoriteToggle(ResourceType.ASSISTANT, assistant.id, assistant.name, {
+    onRemoved: reloadAssistants,
+  })
   const { updateRecentAssistants } = useSnapshot(assistantsStore)
-  const [showRemoveFavorite, setShowRemoveFavorite] = useState(false)
   const [showUnpinConfirm, setShowUnpinConfirm] = useState(false)
 
   const isGlobal = assistant.is_global || false
@@ -364,28 +367,17 @@ const AssistantCard: React.FC<AssistantCardProps> = ({
                 <PinAssistantButton isPinned={isPinned} onToggle={handlePinToggle} />
               )}
               {isFavoritesEnabled && (
-                <FavoriteButton
-                  isFavorited={isFavorited}
-                  onToggle={() =>
-                    isFavorited
-                      ? setShowRemoveFavorite(true)
-                      : favoritesStore.addFavorite('assistant', assistant.id)
-                  }
-                />
+                <FavoriteButton isFavorited={favorite.isFavorited} onToggle={favorite.toggle} />
               )}
             </div>
           ) : null
         }
       />
       <RemoveFavoriteConfirmPopup
-        visible={showRemoveFavorite}
+        visible={favorite.showRemove}
         entityName={assistant.name}
-        onCancel={() => setShowRemoveFavorite(false)}
-        onConfirm={async () => {
-          await favoritesStore.removeFavorite('assistant', assistant.id)
-          setShowRemoveFavorite(false)
-          reloadAssistants?.()
-        }}
+        onCancel={favorite.cancelRemove}
+        onConfirm={favorite.confirmRemove}
       />
       <UnpinAssistantConfirmPopup
         visible={showUnpinConfirm}

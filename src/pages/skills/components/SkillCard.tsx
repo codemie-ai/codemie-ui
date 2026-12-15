@@ -24,10 +24,11 @@ import Card from '@/components/Card'
 import FavoriteButton from '@/components/FavoriteButton/FavoriteButton'
 import RemoveFavoriteConfirmPopup from '@/components/FavoriteButton/RemoveFavoriteConfirmPopup'
 import Tooltip from '@/components/Tooltip'
+import { useFavoriteToggle } from '@/hooks/useFavorites'
 import { useFavoritesEnabled } from '@/hooks/useFeatureFlags'
-import { useIsSkillFavorited } from '@/hooks/useSkillWorkflowPreferenceFlags'
 import { favoritesStore } from '@/store/favorites'
 import { skillsStore } from '@/store/skills'
+import { ResourceType } from '@/types/entity/favorites'
 import { Skill, SkillVisibility } from '@/types/entity/skill'
 
 import AttachToAssistantsModal from './AttachToAssistantsModal'
@@ -50,7 +51,10 @@ const SkillCard: React.FC<SkillCardProps> = ({
   isMarketplace = false,
 }) => {
   const [isFavoritesEnabled] = useFavoritesEnabled()
-  const isFavorited = useIsSkillFavorited(skill.id) || skill.is_favorited === true
+  const favorite = useFavoriteToggle(ResourceType.SKILL, skill.id, skill.name, {
+    onRemoved: reloadSkills,
+    assumeFavorited: skill.is_favorited === true,
+  })
   const titleId = useId()
   // Get author name from created_by field (matches assistant structure)
   const authorName = skill.created_by?.name ?? skill.created_by?.username ?? 'Unknown'
@@ -94,7 +98,6 @@ const SkillCard: React.FC<SkillCardProps> = ({
   }, [skill.id])
 
   const [isAttachModalVisible, setIsAttachModalVisible] = useState(false)
-  const [showRemoveFavorite, setShowRemoveFavorite] = useState(false)
 
   const handleAttachClick = (event: React.MouseEvent) => {
     event.stopPropagation()
@@ -204,28 +207,17 @@ const SkillCard: React.FC<SkillCardProps> = ({
               onClick={(e) => e.stopPropagation()}
               onKeyDown={(e) => e.stopPropagation()}
             >
-              <FavoriteButton
-                isFavorited={isFavorited}
-                onToggle={() =>
-                  isFavorited
-                    ? setShowRemoveFavorite(true)
-                    : favoritesStore.addFavorite('skill', skill.id)
-                }
-              />
+              <FavoriteButton isFavorited={favorite.isFavorited} onToggle={favorite.toggle} />
             </div>
           ) : null
         }
       />
 
       <RemoveFavoriteConfirmPopup
-        visible={showRemoveFavorite}
+        visible={favorite.showRemove}
         entityName={skill.name}
-        onCancel={() => setShowRemoveFavorite(false)}
-        onConfirm={async () => {
-          await favoritesStore.removeFavorite('skill', skill.id)
-          setShowRemoveFavorite(false)
-          reloadSkills?.()
-        }}
+        onCancel={favorite.cancelRemove}
+        onConfirm={favorite.confirmRemove}
       />
 
       <AttachToAssistantsModal

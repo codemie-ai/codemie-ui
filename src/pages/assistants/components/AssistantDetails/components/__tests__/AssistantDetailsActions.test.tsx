@@ -35,7 +35,6 @@ vi.mock('@/hooks/useFeatureFlags', () => ({
   usePinnedAssistantsEnabled: () => [false],
 }))
 vi.mock('@/hooks/useAssistantPreferenceFlags', () => ({
-  useIsAssistantFavorited: () => false,
   useIsAssistantPinned: () => false,
 }))
 vi.mock('@/store', () => ({ assistantsStore: { getUserReactions: vi.fn(async () => ({})) } }))

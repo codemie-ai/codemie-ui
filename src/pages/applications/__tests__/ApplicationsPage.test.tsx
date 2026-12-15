@@ -39,6 +39,13 @@ vi.mock('@/pages/applications/PlatformApplicationsPage', () => ({
     <p>{standalone ? 'platform only' : 'platform collection'}</p>
   ),
 }))
+vi.mock('@/pages/applications/hosted/HostedApplicationFavoritesPage', () => ({
+  default: () => <p>favorites collection</p>,
+}))
+const favoritesAccessible = vi.hoisted(() => ({ value: true }))
+vi.mock('@/hooks/useAssistantPreferenceFlags', () => ({
+  useHostedFavoritesEnabled: () => favoritesAccessible.value,
+}))
 
 const renderAt = (path: string) =>
   render(
@@ -52,6 +59,7 @@ describe('Applications area shell', () => {
     hosted.capabilities = { view: true }
     hosted.ensureCapabilities.mockReset()
     vi.mocked(useNavigate()).mockClear()
+    favoritesAccessible.value = true
   })
 
   it('shows the hosted provider for the hosted collections', () => {
@@ -85,6 +93,17 @@ describe('Applications area shell', () => {
     await waitFor(() =>
       expect(useNavigate()).toHaveBeenCalledWith('/apps/platform', { replace: true })
     )
+  })
+
+  it('shows the favorites provider at /apps/favorites when favorites are accessible', () => {
+    renderAt('/apps/favorites')
+    expect(screen.getByText('favorites collection')).toBeInTheDocument()
+  })
+
+  it('redirects /apps/favorites to /apps when favorites are not accessible', async () => {
+    favoritesAccessible.value = false
+    renderAt('/apps/favorites')
+    await waitFor(() => expect(useNavigate()).toHaveBeenCalledWith('/apps', { replace: true }))
   })
 })
 

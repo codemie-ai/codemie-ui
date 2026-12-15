@@ -1,0 +1,36 @@
+{
+  "schema": 1,
+  "task": "Let users favorite hosted apps (star on card and details page, Hosted apps section on the Favorites page) with access-aware listing, a 403 FEATURE_DISABLED response when hosting is off, and updated favorites docs.",
+  "generated": "2026-11-17T00:00:00Z",
+  "dimensions": {
+    "component_scope":      { "score": 5, "label": "XL" },
+    "requirements_clarity": { "score": 3, "label": "M" },
+    "technical_risk":       { "score": 4, "label": "L" },
+    "file_change_estimate": { "score": 5, "label": "XL" },
+    "dependencies":         { "score": 1, "label": "XS" },
+    "affected_layers":      { "score": 4, "label": "L" }
+  },
+  "total": 22,
+  "size": "L",
+  "size_legend": {
+    "XS": "6-9 — < half day — plan directly",
+    "S": "10-14 — 1 day — plan directly",
+    "M": "15-20 — 2-3 days — brainstorm first",
+    "L": "21-26 — 4-5 days — brainstorm first",
+    "XL": "27-31 — > 1 sprint — recommend splitting",
+    "XXL": "32-36 — > 1 sprint — must split"
+  },
+  "routing": "brainstorming",
+  "key_reasoning": [
+    { "dimension": "component_scope", "reason": "Spans backend (FavoritesData model/defaults, UserPreferencesService hosted list method, user_preferences router endpoint, interaction with HostedApplicationCatalog access rules) and UI (favorites types/ResourceType, preferences and favorites stores, a useIsHostedAppFavorited hook, HostedApplicationCard, hosted details page, FavoritesPage section), plus docs repo. Base L, bumped for touching the shared favorites contract used by assistants, workflows and skills." },
+    { "dimension": "technical_risk", "reason": "Closest pattern is the per-entity get_favorite_assistants/skills/workflows lists, but they apply no access filter and use sync sessions with offset pagination; hosted apps need readable()/named-grant access, suspension visible only to managers, deleted/purged hidden, UUID ids and the async hosted pool. The pattern does not cover the authz aspect, so Technical Risk bumped from M to L. Hosted catalog tests provide an access-test template, so no further bump for the enumerated edge cases." },
+    { "dimension": "file_change_estimate", "reason": "Roughly 5-7 backend files (model, service, router, possibly migration server_default, two test modules), 9-12 UI files (types, two stores, hook, card, details actions, FavoritesPage and filters, tests) and 3 docs pages across three repos — well beyond 10 modified files in multiple subsystems." },
+    { "dimension": "affected_layers", "reason": "UI, API, Service and DB-Persistence (JSONB favorites document defaults, possibly server_default change) — standard full stack including persistence; not a schema migration in the strict sense, no external integration." },
+    { "dimension": "requirements_clarity", "reason": "Story defines the visible behaviour and access rules, but storage shape (JSONB key vs separate structure), pagination style (cursor vs page) and the hosted card fields in FavoriteItem remain design decisions. Calibration: L example epmcdme-10401 (22) agrees with this band." }
+  ],
+  "red_flags_applied": [
+    "Component Scope bumped from L to XL: touches core shared favorites contract (FavoritesData, ResourceType, FavoriteItem) consumed by assistants, workflows and skills",
+    "Technical Risk bumped from M to L: closest existing favorites list pattern lacks the access/authz filtering hosted apps require"
+  ],
+  "split_recommendation": null
+}

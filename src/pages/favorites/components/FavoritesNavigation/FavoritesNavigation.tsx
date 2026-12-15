@@ -15,10 +15,12 @@
 
 import React from 'react'
 
+import ApplicationsSvg from '@/assets/icons/applications.svg?react'
 import AssistantSvg from '@/assets/icons/assistant.svg?react'
 import SkillSvg from '@/assets/icons/lightning-duotone.svg?react'
 import WorkflowSvg from '@/assets/icons/workflow.svg?react'
 import SidebarNavigation from '@/components/SidebarNavigation'
+import { useHostedFavoritesEnabled } from '@/hooks/useAssistantPreferenceFlags'
 import { FavoriteFilter } from '@/types/entity/favorites'
 
 interface FavoritesNavigationProps {
@@ -26,6 +28,7 @@ interface FavoritesNavigationProps {
 }
 
 const FavoritesNavigation = ({ activeFilter }: FavoritesNavigationProps) => {
+  const showHosted = useHostedFavoritesEnabled()
   const navigationTabs = React.useMemo(
     () => [
       {
@@ -51,8 +54,18 @@ const FavoritesNavigation = ({ activeFilter }: FavoritesNavigationProps) => {
         icon: <WorkflowSvg />,
         url: '/favorites/workflows',
       },
+      ...(showHosted
+        ? [
+            {
+              id: 'hostedApp' as FavoriteFilter,
+              name: 'Applications',
+              icon: <ApplicationsSvg />,
+              url: '/favorites/hosted-apps',
+            },
+          ]
+        : []),
     ],
-    []
+    [showHosted]
   )
 
   return <SidebarNavigation activeId={activeFilter} tabs={navigationTabs} />

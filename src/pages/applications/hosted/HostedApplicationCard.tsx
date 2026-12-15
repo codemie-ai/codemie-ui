@@ -18,6 +18,8 @@ import NotSharedSvg from '@/assets/icons/shared-no.svg?react'
 import SharedSvg from '@/assets/icons/shared-yes.svg?react'
 import Button from '@/components/Button'
 import Card from '@/components/Card'
+import FavoriteButton from '@/components/FavoriteButton/FavoriteButton'
+import RemoveFavoriteConfirmPopup from '@/components/FavoriteButton/RemoveFavoriteConfirmPopup'
 import MarketplaceUsesLabel from '@/components/MarketplaceUsesLabel'
 import NavigationMore from '@/components/NavigationMore/NavigationMore'
 import type { NavigationMenuItem } from '@/components/NavigationMore/NavigationMore'
@@ -29,12 +31,15 @@ import { cn } from '@/utils/utils'
 import { canOpen, isCreator, isManager, isSuspended, suspensionRefuses } from './hostedAccess'
 import HostedApplicationCover from './HostedApplicationCover'
 import { hostedRoutes } from './hostedRoutes'
+import { useHostedFavorite, UseHostedFavoriteResult } from './useHostedFavorite'
 
 import type { ReactNode } from 'react'
 
 interface Props {
   application: HostedApplication
   menuItems?: NavigationMenuItem[]
+  /** Called after the app is removed from favorites, so a favorites list can refresh. */
+  onFavoriteChanged?(): void
 }
 
 // One status line in the style of the assistant and skill cards: an icon and plain text.
@@ -81,8 +86,46 @@ const CoverBadge = ({
   </span>
 )
 
-const HostedApplicationCard = ({ application: app, menuItems }: Props) => {
+interface CardTopRightProps {
+  favorite: UseHostedFavoriteResult
+  menuItems?: NavigationMenuItem[]
+  contextId: string
+}
+
+/** The star and the overflow menu; a click on either must not open the card. */
+const CardTopRight = ({ favorite, menuItems, contextId }: CardTopRightProps) => {
+  if (!favorite.showStar && !menuItems?.length) return null
+  return (
+    <div
+      role="none"
+      className="flex items-center gap-0.5"
+      onClick={(event) => event.stopPropagation()}
+      onKeyDown={(event) => event.stopPropagation()}
+    >
+      {favorite.showStar && (
+        <FavoriteButton
+          isFavorited={favorite.isFavorited}
+          loading={favorite.loading}
+          onToggle={favorite.toggle}
+        />
+      )}
+      {menuItems?.length ? (
+        <NavigationMore
+          renderInRoot
+          placement="bottom-end"
+          hideOnClickInside
+          contextId={contextId}
+          onClick={(event) => event.stopPropagation()}
+          items={menuItems}
+        />
+      ) : null}
+    </div>
+  )
+}
+
+const HostedApplicationCard = ({ application: app, menuItems, onFavoriteChanged }: Props) => {
   const navigate = useNavigate()
+  const favorite = useHostedFavorite(app, onFavoriteChanged)
   const openable = canOpen(app)
   const suspended = isSuspended(app)
   const titleId = 'app-title-' + app.id
@@ -129,18 +172,7 @@ const HostedApplicationCard = ({ application: app, menuItems }: Props) => {
             {coverBadge}
           </div>
         }
-        topRight={
-          menuItems?.length ? (
-            <NavigationMore
-              renderInRoot
-              placement="bottom-end"
-              hideOnClickInside
-              contextId={titleId}
-              onClick={(event) => event.stopPropagation()}
-              items={menuItems}
-            />
-          ) : null
-        }
+        topRight={<CardTopRight favorite={favorite} menuItems={menuItems} contextId={titleId} />}
         onClick={(event) => {
           if ((event.target as HTMLElement).closest('a,button,[role="menu"]')) return
           // An app that can run opens in the viewer; one that cannot falls back to its details.
@@ -159,6 +191,14 @@ const HostedApplicationCard = ({ application: app, menuItems }: Props) => {
         }
         status={status}
       />
+      {favorite.showRemove && (
+        <RemoveFavoriteConfirmPopup
+          visible
+          entityName={app.name}
+          onCancel={favorite.cancelRemove}
+          onConfirm={favorite.confirmRemove}
+        />
+      )}
     </article>
   )
 }

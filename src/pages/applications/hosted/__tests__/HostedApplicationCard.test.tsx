@@ -43,6 +43,31 @@ vi.mock('@/store/hostedApplications', () => ({
   hostedAuthenticationGeneration: () => 1,
   hostedErrorMessage: (cause: Error) => cause.message,
 }))
+const fav = vi.hoisted(() => ({
+  favoritesEnabled: false,
+  hostedEnabled: false,
+  favorited: false,
+  appId: 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa',
+  addFavorite: vi.fn(),
+  removeFavorite: vi.fn(),
+}))
+vi.mock('@/hooks/useFeatureFlags', () => ({
+  useFavoritesEnabled: () => [fav.favoritesEnabled, true],
+  useHostedApplicationsEnabled: () => [fav.hostedEnabled, true],
+}))
+vi.mock('@/hooks/useAssistantPreferenceFlags', () => ({
+  useHostedFavoritesEnabled: () => fav.favoritesEnabled && fav.hostedEnabled,
+}))
+vi.mock('@/store/preferences', () => ({
+  preferencesStore: {
+    get preferences() {
+      return { favorites: { hosted_applications: fav.favorited ? [fav.appId] : [] } }
+    },
+  },
+}))
+vi.mock('@/store/favorites', () => ({
+  favoritesStore: { addFavorite: fav.addFavorite, removeFavorite: fav.removeFavorite },
+}))
 vi.mock('@/store/user', () => ({
   userStore: {
     get user() {
@@ -87,6 +112,9 @@ const renderCard = (app: HostedApplication) =>
 beforeEach(() => {
   vi.clearAllMocks()
   boundary.userId = 'u-1'
+  fav.favoritesEnabled = false
+  fav.hostedEnabled = false
+  fav.favorited = false
   boundary.store.getThumbnail.mockResolvedValue(null)
   boundary.store.issueLaunch.mockResolvedValue({})
 })
@@ -414,5 +442,56 @@ describe('card menu actions', () => {
     await waitFor(() => expect(boundary.store.deleteApplication).toHaveBeenCalledWith(fresh))
     expect(options.onChanged).toHaveBeenCalled()
     expect(screen.queryByText('Confirm')).not.toBeInTheDocument()
+  })
+})
+
+describe('favorite star', () => {
+  const app = make()
+
+  it('adds the app to favorites without navigating', () => {
+    fav.favoritesEnabled = true
+    fav.hostedEnabled = true
+    renderCard(app)
+    fireEvent.click(screen.getByRole('button', { name: 'Add to favorites' }))
+    expect(fav.addFavorite).toHaveBeenCalledWith('hostedApp', app.id, app.name)
+    expect(navigate).not.toHaveBeenCalled()
+  })
+
+  it('asks for confirmation before removing and reports the change', async () => {
+    fav.favoritesEnabled = true
+    fav.hostedEnabled = true
+    fav.favorited = true
+    fav.removeFavorite.mockResolvedValue(true)
+    const onFavoriteChanged = vi.fn()
+    render(<HostedApplicationCard application={app} onFavoriteChanged={onFavoriteChanged} />, {
+      wrapper,
+    })
+    fireEvent.click(screen.getByRole('button', { name: 'Remove from favorites' }))
+    expect(fav.removeFavorite).not.toHaveBeenCalled()
+    fireEvent.click(await screen.findByText('Confirm'))
+    await waitFor(() => expect(onFavoriteChanged).toHaveBeenCalled())
+    expect(fav.removeFavorite).toHaveBeenCalledWith('hostedApp', app.id)
+  })
+
+  it('keeps the confirmation open and does not report the change when removal fails', async () => {
+    fav.favoritesEnabled = true
+    fav.hostedEnabled = true
+    fav.favorited = true
+    fav.removeFavorite.mockResolvedValue(false)
+    const onFavoriteChanged = vi.fn()
+    render(<HostedApplicationCard application={app} onFavoriteChanged={onFavoriteChanged} />, {
+      wrapper,
+    })
+    fireEvent.click(screen.getByRole('button', { name: 'Remove from favorites' }))
+    fireEvent.click(await screen.findByText('Confirm'))
+    await waitFor(() => expect(fav.removeFavorite).toHaveBeenCalledWith('hostedApp', app.id))
+    expect(onFavoriteChanged).not.toHaveBeenCalled()
+    expect(screen.getByText('Confirm')).toBeInTheDocument()
+  })
+
+  it('shows no star when the hosted flag is off', () => {
+    fav.favoritesEnabled = true
+    renderCard(app)
+    expect(screen.queryByRole('button', { name: /favorites/ })).not.toBeInTheDocument()
   })
 })

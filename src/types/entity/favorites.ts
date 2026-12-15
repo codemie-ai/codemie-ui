@@ -13,10 +13,13 @@
 // limitations under the License.
 //
 
+import { HOSTED_APPS_FAVORITES_KEY } from '@/constants/favorites'
+
 export const ResourceType = {
   ASSISTANT: 'assistant',
   WORKFLOW: 'workflow',
   SKILL: 'skill',
+  HOSTED_APP: 'hostedApp',
 } as const
 
 export type ResourceType = (typeof ResourceType)[keyof typeof ResourceType]
@@ -54,6 +57,7 @@ export interface UserPreferences {
     assistants: string[]
     workflows: string[]
     skills: string[]
+    [HOSTED_APPS_FAVORITES_KEY]?: string[]
   }
 }
 

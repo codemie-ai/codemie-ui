@@ -948,7 +948,7 @@ describe('AssistantDetailsPage - Integration', () => {
       })
     })
 
-    it('keeps the assistant favorited when the confirmed remove request fails', async () => {
+    it('keeps the assistant favorited and the confirmation open when the confirmed remove request fails', async () => {
       mockAPI('GET', 'v1/config', [{ id: 'features:favorites', settings: { enabled: true } }])
       mockAPI('GET', 'v1/user', {
         user_id: 'test-user-id',
@@ -976,10 +976,14 @@ describe('AssistantDetailsPage - Integration', () => {
           expect.objectContaining({ method: 'PUT' })
         )
       })
+      expect(await screen.findByRole('dialog')).toBeInTheDocument()
+      expect(screen.getByRole('button', { name: 'Remove' })).toBeEnabled()
+
+      await user.click(screen.getByRole('button', { name: 'Cancel' }))
+
       await waitFor(() => {
         expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
       })
-
       expect(screen.getByRole('button', { name: 'Remove from favorites' })).toBeInTheDocument()
     })
   })

@@ -26,7 +26,8 @@ import RemoveFavoriteConfirmPopup from '@/components/FavoriteButton/RemoveFavori
 import PinAssistantButton from '@/components/PinAssistantButton/PinAssistantButton'
 import UnpinAssistantConfirmPopup from '@/components/PinAssistantButton/UnpinAssistantConfirmPopup'
 import { AssistantType, AssistantReaction } from '@/constants/assistants'
-import { useIsAssistantFavorited, useIsAssistantPinned } from '@/hooks/useAssistantPreferenceFlags'
+import { useIsAssistantPinned } from '@/hooks/useAssistantPreferenceFlags'
+import { useFavoriteToggle } from '@/hooks/useFavorites'
 import { useFavoritesEnabled, usePinnedAssistantsEnabled } from '@/hooks/useFeatureFlags'
 import { useVueRouter } from '@/hooks/useVueRouter'
 import {
@@ -34,8 +35,8 @@ import {
   useIsAssistantEditable,
 } from '@/pages/chat/hooks/useAssistantEditable'
 import { assistantsStore } from '@/store'
-import { favoritesStore } from '@/store/favorites'
 import { Assistant } from '@/types/entity/assistant'
+import { ResourceType } from '@/types/entity/favorites'
 import { canEdit } from '@/utils/entity'
 import { cn } from '@/utils/utils'
 
@@ -61,9 +62,8 @@ const AssistantDetailsActions = ({
   const [isFavoritesEnabled] = useFavoritesEnabled()
   const [isPinnedAssistantsEnabled] = usePinnedAssistantsEnabled()
   const [reaction, setReaction] = useState<AssistantReaction | null>(null)
-  const [showRemoveFavorite, setShowRemoveFavorite] = useState(false)
   const isPinned = useIsAssistantPinned(assistant.id)
-  const isFavorited = useIsAssistantFavorited(assistant.id)
+  const favorite = useFavoriteToggle(ResourceType.ASSISTANT, assistant.id, assistant.name)
   const [showUnpinConfirm, setShowUnpinConfirm] = useState(false)
   const isReactionsVisible = !isTemplate && assistant?.is_global
 
@@ -189,14 +189,7 @@ const AssistantDetailsActions = ({
                 />
               )}
               {isFavoritesEnabled && (
-                <FavoriteButton
-                  isFavorited={isFavorited}
-                  onToggle={() =>
-                    isFavorited
-                      ? setShowRemoveFavorite(true)
-                      : favoritesStore.addFavorite('assistant', assistant.id, assistant.name)
-                  }
-                />
+                <FavoriteButton isFavorited={favorite.isFavorited} onToggle={favorite.toggle} />
               )}
             </div>
             <AssistantActions
@@ -221,13 +214,10 @@ const AssistantDetailsActions = ({
       )}
       {isFavoritesEnabled && (
         <RemoveFavoriteConfirmPopup
-          visible={showRemoveFavorite}
+          visible={favorite.showRemove}
           entityName={assistant.name}
-          onCancel={() => setShowRemoveFavorite(false)}
-          onConfirm={() => {
-            favoritesStore.removeFavorite('assistant', assistant.id)
-            setShowRemoveFavorite(false)
-          }}
+          onCancel={favorite.cancelRemove}
+          onConfirm={favorite.confirmRemove}
         />
       )}
     </>

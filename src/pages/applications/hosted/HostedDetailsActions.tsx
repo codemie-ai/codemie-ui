@@ -15,11 +15,14 @@
 import EditSvg from '@/assets/icons/edit.svg?react'
 import OpenSvg from '@/assets/icons/open.svg?react'
 import Button from '@/components/Button'
+import FavoriteButton from '@/components/FavoriteButton/FavoriteButton'
+import RemoveFavoriteConfirmPopup from '@/components/FavoriteButton/RemoveFavoriteConfirmPopup'
 import NavigationMore from '@/components/NavigationMore/NavigationMore'
 import type { NavigationMenuItem } from '@/components/NavigationMore/NavigationMore'
 import type { HostedApplication } from '@/types/entity/hostedApplication'
 
 import { hostedActions, type HostedActionKey } from './hostedAccess'
+import { useHostedFavorite } from './useHostedFavorite'
 
 interface Props {
   application: HostedApplication
@@ -43,6 +46,7 @@ const HostedDetailsActions = ({
   onOpen,
   onAction,
 }: Props) => {
+  const favorite = useHostedFavorite(app)
   const actions = hostedActions(app)
   const has = (key: HostedActionKey) => actions.find((action) => action.key === key)
   const open = has('open')
@@ -62,6 +66,23 @@ const HostedDetailsActions = ({
           <EditSvg aria-hidden className="size-4" />
           Edit
         </Button>
+      )}
+      {favorite.showStar && (
+        <>
+          <FavoriteButton
+            isFavorited={favorite.isFavorited}
+            loading={favorite.loading}
+            onToggle={favorite.toggle}
+          />
+          {favorite.showRemove && (
+            <RemoveFavoriteConfirmPopup
+              visible
+              entityName={app.name}
+              onCancel={favorite.cancelRemove}
+              onConfirm={favorite.confirmRemove}
+            />
+          )}
+        </>
       )}
       <NavigationMore hideOnClickInside placement="bottom-end" items={menu} contextId={nameId} />
     </div>

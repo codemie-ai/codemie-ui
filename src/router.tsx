@@ -34,6 +34,7 @@ import {
   HOSTED_APPLICATION_SHARE,
   HOSTED_APPLICATION_VIEW,
   HOSTED_APPLICATIONS,
+  HOSTED_APPLICATIONS_FAVORITES,
   HOSTED_APPLICATIONS_MARKETPLACE,
   HOSTED_APPLICATIONS_NEW,
   HOSTED_APPLICATIONS_PLATFORM,
@@ -560,6 +561,7 @@ const applicationRoutes: RouteObject[] = [
   catalogRoute(HOSTED_APPLICATIONS_PROJECT, `${APPS_PATH}/project`),
   catalogRoute(HOSTED_APPLICATIONS_MARKETPLACE, `${APPS_PATH}/marketplace`),
   catalogRoute(HOSTED_APPLICATIONS_SHARED, `${APPS_PATH}/shared`),
+  catalogRoute(HOSTED_APPLICATIONS_FAVORITES, `${APPS_PATH}/favorites`),
   catalogRoute(HOSTED_APPLICATIONS_PLATFORM, `${APPS_PATH}/platform`),
   {
     id: HOSTED_APPLICATIONS_NEW,
@@ -971,6 +973,11 @@ const favoritesRoutes: RouteObject[] = [
         id: 'favorites-skills',
         path: 'favorites/skills',
         element: <FavoritesPage filter="skill" />,
+      },
+      {
+        id: 'favorites-hosted-apps',
+        path: 'favorites/hosted-apps',
+        element: <FavoritesPage filter="hostedApp" />,
       },
     ],
   },

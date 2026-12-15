@@ -988,8 +988,15 @@ describe('AssistantsListPage - Integration', () => {
         )
         .map(([, init]) => JSON.parse(init.body))
       expect(putBodies).toEqual([
-        { favorites: { assistants: ['assistant-1'], workflows: [], skills: [] } },
-        { favorites: { assistants: [], workflows: [], skills: [] } },
+        {
+          favorites: {
+            assistants: ['assistant-1'],
+            workflows: [],
+            skills: [],
+            hosted_applications: [],
+          },
+        },
+        { favorites: { assistants: [], workflows: [], skills: [], hosted_applications: [] } },
       ])
     })
 

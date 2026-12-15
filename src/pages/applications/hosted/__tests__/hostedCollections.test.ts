@@ -16,6 +16,7 @@ import { describe, expect, it, vi } from 'vitest'
 
 import { hostedApplicationsStore as store } from '@/store/hostedApplications'
 
+import { isApplicationCollection } from '../../applicationsRoutes'
 import {
   HOSTED_COLLECTIONS,
   HOSTED_FILTER_KEYS,
@@ -161,5 +162,10 @@ describe('hosted catalog collections', () => {
     expect(isHostedCollection('shared')).toBe(true)
     expect(isHostedCollection('platform')).toBe(false)
     expect(isHostedCollection('new')).toBe(false)
+  })
+
+  it('favorites is an ApplicationCollectionId but not a HostedCollectionId', () => {
+    expect(isApplicationCollection('favorites')).toBe(true)
+    expect(isHostedCollection('favorites')).toBe(false)
   })
 })

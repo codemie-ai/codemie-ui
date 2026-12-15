@@ -97,6 +97,7 @@ export const ROUTE_ID_TO_TITLE: Record<string, string> = {
   'hosted-applications-project': 'Applications',
   'hosted-applications-marketplace': 'Applications Marketplace',
   'hosted-applications-shared': 'Shared Applications',
+  'hosted-applications-favorites': 'Favorite Applications',
   'hosted-applications-platform': 'Platform Apps',
   'hosted-applications-new': 'New Application',
   'hosted-application': 'Application Details',

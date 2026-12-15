@@ -1,0 +1,246 @@
+{
+  "schema": "sdlc-factory/code-review-final@1",
+  "passed": true,
+  "decision": "approve",
+  "gate_decision": {
+    "gate": "code-review.check",
+    "decision": "approve",
+    "source": "hitl",
+    "rationale": "CR-001..CR-004 resolved; deferred toast-HTML note is pre-existing"
+  },
+  "gates": [
+    {
+      "gate": "code-review.final",
+      "decision": "request-changes",
+      "source": "hitl",
+      "rationale": "Fix CR-001..CR-004"
+    },
+    {
+      "gate": "code-review.check",
+      "decision": "approve",
+      "source": "hitl",
+      "rationale": "CR-001..CR-004 resolved; deferred toast-HTML note is pre-existing"
+    }
+  ],
+  "reviewed_head": "44cd263ba97ddd9039afa03b08408cb7171d64cb",
+  "rounds": [
+    "final",
+    "check"
+  ],
+  "rationale": "All four prior blocking findings (CR-001..CR-004) are confirmed fixed in current source: step-back is gated on fetch success, the key type uses HOSTED_APPS_FAVORITES_KEY, and the added integration tests cover step-back, fetch failure and the hosted-apps route. Tests were not executed by this round; the deferred DF-001 was not re-checked.",
+  "confidence": "high",
+  "check_confidence": "high",
+  "risk_flags": [],
+  "open": 0,
+  "closed": {
+    "fixed": 4,
+    "moot": 0,
+    "decided": 0,
+    "wont_fix": 0
+  },
+  "findings": [
+    {
+      "id": "CR-001",
+      "kind": "code",
+      "severity": "major",
+      "triage": "patch",
+      "file": "src/pages/favorites/FavoritesPage.tsx",
+      "line": 121,
+      "title": "Fetch failure steps back a page",
+      "problem": "fetchFavoriteHostedApps catches every failure and sets hostedApps = [] with no signal. loadHostedPage treats an empty list on page > 0 as an emptied page and steps back, so a transient error on page N silently navigates to N-1 and refetches. Multi-page deletions can also leave an empty view.",
+      "impact": "Users are moved to a different page on a network, 403 or flag error, and the pager can disagree with the store's stale pagination. Confirmed live for any page > 0 fetch.",
+      "recommendation": "Only step back when the fetch succeeded with an empty page; have fetchFavoriteHostedApps report success or failure, reset pagination on failure, and loop while page > 0 and the list is empty without error.",
+      "status": "resolved",
+      "check_notes": "fetchFavoriteHostedApps returns boolean (false only on catch); loadHostedPage loops back only while ok && page > 0 && empty.",
+      "fix": {
+        "change": "fetchFavoriteHostedApps returns success boolean; loadHostedPage loops back only while the fetch succeeded and the page is empty",
+        "test": "FavoritesPagePagination.integration.test.tsx: does not step back a page when the hosted fetch fails"
+      }
+    },
+    {
+      "id": "CR-002",
+      "kind": "code",
+      "severity": "major",
+      "triage": "patch",
+      "file": "src/pages/favorites/__tests__/FavoritesPagePagination.integration.test.tsx",
+      "title": "No test for hosted step-back after removal",
+      "problem": "Paging tests cover next-page fetch, single-page and flag-off only. No test removes the last item on a later hosted page and asserts the step-back refetch.",
+      "impact": "Dropping or inverting the page > 0 && empty condition would leave a 'No favorites found' state on a nonexistent page with stale pagination and no test would fail.",
+      "recommendation": "Add an integration test: load page 1 with a single hosted item, click Remove from favorites and confirm, mock page 1 empty and page 0 populated, assert page-0 items render and a request with page=0 was made.",
+      "status": "resolved",
+      "check_notes": "Integration test added for step-back after removing last item on page 1, asserting page=0 request.",
+      "fix": {
+        "change": "Added step-back integration test for removing the last item of a later hosted page",
+        "test": "FavoritesPagePagination.integration.test.tsx: steps back to the previous page when the last item of a later page is removed"
+      }
+    },
+    {
+      "id": "CR-003",
+      "kind": "code",
+      "severity": "major",
+      "triage": "patch",
+      "file": "src/pages/favorites/__tests__/FavoritesPagePagination.integration.test.tsx",
+      "title": "No test for hosted-apps route and tab",
+      "problem": "No test navigates to /favorites/hosted-apps or asserts the Hosted apps tab with both flags on; every paging test renders /favorites.",
+      "impact": "A wrong route path, activeId mismatch or broken filter === 'hostedApp' fetch/render branch would ship unnoticed.",
+      "recommendation": "Add an integration test rendering /favorites/hosted-apps with both flags on asserting hosted items and the tab, plus a flag-off case asserting the empty state.",
+      "status": "resolved",
+      "check_notes": "Tests added for /favorites/hosted-apps with both flags and with hosted flag off, plus a fetch-failure no-step-back test.",
+      "fix": {
+        "change": "Added /favorites/hosted-apps route and tab tests, flags on and hosted flag off",
+        "test": "FavoritesPagePagination.integration.test.tsx: renders the hosted items and tab on /favorites/hosted-apps"
+      }
+    },
+    {
+      "id": "CR-004",
+      "kind": "code",
+      "severity": "critical",
+      "triage": "patch",
+      "file": "src/types/entity/favorites.ts",
+      "line": 58,
+      "title": "Type key not driven by HOSTED_APPS_FAVORITES_KEY",
+      "problem": "The spec requires HOSTED_APPS_FAVORITES_KEY to be used for the UserPreferences.favorites type key (as const) so a backend rename is a one-constant change, but the type declares the literal hosted_apps?: string[].",
+      "impact": "A required spec requirement is only partially met: renaming the backend key needs edits in the type as well as the constant.",
+      "recommendation": "Declare the key via the constant, for example [HOSTED_APPS_FAVORITES_KEY]?: string[] with the constant declared as const.",
+      "status": "resolved",
+      "check_notes": "UserPreferences.favorites now declares [HOSTED_APPS_FAVORITES_KEY]?: string[]; constant is 'hosted_apps' as const.",
+      "fix": {
+        "change": "UserPreferences.favorites declares the hosted key via the HOSTED_APPS_FAVORITES_KEY computed key",
+        "test": "n/a (tsc --noEmit)"
+      }
+    }
+  ],
+  "deferred": [
+    {
+      "id": "DF-001",
+      "severity": "major",
+      "file": "src/store/favorites.ts",
+      "line": 317,
+      "title": "Toast interpolates resource name into HTML",
+      "problem": "addFavorite builds an HTML toast string from the resource name, which may be publisher-controlled, unless toaster sanitizes.",
+      "preexisting": "Same toast template already served assistants, skills and workflows before this change."
+    }
+  ],
+  "coverage_graded_at": "final",
+  "business_review": [
+    {
+      "kind": "spec",
+      "item": "Types, defaults, key map: hostedApp type/filter, optional hosted_apps, defaults, key map, ?? [] reads",
+      "status": "pass",
+      "notes": "Implemented in store/favorites.ts and store/preferences.ts"
+    },
+    {
+      "kind": "spec",
+      "item": "HOSTED_APPS_FAVORITES_KEY constant used in five places incl. the UserPreferences.favorites type key (as const)",
+      "status": "partial",
+      "notes": "Type at src/types/entity/favorites.ts:58 uses the literal hosted_apps"
+    },
+    {
+      "kind": "spec",
+      "item": "Star state: useIsHostedAppFavorited(id) shared by card and details",
+      "status": "pass",
+      "notes": "useAssistantPreferenceFlags.ts"
+    },
+    {
+      "kind": "spec",
+      "item": "Gating: star, section, tab only when favorites and hosted flags on",
+      "status": "pass",
+      "notes": "useHostedApplicationsEnabled, showStar, hostedEnabled, showHosted"
+    },
+    {
+      "kind": "spec",
+      "item": "Card star in top-right wrapper, add immediately, remove via popup then reload callback",
+      "status": "pass",
+      "notes": "CardTopRight in HostedApplicationCard.tsx"
+    },
+    {
+      "kind": "spec",
+      "item": "Details star with loading and popup like AssistantDetailsActions",
+      "status": "pass",
+      "notes": "HostedDetailsActions.tsx"
+    },
+    {
+      "kind": "spec",
+      "item": "Store: hostedApps list, pagination, fetchFavoriteHostedApps in fan-out, own flag+capability check",
+      "status": "pass",
+      "notes": "store/favorites.ts"
+    },
+    {
+      "kind": "spec",
+      "item": "Favorites page: Hosted section, tab, route, fetch effect, card with handleRefresh",
+      "status": "pass",
+      "notes": "FavoritesPage.tsx, FavoritesNavigation, router.tsx"
+    },
+    {
+      "kind": "spec",
+      "item": "Paging: Pagination on Hosted section, controls only when pages>1, reset on filter change, step back",
+      "status": "pass",
+      "notes": "HostedFavoritesGrid.tsx and loadHostedPage"
+    },
+    {
+      "kind": "spec",
+      "item": "Non-goal: no client-side access filtering of favorites items",
+      "status": "pass",
+      "notes": "list rendered as returned"
+    },
+    {
+      "kind": "story-ac",
+      "item": "AC1/AC2 (UI): star on card and details adds/toggles, state shared",
+      "status": "pass",
+      "notes": "works when hosted_apps key missing"
+    },
+    {
+      "kind": "story-ac",
+      "item": "AC3 (UI): Favorites page Hosted apps section and tab, page controls above 12 items",
+      "status": "pass",
+      "notes": "Implemented with Pagination"
+    },
+    {
+      "kind": "story-ac",
+      "item": "AC4 (UI): unstarring shows confirmation and removes from list without reload",
+      "status": "pass",
+      "notes": "RemoveFavoriteConfirmPopup in card and details"
+    },
+    {
+      "kind": "story-ac",
+      "item": "AC5/AC6 (UI): lists server results, suspended by item flag, no client filtering",
+      "status": "pass",
+      "notes": "Rendered through HostedApplicationCard"
+    },
+    {
+      "kind": "story-ac",
+      "item": "AC8: other favorites unchanged, hosted_apps preserved on toggles",
+      "status": "pass",
+      "notes": "Spread of current favorites; store test"
+    },
+    {
+      "kind": "story-ac",
+      "item": "AC9: flag off -> no star, section, tab, no hosted request",
+      "status": "pass",
+      "notes": "isHostedApplicationsEnabled check and skipErrorHandling"
+    }
+  ],
+  "standards_review": [
+    {
+      "kind": "commit-format",
+      "status": "pass",
+      "notes": "4 subjects in range all match EPMCDME-<n>: <Capitalised summary> with non-zero ticket key EPMCDME-17379"
+    },
+    {
+      "kind": "code-quality",
+      "status": "na",
+      "notes": "no .ai-run/guides/standards/code-quality.md in the repo and no ref passed; absent standard, not a gap"
+    },
+    {
+      "kind": "security",
+      "status": "pass",
+      "notes": "security-patterns.md checked against 17 changed files; no dangerous sinks in added non-test lines"
+    }
+  ],
+  "final_round": {
+    "decision": "request-changes",
+    "rationale": "All lenses and standards ran; one spec requirement is partial (HOSTED_APPS_FAVORITES_KEY not used for the type key), a swallowed hosted fetch error can step the pager back, and two paging/route paths lack tests. 1 deferred (pre-existing HTML toast template, see code-review-deferred.local.md), 11 filtered as noise.",
+    "confidence": "high",
+    "risk_flags": []
+  }
+}
