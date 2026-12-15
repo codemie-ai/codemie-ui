@@ -27,7 +27,6 @@ interface UseSharePointOAuthProps {
   setValue: UseFormSetValue<FormValues>
   initialAuthType?: string
   authType?: string
-  readOnly?: boolean
 }
 
 export interface UseSharePointOAuthReturn {
@@ -39,7 +38,6 @@ export interface UseSharePointOAuthReturn {
   stopPolling: () => void
   onAuthMethodChange: (outgoingMethod: string, incomingMethod: string) => void
   initForEditMode: (authType: string) => void
-  resetSignIn: () => void
 }
 
 const POLL_INTERVAL_MS = 2000
@@ -49,7 +47,6 @@ export const useSharePointOAuth = ({
   setValue,
   initialAuthType = SHAREPOINT_AUTH_TYPES.INTEGRATION,
   authType,
-  readOnly,
 }: UseSharePointOAuthProps): UseSharePointOAuthReturn => {
   const initialStatus: OAuthStatus =
     initialAuthType !== SHAREPOINT_AUTH_TYPES.INTEGRATION ? OAuthStatus.SUCCESS : OAuthStatus.IDLE
@@ -104,8 +101,6 @@ export const useSharePointOAuth = ({
             customClientId,
             tenantId
           )
-          // The sign-in was reset or restarted while this request was in flight: drop its result.
-          if (pollAliasRef.current !== alias) return
           if (data.status === OAuthStatus.SUCCESS) {
             stopPolling()
             const username = data.username ?? ''
@@ -125,7 +120,6 @@ export const useSharePointOAuth = ({
           const nextInterval = data.slow_down ? intervalSecs + 5 : intervalSecs
           pollTimerRef.current = setTimeout(attempt, nextInterval * 1000)
         } catch {
-          if (pollAliasRef.current !== alias) return
           stopPolling()
           setOauthStatus(OAuthStatus.ERROR)
           setOauthError('Polling failed. Please try again.')
@@ -139,12 +133,7 @@ export const useSharePointOAuth = ({
   const handleCustomSignIn = useCallback(
     async (customClientId?: string, tenantId?: string, alias?: string) => {
       try {
-        const data = await dataSourceStore.initiateSharePointDeviceCode(
-          customClientId,
-          tenantId,
-          readOnly
-        )
-        if (pollAliasRef.current !== alias) return
+        const data = await dataSourceStore.initiateSharePointDeviceCode(customClientId, tenantId)
         const dc: DeviceCodeState = {
           userCode: data.user_code,
           verificationUri: data.verification_uri,
@@ -160,18 +149,13 @@ export const useSharePointOAuth = ({
         setOauthError('Failed to initiate authentication. Please try again.')
       }
     },
-    [pollDeviceCode, readOnly]
+    [pollDeviceCode]
   )
 
   const handleCodemieSignIn = useCallback(
     async (customClientId?: string, tenantId?: string, alias?: string) => {
       try {
-        const data = await dataSourceStore.initiateSharePointOAuth(
-          customClientId,
-          tenantId,
-          readOnly
-        )
-        if (pollAliasRef.current !== alias) return
+        const data = await dataSourceStore.initiateSharePointOAuth(customClientId, tenantId)
 
         const popup = window.open(data.auth_url, '_blank', 'width=600,height=700')
         popupRef.current = popup
@@ -182,8 +166,6 @@ export const useSharePointOAuth = ({
 
           try {
             const result = await dataSourceStore.getSharePointOAuthStatus(data.state)
-            // The sign-in was reset or restarted while this request was in flight: drop its result.
-            if (pollAliasRef.current !== alias) return
 
             if (result.status === OAuthStatus.SUCCESS) {
               stopPolling()
@@ -210,7 +192,6 @@ export const useSharePointOAuth = ({
               setOauthError('Sign-in window was closed. Click Sign in to try again.')
             }
           } catch {
-            if (pollAliasRef.current !== alias) return
             stopPolling()
             setOauthStatus(OAuthStatus.ERROR)
             setOauthError('Polling failed. Please try again.')
@@ -221,7 +202,7 @@ export const useSharePointOAuth = ({
         setOauthError('Failed to initiate authentication. Please try again.')
       }
     },
-    [setValue, stopPolling, readOnly]
+    [setValue, stopPolling]
   )
 
   const handleSignIn = useCallback(
@@ -268,18 +249,6 @@ export const useSharePointOAuth = ({
     }
   }, [])
 
-  const resetSignIn = useCallback(() => {
-    pollAliasRef.current = ''
-    stopPolling()
-    setOauthError('')
-    setDeviceCode(null)
-    setOauthUsername('')
-    setOauthStatus(OAuthStatus.IDLE)
-    savedStatusRef.current = {}
-    savedUsernameRef.current = {}
-    setValue('sharepointAccessToken', '')
-  }, [stopPolling, setValue])
-
   return {
     oauthStatus,
     oauthUsername,
@@ -289,6 +258,5 @@ export const useSharePointOAuth = ({
     stopPolling,
     onAuthMethodChange,
     initForEditMode,
-    resetSignIn,
   }
 }

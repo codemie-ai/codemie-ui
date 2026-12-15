@@ -195,42 +195,6 @@ describe('buildCloneValues', () => {
     expect(values.siteUrl).toBe('https://s.sharepoint.com')
   })
 
-  it('clones a SharePoint source with no stored mode as full access', () => {
-    const values = buildCloneValues(
-      {
-        id: '1',
-        index_type: 'knowledge_base_sharepoint',
-        sharepoint: { site_url: 'https://s.sharepoint.com', auth_type: 'integration' },
-      } as any,
-      { isProjectVisible: visible([]) }
-    )
-    expect(values.sharepointReadOnly).toBe(false)
-  })
-
-  it('clones a SharePoint source with a null stored mode as full access', () => {
-    const values = buildCloneValues(
-      {
-        id: '1',
-        index_type: 'knowledge_base_sharepoint',
-        sharepoint: { site_url: 'https://s.sharepoint.com', read_only: null },
-      } as any,
-      { isProjectVisible: visible([]) }
-    )
-    expect(values.sharepointReadOnly).toBe(false)
-  })
-
-  it('keeps the stored SharePoint mode when cloning', () => {
-    const values = buildCloneValues(
-      {
-        id: '1',
-        index_type: 'knowledge_base_sharepoint',
-        sharepoint: { site_url: 'https://s.sharepoint.com', read_only: true },
-      } as any,
-      { isProjectVisible: visible([]) }
-    )
-    expect(values.sharepointReadOnly).toBe(true)
-  })
-
   it('carries setting_id, schedule and guardrails (assignments hold no source id)', () => {
     const values = buildCloneValues(source, { providerSchema, isProjectVisible: visible([]) })
     expect(values.setting_id).toBe('setting-1')

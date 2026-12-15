@@ -47,17 +47,6 @@ export const compareFormData = (
     normalizedInitial.setting_id = normalizedCurrent.setting_id
   }
 
-  // A SharePoint source saved without read_only keeps the flag undefined, while the form
-  // baseline may hold the UI default (true). The switch shows an unset flag as OFF, so
-  // unset -> false is not a change; unset -> true is an explicit toggle and still counts.
-  const readOnlyUnset =
-    current.sharepointReadOnly === undefined ||
-    (initial.sharepointReadOnly === undefined && current.sharepointReadOnly === false)
-  if (readOnlyUnset) {
-    delete normalizedInitial.sharepointReadOnly
-    delete normalizedCurrent.sharepointReadOnly
-  }
-
   // Skip name comparison when the name was auto-generated and the user has not
   // manually edited it — the auto-generated value filled in after the initial
   // snapshot was taken and should not be treated as a user change.

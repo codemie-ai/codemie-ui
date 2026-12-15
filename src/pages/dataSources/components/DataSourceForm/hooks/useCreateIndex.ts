@@ -30,7 +30,6 @@ import { DataSourceDetailsResponse } from '@/types/entity/dataSource'
 
 import { FormValues } from './useEditPopupForm'
 import { FULL_REINDEX } from '../DataSourceForm'
-import { isSharePointReadOnlyChanged } from '../utils/sharepointRecovery'
 
 interface UseIndexCreationProps {
   setError?: UseFormSetError<FormValues>
@@ -490,13 +489,6 @@ export const useIndexCreation = ({
     )
   }
 
-  // An edit leaves the mode out unless the user changed it, so saving something else cannot
-  // overwrite a mode another owner set in the meantime.
-  const getSharePointReadOnlyField = (values: FormValues, isEditMode: boolean) =>
-    isEditMode && !isSharePointReadOnlyChanged(values)
-      ? undefined
-      : values.sharepointReadOnly ?? undefined
-
   const createOrUpdateSharePointIndex = async (values: FormValues) => {
     const { isEditMode, isReindex, hasProjectChanged } = getIndexEditContext(index, values)
     const authType = values.sharepointAuthType ?? SHAREPOINT_AUTH_TYPES.INTEGRATION
@@ -511,7 +503,6 @@ export const useIndexCreation = ({
       include_documents: values.includeDocuments ?? true,
       include_lists: values.includeLists ?? true,
       files_filter: values.sharepointFilesFilter ?? '',
-      read_only: getSharePointReadOnlyField(values, isEditMode),
       auth_type: authType,
       ...(isMicrosoftAuth
         ? {
@@ -547,7 +538,6 @@ export const useIndexCreation = ({
       include_documents: request.include_documents,
       include_lists: request.include_lists,
       files_filter: request.files_filter,
-      read_only: request.read_only,
       auth_type: authType,
       access_token: isMicrosoftAuth ? values.sharepointAccessToken ?? '' : undefined,
       oauth_client_id:

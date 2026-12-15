@@ -86,7 +86,6 @@ export const mapDetailsToFormValues = (
     sharepointAccessToken: '',
     sharepointFilesFilter: defaults?.sharepoint?.files_filter ?? '',
     sharepointFetching: !!defaults?.is_fetching,
-    sharepointReadOnly: defaults?.sharepoint?.read_only,
     setting_id: defaults?.setting_id ?? '',
     enableCustomPrompts: !!defaults?.prompt,
     promptTemplate: defaults?.prompt ?? DEFAULT_DOCUMENTATION_PROMPT,
