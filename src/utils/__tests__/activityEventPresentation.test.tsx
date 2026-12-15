@@ -15,80 +15,21 @@
 
 import { describe, it, expect } from 'vitest'
 
+import { StatusEnum } from '@/components/StatusBadge'
+
 import {
-  getBudgetDifference,
-  getEventDisplayLabel,
+  getBudgetCategoryRow,
   getEventTargetLabel,
   getEventActorLabel,
   getEventAttributeRows,
+  getEventChangeRows,
+  getAdditionalAttributeRows,
+  getConciseAction,
+  getActionStatus,
+  SERVICE_ATTRIBUTE_KEYS,
 } from '../activityEventPresentation'
 
-describe('getBudgetDifference', () => {
-  const base = { event_type: 'budget.updated', created_at: '2026-01-01' }
-
-  it.each([
-    ['max_budget', 100, 150, '+$50.00', 'text-success-primary', '▲'],
-    ['soft_budget', 150, 100, '-$50.00', 'text-failed-primary', '▼'],
-    ['max_budget', 0, 0, '$0.00', 'text-text-primary', ''],
-    ['soft_budget', 0, 25, '+$25.00', 'text-success-primary', '▲'],
-    ['max_budget', 25, 0, '-$25.00', 'text-failed-primary', '▼'],
-    ['soft_budget', 0.3, 0.1 + 0.2, '$0.00', 'text-text-primary', ''],
-  ] as const)(
-    'formats the %s change from %s to %s',
-    (field, before, after, formattedValue, colorClassName, triangle) => {
-      expect(
-        getBudgetDifference(
-          {
-            ...base,
-            attributes: { [`previous_${field}`]: before, [`new_${field}`]: after },
-          },
-          field
-        )
-      ).toMatchObject({ formattedValue, colorClassName, triangle })
-    }
-  )
-
-  it.each([
-    { field: 'max_budget', attributes: undefined },
-    { field: 'soft_budget', attributes: null },
-    { field: 'max_budget', attributes: {} },
-    { field: 'max_budget', attributes: { previous_max_budget: 100 } },
-    { field: 'soft_budget', attributes: { new_soft_budget: 100 } },
-    {
-      field: 'max_budget',
-      attributes: { previous_max_budget: null, new_max_budget: 100 },
-    },
-    {
-      field: 'soft_budget',
-      attributes: { previous_soft_budget: '100', new_soft_budget: 150 },
-    },
-    {
-      field: 'max_budget',
-      attributes: { previous_max_budget: NaN, new_max_budget: 150 },
-    },
-    {
-      field: 'soft_budget',
-      attributes: { previous_soft_budget: 100, new_soft_budget: Infinity },
-    },
-    {
-      field: 'max_budget',
-      attributes: { previous_max_budget: -Number.MAX_VALUE, new_max_budget: Number.MAX_VALUE },
-    },
-  ] as const)(
-    'does not calculate a difference for invalid values: $attributes',
-    ({ field, attributes }) => {
-      expect(getBudgetDifference({ ...base, attributes }, field)).toBeNull()
-    }
-  )
-})
-
 describe('activityEventPresentation', () => {
-  it('falls back to a humanized event_type when label is missing (old ActivityEvent shape)', () => {
-    expect(
-      getEventDisplayLabel({ event_type: 'member_role_changed', created_at: '2026-01-01' })
-    ).toBe('Member role changed')
-  })
-
   it('prefers entity_label, falls back to entity_type/entity_id, then em dash', () => {
     expect(
       getEventTargetLabel({ event_type: 'x', entity_label: 'Budget A', created_at: '2026-01-01' })
@@ -196,5 +137,209 @@ describe('activityEventPresentation', () => {
     })
     expect(rows[0].value).not.toBe('1700000000000')
     expect(rows[0].value).not.toBe('Invalid DateTime')
+  })
+})
+
+describe('audit change presentation (EPMCDME-17817)', () => {
+  const base = { event_type: 'budget.project_budget.updated', created_at: '2026-01-01' }
+
+  describe('getEventChangeRows', () => {
+    it('builds one row per updated field from previous_/new_ attributes', () => {
+      const rows = getEventChangeRows({
+        ...base,
+        attributes: {
+          updated_fields: ['name', 'description'],
+          previous_name: 'A',
+          new_name: 'B',
+          previous_description: 'x',
+          new_description: 'y',
+        },
+      })
+      expect(rows.map((r) => [r.field, r.from, r.to])).toEqual([
+        ['Name', 'A', 'B'],
+        ['Description', 'x', 'y'],
+      ])
+    })
+
+    it('renders Unavailable when only one side is recorded', () => {
+      const rows = getEventChangeRows({
+        ...base,
+        attributes: {
+          updated_fields: ['name', 'description'],
+          new_name: 'B',
+          previous_description: 'x',
+          correlation_id: 'c-1',
+          currency: 'USD',
+        },
+      })
+      expect(rows[0]).toMatchObject({ from: 'Unavailable', to: 'B', fromAvailable: false })
+      expect(rows[1]).toMatchObject({ from: 'x', to: 'Unavailable', toAvailable: false })
+    })
+
+    it.each([
+      ['description', 'budget.project_budget.updated', 'Description changed'],
+      ['description', 'project.updated', 'Description changed'],
+      ['categories', 'budget.project_budget_group.updated', 'Category allocation changed'],
+      ['notification_owner_email', 'budget.updated', 'Notification owner email changed'],
+      [
+        'notification_owner_email',
+        'budget.project_budget_group.updated',
+        'Notification owner email changed',
+      ],
+    ])('gives name-only %s on %s the text "%s"', (field, eventType, text) => {
+      const rows = getEventChangeRows({
+        ...base,
+        event_type: eventType,
+        attributes: { updated_fields: [field] },
+      })
+      expect(rows).toHaveLength(1)
+      expect(rows[0].changedText).toBe(text)
+    })
+
+    it('keeps Unavailable → Unavailable for categories outside budget groups', () => {
+      const rows = getEventChangeRows({
+        ...base,
+        event_type: 'project.updated',
+        attributes: { updated_fields: ['categories'] },
+      })
+      expect(rows[0]).toMatchObject({ from: 'Unavailable', to: 'Unavailable' })
+      expect(rows[0].changedText).toBeUndefined()
+    })
+
+    it.each(['description', 'categories', 'notification_owner_email'])(
+      'keeps from/to for %s when either value is recorded',
+      (field) => {
+        const onlyPrev = getEventChangeRows({
+          ...base,
+          attributes: { updated_fields: [field], [`previous_${field}`]: 'x' },
+        })
+        const onlyNew = getEventChangeRows({
+          ...base,
+          attributes: { updated_fields: [field], [`new_${field}`]: 'y' },
+        })
+        expect(onlyPrev[0]).toMatchObject({ from: 'x', to: 'Unavailable' })
+        expect(onlyNew[0]).toMatchObject({ from: 'Unavailable', to: 'y' })
+        expect(onlyPrev[0].changedText).toBeUndefined()
+        expect(onlyNew[0].changedText).toBeUndefined()
+      }
+    )
+
+    it('keeps Unavailable → Unavailable for name without values', () => {
+      const rows = getEventChangeRows({ ...base, attributes: { updated_fields: ['name'] } })
+      expect(rows[0]).toMatchObject({ from: 'Unavailable', to: 'Unavailable' })
+      expect(rows[0].changedText).toBeUndefined()
+    })
+
+    it('returns [] without updated_fields and never emits service keys', () => {
+      expect(
+        getEventChangeRows({ ...base, attributes: { correlation_id: 'c', currency: 'USD' } })
+      ).toEqual([])
+      expect(getEventChangeRows({ ...base })).toEqual([])
+      const rows = getEventChangeRows({
+        ...base,
+        attributes: { updated_fields: ['name'], correlation_id: 'c', currency: 'USD' },
+      })
+      expect(JSON.stringify(rows)).not.toMatch(/correlation|currency/i)
+    })
+  })
+
+  describe('getAdditionalAttributeRows', () => {
+    const event = {
+      ...base,
+      attributes: {
+        updated_fields: ['name'],
+        previous_name: 'A',
+        new_name: 'B',
+        correlation_id: 'c-1',
+        currency: 'USD',
+        note: 'hello',
+      },
+    }
+
+    it('excludes service keys, updated_fields and consumed change keys', () => {
+      expect(SERVICE_ATTRIBUTE_KEYS).toEqual(['correlation_id', 'currency'])
+      expect(getAdditionalAttributeRows(event)).toEqual([{ label: 'Note', value: 'hello' }])
+    })
+
+    it('leaves getEventAttributeRows unchanged (still returns service keys)', () => {
+      const labels = getEventAttributeRows(event).map((r) => r.label)
+      expect(labels).toEqual(expect.arrayContaining(['Correlation id', 'Currency']))
+    })
+  })
+
+  describe('getBudgetCategoryRow', () => {
+    it('derives the category from entity_label when attributes lack budget_category', () => {
+      expect(
+        getBudgetCategoryRow({ ...base, entity_label: 'audit-verify/premium_models' })
+      ).toEqual({ label: 'Category', value: 'premium_models' })
+    })
+
+    it('prefers attributes.budget_category and drops the duplicate "Budget category" row', () => {
+      const event = {
+        ...base,
+        event_type: 'budget.project_budget.rebalanced',
+        entity_label: 'audit-verify/other',
+        attributes: { budget_category: 'cli', note: 'n' },
+      }
+      expect(getBudgetCategoryRow(event)).toEqual({ label: 'Category', value: 'cli' })
+      expect(getAdditionalAttributeRows(event)).toEqual([{ label: 'Note', value: 'n' }])
+    })
+
+    it('returns null for budget group events', () => {
+      expect(
+        getBudgetCategoryRow({
+          ...base,
+          event_type: 'budget.project_budget_group.updated',
+          entity_label: 'audit-test-budget',
+        })
+      ).toBeNull()
+      expect(
+        getBudgetCategoryRow({
+          ...base,
+          event_type: 'budget.project_budget_group.updated',
+          entity_label: 'a/b',
+        })
+      ).toBeNull()
+    })
+
+    it('trims whitespace around attributes.budget_category', () => {
+      expect(getBudgetCategoryRow({ ...base, attributes: { budget_category: ' cli ' } })).toEqual({
+        label: 'Category',
+        value: 'cli',
+      })
+    })
+
+    it('returns null when there is no category source', () => {
+      expect(getBudgetCategoryRow({ ...base, entity_label: 'audit-verify' })).toBeNull()
+      expect(getBudgetCategoryRow({ ...base, attributes: { budget_category: '' } })).toBeNull()
+    })
+  })
+
+  describe('getConciseAction', () => {
+    it('maps known event types and falls back for unknown ones', () => {
+      expect(getConciseAction('user.login', 'x')).toBe('Login')
+      expect(getConciseAction('something.else', 'Fallback')).toBe('Fallback')
+    })
+  })
+
+  describe('getActionStatus', () => {
+    it.each(['project.created', 'budget.project_budget_group.created'])(
+      'colors %s as Success',
+      (type) => expect(getActionStatus(type)).toBe(StatusEnum.Success)
+    )
+
+    it.each(['project.deleted', 'user.project.removed'])('colors %s as Error', (type) =>
+      expect(getActionStatus(type)).toBe(StatusEnum.Error)
+    )
+
+    it.each(['project.updated', 'budget.project_budget.updated', 'user.project.role_updated'])(
+      'keeps mapped %s as InProgress',
+      (type) => expect(getActionStatus(type)).toBe(StatusEnum.InProgress)
+    )
+
+    it.each(['user.login', 'user.project.assigned', 'something.unknown'])(
+      'leaves %s gray (NotStarted)',
+      (type) => expect(getActionStatus(type)).toBe(StatusEnum.NotStarted)
+    )
   })
 })

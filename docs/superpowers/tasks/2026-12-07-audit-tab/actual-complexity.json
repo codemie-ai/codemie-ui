@@ -1,0 +1,23 @@
+{
+  "schema": 1,
+  "generated": "2026-12-07T00:00:00Z",
+  "dimensions": {
+    "component_scope":      { "score": 4, "label": "L" },
+    "requirements_clarity": { "score": 3, "label": "M" },
+    "technical_risk":       { "score": 3, "label": "M" },
+    "file_change_estimate": { "score": 6, "label": "XXL" },
+    "dependencies":         { "score": 1, "label": "XS" },
+    "affected_layers":      { "score": 2, "label": "S" }
+  },
+  "total": 19,
+  "size": "M",
+  "band_range": "15-20",
+  "files_changed": 17,
+  "routing": "brainstorming",
+  "key_reasoning": [
+    { "dimension": "component_scope", "reason": "New ProjectAuditSection plus shared Table, Pagination and activityEventPresentation utilities, router/routes and navigation, and removal of ProjectActivityHistoryModal." },
+    { "dimension": "file_change_estimate", "reason": "17 files changed per diffstat (about 1195 insertions, 1395 deletions), spanning components, pages, utils, constants and config." }
+  ],
+  "red_flags_applied": ["Touches core shared utilities (Table, Pagination): considered for Component Scope, already at L"],
+  "split_recommendation": null
+}

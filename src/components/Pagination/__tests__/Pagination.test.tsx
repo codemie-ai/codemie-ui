@@ -168,4 +168,26 @@ describe('Pagination', () => {
     fireEvent.click(options[2])
     expect(status).toHaveTextContent(`${label} selected`)
   })
+
+  describe('totalCount', () => {
+    it('shows "of N items" next to the per-page selector when totalCount is provided', () => {
+      render(
+        <Pagination
+          currentPage={0}
+          totalPages={10}
+          setPage={mockSetPage}
+          perPage={12}
+          totalCount={120}
+        />
+      )
+
+      expect(screen.getByText('of 120 items')).toBeInTheDocument()
+    })
+
+    it('does not show the total when totalCount is omitted', () => {
+      render(<Pagination currentPage={0} totalPages={10} setPage={mockSetPage} perPage={12} />)
+
+      expect(screen.queryByText(/of \d+ items?/)).not.toBeInTheDocument()
+    })
+  })
 })

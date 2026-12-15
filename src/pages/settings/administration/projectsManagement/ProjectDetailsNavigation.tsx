@@ -7,6 +7,7 @@ import {
   PROJECTS_MANAGEMENT_BUDGETS,
   PROJECTS_MANAGEMENT_DETAIL,
   PROJECTS_MANAGEMENT_INTEGRATIONS,
+  PROJECTS_MANAGEMENT_AUDIT,
   PROJECTS_MANAGEMENT_MEMBERS,
   PROJECTS_MANAGEMENT_MODELS,
   PROJECTS_MANAGEMENT_OVERVIEW,
@@ -20,6 +21,7 @@ export enum ProjectDetailsTab {
   Models = 'models',
   Budgets = 'budgets',
   Integrations = 'integrations',
+  Audit = 'audit',
 }
 
 /**
@@ -40,6 +42,7 @@ export const PROJECT_DETAILS_TABS: ReadonlyArray<{
     label: 'Integrations',
     route: PROJECTS_MANAGEMENT_INTEGRATIONS,
   },
+  { id: ProjectDetailsTab.Audit, label: 'Audit', route: PROJECTS_MANAGEMENT_AUDIT },
 ]
 
 const TAB_BY_ROUTE: Record<string, ProjectDetailsTab> = {
@@ -49,6 +52,7 @@ const TAB_BY_ROUTE: Record<string, ProjectDetailsTab> = {
   [PROJECTS_MANAGEMENT_MODELS]: ProjectDetailsTab.Models,
   [PROJECTS_MANAGEMENT_BUDGETS]: ProjectDetailsTab.Budgets,
   [PROJECTS_MANAGEMENT_INTEGRATIONS]: ProjectDetailsTab.Integrations,
+  [PROJECTS_MANAGEMENT_AUDIT]: ProjectDetailsTab.Audit,
 }
 
 export const getProjectDetailsTab = (routeName: string): ProjectDetailsTab =>

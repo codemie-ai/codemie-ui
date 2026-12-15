@@ -42,7 +42,7 @@ import { getProjectDisplayName } from '@/utils/projectDisplayName'
 import toaster from '@/utils/toaster'
 import { cn } from '@/utils/utils'
 
-import ProjectActivityHistoryModal from './projectsManagement/components/ProjectActivityHistoryModal'
+import ProjectAuditSection from './projectsManagement/ProjectAuditSection'
 import ProjectBudgetsSection, {
   ProjectBudgetsAccess,
 } from './projectsManagement/ProjectBudgetsSection'
@@ -62,17 +62,20 @@ const getVisibleTabs = ({
   canManageProject,
   canViewBudgets,
   isModelsConfigEnabled,
+  canViewAudit,
 }: {
   isPersonalProject: boolean
   canManageProject: boolean
   canViewBudgets: boolean
   isModelsConfigEnabled: boolean
+  canViewAudit: boolean
 }): ProjectDetailsTab[] => [
   ProjectDetailsTab.Overview,
   ...(isPersonalProject ? [] : [ProjectDetailsTab.Members]),
   ...(canManageProject && isModelsConfigEnabled ? [ProjectDetailsTab.Models] : []),
   ...(canViewBudgets ? [ProjectDetailsTab.Budgets] : []),
   ...(canManageProject ? [ProjectDetailsTab.Integrations] : []),
+  ...(canViewAudit ? [ProjectDetailsTab.Audit] : []),
 ]
 
 const resolveBudgetsAccess = ({
@@ -102,12 +105,13 @@ const ProjectDetailsPage = () => {
   const [project, setProject] = useState<ProjectDetail | null>(null)
   const [loading, setLoading] = useState(true)
   const [isEditPopupVisible, setIsEditPopupVisible] = useState(false)
-  const [isHistoryOpen, setIsHistoryOpen] = useState(false)
   const [budgets, setBudgets] = useState<ProjectBudget[]>([])
   // 'ready' only after a successful budget load in the current Members visit: `budgets` can still
   // hold the previous visit's list while the reload is in flight.
   const [budgetStatus, setBudgetStatus] = useState<'loading' | 'ready' | 'error'>('loading')
   const budgetsRequestId = useRef(0)
+  // Bumped after each successful save so the mounted Audit tab reloads its events.
+  const [auditRefreshKey, setAuditRefreshKey] = useState(0)
 
   const isPersonalProject = project?.project_type === ProjectType.PERSONAL
   const isAdmin = currentUser?.isAdmin ?? false
@@ -119,6 +123,10 @@ const ProjectDetailsPage = () => {
     isBudgetManagementEnabled &&
     !isPersonalProject &&
     (isAdmin || isMaintainer || isAuditor || isProjectAdmin)
+  const canViewAudit =
+    !isPersonalProject &&
+    !!project?.project_instance_id &&
+    (isAdmin || isMaintainer || isProjectAdmin)
   // Maintainers get full budget control; admins and project admins keep the reduced
   // "distribution" capability (redistribute an existing budget's member split, EPMCDME-13962)
   // instead of losing budget management entirely — resolveBudgetsAccess is the single source
@@ -131,6 +139,7 @@ const ProjectDetailsPage = () => {
     canManageProject,
     canViewBudgets,
     isModelsConfigEnabled,
+    canViewAudit,
   })
   const canOpenActiveTab = visibleTabs.includes(activeTab)
 
@@ -217,6 +226,7 @@ const ProjectDetailsPage = () => {
         return false
       }
       toaster.info(`Project ${updatedProject.name} updated successfully`)
+      setAuditRefreshKey((key) => key + 1)
       setIsEditPopupVisible(false)
 
       projectDisplayNamesStore.invalidate(project.name)
@@ -266,6 +276,7 @@ const ProjectDetailsPage = () => {
   }
 
   const isMembersView = activeTab === ProjectDetailsTab.Members && canOpenActiveTab
+  const isAuditView = activeTab === ProjectDetailsTab.Audit && canOpenActiveTab
 
   const tabContent = (
     <>
@@ -317,6 +328,15 @@ const ProjectDetailsPage = () => {
           />
         </div>
       )}
+      {activeTab === ProjectDetailsTab.Audit && canOpenActiveTab && project.project_instance_id && (
+        // Fill the remaining height so only the audit table rows scroll, not the page.
+        <div className="flex min-h-0 flex-1 flex-col">
+          <ProjectAuditSection
+            projectInstanceId={project.project_instance_id}
+            refreshKey={auditRefreshKey}
+          />
+        </div>
+      )}
       {!canOpenActiveTab && (
         <div className="pt-6 text-sm text-text-quaternary">
           {isPersonalProject
@@ -334,13 +354,6 @@ const ProjectDetailsPage = () => {
         onBack={handleBack}
         rightContent={
           <div className="flex gap-2">
-            {!isPersonalProject &&
-              project.project_instance_id &&
-              (isAdmin || isMaintainer || isProjectAdmin) && (
-                <Button size={ButtonSize.MEDIUM} onClick={() => setIsHistoryOpen(true)}>
-                  History
-                </Button>
-              )}
             {canManageProject && (
               <Button size={ButtonSize.MEDIUM} onClick={() => setIsEditPopupVisible(true)}>
                 Edit Project
@@ -348,7 +361,11 @@ const ProjectDetailsPage = () => {
             )}
           </div>
         }
-        content={<div className={cn(isMembersView && 'flex h-full flex-col')}>{tabContent}</div>}
+        content={
+          <div className={cn((isMembersView || isAuditView) && 'flex h-full flex-col')}>
+            {tabContent}
+          </div>
+        }
       />
 
       <ProjectModal
@@ -357,15 +374,6 @@ const ProjectDetailsPage = () => {
         onHide={() => setIsEditPopupVisible(false)}
         onSubmit={handleSaveProject}
       />
-
-      {isHistoryOpen && project.project_instance_id && (
-        <ProjectActivityHistoryModal
-          key={project.project_instance_id}
-          projectInstanceId={project.project_instance_id}
-          projectName={project.name}
-          onHide={() => setIsHistoryOpen(false)}
-        />
-      )}
     </>
   )
 }

@@ -205,6 +205,59 @@ describe('Table alwaysShowPerPage', () => {
   })
 })
 
+describe('Table showTotalCount', () => {
+  const pagination = { page: 0, perPage: 10, totalPages: 3, totalCount: 25 }
+
+  afterEach(() => cleanup())
+
+  it('does not show "of N items" when only pagination.totalCount is passed', () => {
+    render(
+      <Table
+        items={[]}
+        columnDefinitions={[]}
+        pagination={pagination}
+        onPaginationChange={vi.fn()}
+      />
+    )
+    expect(screen.queryByText(/of 25 items/)).not.toBeInTheDocument()
+  })
+
+  it('shows "of N items" when showTotalCount is set', () => {
+    render(
+      <Table
+        items={[]}
+        columnDefinitions={[]}
+        pagination={pagination}
+        onPaginationChange={vi.fn()}
+        showTotalCount
+      />
+    )
+    expect(screen.getByText('of 25 items')).toBeInTheDocument()
+  })
+
+  it('keeps lazy select-all working without showTotalCount', () => {
+    const onSelectAllChange = vi.fn()
+    render(
+      <Table
+        items={[{ id: 'a', name: 'A' }]}
+        columnDefinitions={[
+          { key: 'select', type: DefinitionTypes.Selection },
+          { key: 'name', type: DefinitionTypes.String, label: 'Name' },
+        ]}
+        pagination={pagination}
+        onPaginationChange={vi.fn()}
+        selected={[]}
+        onSelectRow={vi.fn()}
+        isAllSelected={false}
+        onSelectAllChange={onSelectAllChange}
+      />
+    )
+    expect(screen.queryByText(/of 25 items/)).not.toBeInTheDocument()
+    fireEvent.click(screen.getAllByRole('checkbox')[0])
+    expect(onSelectAllChange).toHaveBeenCalled()
+  })
+})
+
 const selectionItems = [
   { id: 'plain', name: 'Plain model' },
   { id: 'router', name: 'Router' },

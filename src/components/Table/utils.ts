@@ -68,6 +68,7 @@ const referenceKeys = [
   'emptyState',
   'paginationTestId',
   'rowClassName',
+  'showTotalCount',
 ] as const satisfies ReadonlyArray<keyof TableProps<unknown>>
 
 // Props compared by value, since callers commonly pass a fresh object/array each render.

@@ -674,6 +674,11 @@ const settingsRoutes: RouteObject[] = [
     Component: ProjectDetailsPage,
   },
   {
+    id: 'projects-management-audit',
+    path: '/settings/administration/projects/:projectName/audit',
+    Component: ProjectDetailsPage,
+  },
+  {
     id: 'cost-centers-management',
     path: '/settings/administration/cost-centers',
     element: (

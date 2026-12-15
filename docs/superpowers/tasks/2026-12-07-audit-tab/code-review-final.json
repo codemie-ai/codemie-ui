@@ -1,0 +1,246 @@
+{
+  "schema": "sdlc-factory/code-review-final@1",
+  "passed": true,
+  "decision": "approve",
+  "gate_decision": {
+    "gate": "code-review.check",
+    "decision": "approve",
+    "source": "hitl",
+    "rationale": "User approved; CR-001/004/005 resolved; CR-003/006/007 fix-later for MR notes"
+  },
+  "gates": [
+    {
+      "gate": "code-review.final",
+      "decision": "request-changes",
+      "source": "hitl",
+      "rationale": "Fix round for CR-001, CR-004, CR-005 (fix-now, tests first). CR-002 accepted: forceRerender and the pipe-joined event-type option values are kept; removing forceRerender made 17 of 19 section tests fail because store mutations do not re-render useSnapshot on their own, and the pipe-joined values group event types sharing one concise label into a single Action option so splitting would duplicate options. CR-008 accepted: grouped-event shapes after backend 17522 unverified, tab must work before and after it. Fix-later, carry into MR notes: CR-003 Clear filters hidden when only sort differs from default; CR-006 Domain row and ID label untested; CR-007 date split assumes a comma in the formatted date."
+    },
+    {
+      "gate": "code-review.check",
+      "decision": "approve",
+      "source": "hitl",
+      "rationale": "User approved; CR-001/004/005 resolved; CR-003/006/007 fix-later for MR notes"
+    }
+  ],
+  "reviewed_head": "c8c7baf082651678b16174cacadc8c8acdd264bc",
+  "rounds": [
+    "final",
+    "check"
+  ],
+  "rationale": "The only blocking finding, CR-001, is resolved. Badge status now comes from the same event-type map as the labels, and a parametrized test covers it. Advisory CR-004 and CR-005 are also resolved. Grading used the fix-up diff rather than a full re-read of HEAD, so confidence is medium.",
+  "confidence": "medium",
+  "check_confidence": "medium",
+  "risk_flags": [],
+  "open": 0,
+  "closed": {
+    "fixed": 1,
+    "moot": 0,
+    "decided": 0,
+    "wont_fix": 0
+  },
+  "findings": [
+    {
+      "id": "CR-001",
+      "kind": "code",
+      "severity": "major",
+      "triage": "patch",
+      "file": "src/pages/settings/administration/projectsManagement/ProjectAuditSection.tsx",
+      "line": 160,
+      "title": "Action badge status not derived from event-type map",
+      "problem": "The spec requires Area/Action options and Action badges to derive from one event-type map. getActionStatus classifies badges with its own regexes over event_type, separate from EVENT_TYPE_ACTION_LABELS. The \\b boundaries do not match inside snake_case types such as project_created, so some events can fall to NotStarted. No test asserts the status for created, deleted or updated types.",
+      "impact": "Adding or renaming an event type touches several places, and action colours can be wrong with no failing test. The wrong-colour case depends on real event_type names, which were not confirmed.",
+      "recommendation": "Derive badge status from the same event-type map as the labels (regex only as fallback) and add a parametrized test asserting StatusBadge status for created, deleted and updated event types.",
+      "status": "resolved",
+      "check_notes": "getActionStatus now reads EVENT_TYPE_ACTIONS in activityEventPresentation.tsx; the regex is removed. Parametrized badge test added.",
+      "disposition": {
+        "rationale": "recommended action accepted",
+        "source": "hitl",
+        "action": "fix-now"
+      }
+    },
+    {
+      "id": "CR-002",
+      "kind": "code",
+      "severity": "minor",
+      "triage": "advisory",
+      "type": "question",
+      "file": "src/pages/settings/administration/projectsManagement/ProjectAuditSection.tsx",
+      "line": 290,
+      "title": "Retained forceRerender and pipe-joined values unrecorded",
+      "problem": "The spec says to remove forceRerender and the '|'-joined option values, or record why they stay in decisions.jsonl. Both stay and no decisions record is visible. Two event types sharing a label collapse into one option, and a type containing '|' would break the split.",
+      "impact": "Accepted per the task (removal broke tests); only the record is missing. Reachability of the label-collision case unconfirmed.",
+      "recommendation": "Question: confirm the decisions.jsonl entry exists for keeping both.",
+      "status": "wont-fix",
+      "disposition": {
+        "rationale": "recommended action accepted",
+        "source": "hitl",
+        "action": "accept"
+      }
+    },
+    {
+      "id": "CR-003",
+      "kind": "code",
+      "severity": "minor",
+      "triage": "advisory",
+      "file": "src/pages/settings/administration/projectsManagement/ProjectAuditSection.tsx",
+      "line": 360,
+      "title": "Clear filters hidden when only sort changed",
+      "problem": "hasActiveFilters omits sortDir !== 'desc', so with only ascending sort the Clear filters button is not shown and the sort reset in clearFilters cannot be reached.",
+      "impact": "Workaround: click the sort header again. No data impact.",
+      "recommendation": "Show Clear filters when sortDir differs from desc, keeping the empty-state wording keyed on real filters.",
+      "status": "wont-fix",
+      "disposition": {
+        "rationale": "recommended action accepted",
+        "source": "hitl",
+        "action": "fix-later"
+      }
+    },
+    {
+      "id": "CR-004",
+      "kind": "code",
+      "severity": "minor",
+      "triage": "advisory",
+      "file": "src/pages/settings/administration/projectsManagement/ProjectAuditSection.tsx",
+      "line": 414,
+      "title": "Pager shows of 0 items while loading",
+      "problem": "showTotalCount renders pagination.totalCount, which is 0 until the first response and after an error.",
+      "impact": "Cosmetic and transient; the table shows a loading state at the same time.",
+      "recommendation": "Pass showTotalCount={!loading} or hide the count until a response arrives.",
+      "status": "resolved",
+      "check_notes": "showTotalCount={!loading}; test asserts no 'of 0 items' while the first request is pending.",
+      "disposition": {
+        "rationale": "user chose fix-now",
+        "source": "hitl",
+        "action": "fix-now"
+      }
+    },
+    {
+      "id": "CR-005",
+      "kind": "code",
+      "severity": "minor",
+      "triage": "advisory",
+      "file": "src/pages/settings/administration/projectsManagement/ProjectAuditSection.tsx",
+      "line": 421,
+      "title": "Per-page change fires two requests",
+      "problem": "onPaginationChange calls setPerPage and loadLive directly. The perPage change then re-runs the filter effect, which calls loadLive(0, perPage) again.",
+      "impact": "One redundant request; the store aborts the earlier one and the final result is page 0, so the outcome is correct.",
+      "recommendation": "When the page size changes, only call setPerPage and let the effect load.",
+      "status": "resolved",
+      "check_notes": "A page-size change now only calls setPerPage and returns, so the effect does the load; test asserts exactly one request.",
+      "disposition": {
+        "rationale": "user chose fix-now",
+        "source": "hitl",
+        "action": "fix-now"
+      }
+    },
+    {
+      "id": "CR-006",
+      "kind": "code",
+      "severity": "minor",
+      "triage": "advisory",
+      "file": "src/pages/settings/administration/projectsManagement/ProjectAuditSection.tsx",
+      "title": "Domain row and ID label untested",
+      "problem": "Tests only use events with domain equal to category. The Domain-row branch in getAuditAttributeRows and the Id to ID label rewrite are never exercised.",
+      "impact": "An inverted domain!==category condition would pass the suite.",
+      "recommendation": "Add tests for a differing domain, an equal domain (no Domain label) and an Id-style attribute.",
+      "status": "wont-fix",
+      "disposition": {
+        "rationale": "recommended action accepted",
+        "source": "hitl",
+        "action": "fix-later"
+      }
+    },
+    {
+      "id": "CR-007",
+      "kind": "code",
+      "severity": "minor",
+      "triage": "advisory",
+      "file": "src/pages/settings/administration/projectsManagement/ProjectAuditSection.tsx",
+      "title": "Date split assumes comma in formatted date",
+      "problem": "renderDateTime splits the formatted date on ', '. A user date-format preference without a comma could drop the time or put everything on one line. The old preference test was deleted with the modal.",
+      "impact": "Depends on user date format; reachability unconfirmed.",
+      "recommendation": "Format date and time separately, or add a test per supported preference.",
+      "status": "wont-fix",
+      "disposition": {
+        "rationale": "recommended action accepted",
+        "source": "hitl",
+        "action": "fix-later"
+      }
+    },
+    {
+      "id": "CR-008",
+      "kind": "code",
+      "severity": "minor",
+      "triage": "advisory",
+      "type": "question",
+      "file": "src/pages/settings/administration/projectsManagement/ProjectAuditSection.tsx",
+      "title": "Grouped-event shapes after backend 17522 unverified",
+      "problem": "The spec says the tab works before and after backend 17522. Only the ignore-list guards unknown keys, and no test covers grouped-event shapes.",
+      "impact": "Not verifiable from the diff; reachability unconfirmed.",
+      "recommendation": "Question: is a grouped-event fixture needed now, or does it wait for 17522?",
+      "status": "wont-fix",
+      "disposition": {
+        "rationale": "recommended action accepted",
+        "source": "hitl",
+        "action": "accept"
+      }
+    }
+  ],
+  "deferred": [],
+  "coverage_graded_at": "final",
+  "business_review": [
+    {
+      "kind": "spec",
+      "item": "Event-to-row mapping in one function; Area/Action options and Action badges derive from one event-type map",
+      "status": "partial",
+      "notes": "Badge status uses separate regex getActionStatus; no single mapping"
+    },
+    {
+      "kind": "spec",
+      "item": "forceRerender and '|'-joined values removed if behaviour-neutral, else recorded in decisions.jsonl",
+      "status": "partial",
+      "notes": "Both retained (accepted); decisions record not visible in diff"
+    },
+    {
+      "kind": "spec",
+      "item": "Tab works before and after backend 17522",
+      "status": "partial",
+      "notes": "No evidence for grouped-event shapes"
+    },
+    {
+      "kind": "story-ac",
+      "item": "AC8 ActivityEventsPage and existing presentation tests pass unchanged",
+      "status": "pending-stage-7",
+      "notes": "Test run is Stage 7 evidence"
+    },
+    {
+      "kind": "story-ac",
+      "item": "AC10 typecheck, lint, focused Vitest suites pass, each gate separate",
+      "status": "pending-stage-7",
+      "notes": "Execution evidence owned by Stage 7"
+    }
+  ],
+  "standards_review": [
+    {
+      "kind": "commit-format",
+      "status": "pass",
+      "notes": "6 subjects in range match EPMCDME-<n>: <Capitalised summary> with non-zero ticket number"
+    },
+    {
+      "kind": "code-quality",
+      "status": "na",
+      "notes": "no .ai-run/guides/standards/code-quality.md in repo and no ref passed; absent standard"
+    },
+    {
+      "kind": "security",
+      "status": "na",
+      "notes": "no .ai-run/guides/security/security-practices.md in repo and no ref passed; grep of key changed files found no HTML sinks, eval, redirects or location writes"
+    }
+  ],
+  "final_round": {
+    "decision": "request-changes",
+    "rationale": "All four lenses and standards ran. One blocking finding: Action badge status comes from a regex separate from the event-type map, which the spec requires as one source, and it has no test. 7 advisory (inside the 8 findings), 0 deferred, 3 dismissed (see code-review-dismissed.local.md); reachability checked for the key candidates only.",
+    "confidence": "medium",
+    "risk_flags": []
+  }
+}

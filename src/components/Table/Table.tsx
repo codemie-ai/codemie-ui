@@ -211,6 +211,8 @@ export interface TableProps<T = TableItem> {
   alwaysShowPerPage?: PaginationProps['alwaysShowPerPage']
   paginationVariant?: PaginationProps['variant']
   pagination?: { page: number; totalPages: number; perPage: number; totalCount?: number }
+  /** Shows "of N items" in the pager using `pagination.totalCount`. Off by default. */
+  showTotalCount?: boolean
   embedded?: boolean
   noWrap?: boolean
   footer?: React.ReactNode
@@ -245,6 +247,8 @@ export interface TableProps<T = TableItem> {
   isModalFooter?: boolean
 }
 
+const pickTotalCount = (show: boolean, totalCount?: number) => (show ? totalCount : undefined)
+
 const Table = <T,>({
   columnDefinitions,
   items,
@@ -253,6 +257,7 @@ const Table = <T,>({
   innerPagination,
   loading = false,
   pagination,
+  showTotalCount = false,
   perPageOptions,
   alwaysShowPerPage,
   paginationVariant,
@@ -324,6 +329,7 @@ const Table = <T,>({
   const paginationProps = {
     perPageOptions,
     alwaysShowPerPage,
+    totalCount: pickTotalCount(showTotalCount, pagination?.totalCount),
     setPage: onPaginationChange!,
     currentPage: pagination?.page ?? 0,
     totalPages: pagination?.totalPages ?? 0,

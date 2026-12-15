@@ -14,7 +14,6 @@
 //
 
 import { act, render, screen, waitFor } from '@testing-library/react'
-import userEvent from '@testing-library/user-event'
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest'
 
 import { FEATURE_FLAGS } from '@/constants/featureFlags'
@@ -60,6 +59,14 @@ vi.mock('@/pages/settings/administration/projectsManagement/ProjectBudgetsSectio
     return <div data-testid="project-budgets-section" data-access={props.access} />
   },
   ProjectBudgetManagementControl: () => <div data-testid="project-budget-management-control" />,
+}))
+
+const projectAuditSectionMock = vi.hoisted(() => vi.fn())
+vi.mock('@/pages/settings/administration/projectsManagement/ProjectAuditSection', () => ({
+  default: (props: any) => {
+    projectAuditSectionMock(props)
+    return <div data-testid="project-audit-section" />
+  },
 }))
 
 vi.mock('@/hooks/useVueRouter', () => ({
@@ -855,7 +862,15 @@ describe('budgetsAccess — project-admin access control (EPMCDME-13962)', () =>
   })
 })
 
-describe('ProjectDetailsPage — activity history entry point (EPMCDME-14326)', () => {
+describe('ProjectDetailsPage — audit tab (EPMCDME-17817)', () => {
+  const asUser = (overrides: Record<string, unknown>) => ({
+    isAdmin: false,
+    isMaintainer: false,
+    isAuditor: false,
+    applicationsAdmin: [],
+    ...overrides,
+  })
+
   beforeEach(() => {
     vi.clearAllMocks()
     routeState.name = 'projects-management-detail'
@@ -868,64 +883,55 @@ describe('ProjectDetailsPage — activity history entry point (EPMCDME-14326)', 
   })
 
   it.each([
-    {
-      role: 'platform admin',
-      user: { isAdmin: true, isMaintainer: false, isAuditor: false, applicationsAdmin: [] },
-    },
-    {
-      role: 'maintainer',
-      user: { isAdmin: false, isMaintainer: true, isAuditor: false, applicationsAdmin: [] },
-    },
-    {
-      role: 'project admin',
-      user: {
-        isAdmin: false,
-        isMaintainer: false,
-        isAuditor: false,
-        applicationsAdmin: ['Test Project'],
-      },
-    },
-  ])('shows History to a $role', async ({ user }) => {
-    mockUserStore.user = user
+    ['admin', { isAdmin: true }],
+    ['maintainer', { isMaintainer: true }],
+    ['project admin', { applicationsAdmin: ['Test Project'] }],
+  ])('shows the Audit tab and no History button for %s', async (_label, overrides) => {
+    mockUserStore.user = asUser(overrides)
 
     render(<ProjectDetailsPage />)
 
-    expect(await screen.findByRole('button', { name: /history/i })).toBeInTheDocument()
+    expect(await screen.findByRole('tab', { name: /audit/i })).toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: /history/i })).not.toBeInTheDocument()
+  })
+
+  it('gives the Audit section a new refreshKey after a successful save', async () => {
+    routeState.name = 'projects-management-audit'
+    mockUserStore.user = asUser({ isAdmin: true })
+
+    render(<ProjectDetailsPage />)
+
+    await screen.findByTestId('project-audit-section')
+    const initialKey = projectAuditSectionMock.mock.calls.at(-1)![0].refreshKey
+    await waitFor(() => expect(projectModalMock).toHaveBeenCalled())
+
+    const { onSubmit } = projectModalMock.mock.calls.at(-1)![0]
+    await act(async () => {
+      await onSubmit({
+        name: 'Test Project',
+        description: 'Project description',
+        cost_center_id: 'cc-1',
+        enforce_member_spend_limits: true,
+      })
+    })
+
+    expect(projectAuditSectionMock.mock.calls.at(-1)![0].refreshKey).not.toBe(initialKey)
   })
 
   it.each([
-    {
-      role: 'auditor',
-      user: { isAdmin: false, isMaintainer: false, isAuditor: true, applicationsAdmin: [] },
-    },
-    {
-      role: 'regular member',
-      user: { isAdmin: false, isMaintainer: false, isAuditor: false, applicationsAdmin: [] },
-    },
-  ])('hides History from an unauthorized $role', async ({ user }) => {
-    mockUserStore.user = user
+    ['auditor', { isAuditor: true }],
+    ['plain user', {}],
+  ])('hides the Audit tab for %s', async (_label, overrides) => {
+    mockUserStore.user = asUser(overrides)
 
     render(<ProjectDetailsPage />)
 
     await screen.findByText('Description')
-    expect(screen.queryByRole('button', { name: /history/i })).not.toBeInTheDocument()
+    expect(screen.queryByRole('tab', { name: /audit/i })).not.toBeInTheDocument()
   })
 
-  it('opens the activity history modal when an authorized user clicks History', async () => {
-    mockUserStore.user = {
-      isAdmin: true,
-      isMaintainer: false,
-      isAuditor: false,
-      applicationsAdmin: [],
-    }
-
-    render(<ProjectDetailsPage />)
-    await userEvent.click(await screen.findByRole('button', { name: /history/i }))
-
-    expect(await screen.findByRole('dialog')).toBeInTheDocument()
-  })
-
-  it('shows no History button at all for a personal project', async () => {
+  it('hides the Audit tab and shows no History button for a personal project', async () => {
+    mockUserStore.user = asUser({ isAdmin: true })
     projectsStore.getProject = vi.fn().mockResolvedValue({
       ...mockProject,
       project_type: 'personal',
@@ -934,6 +940,16 @@ describe('ProjectDetailsPage — activity history entry point (EPMCDME-14326)', 
     render(<ProjectDetailsPage />)
 
     await screen.findByText('Description')
+    expect(screen.queryByRole('tab', { name: /audit/i })).not.toBeInTheDocument()
     expect(screen.queryByRole('button', { name: /history/i })).not.toBeInTheDocument()
+  })
+
+  it('shows the access message on a direct /audit route without permission', async () => {
+    routeState.name = 'projects-management-audit'
+    mockUserStore.user = asUser({ isAuditor: true })
+
+    render(<ProjectDetailsPage />)
+
+    expect(await screen.findByText('You do not have access to this section.')).toBeInTheDocument()
   })
 })

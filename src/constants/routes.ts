@@ -92,6 +92,7 @@ export const PROJECTS_MANAGEMENT_MEMBERS = 'projects-management-members'
 export const PROJECTS_MANAGEMENT_MODELS = 'projects-management-models'
 export const PROJECTS_MANAGEMENT_BUDGETS = 'projects-management-budgets'
 export const PROJECTS_MANAGEMENT_INTEGRATIONS = 'projects-management-integrations'
+export const PROJECTS_MANAGEMENT_AUDIT = 'projects-management-audit'
 export const ADMINISTRATION_USERS = 'administration-users'
 export const COST_CENTERS_MANAGEMENT_DETAIL = 'cost-centers-management-detail'
 

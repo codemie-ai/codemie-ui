@@ -1,0 +1,81 @@
+{
+ "schema": 1,
+ "branch": "EPMCDME-17817_audit-tab",
+ "head": "c8c7baf082651678b16174cacadc8c8acdd264bc",
+ "runner": "npm",
+ "started_at": "2026-12-07T14:00:00Z",
+ "completed_at": "2026-12-07T14:25:00Z",
+ "status": "PASSED",
+ "drift_detected": false,
+ "gates": [
+  {
+   "id": "lint",
+   "source": "guide",
+   "status": "PASS",
+   "command": "npm run lint",
+   "exit_code": 0
+  },
+  {
+   "id": "typecheck",
+   "source": "guide",
+   "status": "PASS",
+   "command": "npm run typecheck",
+   "exit_code": 0
+  },
+  {
+   "id": "build",
+   "source": "guide",
+   "status": "PASS",
+   "command": "npm run build",
+   "exit_code": 0
+  },
+  {
+   "id": "unit-tests",
+   "source": "guide",
+   "status": "PASS",
+   "command": "npm run test:unit",
+   "exit_code": 0,
+   "notes": "Test Files 1043 passed (1043); Tests 11460 passed | 1 skipped (11461)"
+  },
+  {
+   "id": "integration-tests",
+   "source": "guide",
+   "status": "PASS",
+   "command": "npm run test:integration",
+   "exit_code": 0,
+   "notes": "Test Files 92 passed (92); Tests 1119 passed | 1 skipped (1120)"
+  },
+  {
+   "id": "secrets",
+   "source": "guide",
+   "status": "PASS",
+   "command": "npm run secrets:check",
+   "exit_code": 0,
+   "notes": "Ran outside sandbox (user-authorized). no leaks found, 49.78 MB scanned"
+  },
+  {
+   "id": "license",
+   "source": "guide",
+   "status": "PASS",
+   "command": "npm run license-check",
+   "exit_code": 0,
+   "notes": "Ran outside sandbox (npm cache write needed)"
+  },
+  {
+   "id": "table-consumers",
+   "source": "guide",
+   "status": "PASS",
+   "command": "npx vitest run <consumer dirs>",
+   "exit_code": 0,
+   "notes": "Test Files 573 passed (573); Tests 5769 passed (5769)"
+  },
+  {
+   "id": "test-harness",
+   "source": "guide",
+   "status": "SKIPPED",
+   "command": "npm run test-harness",
+   "notes": "NOT VERIFIED: no dev server on 5173 and no backend"
+  }
+ ],
+ "failures": {}
+}

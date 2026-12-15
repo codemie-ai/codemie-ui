@@ -28,6 +28,7 @@ import { cn } from '@/utils/utils'
 
 export interface PaginationProps {
   className?: string
+  totalCount?: number
   variant?: 'default' | 'neutral'
   currentPage: number
   totalPages: number
@@ -42,6 +43,7 @@ export interface PaginationProps {
 
 const Pagination: React.FC<PaginationProps> = ({
   className = '',
+  totalCount,
   variant = 'default',
   currentPage,
   totalPages,
@@ -254,6 +256,11 @@ const Pagination: React.FC<PaginationProps> = ({
             ariaLabelledBy={perPageLabelId}
             listboxLabel="Items per page"
           />
+          {totalCount !== undefined && (
+            <span className="ml-2 text-text-quaternary text-h5 whitespace-nowrap">
+              of {totalCount} {totalCount === 1 ? 'item' : 'items'}
+            </span>
+          )}
         </div>
       )}
     </div>
