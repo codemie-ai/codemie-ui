@@ -1,0 +1,84 @@
+{
+  "schema": 1,
+  "branch": "EPMCDME-14801_scheduler-resource-search",
+  "head": "97a27d56c3d93b489d2afc1fca487d7d1b3e4fc1",
+  "runner": "npm",
+  "started_at": "2026-12-03T12:00:00Z",
+  "completed_at": "2026-12-03T13:30:00Z",
+  "status": "BLOCKED",
+  "drift_detected": false,
+  "gates": [
+    {
+      "id": "lint",
+      "source": "guide",
+      "status": "PASS",
+      "duration_ms": 105465,
+      "command": "npm run lint",
+      "exit_code": 0
+    },
+    {
+      "id": "typecheck",
+      "source": "guide",
+      "status": "PASS",
+      "duration_ms": 65316,
+      "command": "npm run typecheck",
+      "exit_code": 0
+    },
+    {
+      "id": "unit-tests",
+      "source": "guide",
+      "status": "FAIL",
+      "duration_ms": 1448000,
+      "command": "npm run test:unit:slnt",
+      "exit_code": 1,
+      "notes": "Test Files  1 failed | 1097 passed (1098); Tests  16 failed | 11933 passed | 1 skipped (11950). Failing: keycloak-theme/login/__tests__/literals.test.ts (vendor literal check, 16 files). Pre-existing: the same 15 tests also fail on origin/main (re-run in Podman, node:22, npm ci); the branch does not touch src/authentication"
+    },
+    {
+      "id": "integration-tests",
+      "source": "guide",
+      "status": "PASS",
+      "duration_ms": 606000,
+      "command": "npm run test:integration:slnt",
+      "exit_code": 0,
+      "notes": "Test Files  93 passed (93); Tests  1132 passed | 1 skipped (1133)"
+    },
+    {
+      "id": "secrets",
+      "source": "guide",
+      "status": "PASS",
+      "duration_ms": 48357,
+      "command": "npm run secrets:check",
+      "exit_code": 0,
+      "notes": "gitleaks: no leaks found"
+    },
+    {
+      "id": "license",
+      "source": "guide",
+      "status": "PASS",
+      "duration_ms": 9015,
+      "command": "npm run license-check",
+      "exit_code": 0,
+      "notes": "Re-run in Podman (node:22, clean npm ci): exit 0. The earlier @adobe/css-tools@4.5.0 failure came from the runner environment"
+    },
+    {
+      "id": "sonar",
+      "source": "guide",
+      "status": "SKIPPED",
+      "duration_ms": 0,
+      "command": "npm run sonar-local",
+      "notes": "SONAR_TOKEN not set in runner environment (Skip if); needs token to run locally; CI settles it"
+    },
+    {
+      "id": "license-headers",
+      "source": "hook",
+      "status": "PASS",
+      "duration_ms": 2389,
+      "command": "npm run license-headers:check",
+      "exit_code": 0,
+      "notes": "Checked 3102 files, 0 missing"
+    }
+  ],
+  "failures": {
+    "unit-tests": "     60|     }\n     61|     expect(text).not.toMatch(VENDOR)\n       |                      ^\n     62|   })\n     63| })\n\nâŽ¯âŽ¯âŽ¯âŽ¯âŽ¯âŽ¯âŽ¯âŽ¯âŽ¯âŽ¯âŽ¯âŽ¯âŽ¯âŽ¯âŽ¯âŽ¯âŽ¯âŽ¯âŽ¯âŽ¯âŽ¯âŽ¯[15/32]âŽ¯\n\n FAIL  |unit| src/authentication/keycloak-theme/login/__tests__/literals.test.ts > Keycloak sources contain no vendor literal > src\\authentication\\keycloak-theme\\login\\vendorDefault.ts\n FAIL  |unit| src/authentication/keycloak-theme/login/__tests__/literals.test.ts > Keycloak sources contain no vendor literal > src\\authentication\\keycloak-theme\\login\\vendorDefault.ts\nAssertionError: expected '// Copyright 2026 EPAM Systems, Inc. â€¦' not to match /codemie|epam|ai\\/run/run\n\n- Expected:\n/codemie|epam|ai\\/run/i\n\n+ Received:\n\"// Copyright 2026 EPAM Systems, Inc. (\\\"EPAM\\\")\n//\n// Licensed under the Apache License, Version 2.0 (the \\\"License\\\");\n// you may not use this file except in compliance with the License.\n// You may obtain a copy of the License at\n//\n//     http://www.apache.org/licenses/LICENSE-2.0\n//\n// Unless required by applicable law or agreed to in writing, software\n// distributed under the License is distributed on an \\\"AS IS\\\" BASIS,\n// WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.\n// See the License for the specific language governing permissions and\n// limitations under the License.\nimport faviconIco from '@/assets/images/favicons/favicon.ico'\nimport faviconSvg from '@/assets/images/favicons/favicon.svg'\n\n\nexport const VENDOR_DEFAULT_THEME_NAME = 'codemie'\nexport const VENDOR_DEFAULT_PRODUCT_NAME = 'CodeMie'\nexport const VENDOR_DEFAULT_TAB_TITLE = 'EPAM AI/Run CodeMie'\nexport const VENDOR_DEFAULT_FAVICON = faviconIco\nexport const VENDOR_DEFAULT_FAVICON_SVG = faviconSvg\n\"\n\n â¯ src/authentication/keycloak-theme/login/__tests__/literals.test.ts:61:22\n     59|       text = text.split(ALLOWED_THEME_ID.literal).join('')\n     60|     }\n     61|     expect(text).not.toMatch(VENDOR)\n       |                      ^\n     62|   })\n     63| })\n\nâŽ¯âŽ¯âŽ¯âŽ¯âŽ¯âŽ¯âŽ¯âŽ¯âŽ¯âŽ¯âŽ¯âŽ¯âŽ¯âŽ¯âŽ¯âŽ¯âŽ¯âŽ¯âŽ¯âŽ¯âŽ¯âŽ¯[16/32]âŽ¯\n\n\n Test Files  1 failed | 1097 passed (1098)\n      Tests  16 failed | 11933 passed | 1 skipped (11950)\n   Start at  12:34:31\n   Duration  1448.14s (environment 41%, tests 20%, import 20%, setup 14%, transform 4%, worker 1%)\n\nEnvironment  |unit| jsdom was created 1098 times Â· 1613.45s total, 41% of tracked time\n             create it once per worker with pool: 'vmThreads' (keeps per-file isolation) or isolate: false (shares it across files)\n             learn more: https://vitest.dev/guide/improving-performance#test-environments\n\n"
+  }
+}

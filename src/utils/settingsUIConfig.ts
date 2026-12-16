@@ -959,7 +959,10 @@ export const CREDENTIAL_UI_MAPPING: CredentialUIMap = {
           { value: 'datasource', label: 'Datasource' },
         ],
       },
-      resource_id: { placeholder: 'Resource ID' },
+      resource_id: {
+        label: 'Resource',
+        type: CredentialComponentType.resourceSelect,
+      },
       prompt: {
         placeholder: 'Initial prompt to send to the resource',
         type: CredentialComponentType.textarea,

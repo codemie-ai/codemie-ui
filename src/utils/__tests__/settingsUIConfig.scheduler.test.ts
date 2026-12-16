@@ -24,4 +24,9 @@ describe('settingsUIConfig — scheduler schedule field', () => {
     const scheduleField = (CREDENTIAL_UI_MAPPING as any).scheduler?.fields?.schedule
     expect(scheduleField?.type).toBe(CredentialComponentType.cronInput)
   })
+
+  it('uses the shared resourceSelect picker for the resource_id field', () => {
+    const field = (CREDENTIAL_UI_MAPPING as any).scheduler?.fields?.resource_id
+    expect(field?.type).toBe(CredentialComponentType.resourceSelect)
+  })
 })

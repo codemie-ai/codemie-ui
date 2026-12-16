@@ -1,0 +1,23 @@
+{
+  "schema": 1,
+  "generated": "2026-12-03T00:00:00Z",
+  "dimensions": {
+    "component_scope":      { "score": 3, "label": "M" },
+    "requirements_clarity": { "score": 2, "label": "S" },
+    "technical_risk":       { "score": 2, "label": "S" },
+    "file_change_estimate": { "score": 5, "label": "XL" },
+    "dependencies":         { "score": 1, "label": "XS" },
+    "affected_layers":      { "score": 2, "label": "S" }
+  },
+  "total": 15,
+  "size": "M",
+  "band_range": "15-20",
+  "files_changed": 11,
+  "routing": "brainstorming",
+  "key_reasoning": [
+    { "dimension": "file_change_estimate", "reason": "Diffstat reports 11 files (9 listed: CredentialFields, new ResourceIdField, useResourceOptions hook, settingsUI types, settingsUIConfig, plus 4 test files); roughly half are tests, but the count maps to XL." },
+    { "dimension": "component_scope", "reason": "Three components (ResourceIdField, useResourceOptions hook, settings UI config) in one UI feature following existing patterns." }
+  ],
+  "red_flags_applied": [],
+  "split_recommendation": null
+}

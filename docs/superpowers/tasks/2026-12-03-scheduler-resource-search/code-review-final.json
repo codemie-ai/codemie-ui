@@ -1,0 +1,104 @@
+{
+  "schema": "sdlc-factory/code-review-final@1",
+  "passed": true,
+  "decision": "approve",
+  "gate_decision": {
+    "gate": "code-review.final",
+    "decision": "approve",
+    "source": "hitl",
+    "rationale": "CR-001 fixed in 97a27d56c, CR-002 accepted"
+  },
+  "gates": [
+    {
+      "gate": "code-review.final",
+      "decision": "request-changes",
+      "source": "hitl",
+      "rationale": "Fix all chosen: CR-001 fix-now, CR-002 accept"
+    },
+    {
+      "gate": "code-review.final",
+      "decision": "approve",
+      "source": "hitl",
+      "rationale": "CR-001 fixed in 97a27d56c, CR-002 accepted"
+    }
+  ],
+  "reviewed_head": "97a27d56c3d93b489d2afc1fca487d7d1b3e4fc1",
+  "rounds": [
+    "final"
+  ],
+  "rationale": "Compact profile: edge-case ran, acceptance n/a (no spec) so confidence is low. 2 minor advisory findings kept; 3 dismissed (parent already clears resource_id on type/project change, empty-string is the unset value, placeholder already hints 3+ chars). No defects in the blocking set.",
+  "confidence": "low",
+  "check_confidence": null,
+  "risk_flags": [],
+  "open": 0,
+  "closed": {
+    "fixed": 0,
+    "moot": 0,
+    "decided": 0,
+    "wont_fix": 0
+  },
+  "findings": [
+    {
+      "id": "CR-001",
+      "kind": "code",
+      "severity": "minor",
+      "triage": "advisory",
+      "file": "src/pages/integrations/components/SettingsForm/components/ResourceIdField.tsx",
+      "line": 115,
+      "title": "Selected option may render blank after filter change",
+      "problem": "In search mode the options come only from the debounced search. After selecting an id, typing a new filter or one under 3 chars empties options, so the stored value matches no option and the select may display blank. Reachability of the blank display was not confirmed against the MultiSelect rendering.",
+      "impact": "Narrow trigger: re-open the dropdown and edit the filter after selecting. The value is kept, but the field may look unset. Reachability unconfirmed.",
+      "recommendation": "Prepend the current value as an option when it is absent from options, e.g. options={value && !options.some(o => o.value === value) ? [{label: value, value}, ...options] : options}.",
+      "status": "not-rechecked",
+      "disposition": {
+        "rationale": "fix all chosen",
+        "source": "hitl",
+        "action": "fix-now"
+      }
+    },
+    {
+      "id": "CR-002",
+      "kind": "code",
+      "severity": "minor",
+      "triage": "advisory",
+      "file": "src/pages/integrations/components/SettingsForm/components/ResourceIdField.tsx",
+      "line": 86,
+      "title": "Mode switch clear does not call onManualEdit",
+      "problem": "handleModeChange calls onChange(null) without onManualEdit, so the parent's manual-edit tracking does not see the clear. Whether auto-fill overwrites the field afterwards was not confirmed.",
+      "impact": "Narrow trigger: switch modes while the parent auto-fills this field. Reachability unconfirmed.",
+      "recommendation": "Question: should a mode switch count as a manual edit? If so, call onManualEdit?.() before onChange(null).",
+      "status": "wont-fix",
+      "disposition": {
+        "rationale": "recommended action accepted",
+        "source": "hitl",
+        "action": "accept"
+      }
+    }
+  ],
+  "deferred": [],
+  "coverage_graded_at": "final",
+  "business_review": [],
+  "standards_review": [
+    {
+      "kind": "commit-format",
+      "status": "na",
+      "notes": "Standards audit not part of this profile."
+    },
+    {
+      "kind": "code-quality",
+      "status": "na",
+      "notes": "Standards audit not part of this profile."
+    },
+    {
+      "kind": "security",
+      "status": "na",
+      "notes": "Standards audit not part of this profile."
+    }
+  ],
+  "final_round": {
+    "decision": "approve",
+    "rationale": "Compact profile: edge-case ran, acceptance n/a (no spec) so confidence is low. 2 minor advisory findings kept; 3 dismissed (parent already clears resource_id on type/project change, empty-string is the unset value, placeholder already hints 3+ chars). No defects in the blocking set.",
+    "confidence": "low",
+    "risk_flags": []
+  }
+}
