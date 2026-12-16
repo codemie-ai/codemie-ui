@@ -31,10 +31,13 @@ interface AgentWorkspaceStoreType {
   isPreviewLoading: boolean
   isDownloading: boolean
   isDownloadingAll: boolean
+  isContentLoading: boolean
+  contentError: string | null
   error: string | null
   openForConversation: (conversationId: string, name?: string) => Promise<void>
   listFiles: (workspaceId: string) => Promise<AgentWorkspaceFile[]>
   selectFile: (filePath: string) => Promise<void>
+  readFileContent: (filePath: string) => Promise<AgentWorkspaceFileContent | null>
   downloadSelectedFile: () => Promise<boolean>
   downloadAllFiles: () => Promise<boolean>
   reset: () => void
@@ -92,6 +95,8 @@ export const agentWorkspaceStore = proxy<AgentWorkspaceStoreType>({
   isPreviewLoading: false,
   isDownloading: false,
   isDownloadingAll: false,
+  isContentLoading: false,
+  contentError: null,
   error: null,
 
   async openForConversation(conversationId: string, name?: string) {
@@ -160,6 +165,26 @@ export const agentWorkspaceStore = proxy<AgentWorkspaceStoreType>({
       throw error
     } finally {
       this.isFilesLoading = false
+    }
+  },
+
+  async readFileContent(filePath: string) {
+    if (!this.workspace) return null
+
+    this.isContentLoading = true
+    this.contentError = null
+
+    try {
+      const response = await api.get(`v1/workspaces/${this.workspace.id}/files/content`, {
+        params: { file_path: filePath },
+        skipErrorHandling: true,
+      })
+      return (await response.json()) as AgentWorkspaceFileContent
+    } catch (error: any) {
+      this.contentError = getErrorMessage(error, 'Failed to read file content')
+      return null
+    } finally {
+      this.isContentLoading = false
     }
   },
 
@@ -263,6 +288,8 @@ export const agentWorkspaceStore = proxy<AgentWorkspaceStoreType>({
     this.isPreviewLoading = false
     this.isDownloading = false
     this.isDownloadingAll = false
+    this.isContentLoading = false
+    this.contentError = null
     this.error = null
   },
 })

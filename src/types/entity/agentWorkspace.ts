@@ -30,6 +30,8 @@ export interface AgentWorkspaceFile {
   size: number
   version: number
   update_date: string
+  /** The user uploaded the file to the chat; the agent did not make it. */
+  uploaded_to_chat?: boolean
 }
 
 export interface AgentWorkspaceFileContent extends AgentWorkspaceFile {

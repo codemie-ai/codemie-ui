@@ -1,0 +1,184 @@
+{
+  "schema": "sdlc-factory/code-review-final@1",
+  "passed": true,
+  "decision": "request-changes",
+  "gate_decision": {
+    "gate": "code-review.final",
+    "decision": "approve",
+    "source": "hitl",
+    "rationale": "CR-001, CR-002 fixed; CR-003..006 fix-later"
+  },
+  "gates": [
+    {
+      "gate": "code-review.final",
+      "decision": "request-changes",
+      "source": "hitl",
+      "rationale": "Fix CR-001, CR-002; CR-003..006 fix-later"
+    },
+    {
+      "gate": "code-review.final",
+      "decision": "approve",
+      "source": "hitl",
+      "rationale": "CR-001, CR-002 fixed; CR-003..006 fix-later"
+    }
+  ],
+  "reviewed_head": "77e79fec10d80907057855377d9ab525cee5c87a",
+  "rounds": [
+    "final"
+  ],
+  "rationale": "Edge-case lens ran (blind, verification-gap n/a by balanced profile; acceptance n/a, no spec); standards coverage gap: all three guides unadjudicated because the change is uncommitted and no changed-file list or guide files were available. 2 blocking, 4 advisory, 0 deferred, 0 dismissed; reachability read from the dialog and popup, store pagination confirmed.",
+  "confidence": "low",
+  "check_confidence": null,
+  "risk_flags": [],
+  "open": 0,
+  "closed": {
+    "fixed": 2,
+    "moot": 0,
+    "decided": 0,
+    "wont_fix": 0
+  },
+  "findings": [
+    {
+      "id": "CR-001",
+      "kind": "code",
+      "severity": "major",
+      "triage": "patch",
+      "file": "src/pages/chat/components/ChatHeader/HostedSendDialog.tsx",
+      "line": 115,
+      "title": "Sibling-reference warning needs file preloaded",
+      "problem": "htmlText is only set when target.path equals the workspace store's selectedFilePath. The send button in AgentWorkspaceBrowserPopup only calls setSendTarget and does not select or load the file, so for any HTML file not currently previewed htmlText is null and findSiblingReferences never runs.",
+      "impact": "AC6 warning and the 'send the folder instead' option never appear for non-previewed HTML files; the page is sent with broken relative assets. Reachable from the tree row send action on any file other than the previewed one.",
+      "recommendation": "When target.kind is 'file' and the file is not the selected one, fetch its content through agentWorkspaceStore (or select it) before scanning references.",
+      "status": "fixed",
+      "fix": {
+        "change": "Dialog loads the target file via agentWorkspaceStore.selectFile when it is not the previewed one, so sibling-reference scan runs",
+        "test": "n/a"
+      },
+      "disposition": {
+        "rationale": "recommended action accepted",
+        "source": "hitl",
+        "action": "fix-now"
+      }
+    },
+    {
+      "id": "CR-002",
+      "kind": "code",
+      "severity": "major",
+      "triage": "patch",
+      "file": "src/pages/chat/components/ChatHeader/HostedSendDialog.tsx",
+      "line": 198,
+      "title": "Cancel mid-send loses idempotency key",
+      "problem": "Cancel stays enabled while busy. The idempotency key lives in a useRef inside the dialog, so cancelling during an in-flight send and reopening with the same payload generates a new key.",
+      "impact": "A send already accepted server-side is replayed under a new key, creating a duplicate hosted application; defeats AC11 same-key-on-retry.",
+      "recommendation": "Disable Cancel while busy, or hold the request key/body outside the dialog (for example in the popup) so it survives unmount.",
+      "status": "fixed",
+      "fix": {
+        "change": "Cancel and onHide disabled while a send is in flight, so the idempotency key cannot be lost to unmount",
+        "test": "n/a"
+      },
+      "disposition": {
+        "rationale": "recommended action accepted",
+        "source": "hitl",
+        "action": "fix-now"
+      }
+    },
+    {
+      "id": "CR-003",
+      "kind": "code",
+      "severity": "minor",
+      "triage": "advisory",
+      "file": "src/pages/chat/components/ChatHeader/HostedSendDialog.tsx",
+      "line": 102,
+      "title": "Stale apps error not cleared on retry",
+      "problem": "appsError is never reset before listManagedApplications re-runs after toggling mode away and back following a failed listing.",
+      "impact": "Narrow trigger (listing failed, then mode toggled back): the old error stays displayed and Loading is hidden while reloading; self-corrects once the list resolves.",
+      "recommendation": "Call setAppsError(null) before listManagedApplications in the effect.",
+      "status": "wont-fix",
+      "disposition": {
+        "rationale": "recommended action accepted",
+        "source": "hitl",
+        "action": "fix-later"
+      }
+    },
+    {
+      "id": "CR-004",
+      "kind": "code",
+      "severity": "minor",
+      "triage": "advisory",
+      "file": "src/pages/chat/components/ChatHeader/HostedSendDialog.tsx",
+      "line": 127,
+      "title": "Folder-instead target snapshot may go stale",
+      "problem": "sendFolderInstead computes the folder file list from the live store at click time, then keeps it as state; later workspace changes while the dialog is open are not reflected in target.files.",
+      "impact": "Narrow trigger: workspace files change while the dialog is open; the server would reject or omit a path. Reachability unconfirmed beyond that.",
+      "recommendation": "Derive the checklist from the live files at send time, or refresh the excluded set against current files.",
+      "status": "wont-fix",
+      "disposition": {
+        "rationale": "recommended action accepted",
+        "source": "hitl",
+        "action": "fix-later"
+      }
+    },
+    {
+      "id": "CR-005",
+      "kind": "code",
+      "severity": "minor",
+      "triage": "advisory",
+      "file": "src/pages/chat/components/ChatHeader/HostedSendDialog.tsx",
+      "line": 175,
+      "title": "No feedback when dialog closed before send resolves",
+      "problem": "If the dialog unmounts before the request resolves, the alive guard returns without navigating or notifying.",
+      "impact": "Requires the user to cancel mid-send; the send succeeds server-side with no confirmation. Related to CR-002.",
+      "recommendation": "Surface success via a toast or still navigate when the request completes after unmount.",
+      "status": "wont-fix",
+      "disposition": {
+        "rationale": "recommended action accepted",
+        "source": "hitl",
+        "action": "fix-later"
+      }
+    },
+    {
+      "id": "CR-006",
+      "kind": "code",
+      "severity": "minor",
+      "triage": "advisory",
+      "file": "src/store/hostedApplications.ts",
+      "line": 483,
+      "title": "Managed-app list truncated at 100",
+      "problem": "listManagedApplications fetches a single page (limit 100, scope=mine) and filters by isManager without following pagination.",
+      "impact": "Trigger: the user has over 100 applications; managed apps beyond the first page are missing from the new-version selector.",
+      "recommendation": "Loop on the page cursor until exhausted before filtering.",
+      "status": "wont-fix",
+      "disposition": {
+        "rationale": "recommended action accepted",
+        "source": "hitl",
+        "action": "fix-later"
+      }
+    }
+  ],
+  "deferred": [],
+  "coverage_graded_at": "final",
+  "business_review": [],
+  "standards_review": [
+    {
+      "kind": "commit-format",
+      "status": "na",
+      "notes": "git log diff_base..HEAD lists no commits in the review range; the change is uncommitted so there are no subjects to check against git-workflow.md"
+    },
+    {
+      "kind": "code-quality",
+      "status": "na",
+      "notes": "no .ai-run/guides/standards/code-quality.md in the repo and no ref passed (absent standard); also no changed files returned by git diff"
+    },
+    {
+      "kind": "security",
+      "status": "na",
+      "notes": "no security-practices.md in the repo and no ref passed; grep of uncommitted ChatHeader files for HTML sinks, window.open, postMessage, storage found no concrete security issue"
+    }
+  ],
+  "final_round": {
+    "decision": "request-changes",
+    "rationale": "Edge-case lens ran (blind, verification-gap n/a by balanced profile; acceptance n/a, no spec); standards coverage gap: all three guides unadjudicated because the change is uncommitted and no changed-file list or guide files were available. 2 blocking, 4 advisory, 0 deferred, 0 dismissed; reachability read from the dialog and popup, store pagination confirmed.",
+    "confidence": "low",
+    "risk_flags": []
+  }
+}

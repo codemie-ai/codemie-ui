@@ -1,0 +1,23 @@
+{
+  "schema": 1,
+  "branch": "EPMCDME-17251_send-workspace-artifact-to-hosted-apps",
+  "head": "39520b1b6c13e547cb8eadbcedb117e35a3e6ed7",
+  "runner": "npm",
+  "started_at": "2026-12-01T19:38:28Z",
+  "completed_at": "2026-12-01T20:40:00Z",
+  "status": "BLOCKED",
+  "drift_detected": false,
+  "gates": [
+    {"id": "lint", "source": "guide", "status": "PASS", "duration_ms": 60000, "command": "npm run lint", "exit_code": 0, "notes": "duration approximate"},
+    {"id": "typecheck", "source": "guide", "status": "PASS", "duration_ms": 32963, "command": "npm run typecheck", "exit_code": 0},
+    {"id": "unit-tests", "source": "guide", "status": "PASS", "duration_ms": 818440, "command": "npm run test:unit:slnt", "exit_code": 0, "notes": "Test Files 1043 passed (1043); Tests 11452 passed | 1 skipped"},
+    {"id": "integration-tests", "source": "guide", "status": "PASS", "duration_ms": 398391, "command": "npm run test:integration:slnt", "exit_code": 0, "notes": "Test Files 92 passed (92); Tests 1119 passed | 1 skipped"},
+    {"id": "secrets", "source": "guide", "status": "PASS", "duration_ms": 33422, "command": "npm run secrets:check", "exit_code": 0, "notes": "no leaks found"},
+    {"id": "license", "source": "guide", "status": "FAIL", "duration_ms": 4129, "command": "npm run license-check", "exit_code": 1, "notes": "First offender @adobe/css-tools@4.5.0 (MIT) rejected by --onlyAllow; allow list, package.json and lock file left unchanged per instruction"},
+    {"id": "sonar", "source": "guide", "status": "PASS", "duration_ms": 1385213, "command": "npm run sonar-local", "exit_code": 0, "notes": "QUALITY GATE STATUS: PASSED"},
+    {"id": "license-headers", "source": "hook", "status": "PASS", "duration_ms": 1621, "command": "npm run license-headers:check", "exit_code": 0, "notes": "3022 files, 0 missing headers"}
+  ],
+  "failures": {
+    "license": "Package \"@adobe/css-tools@4.5.0\" is licensed under \"MIT\" which is not permitted by the --onlyAllow flag. Exiting."
+  }
+}

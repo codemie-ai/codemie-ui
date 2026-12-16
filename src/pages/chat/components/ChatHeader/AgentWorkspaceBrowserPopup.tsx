@@ -19,6 +19,8 @@ import { useSnapshot } from 'valtio'
 import DownloadSvg from '@/assets/icons/download.svg?react'
 import ExpandSvg from '@/assets/icons/expand.svg?react'
 import FileSvg from '@/assets/icons/file.svg?react'
+import FolderSvg from '@/assets/icons/folder.svg?react'
+import ShareSvg from '@/assets/icons/share.svg?react'
 import Button from '@/components/Button'
 import CodeBlock from '@/components/CodeBlock'
 import { FileExtension } from '@/components/CodeBlock/fileExtensions'
@@ -27,9 +29,11 @@ import Markdown from '@/components/markdown/Markdown'
 import Popup from '@/components/Popup'
 import Spinner from '@/components/Spinner/Spinner'
 import { agentWorkspaceStore } from '@/store/agentWorkspace'
+import { hostedApplicationsStore } from '@/store/hostedApplications'
 import { AgentWorkspaceFileContent } from '@/types/entity/agentWorkspace'
 import { cn } from '@/utils/utils'
 
+import HostedSendDialog from './HostedSendDialog'
 import {
   buildTextPreview,
   canPreviewAsImage,
@@ -39,6 +43,7 @@ import {
   getPreviewKind,
   PreviewKind,
 } from './workspacePreview'
+import { buildFolders, filesUnder, isHtmlPath, type SendTarget } from './workspaceTree'
 
 interface AgentWorkspaceBrowserPopupProps {
   visible: boolean
@@ -127,11 +132,50 @@ const AgentWorkspaceBrowserPopup: FC<AgentWorkspaceBrowserPopupProps> = ({
     error,
   } = useSnapshot(agentWorkspaceStore)
 
+  const { capabilities, capabilitiesStatus } = useSnapshot(hostedApplicationsStore)
+  const [sendTarget, setSendTarget] = useState<SendTarget | null>(null)
+  const canSend = capabilitiesStatus === 'ready' && !!capabilities?.create
+
   useEffect(() => {
     if (!visible || !conversationId) return
 
     agentWorkspaceStore.openForConversation(conversationId)
+    hostedApplicationsStore.ensureCapabilities()
   }, [conversationId, visible])
+
+  const folders = useMemo(() => buildFolders(files), [files])
+  // With sending on: root-level files first, then each folder followed by the files directly inside it.
+  // Without it the list stays flat, as before hosted applications.
+  const folderOf = (path: string) => path.slice(0, Math.max(path.lastIndexOf('/'), 0))
+  const rows = useMemo(
+    () =>
+      canSend
+        ? [
+            ...files
+              .filter((file) => !file.path.includes('/'))
+              .map((file) => ({ file, folder: null })),
+            ...folders.flatMap((folder) => [
+              { file: null, folder },
+              ...files
+                .filter((file) => folderOf(file.path) === folder)
+                .map((file) => ({ file, folder })),
+            ]),
+          ]
+        : files.map((file) => ({ file, folder: null })),
+    [files, folders, canSend]
+  )
+
+  const sendButton = (target: SendTarget, label: string) => (
+    <Button
+      variant="secondary"
+      aria-label={`Send ${label} to hosted applications`}
+      title="Send to hosted applications"
+      data-testid={`send-to-hosted-${target.kind === 'root' ? 'root' : target.path}`}
+      onClick={() => setSendTarget(target)}
+    >
+      <ShareSvg aria-hidden="true" />
+    </Button>
+  )
 
   const selectedContent = selectedFile?.content
   const previewKind =
@@ -262,27 +306,62 @@ const AgentWorkspaceBrowserPopup: FC<AgentWorkspaceBrowserPopupProps> = ({
               <div className="px-2 py-4 text-sm text-text-quaternary">No files found.</div>
             )}
 
+            {!isWorkspaceLoading && !isFilesLoading && canSend && (
+              <div className="mb-1 flex items-center gap-2 py-1 pl-3 text-sm text-text-primary">
+                <span className="min-w-0 flex-1 truncate">Workspace root</span>
+                {sendButton({ kind: 'root', path: '', files: [...files] }, 'workspace')}
+              </div>
+            )}
+
             {!isWorkspaceLoading &&
               !isFilesLoading &&
-              files.map((file) => {
+              rows.map(({ file, folder }) => {
+                if (!file) {
+                  return (
+                    <div
+                      key={`folder:${folder}`}
+                      className="mb-1 mt-2 flex items-center gap-2 py-1 pl-3 text-sm font-semibold text-text-primary"
+                    >
+                      <FolderSvg className="shrink-0 text-text-accent" aria-hidden="true" />
+                      <span className="min-w-0 flex-1 break-all">{folder}</span>
+                      {canSend &&
+                        sendButton(
+                          {
+                            kind: 'folder',
+                            path: folder,
+                            files: filesUnder(files, folder),
+                          },
+                          folder
+                        )}
+                    </div>
+                  )
+                }
+
                 const isSelected = selectedFilePath === file.path
 
                 return (
-                  <button
-                    key={file.path}
-                    type="button"
-                    className={cn(
-                      'mb-1 flex w-full items-start gap-2 rounded-md border px-3 py-2 text-left text-sm transition',
-                      isSelected
-                        ? 'border-border-tertiary bg-surface-specific-secondary-button-hover text-text-primary'
-                        : 'border-transparent bg-transparent text-text-quaternary hover:border-border-structural hover:bg-surface-base-secondary hover:text-text-primary'
-                    )}
-                    onClick={() => agentWorkspaceStore.selectFile(file.path)}
-                    title={file.path}
-                  >
-                    <FileSvg className="mt-0.5 shrink-0 text-text-accent" aria-hidden="true" />
-                    <span className="break-all">{file.path}</span>
-                  </button>
+                  <div key={file.path} className="mb-1 flex items-start gap-1">
+                    <button
+                      type="button"
+                      className={cn(
+                        'flex min-w-0 flex-1 items-start gap-2 rounded-md border px-3 py-2 text-left text-sm transition',
+                        isSelected
+                          ? 'border-border-tertiary bg-surface-specific-secondary-button-hover text-text-primary'
+                          : 'border-transparent bg-transparent text-text-quaternary hover:border-border-structural hover:bg-surface-base-secondary hover:text-text-primary'
+                      )}
+                      onClick={() => agentWorkspaceStore.selectFile(file.path)}
+                      title={file.path}
+                    >
+                      <FileSvg className="mt-0.5 shrink-0 text-text-accent" aria-hidden="true" />
+                      <span className="break-all">{file.path}</span>
+                    </button>
+                    {canSend &&
+                      isHtmlPath(file.path) &&
+                      sendButton(
+                        { kind: 'file', path: file.path, files: [{ ...file }] },
+                        file.path
+                      )}
+                  </div>
                 )
               })}
           </div>
@@ -341,6 +420,14 @@ const AgentWorkspaceBrowserPopup: FC<AgentWorkspaceBrowserPopupProps> = ({
           </div>
         </div>
       </div>
+
+      {sendTarget && (
+        <HostedSendDialog
+          target={sendTarget}
+          conversationId={conversationId}
+          onClose={() => setSendTarget(null)}
+        />
+      )}
 
       {/* The same popup CodeBlock's Expand opens, for previews that are not code */}
       {selectedFilePath && (

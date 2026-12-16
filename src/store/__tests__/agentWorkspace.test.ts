@@ -48,6 +48,45 @@ describe('agentWorkspaceStore', () => {
     agentWorkspaceStore.reset()
   })
 
+  describe('readFileContent', () => {
+    const openWorkspace = async () => {
+      mockGet
+        .mockResolvedValueOnce({ json: async () => ({ id: 'workspace-1' }) })
+        .mockResolvedValueOnce({ json: async () => [] })
+      const { agentWorkspaceStore } = await import('@/store/agentWorkspace')
+      await agentWorkspaceStore.openForConversation('chat-123')
+      return agentWorkspaceStore
+    }
+
+    it('tracks loading while the content is read and returns it', async () => {
+      const store = await openWorkspace()
+      let release: (value: unknown) => void = () => undefined
+      mockGet.mockReturnValueOnce(
+        new Promise((resolve) => {
+          release = resolve
+        })
+      )
+
+      const pending = store.readFileContent('report.html')
+      expect(store.isContentLoading).toBe(true)
+
+      release({ json: async () => ({ content: '<p>hi</p>' }) })
+      await expect(pending).resolves.toEqual({ content: '<p>hi</p>' })
+      expect(store.isContentLoading).toBe(false)
+      expect(store.contentError).toBeNull()
+    })
+
+    it('records the error and returns null when the read fails', async () => {
+      const store = await openWorkspace()
+      mockGet.mockRejectedValueOnce({ parsedError: { message: 'Boom' } })
+
+      await expect(store.readFileContent('report.html')).resolves.toBeNull()
+
+      expect(store.contentError).toBe('Boom')
+      expect(store.isContentLoading).toBe(false)
+    })
+  })
+
   it('opens existing workspace and lists files', async () => {
     mockGet
       .mockResolvedValueOnce({

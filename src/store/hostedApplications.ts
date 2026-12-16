@@ -16,6 +16,7 @@ import { saveAs } from 'file-saver'
 import { proxy } from 'valtio'
 
 import { createSharingClient, type SharingClient } from '@/components/sharing/sharingClient'
+import { isManager } from '@/pages/applications/hosted/hostedAccess'
 import {
   type HostedProgressListener,
   clearHostedUploads,
@@ -38,6 +39,7 @@ import {
   type HostedUsage,
   type HostedValidationReport,
 } from '@/types/entity/hostedApplication'
+import type { HostedSendRequest, HostedSendResult } from '@/types/entity/hostedSend'
 import api, { hostedDownloadFileName, parseContentDispositionFilename } from '@/utils/api'
 import { isHostedApplicationsEnabled } from '@/utils/featureFlags'
 import {
@@ -169,6 +171,11 @@ function appPath(id: string) {
   return ROOT + '/' + id
 }
 
+export interface ManagedApplicationsPage {
+  items: HostedApplication[]
+  nextCursor: string | null
+}
+
 export interface HostedShareLink {
   id: string
   token: string
@@ -210,6 +217,9 @@ interface HostedApplicationsStore {
   usage: HostedUsage | null
   /** Original-file downloads in progress or failed, keyed by `downloadKey`. */
   downloads: Record<string, { loading: boolean; error: string | null }>
+  /** Workspace send and managed-app lookup, tracked apart from the catalog's `loading` and `error`. */
+  workspaceSend: { loading: boolean; error: string | null }
+  managedApplications: { loading: boolean; error: string | null }
   reset(): void
   /** Hosted state belongs to one signed-in person: a different user starts over. */
   followUser(userId: string | null): void
@@ -276,6 +286,10 @@ interface HostedApplicationsStore {
     reason: string,
     key?: string
   ): Promise<HostedApplication>
+  /** ASSUMED CONTRACT (EPMCDME-17250): packs workspace files into a new app or a new version. */
+  sendWorkspaceArtifact(body: HostedSendRequest, key: string): Promise<HostedSendResult>
+  /** Applications the user manages; separate from the catalog, writes nothing to `items`. */
+  listManagedApplications(cursor?: string | null): Promise<ManagedApplicationsPage>
   uploadArtifact(
     app: HostedApplication,
     file: File,
@@ -342,6 +356,8 @@ export const hostedApplicationsStore = proxy<HostedApplicationsStore>({
   error: null,
   usage: null,
   downloads: {},
+  workspaceSend: { loading: false, error: null },
+  managedApplications: { loading: false, error: null },
 
   reset() {
     clearHostedUploads()
@@ -359,6 +375,8 @@ export const hostedApplicationsStore = proxy<HostedApplicationsStore>({
     this.error = null
     this.usage = null
     this.downloads = {}
+    this.workspaceSend = { loading: false, error: null }
+    this.managedApplications = { loading: false, error: null }
   },
 
   followUser(userId) {
@@ -491,6 +509,40 @@ export const hostedApplicationsStore = proxy<HostedApplicationsStore>({
   async createApplication(body, key = crypto.randomUUID()) {
     requireCurrentAuthentication(authenticationEpoch)
     return currentJson(api.post(ROOT, body, idempotent(key)))
+  },
+
+  async sendWorkspaceArtifact(body, key) {
+    requireCurrentAuthentication(authenticationEpoch)
+    if (!this.capabilities?.create)
+      throw new HostedUserError('Sending is unavailable right now. Reload the page and try again.')
+    this.workspaceSend = { loading: true, error: null }
+    try {
+      return await currentJson(api.post(`${ROOT}/workspace-sends`, body, idempotent(key)))
+    } catch (error) {
+      this.workspaceSend.error = hostedErrorMessage(error)
+      throw error
+    } finally {
+      this.workspaceSend.loading = false
+    }
+  },
+
+  async listManagedApplications(cursor) {
+    requireCurrentAuthentication(authenticationEpoch)
+    this.managedApplications = { loading: true, error: null }
+    try {
+      const page: HostedPage<HostedApplication> = await currentJson(
+        api.get(ROOT, {
+          params: { scope: 'mine', sort: 'name_asc', limit: 100, cursor: cursor ?? undefined },
+          skipErrorHandling: true,
+        })
+      )
+      return { items: page.items.filter(isManager), nextCursor: page.next_cursor }
+    } catch (error) {
+      this.managedApplications.error = hostedErrorMessage(error)
+      throw error
+    } finally {
+      this.managedApplications.loading = false
+    }
   },
 
   async updateApplication(app, body, key) {

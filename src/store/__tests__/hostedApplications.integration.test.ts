@@ -881,3 +881,48 @@ describe('original download', () => {
     expect(saveAs).toHaveBeenLastCalledWith(expect.anything(), name)
   })
 })
+
+describe('managed application lookup', () => {
+  const managed = { ...app, id: 'managed', user_abilities: ['read', 'write'] }
+  const readOnly = { ...app, id: 'readonly', user_abilities: ['read'] }
+
+  it('passes the cursor on, keeps managed apps and returns the next cursor', async () => {
+    const get = vi
+      .spyOn(api, 'get')
+      .mockResolvedValue(
+        new Response(JSON.stringify({ items: [managed, readOnly], next_cursor: 'c2' }))
+      )
+
+    const page = await store.listManagedApplications('c1')
+
+    expect(get.mock.calls[0][1]?.params).toMatchObject({ scope: 'mine', limit: 100, cursor: 'c1' })
+    expect(page.items.map((item) => item.id)).toEqual(['managed'])
+    expect(page.nextCursor).toBe('c2')
+  })
+
+  it('starts at the first page without a cursor and leaves the catalog untouched', async () => {
+    const get = vi
+      .spyOn(api, 'get')
+      .mockResolvedValue(new Response(JSON.stringify({ items: [managed], next_cursor: null })))
+    store.items = [app as never]
+    store.nextCursor = 'catalog-cursor'
+
+    const page = await store.listManagedApplications()
+
+    expect(get.mock.calls[0][1]?.params?.cursor).toBeUndefined()
+    expect(page.nextCursor).toBeNull()
+    expect(store.items).toEqual([app])
+    expect(store.nextCursor).toBe('catalog-cursor')
+    expect(store.managedApplications).toEqual({ loading: false, error: null })
+  })
+
+  it('reports its own error without touching the catalog error', async () => {
+    vi.spyOn(api, 'get').mockRejectedValue(new Error('Disconnected'))
+
+    await expect(store.listManagedApplications('c1')).rejects.toThrow('Disconnected')
+
+    expect(store.managedApplications.error).toBeTruthy()
+    expect(store.managedApplications.loading).toBe(false)
+    expect(store.error).toBeNull()
+  })
+})
