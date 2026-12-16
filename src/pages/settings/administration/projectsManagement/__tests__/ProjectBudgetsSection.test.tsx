@@ -79,12 +79,20 @@ describe('ProjectBudgetsSection chargeback prop wiring', () => {
     expect(props.canManageBudgets).toBe(true)
   })
 
-  it('leaves the Budget Name blank on the Budgets tab (EPMCDME-18148)', async () => {
+  it('prefills the Budget Name with the project name on the Budgets tab (EPMCDME-19067)', async () => {
     render(<ProjectBudgetsSection projectName="p1" access="full" project={project} />)
 
     await waitFor(() => expect(modalProps).toHaveBeenCalled())
 
-    expect(modalProps.mock.calls.at(-1)![0].prefillName).toBeUndefined()
+    expect(modalProps.mock.calls.at(-1)![0].prefillName).toBe('p1')
+  })
+
+  it('truncates the prefilled Budget Name to 100 characters (EPMCDME-19067)', async () => {
+    render(<ProjectBudgetsSection projectName={'x'.repeat(120)} access="full" project={project} />)
+
+    await waitFor(() => expect(modalProps).toHaveBeenCalled())
+
+    expect(modalProps.mock.calls.at(-1)![0].prefillName).toBe('x'.repeat(100))
   })
 
   it('does not render the budget modal when access is not manage (CR-004)', async () => {

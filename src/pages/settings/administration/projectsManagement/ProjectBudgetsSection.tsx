@@ -23,6 +23,7 @@ import Spinner from '@/components/Spinner'
 import Table from '@/components/Table'
 import { InfoWarningType } from '@/constants'
 import { PROJECTS_MANAGEMENT_MEMBERS } from '@/constants/routes'
+import { VALIDATION_CONSTRAINTS } from '@/constants/validation'
 import { useVueRouter } from '@/hooks/useVueRouter'
 import SpendingProgressBar from '@/pages/analytics/components/widgets/SpendingProgressBar'
 import UnifiedProjectBudgetModal from '@/pages/settings/administration/components/UnifiedProjectBudgetModal'
@@ -514,6 +515,7 @@ const ProjectBudgetsSection: FC<ProjectBudgetsSectionProps> = ({
         {canShowBudgetControl && (
           <ProjectBudgetManagementControl
             projectName={projectName}
+            prefillName={projectName.slice(0, VALIDATION_CONSTRAINTS.BUDGET_NAME_MAX_LENGTH)}
             hasBudget={budgets.length > 0}
             onSaved={loadBudgets}
             project={project}

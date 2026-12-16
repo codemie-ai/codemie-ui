@@ -1,0 +1,86 @@
+{
+  "schema": "sdlc-factory/code-review-final@1",
+  "passed": true,
+  "decision": "approve",
+  "gate_decision": {
+    "gate": "code-review.final",
+    "decision": "approve",
+    "source": "hitl",
+    "rationale": "User approved; 0 findings, all AC pass"
+  },
+  "gates": [
+    {
+      "gate": "code-review.final",
+      "decision": "approve",
+      "source": "hitl",
+      "rationale": "User approved; 0 findings, all AC pass"
+    }
+  ],
+  "reviewed_head": "6168e528b0af84f58562e3b045557a78c317116e",
+  "rounds": [
+    "final"
+  ],
+  "rationale": "Edge-case and acceptance lenses (compact profile) ran cleanly with zero findings; all 4 story criteria pass. 0 deferred, 0 advisory, 0 dismissed; standards audit not expected for this profile.",
+  "confidence": "high",
+  "check_confidence": null,
+  "risk_flags": [],
+  "open": 0,
+  "closed": {
+    "fixed": 0,
+    "moot": 0,
+    "decided": 0,
+    "wont_fix": 0
+  },
+  "findings": [],
+  "deferred": [],
+  "coverage_graded_at": "final",
+  "business_review": [
+    {
+      "kind": "story-ac",
+      "item": "1. Create Budget from Budget tab prepopulates Budget Name with project name",
+      "status": "pass",
+      "notes": "prefillName forwarded to modal via ProjectBudgetManagementControl"
+    },
+    {
+      "kind": "story-ac",
+      "item": "2. Prepopulated name matches Overview tab",
+      "status": "pass",
+      "notes": "Same slice(0, BUDGET_NAME_MAX_LENGTH) expression as Overview"
+    },
+    {
+      "kind": "story-ac",
+      "item": "3. Name editable before saving",
+      "status": "pass",
+      "notes": "Initial form value only; editability unchanged"
+    },
+    {
+      "kind": "story-ac",
+      "item": "4. Overview behavior unchanged",
+      "status": "pass",
+      "notes": "ProjectOverviewSection not in diff"
+    }
+  ],
+  "standards_review": [
+    {
+      "kind": "commit-format",
+      "status": "na",
+      "notes": "Standards audit not part of this review profile"
+    },
+    {
+      "kind": "code-quality",
+      "status": "na",
+      "notes": "Standards audit not part of this review profile"
+    },
+    {
+      "kind": "security",
+      "status": "na",
+      "notes": "Standards audit not part of this review profile"
+    }
+  ],
+  "final_round": {
+    "decision": "approve",
+    "rationale": "Edge-case and acceptance lenses (compact profile) ran cleanly with zero findings; all 4 story criteria pass. 0 deferred, 0 advisory, 0 dismissed; standards audit not expected for this profile.",
+    "confidence": "high",
+    "risk_flags": []
+  }
+}

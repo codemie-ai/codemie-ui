@@ -1,0 +1,81 @@
+{
+ "schema": 1,
+ "branch": "EPMCDME-19067_prepopulate-project-name-in-create-budget-modal",
+ "head": "6168e528b0af84f58562e3b045557a78c317116e",
+ "runner": "npm",
+ "started_at": "2026-12-14T15:30:00Z",
+ "completed_at": "2026-12-14T17:00:00Z",
+ "status": "BLOCKED",
+ "drift_detected": false,
+ "gates": [
+  {
+   "id": "lint",
+   "source": "guide",
+   "status": "PASS",
+   "duration_ms": 114182,
+   "command": "npm run lint",
+   "exit_code": 0
+  },
+  {
+   "id": "typecheck",
+   "source": "guide",
+   "status": "PASS",
+   "duration_ms": 113675,
+   "command": "npm run typecheck",
+   "exit_code": 0
+  },
+  {
+   "id": "unit-tests",
+   "source": "guide",
+   "status": "FAIL",
+   "duration_ms": 1457105,
+   "command": "npm run test:unit:slnt",
+   "exit_code": 1,
+   "notes": "Test Files 1 failed | 1171 passed (1172); Popup.test.tsx stacked dialogs focus test (unrelated to branch files)"
+  },
+  {
+   "id": "integration-tests",
+   "source": "guide",
+   "status": "FAIL",
+   "duration_ms": 770297,
+   "command": "npm run test:integration:slnt",
+   "exit_code": 1,
+   "notes": "Test Files 1 failed | 94 passed (95); FavoritesPagePagination.integration.test.tsx"
+  },
+  {
+   "id": "secrets",
+   "source": "guide",
+   "status": "FAIL",
+   "duration_ms": 200000,
+   "command": "npm run secrets:check",
+   "exit_code": 124,
+   "notes": "Killed by 200s deadline (likely gitleaks image pull); not a detected secret"
+  },
+  {
+   "id": "license-headers",
+   "source": "hook",
+   "status": "PASS",
+   "duration_ms": 1015,
+   "command": "npm run license-headers:check",
+   "exit_code": 0,
+   "notes": "0 missing of 3237 files"
+  },
+  {
+   "id": "sonar",
+   "source": "guide",
+   "status": "N/A",
+   "notes": "SONAR_TOKEN/host not available; opt-in pre-push only"
+  },
+  {
+   "id": "license",
+   "source": "guide",
+   "status": "N/A",
+   "notes": "not run in this pass"
+  }
+ ],
+ "failures": {
+  "unit-tests": "  \u001b[31m<button\n  aria-label=\"Close\"\n  class=\"p-dialog-header-icon p-dialog-header-close p-link\"\n  data-pc-section=\"closebutton\"\n  type=\"button\"\n>\n  <span\n    aria-label=\"close icon\"\n  />\n</button>\u001b[39m\n \u276f src/components/Popup/__tests__/Popup.test.tsx:300:25\n    298|\n    299|     await user.tab()\n    300|     expect(folderInput).toHaveFocus()\n       |                         ^\n    301|\n    302|     await user.tab()\n\n\u23af\u23af\u23af\u23af\u23af\u23af\u23af\u23af\u23af\u23af\u23af\u23af\u23af\u23af\u23af\u23af\u23af\u23af\u23af\u23af\u23af\u23af\u23af\u23af[1/2]\u23af\n\n\n Test Files  1 failed | 1171 passed (1172)\n      Tests  1 failed | 13021 passed | 1 skipped (13023)\n   Start at  11:22:15\n   Duration  1447.85s (import 32%, environment 28%, tests 24%, setup 9%, transform 6%)\n\nEnvironment  |unit| jsdom was created 1172 times \u00b7 1123.52s total, 28% of tracked time\n             create it once per worker with pool: 'vmThreads' (keeps per-file isolation) or isolate: false (shares it across files)\n             learn more: https://vitest.dev/guide/improving-performance#test-environments\n\n",
+  "integration-tests": "> ai-assistant@0.0.0 test:integration:slnt\n> vitest run --project integration --silent\n\n\n RUN  v5.0.2 /home/siarhei/projects/codemie-dev/codemie-ui\n      Running tests with seed \"1797248786221\"\n\n\nwarn - As of Tailwind CSS v3.3, the `@tailwindcss/line-clamp` plugin is now included by default.\nwarn - Remove it from the `plugins` array in your configuration to eliminate this warning.\n \u276f |integration| src/pages/favorites/__tests__/FavoritesPagePagination.integration.test.tsx (7 tests | 1 failed) 118958ms\n   \u276f FavoritesPage - Pagination (narrowed: no pagination UI in production) (4)\n     \u00d7 never shows pagination controls and always fetches fixed page=0&per_page=12 for the \"all\" view 85699ms (retry x1)\n\n\u23af\u23af\u23af\u23af\u23af\u23af\u23af Failed Tests 1 \u23af\u23af\u23af\u23af\u23af\u23af\u23af\n\n FAIL  |integration| src/pages/favorites/__tests__/FavoritesPagePagination.integration.test.tsx > FavoritesPage - Pagination (narrowed: no pagination UI in production) > never shows pagination controls and always fetches fixed page=0&per_page=12 for the \"all\" view\n FAIL  |integration| src/pages/favorites/__tests__/FavoritesPagePagination.integration.test.tsx > FavoritesPage - Pagination (narrowed: no pagination UI in production) > never shows pagination controls and always fetches fixed page=0&per_page=12 for the \"all\" view\nError: Test timed out in 30000ms.\nIf this is a long-running test, pass a timeout value as the last argument or configure it globally with \"testTimeout\".\n \u276f src/pages/favorites/__tests__/FavoritesPagePagination.integration.test.tsx:87:3\n     85|   })\n     86|\n     87|   it('never shows pagination controls and always fetches fixed page=0&\u2026\n       |   ^\n     88|     mockAPI('GET', 'v1/preferences/test-user-id/favorites/assistants',\u2026\n     89|       data: createItems(createAssistantFixture, 25, 'Assistant'),\n\n\u23af\u23af\u23af\u23af\u23af\u23af\u23af\u23af\u23af\u23af\u23af\u23af\u23af\u23af\u23af\u23af\u23af\u23af\u23af\u23af\u23af\u23af\u23af\u23af[1/2]\u23af\n\n\n Test Files  1 failed | 94 passed (95)\n      Tests  1 failed | 1301 passed | 1 skipped (1303)\n   Start at  11:46:28\n   Duration  765.55s (tests 57%, import 29%, transform 8%, environment 4%, setup 1%)\n\n     Import  |integration| 2681 modules were evaluated 149122 times \u00b7 646.15s total, 29% of tracked time\n             ~204.60s faster with isolate: false \u2014 shared modules are evaluated once per worker instead of once per file\n             learn more: https://vitest.dev/guide/improving-performance#test-isolation\n\n",
+  "secrets": "timeout after 200s"
+ }
+}
