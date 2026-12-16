@@ -18,7 +18,7 @@ import { proxy, ref } from 'valtio'
 import { A2UI_PROTOCOL_VERSION, CATALOG_ID } from '@/a2ui/config'
 import { envelopesContainSurface } from '@/a2ui/envelopes'
 import type { A2uiActionEnvelope, A2uiDataModel } from '@/a2ui/types'
-import { ROLE_USER } from '@/constants'
+import { ROLE_USER, workspaceSendRefusalText } from '@/constants'
 import { GENERATION_CANCELLED_MESSAGE } from '@/constants/chats'
 import { FEATURE_FLAGS } from '@/constants/featureFlags'
 import { WORKFLOW_STATE_EVENT_INTERRUPTED, WORKFLOW_STATUSES } from '@/constants/workflows'
@@ -71,13 +71,17 @@ import {
   POPUP_BLOCKED_AUTH_MESSAGE,
   SIGN_IN_WINDOW_CLOSED_MESSAGE,
 } from '@/utils/mcpAuthInitiate'
+import { minionAssistantSupportsFiles } from '@/utils/minionAssistantSupportsFiles'
 import { OAuthConnectAggregate, parseOAuthConnectRequired } from '@/utils/oauthConnectAggregate'
 import { openSignInWindow } from '@/utils/openSignInWindow'
+import { parseWorkspaceRefusal } from '@/utils/sandboxWorkspaceAdapter'
 import Stream, { streamChunkToObject } from '@/utils/stream'
 import { canDecide, collectDecidableSteps, findThought } from '@/utils/thoughtTree'
 import toaster from '@/utils/toaster'
 import { watchSignInWindow } from '@/utils/watchSignInWindow'
+import { workspaceErrorDetails } from '@/utils/workspaceErrorDetails'
 
+import { refreshWorkspaceFor } from './agentWorkspace'
 import { assistantsStore } from './assistants'
 import { chatsStore } from './chats'
 import { appliedFrames, conversationPlacement } from './conversationPlacement'
@@ -91,6 +95,7 @@ import {
   takeSendFrames,
   waitForDecision,
 } from './conversationStream'
+import { clearOldRuntimeLock, setOldRuntimeLock } from './oldRuntimeLock'
 import { responseReadyStore } from './responseReady'
 import { clearSendRefusal, sendRefusalStore, sendRefusalText } from './sendRefusal'
 import { userStore } from './user'
@@ -246,7 +251,8 @@ interface ChatGenerationStoreType {
     reader: ReadableStreamDefaultReader,
     isWorkflow: boolean,
     chatId?: string,
-    startTime?: Date
+    startTime?: Date,
+    onAccepted?: () => void
   ) => Promise<any>
   _endedStream: (
     historyItem: ChatMessage,
@@ -314,7 +320,15 @@ interface ChatGenerationStoreType {
     chat: Conversation,
     startTime: Date,
     historyIndex?: number,
-    messageIndex?: number
+    messageIndex?: number,
+    onAccepted?: () => void
+  ) => Promise<void>
+  _readDispatchedResponse: (
+    reader: ReadableStreamDefaultReader | Response,
+    historyItem: ChatMessage,
+    chat: Conversation,
+    startTime: Date,
+    onAccepted?: () => void
   ) => Promise<void>
   _finalizeUnusableResponse: (historyItem: ChatMessage, startTime: Date) => void
   _handleNonStreamResponse: (
@@ -322,7 +336,7 @@ interface ChatGenerationStoreType {
     historyItem: ChatMessage,
     chat: Conversation,
     startTime: Date
-  ) => Promise<void>
+  ) => Promise<boolean>
   _refreshTurnFiles: (chat: Conversation, historyItem: ChatMessage) => Promise<boolean>
   _isCleanTerminal: (terminal: any, historyItem: ChatMessage, chat: Conversation) => boolean
   _completeCleanTurn: (chat: Conversation, historyItem: ChatMessage) => Promise<void>
@@ -330,7 +344,8 @@ interface ChatGenerationStoreType {
     reader: ReadableStreamDefaultReader,
     historyItem: ChatMessage,
     chat: Conversation,
-    startTime: Date
+    startTime: Date,
+    onAccepted?: () => void
   ) => Promise<void>
 }
 
@@ -984,10 +999,7 @@ const TURN_RUNNING = 'turn_running'
 export const DECIDE_RETRY_DELAY_MS = 1_000
 
 const isTurnRunningRefusal = (error: any): boolean =>
-  error?.status === 409 &&
-  (error?.details?.reason ??
-    error?.error?.details?.reason ??
-    error?.parsedError?.details?.reason) === TURN_RUNNING
+  workspaceErrorDetails(error, 409)?.reason === TURN_RUNNING
 
 /** The decide request, tried once more after a short delay when the turn is still running */
 const decideWithRetry = async (
@@ -1481,6 +1493,7 @@ export const chatGenerationStore = proxy<ChatGenerationStoreType>({
         type: assistant.type,
         hideToolOutputs: assistant.hide_tool_outputs ?? false,
         fileAttachmentEnabled: assistant.file_attachment_enabled ?? null,
+        supportsFiles: minionAssistantSupportsFiles(assistant),
       })
     } else {
       chat.assistantIds = chat.assistantIds.filter((id) => id !== assistant.id)
@@ -1489,6 +1502,9 @@ export const chatGenerationStore = proxy<ChatGenerationStoreType>({
       if (existing && assistant.hide_tool_outputs !== undefined) {
         existing.hideToolOutputs = assistant.hide_tool_outputs
       }
+      // A detail that arrives after the assistant was added still tells whether it takes files
+      const supportsFiles = minionAssistantSupportsFiles(assistant)
+      if (existing && supportsFiles !== undefined) existing.supportsFiles = supportsFiles
     }
 
     if (assistant.id && !chat.initial_assistant_id && !chat.initialAssistantId) {
@@ -2035,6 +2051,10 @@ export const chatGenerationStore = proxy<ChatGenerationStoreType>({
       return
     }
 
+    // The send is accepted at its first stream response without an old-runtime refusal; a send that
+    // carried files then ends the old-runtime lock of its chat
+    const onAccepted = data.file_names?.length ? () => clearOldRuntimeLock(chat.id) : undefined
+
     try {
       await chatGenerationStore._dispatchResponse(
         reader,
@@ -2042,7 +2062,8 @@ export const chatGenerationStore = proxy<ChatGenerationStoreType>({
         chat,
         startTime,
         historyIndex,
-        messageIndex
+        messageIndex,
+        onAccepted
       )
     } finally {
       // The send carried the whole turn, ended, failed or stopped: one state read settles the chat
@@ -2058,15 +2079,25 @@ export const chatGenerationStore = proxy<ChatGenerationStoreType>({
    *  _sendRequest: that catch runs the MCP/OAuth/GitLab/Jira/Confluence gate parsers, which only
    *  make sense for a dispatch-time rejection - routing response-handling errors through them
    *  would change their semantics. */
-  async _dispatchResponse(reader, historyItem, chat, startTime, historyIndex, messageIndex) {
+  async _dispatchResponse(
+    reader,
+    historyItem,
+    chat,
+    startTime,
+    historyIndex,
+    messageIndex,
+    onAccepted
+  ) {
     // The events stream does not rebuild the entry while this stream feeds it
     sendEnded.feed(historyItem)
     try {
-      if (reader instanceof Response) {
-        await chatGenerationStore._handleNonStreamResponse(reader, historyItem, chat, startTime)
-      } else {
-        await chatGenerationStore._handleStreamResponse(reader, historyItem, chat, startTime)
-      }
+      await chatGenerationStore._readDispatchedResponse(
+        reader,
+        historyItem,
+        chat,
+        startTime,
+        onAccepted
+      )
     } catch (error: any) {
       // Aborts are already finalized by _handleGenerationAbort - keep their semantics exactly.
       if (error?.name === ABORT_ERROR) throw error
@@ -2096,6 +2127,27 @@ export const chatGenerationStore = proxy<ChatGenerationStoreType>({
     } finally {
       sendEnded.unfeed(historyItem)
     }
+  },
+
+  /** Reads a dispatched response, a plain one or a stream, and tells `onAccepted` once the send is accepted */
+  async _readDispatchedResponse(reader, historyItem, chat, startTime, onAccepted) {
+    if (!(reader instanceof Response)) {
+      await chatGenerationStore._handleStreamResponse(
+        reader,
+        historyItem,
+        chat,
+        startTime,
+        onAccepted
+      )
+      return
+    }
+    const accepted = await chatGenerationStore._handleNonStreamResponse(
+      reader,
+      historyItem,
+      chat,
+      startTime
+    )
+    if (accepted) onAccepted?.()
   },
 
   _prepareRequestData(chat, entityId, data) {
@@ -2138,15 +2190,23 @@ export const chatGenerationStore = proxy<ChatGenerationStoreType>({
   },
 
   async _handleRequestError(historyItem, error, startTime, chat) {
+    // A workspace refusal (old runtime, sync limit) reads like a listed refusal: the typed text goes
+    // back, and an old runtime locks the workspace of this chat until it is restarted
+    const workspaceRefusal = parseWorkspaceRefusal(error)
+    const workspaceText = workspaceSendRefusalText(workspaceRefusal)
+    if (workspaceRefusal?.kind === 'old_runtime' && chat) {
+      setOldRuntimeLock(chat.id)
+    }
     // A listed refusal leaves nothing of the send behind: no turn, the typed text back in the
     // prompt and the reason under it.
-    const refusal = sendRefusalText(error)
+    const refusal = workspaceText ?? sendRefusalText(error)
     if (refusal && chat) {
       chatGenerationStore._removeOptimisticTurn(historyItem, chat)
       sendRefusalStore.byChat[chat.id] = {
         text: refusal,
         message: historyItem.request ?? '',
         messageRaw: historyItem.requestRaw ?? '',
+        fileNames: historyItem.fileNames ?? [],
       }
       finalizeFailedRequest(historyItem, startTime)
       return
@@ -2191,14 +2251,18 @@ export const chatGenerationStore = proxy<ChatGenerationStoreType>({
     // otherwise `inProgress` stays true and the message spins forever (EPMCDME-14855).
     if (!reader.ok) {
       chatGenerationStore._finalizeUnusableResponse(historyItem, startTime)
-      return
+      refreshWorkspaceFor(chat.id, { throttled: false })
+      return false
     }
 
     const endTime = new Date()
+    // Only a response with generated text is the backend taking the send
+    let accepted = false
 
     try {
       const data = await reader.json()
       if (data.generated?.trim()) {
+        accepted = true
         historyItem.response = data.generated
         if (isAgentEmptyAnswer(data)) historyItem.status = MessageStatus.Error
         const serverDuration = extractServerDuration(data)
@@ -2213,6 +2277,7 @@ export const chatGenerationStore = proxy<ChatGenerationStoreType>({
           historyItem.status = MessageStatus.Error
         }
         chatGenerationStore._finalizeUnusableResponse(historyItem, startTime)
+        refreshWorkspaceFor(chat.id, { throttled: false })
       }
     } catch (error) {
       console.error('Failed to parse response JSON:', error)
@@ -2222,6 +2287,7 @@ export const chatGenerationStore = proxy<ChatGenerationStoreType>({
     }
 
     if (chat.isWorkflow) chatsStore.getChat(chat.id)
+    return accepted
   },
 
   _finalizeUnusableResponse(historyItem, startTime) {
@@ -2230,13 +2296,14 @@ export const chatGenerationStore = proxy<ChatGenerationStoreType>({
     markTurnFailed(historyItem)
   },
 
-  async _handleStreamResponse(reader, historyItem, chat, startTime) {
+  async _handleStreamResponse(reader, historyItem, chat, startTime, onAccepted) {
     const response = await chatGenerationStore._handleGenerationStream(
       historyItem,
       reader,
       chat.isWorkflow,
       chat.id,
-      startTime
+      startTime,
+      onAccepted
     )
     // A stopped stream with no text (a pausing run made only of steps) would otherwise keep the
     // stream set and Allow/Deny inactive: this ends the inactive window (spec rule 4).
@@ -2285,6 +2352,9 @@ export const chatGenerationStore = proxy<ChatGenerationStoreType>({
     // The backend ends failed generations with `last: true` plus `execution_error` or an error thought.
     if (hasCompletedTurn && chatGenerationStore._isCleanTerminal(response, historyItem, chat)) {
       chatGenerationStore._completeCleanTurn(chat, historyItem)
+    } else if (hasCompletedTurn || response?.aborted) {
+      // A stopped, failed, aborted or paused stream end: the turn may have written files
+      refreshWorkspaceFor(chat.id, { throttled: false })
     }
 
     return response
@@ -2305,6 +2375,8 @@ export const chatGenerationStore = proxy<ChatGenerationStoreType>({
   // A file-only answer has no text yet: its file names arrive with the post-stream refresh, so an
   // otherwise-empty turn is neither shown as failed nor retryable until that check has finished.
   async _completeCleanTurn(chat, historyItem) {
+    // A turn may have written files to the open workspace: list them again, without waiting for it
+    refreshWorkspaceFor(chat.id, { throttled: false })
     const mayBeFileOnly = isEmptyAnswerTurn(historyItem, emptyAnswerOptions(chat, historyItem))
     if (mayBeFileOnly) historyItem.filesCheck = 'pending'
     const filesChecked = chatGenerationStore._refreshTurnFiles(chat, historyItem)
@@ -2342,7 +2414,8 @@ export const chatGenerationStore = proxy<ChatGenerationStoreType>({
     reader: ReadableStreamDefaultReader,
     isWorkflow: boolean,
     chatId?: string,
-    startTime?: Date
+    startTime?: Date,
+    onAccepted?: () => void
   ): Promise<any> {
     historyItem.stream = new Stream()
     const state: StreamDrainState = {
@@ -2352,6 +2425,13 @@ export const chatGenerationStore = proxy<ChatGenerationStoreType>({
       receivedFinalChunk: false,
       notificationTimeoutId: null,
       startTime,
+    }
+    // A stream that reaches its end without a refusal was accepted too
+    let accepted = false
+    const accept = () => {
+      if (accepted) return
+      accepted = true
+      onAccepted?.()
     }
 
     /* eslint-disable no-constant-condition */
@@ -2368,6 +2448,8 @@ export const chatGenerationStore = proxy<ChatGenerationStoreType>({
         // BackgroundTasks) reliably runs.
         if (!state.receivedFinalChunk) {
           await chatGenerationStore._processStreamChunk(historyItem, value, state)
+          // A refusal in the first response throws above and keeps the lock
+          accept()
         } else {
           chatGenerationStore._applyTrailingThoughts(historyItem, value, state)
         }
@@ -2390,6 +2472,7 @@ export const chatGenerationStore = proxy<ChatGenerationStoreType>({
       }
     }
 
+    accept()
     chatGenerationStore._clearWaitingNotification(historyItem)
     return chatGenerationStore._endedStream(historyItem, reader, isWorkflow, state)
   },
@@ -2401,7 +2484,7 @@ export const chatGenerationStore = proxy<ChatGenerationStoreType>({
     if (state.receivedFinalChunk || isWorkflow) return state.response
     const stream = historyItem.stream as Stream | null
     if (stream && !stream.getStream() && !stream.streamBuffer) historyItem.stream = null
-    keptEntries.mark(historyItem, state.startTime ?? new Date())
+    keptEntries.mark(historyItem, state.startTime ?? new Date(), state.chatId)
     return state.response
   },
 
@@ -2472,6 +2555,8 @@ export const chatGenerationStore = proxy<ChatGenerationStoreType>({
     // The same applier as the events stream; send lines carry no origin. The turn ends on its
     // `last` line even when the events stream applied that frame first.
     const finalChunk = chatGenerationStore._applyFrames(historyItem, fresh) ?? last
+    // A batch that ends the turn is refetched by the turn's end, not throttled
+    if (chatId && fresh.length && !finalChunk) refreshWorkspaceFor(chatId, { throttled: true })
 
     return { finalChunk, incompleteChunk }
   },
@@ -2681,7 +2766,7 @@ export const chatGenerationStore = proxy<ChatGenerationStoreType>({
 
 // A kept entry (its send or decide stream ended without `last`) that the chat's state says is over
 // ends as a stop does, labelled with the time since its turn started
-keptEntries.onSettle((entry, startTime) => {
+keptEntries.onSettle((entry, startTime, chatId) => {
   // A rebuilt entry's replayed text can still sit in the stream buffer, not yet drained
   const streamRef = entry.stream as Stream | null
   const capturedText = (streamRef?.stream ?? '') + (streamRef?.streamBuffer ?? '')
@@ -2691,4 +2776,5 @@ keptEntries.onSettle((entry, startTime) => {
     { ...ended, generated: entry.response ? undefined : capturedText || ended.generated },
     (Date.now() - startTime.getTime()) / MS_PER_SECOND
   )
+  if (chatId) refreshWorkspaceFor(chatId, { throttled: false })
 })

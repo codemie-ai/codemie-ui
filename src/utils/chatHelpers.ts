@@ -30,6 +30,7 @@ import type {
   ThoughtBackend,
 } from '@/types/entity/conversation'
 import { isCodeMinionMessage } from '@/utils/codeminionChat'
+import { minionAssistantSupportsFiles } from '@/utils/minionAssistantSupportsFiles'
 
 export const transformChatBEtoFE = (chatBE: ChatBackend): Conversation => {
   const importSource = isValidImportSourceKind(chatBE.import_source) ? chatBE.import_source : null
@@ -59,6 +60,7 @@ export const transformChatBEtoFE = (chatBE: ChatBackend): Conversation => {
         tools: data.tools?.map((tool) => tool.name),
         type: data.assistant_type,
         hideToolOutputs: data.hide_tool_outputs ?? false,
+        supportsFiles: minionAssistantSupportsFiles(data),
       })) ?? [],
     history: [], // We'll populate this shortly
   }

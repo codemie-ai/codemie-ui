@@ -18,7 +18,12 @@ import { createContext, useContext } from 'react'
 import { UseChatConfigReturn } from './useChatConfiguration'
 
 export type ChatContextValue =
-  | (UseChatConfigReturn & { isSharedPage: boolean; canAttachFiles: boolean })
+  | (UseChatConfigReturn & {
+      isSharedPage: boolean
+      canAttachFiles: boolean
+      /** Whether the chat's conversation takes workspace files; the same value decides the attach button and its features */
+      supportsFiles?: boolean
+    })
   | null
 
 export const ChatContext = createContext<ChatContextValue>(null)

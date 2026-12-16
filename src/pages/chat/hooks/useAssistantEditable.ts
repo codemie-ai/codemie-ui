@@ -26,12 +26,14 @@ import {
 
 /** Whether the assistant's edit form is available: a CodeMinion loses it with its flag off */
 export function useIsAssistantEditable(type: string | undefined): boolean {
-  return withCodeMinionsFlag(getAssistantFeatures(type), type, useCodeMinionsEnabled()).edit
+  return withCodeMinionsFlag(getAssistantFeatures(type), type, { enabled: useCodeMinionsEnabled() })
+    .edit
 }
 
 /** Whether a new chat can start with the assistant: a CodeMinion loses it with its flag off */
 export function useCanStartAssistantChat(type: string | undefined): boolean {
-  return withCodeMinionsFlag(getAssistantFeatures(type), type, useCodeMinionsEnabled()).startChat
+  return withCodeMinionsFlag(getAssistantFeatures(type), type, { enabled: useCodeMinionsEnabled() })
+    .startChat
 }
 
 /** Same answer as useCanStartAssistantChat, as a function for rows that know their type per item */
@@ -39,7 +41,8 @@ export function useAssistantTypeStartChatLookup(): (type: string | undefined) =>
   const codeMinionsEnabled = useCodeMinionsEnabled()
   return useCallback(
     (type: string | undefined) =>
-      withCodeMinionsFlag(getAssistantFeatures(type), type, codeMinionsEnabled).startChat,
+      withCodeMinionsFlag(getAssistantFeatures(type), type, { enabled: codeMinionsEnabled })
+        .startChat,
     [codeMinionsEnabled]
   )
 }
@@ -49,7 +52,7 @@ export function useAssistantTypeEditLookup(): (type: string | undefined) => bool
   const codeMinionsEnabled = useCodeMinionsEnabled()
   return useCallback(
     (type: string | undefined) =>
-      withCodeMinionsFlag(getAssistantFeatures(type), type, codeMinionsEnabled).edit,
+      withCodeMinionsFlag(getAssistantFeatures(type), type, { enabled: codeMinionsEnabled }).edit,
     [codeMinionsEnabled]
   )
 }
@@ -74,7 +77,8 @@ export function useAssistantEditLookup(): (assistantId: string | null | undefine
       ]
       // a typeless entry (e.g. a pinned favorite) must not hide the typed one
       const type = known.find((a) => a.id === assistantId && a.type)?.type
-      return withCodeMinionsFlag(getAssistantFeatures(type), type, codeMinionsEnabled).edit
+      return withCodeMinionsFlag(getAssistantFeatures(type), type, { enabled: codeMinionsEnabled })
+        .edit
     },
     [assistants, recentAssistants, pinnedAssistants, chatAssistants, codeMinionsEnabled]
   )

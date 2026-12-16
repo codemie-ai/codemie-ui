@@ -1,0 +1,26 @@
+{
+  "schema": 1,
+  "generated": "2026-12-14T00:00:00Z",
+  "dimensions": {
+    "component_scope":      { "score": 5, "label": "XL" },
+    "requirements_clarity": { "score": 4, "label": "L" },
+    "technical_risk":       { "score": 5, "label": "XL" },
+    "file_change_estimate": { "score": 6, "label": "XXL" },
+    "dependencies":         { "score": 1, "label": "XS" },
+    "affected_layers":      { "score": 3, "label": "M" }
+  },
+  "total": 24,
+  "size": "L",
+  "band_range": "21-26",
+  "files_changed": 17,
+  "routing": "brainstorming",
+  "key_reasoning": [
+    { "dimension": "component_scope", "reason": "Spans the workspace store (agentWorkspace), the core chat send path (chatGeneration: refusal handling, old-runtime lock, post-turn file refresh), the conversation events handler, the workspace adapter, the assistant features hook, the browser popup and the refusal text constants. Four or more components across store, hook and UI layers, with a shared chat-generation store touched, so scored XL." },
+    { "dimension": "requirements_clarity", "reason": "The adapter header states the backend shapes are unpublished and field names are assumptions (refusal, limit, file, pending, sandbox_backed). Old-runtime lock lifecycle and sync-limit semantics are design decisions encoded in code. Scored L: rework risk if the backend contract lands differently." },
+    { "dimension": "technical_risk", "reason": "No exact precedent for sandbox-backed workspace file sync with refusals. Race handling in the events stream and send stream (refetch after turn, lock cleared on lifecycle change, stale-list guards on conversation switch) is novel. Upload and delete paths and the encoded download URL are security-adjacent. Unknowns from the unpublished backend contract. Scored XL." },
+    { "dimension": "file_change_estimate", "reason": "17 files in the diffstat: 8 source files modified across store, utils, types, constants, hooks and components, plus 9 test files. Above the 16-file XXL threshold in the caller's mapping." },
+    { "dimension": "affected_layers", "reason": "UI (popup, hook), Service/store (agentWorkspace, chatGeneration, conversationEvents), API client endpoints via the adapter. No DB or migration files and no new external integration, so three layers." }
+  ],
+  "red_flags_applied": [],
+  "split_recommendation": null
+}

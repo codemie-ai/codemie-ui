@@ -16,19 +16,22 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 import { AssistantType } from '@/constants/assistants'
+import { agentWorkspaceStore } from '@/store/agentWorkspace'
 import { chatGenerationStore } from '@/store/chatGeneration'
 import { conversationEventsStore } from '@/store/conversationEvents'
 import { appliedFrames } from '@/store/conversationPlacement'
+import { conversationStateStore } from '@/store/conversationState'
 import {
   keptEntries,
   pendingDecisionsStore,
   sendEnded,
   waitForDecision,
 } from '@/store/conversationStream'
+import { isOldRuntimeLocked, setOldRuntimeLock } from '@/store/oldRuntimeLock'
 import { responseReadyStore } from '@/store/responseReady'
 import { DeadlineError } from '@/store/utils/deadline'
 import type { ChatMessage, Conversation, HistoryRef, Thought } from '@/types/entity/conversation'
-import type { PendingDecision } from '@/types/entity/conversationStream'
+import type { ConversationSourceState, PendingDecision } from '@/types/entity/conversationStream'
 import api from '@/utils/api'
 import Stream from '@/utils/stream'
 import { awaitsUser, collectDecidableSteps } from '@/utils/thoughtTree'
@@ -1138,5 +1141,155 @@ describe('CodeMinion conversation events', () => {
       dispatch(decisionItem(minionDecision('apr-2', 'approved')))
       expect(awaitsUser(target)).toBe(false)
     })
+  })
+})
+
+describe('workspace hooks of the conversation events', () => {
+  beforeEach(() => {
+    vi.clearAllMocks()
+    vi.mocked(api.get).mockReset()
+    client = createEventsClient()
+    conversationEventsStore.setClient(client)
+    chatGenerationStore.toolCallChoices = {}
+    conversationStateStore.byChat = {}
+    agentWorkspaceStore.reset()
+    vi.spyOn(responseReadyStore, 'markResponseReady').mockImplementation(() => {})
+  })
+
+  afterEach(() => {
+    conversationEventsStore.detach(CHAT_ID)
+    vi.restoreAllMocks()
+  })
+
+  const codeminionSource = (status: string) => ({ status } as ConversationSourceState)
+
+  const sleeping = () =>
+    conversationState('idle', { sources: { codeminion: codeminionSource('sleeping') } })
+
+  it('refetches the open workspace when a turn of its conversation ends on the events stream', async () => {
+    const refetch = vi.spyOn(agentWorkspaceStore, 'refetch').mockResolvedValue()
+    agentWorkspaceStore.currentConversationId = CHAT_ID
+    const target = entry({ entryKey: key('req-1'), inProgress: true })
+    openChat([[target]])
+
+    dispatch(turnFrames(key('req-1'), 1, [frame({ last: true, generated: 'Done.' })]))
+    await flush()
+
+    expect(refetch).toHaveBeenCalledTimes(1)
+  })
+
+  it('does not refetch when the open workspace belongs to another conversation', async () => {
+    const refetch = vi.spyOn(agentWorkspaceStore, 'refetch').mockResolvedValue()
+    agentWorkspaceStore.currentConversationId = 'chat-other'
+    const target = entry({ entryKey: key('req-1'), inProgress: true })
+    openChat([[target]])
+
+    dispatch(turnFrames(key('req-1'), 1, [frame({ last: true, generated: 'Done.' })]))
+    await flush()
+
+    expect(refetch).not.toHaveBeenCalled()
+  })
+
+  it('keeps the old-runtime lock through the waking and recovering lifecycle', () => {
+    openChat([[entry()]])
+    conversationStateStore.byChat[CHAT_ID] = sleeping().state
+    setOldRuntimeLock(CHAT_ID)
+
+    dispatch(conversationState('idle', { sources: { codeminion: codeminionSource('waking') } }))
+    dispatch(conversationState('idle', { sources: { codeminion: codeminionSource('recovering') } }))
+
+    expect(isOldRuntimeLocked(CHAT_ID)).toBe(true)
+  })
+
+  it("clears only this chat's old-runtime lock when the session is recovered", () => {
+    openChat([[entry()]])
+    conversationStateStore.byChat[CHAT_ID] = conversationState('idle', {
+      sources: { codeminion: codeminionSource('recovering') },
+    }).state
+    setOldRuntimeLock(CHAT_ID)
+    setOldRuntimeLock('chat-2')
+
+    dispatch(
+      conversationState('running', {
+        sources: {
+          codeminion: {
+            status: 'working',
+            detail: {
+              recovery: {
+                snapshot_time: '2026-12-01T08:00:00Z',
+                recovered_at: '2026-12-01T09:00:00Z',
+              },
+            },
+          } as unknown as ConversationSourceState,
+        },
+      })
+    )
+
+    expect(isOldRuntimeLocked(CHAT_ID)).toBe(false)
+    expect(isOldRuntimeLocked('chat-2')).toBe(true)
+  })
+})
+
+describe('workspace refresh during and after a turn of the events stream', () => {
+  beforeEach(() => {
+    vi.clearAllMocks()
+    vi.useFakeTimers()
+    client = createEventsClient()
+    conversationEventsStore.setClient(client)
+    chatGenerationStore.toolCallChoices = {}
+    conversationStateStore.byChat = {}
+    agentWorkspaceStore.reset()
+    agentWorkspaceStore.currentConversationId = CHAT_ID
+  })
+
+  afterEach(() => {
+    conversationEventsStore.detach(CHAT_ID)
+    vi.useRealTimers()
+    vi.restoreAllMocks()
+    agentWorkspaceStore.reset()
+  })
+
+  it('refetches at once for a batch and once more at the window end for the batches inside it (AC11)', () => {
+    const refetch = vi.spyOn(agentWorkspaceStore, 'refetch').mockResolvedValue()
+    openChat([[entry({ entryKey: key('req-1'), inProgress: true })]])
+
+    dispatch(turnFrames(key('req-1'), 1, [frame({ frame_id: 'f1', generated_chunk: 'a' })]))
+    // f1 again: the send stream may have brought it first, so only f2 is fresh
+    dispatch(
+      turnFrames(key('req-1'), 2, [
+        frame({ frame_id: 'f1', generated_chunk: 'a' }),
+        frame({ frame_id: 'f2', generated_chunk: 'b' }),
+      ])
+    )
+    dispatch(turnFrames(key('req-1'), 3, [frame({ frame_id: 'f3', generated_chunk: 'c' })]))
+    expect(refetch).toHaveBeenCalledTimes(1)
+
+    vi.advanceTimersByTime(2000)
+    expect(refetch).toHaveBeenCalledTimes(2)
+  })
+
+  it('a failed turn ends on the events stream with one refetch at once', () => {
+    const refetch = vi.spyOn(agentWorkspaceStore, 'refetch').mockResolvedValue()
+    openChat([[entry({ entryKey: key('req-1'), inProgress: true })]])
+
+    dispatch(
+      turnFrames(key('req-1'), 1, [frame({ frame_id: 'f1', last: true, execution_error: 'boom' })])
+    )
+
+    expect(refetch).toHaveBeenCalledTimes(1)
+  })
+
+  it('frames of another chat take no window: the open chat refetches at once on its next batch', () => {
+    const refetch = vi.spyOn(agentWorkspaceStore, 'refetch').mockResolvedValue()
+    agentWorkspaceStore.currentConversationId = 'chat-other'
+    openChat([[entry({ entryKey: key('req-1'), inProgress: true })]])
+
+    dispatch(turnFrames(key('req-1'), 1, [frame({ frame_id: 'f1', generated_chunk: 'a' })]))
+    dispatch(turnFrames(key('req-1'), 2, [frame({ frame_id: 'f2', generated_chunk: 'b' })]))
+    expect(refetch).not.toHaveBeenCalled()
+
+    agentWorkspaceStore.currentConversationId = CHAT_ID
+    dispatch(turnFrames(key('req-1'), 3, [frame({ frame_id: 'f3', generated_chunk: 'c' })]))
+    expect(refetch).toHaveBeenCalledTimes(1)
   })
 })

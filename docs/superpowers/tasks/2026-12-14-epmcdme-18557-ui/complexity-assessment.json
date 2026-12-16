@@ -1,0 +1,34 @@
+{
+  "schema": 1,
+  "task": "UI-only part (codemie-ui) of EPMCDME-18557: minion attachment button, sandbox-backed workspace panel with folders and pending status, minion file cards, linked-folder feed event, and size-limit and old-runtime refusal messages; link-click handling excluded.",
+  "generated": "2026-12-14T00:00:00Z",
+  "dimensions": {
+    "component_scope":      { "score": 5, "label": "XL" },
+    "requirements_clarity": { "score": 4, "label": "L" },
+    "technical_risk":       { "score": 5, "label": "XL" },
+    "file_change_estimate": { "score": 5, "label": "XL" },
+    "dependencies":         { "score": 2, "label": "S" },
+    "affected_layers":      { "score": 4, "label": "L" }
+  },
+  "total": 25,
+  "size": "L",
+  "size_legend": {
+    "XS": "6-9 — < half day — plan directly",
+    "S": "10-14 — 1 day — plan directly",
+    "M": "15-20 — 2-3 days — brainstorm first",
+    "L": "21-26 — 4-5 days — brainstorm first",
+    "XL": "27-31 — > 1 sprint — recommend splitting",
+    "XXL": "32-36 — > 1 sprint — must split"
+  },
+  "routing": "brainstorming",
+  "key_reasoning": [
+    { "dimension": "component_scope", "reason": "Five feature areas across ChatPage, ChatPrompt, useAssistantFeatures, ChatHeader workspace popup, agentWorkspace store, ChatAiMessage and ChatAiGeneratedFiles, conversationEvents, and message constants: 4+ components across page, hook, store and message layers. Scored XL." },
+    { "dimension": "requirements_clarity", "reason": "Scoped UI requirements are detailed and the attachment-button path is confirmed in code. Backend/runtime API shapes for folders, linked flag, pending status, 'not in sandbox', and refusal codes are unpublished, the feed-event rendering seam does not exist, and refusal wording sources are unknown. Scored L (several gaps, open design decisions), not XL, because the AC text itself is specified." },
+    { "dimension": "technical_risk", "reason": "No precedent for folder tree, read-only linked folders, pending-delivery status, or a folder-added feed event; the popup and store are read-only and flat today. External backend contract of unknown stability. Edit refusal and linked-folder write restrictions are access-control-like behaviour. Overlap with link-handling token helpers (ChatAiGeneratedFiles imports sandboxFileLink/artifactLink/sharedFileGrants) risks collision with EPMCDME-16458. Scored XL." },
+    { "dimension": "file_change_estimate", "reason": "Roughly 10-14 modified files (useAssistantFeatures, ChatPage, ChatPrompt, ChatHeader, AgentWorkspaceBrowserPopup, agentWorkspace store, types/entity/agentWorkspace, conversationEvents/types, ChatAiMessage, ChatAiGeneratedFiles, chatHelpers, message constants, useFileUpload) plus about 4-6 new files (folder tree, pending/linked UI, feed event renderer, refusal messages, tests) across several directories. Scored XL. Estimate, not an actual count." },
+    { "dimension": "dependencies", "reason": "No new packages identified in the technical analysis; only existing Valtio, Tailwind, and toaster utilities are used. Scored S." },
+    { "dimension": "affected_layers", "reason": "UI components, hook/state (useAssistantFeatures, valtio stores), API client calls to v1/workspaces, v1/files/bulk and /v1/conversations/{id}/events, and an external backend contract that is not yet published. Four layers, no DB or infrastructure change in this UI-only scope. Scored L." }
+  ],
+  "red_flags_applied": [],
+  "split_recommendation": null
+}

@@ -24,6 +24,7 @@ import { codeminionLifecycle, isQuestionOpen } from '@/utils/codeminionChat'
 import { collectDecidableSteps } from '@/utils/thoughtTree'
 import toaster from '@/utils/toaster'
 
+import { refreshWorkspaceFor } from './agentWorkspace'
 import { chatGenerationStore, closeProcessSteps } from './chatGeneration'
 import { chatsStore } from './chats'
 import { appliedFrames, conversationPlacement } from './conversationPlacement'
@@ -36,6 +37,7 @@ import {
   settleDecision,
   stopPhase,
 } from './conversationStream'
+import { clearOldRuntimeLock } from './oldRuntimeLock'
 import { DeadlineError } from './utils/deadline'
 
 /**
@@ -57,7 +59,11 @@ const isAtRest = (state: ConversationState): boolean =>
  * in here. An ended conversation or session closes the process steps left open.
  */
 const applyConversationState = (chat: Conversation, state: ConversationState) => {
+  const previousKind = codeminionLifecycle(conversationStateStore.get(chat.id))?.kind
   conversationStateStore.apply(chat.id, state)
+  // Only a recovered session ends the old-runtime refusal the workspace may have set for this chat
+  const kind = codeminionLifecycle(state)?.kind
+  if (kind === 'recovered' && previousKind !== 'recovered') clearOldRuntimeLock(chat.id)
   conversationPlacement.onState(chat.id, state)
   if (isEnded(state)) closeProcessSteps(chat.id)
   else if (isAtRest(state)) closeProcessSteps(chat.id, 'idle')
@@ -116,7 +122,11 @@ const finalizedByEvents = new WeakSet<ChatMessage>()
  */
 const finalizeOnce = (chat: Conversation, entry: ChatMessage, terminal: unknown) => {
   if (finalizedByEvents.has(entry) || sendEnded.isFed(entry) || sendEnded.has(entry)) return
-  if (!chatGenerationStore._isCleanTerminal(terminal, entry, chat)) return
+  if (!chatGenerationStore._isCleanTerminal(terminal, entry, chat)) {
+    // A failed, stopped, aborted or paused end: the turn may have written files
+    refreshWorkspaceFor(chat.id, { throttled: false })
+    return
+  }
   finalizedByEvents.add(entry)
   chatGenerationStore._completeCleanTurn(chat, entry)
 }
@@ -175,7 +185,9 @@ const applyToEntry = (
   const terminal = chatGenerationStore._applyFrames(entry, fresh, origin)
   if (terminal) entry.stream = null
   if (terminal || sendEnded.has(entry)) chatGenerationStore._finishThoughts(entry)
+  // The turn's end refetches the workspace itself; any other fresh batch is throttled
   if (terminal && wasLive) finalizeOnce(chat, entry, terminal)
+  else refreshWorkspaceFor(chat.id, { throttled: true })
   notePause(entry)
 }
 

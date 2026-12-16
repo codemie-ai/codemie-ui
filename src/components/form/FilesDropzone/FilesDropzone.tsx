@@ -22,10 +22,10 @@ import { FileDropzoneErrors } from '@/components/form/FilesDropzone/components/F
 import { FileList } from '@/components/form/FilesDropzone/components/FileList'
 import { MAX_FILES } from '@/components/form/FilesDropzone/constants'
 import InfoBox from '@/components/form/InfoBox'
+import { MAX_FILE_SIZE_MB } from '@/constants'
 import { SUPPORTED_FILE_FORMATS_MESSAGE_BASE } from '@/constants/common'
 import { useAnnouncementQueue } from '@/hooks/useAnnouncementQueue'
 
-const MAX_FILE_SIZE_MB = 100
 const MAX_IMAGE_FILE_SIZE_MB = 10
 const DEFAULT_LEGEND = 'Files'
 

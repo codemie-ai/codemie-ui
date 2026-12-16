@@ -98,7 +98,6 @@ const FEATURE_OVERRIDES: Partial<Record<AssistantType, Partial<FeatureTable>>> =
     clone: false,
   },
   [AssistantType.CODEMINION]: {
-    fileAttachment: false,
     modelSelector: false,
     imageGeneration: false,
     skills: false,
@@ -132,23 +131,37 @@ function pickViewFeatures(type: string | undefined): MessageViewFeatures {
 }
 
 /**
+ * What a CodeMinion's gates read: the CodeMinions feature flag, and whether its conversation's session
+ * takes workspace files (`undefined` when no caller knows it, which leaves attachment off).
+ */
+export interface CodeMinionsContext {
+  enabled: boolean
+  supportsFiles?: boolean
+}
+
+/**
  * With the CodeMinions feature flag off a CodeMinion keeps its other features (and its view
- * keys), but loses the session status, its config sections, the edit form and new chats. `assistantConfig`
- * stays off, so the ordinary sections never take its place.
+ * keys), but loses file attachment, the session status, its config sections, the edit form and new chats.
+ * `assistantConfig` stays off, so the ordinary sections never take its place. With the flag on, file
+ * attachment follows `supportsFiles`.
  */
 export function withCodeMinionsFlag(
   features: AssistantFeatures,
   type: string | undefined,
-  enabled: boolean
+  { enabled, supportsFiles }: CodeMinionsContext
 ): AssistantFeatures {
-  if (type !== AssistantType.CODEMINION || enabled) return features
-  return {
-    ...features,
-    codeminionConfig: false,
-    sessionStatus: false,
-    edit: false,
-    startChat: false,
+  if (type !== AssistantType.CODEMINION) return features
+  if (!enabled) {
+    return {
+      ...features,
+      fileAttachment: false,
+      codeminionConfig: false,
+      sessionStatus: false,
+      edit: false,
+      startChat: false,
+    }
   }
+  return { ...features, fileAttachment: features.fileAttachment && supportsFiles === true }
 }
 
 export function useCodeMinionsEnabled(): boolean {
@@ -156,36 +169,47 @@ export function useCodeMinionsEnabled(): boolean {
   return isConfigItemEnabled(configs, FEATURE_FLAGS.CODEMINIONS)
 }
 
+/** Features every assistant of the chat must keep on for the chat to keep them on */
+const EVERY_ASSISTANT_KEYS = [
+  'modelSelector',
+  'skills',
+  'tools',
+  'usageDetails',
+  'workspace',
+  'clone',
+  'imageGeneration',
+  'messageHistory',
+  'publish',
+  'aiGeneration',
+  'assistantConfig',
+  'edit',
+  'startChat',
+] as const
+
+/** Folds one assistant into the chat-wide features: each key ANDs; file attachment also needs the assistant's own setting */
+const allOf = (
+  acc: AssistantFeatures,
+  own: AssistantFeatures,
+  assistant: AssistantData
+): AssistantFeatures => {
+  const next: AssistantFeatures = {
+    ...acc,
+    fileAttachment:
+      acc.fileAttachment && own.fileAttachment && assistant.fileAttachmentEnabled !== false,
+  }
+  for (const key of EVERY_ASSISTANT_KEYS) next[key] = acc[key] && own[key]
+  return next
+}
+
 function resolveFeatures(
   assistants: readonly AssistantData[],
-  codeMinionsEnabled = true
+  codeMinions: CodeMinionsContext
 ): AssistantFeatures {
   const featuresOf = (a: AssistantData) =>
-    withCodeMinionsFlag(getAssistantFeatures(a.type), a.type, codeMinionsEnabled)
+    withCodeMinionsFlag(getAssistantFeatures(a.type), a.type, codeMinions)
 
   const features = assistants.reduce<AssistantFeatures>(
-    (acc, assistant) => {
-      const own = featuresOf(assistant)
-      return {
-        fileAttachment:
-          acc.fileAttachment && own.fileAttachment && assistant.fileAttachmentEnabled !== false,
-        modelSelector: acc.modelSelector && own.modelSelector,
-        skills: acc.skills && own.skills,
-        tools: acc.tools && own.tools,
-        usageDetails: acc.usageDetails && own.usageDetails,
-        workspace: acc.workspace && own.workspace,
-        clone: acc.clone && own.clone,
-        imageGeneration: acc.imageGeneration && own.imageGeneration,
-        messageHistory: acc.messageHistory && own.messageHistory,
-        publish: acc.publish && own.publish,
-        aiGeneration: acc.aiGeneration && own.aiGeneration,
-        assistantConfig: acc.assistantConfig && own.assistantConfig,
-        codeminionConfig: acc.codeminionConfig,
-        sessionStatus: acc.sessionStatus,
-        edit: acc.edit && own.edit,
-        startChat: acc.startChat && own.startChat,
-      }
-    },
+    (acc, assistant) => allOf(acc, featuresOf(assistant), assistant),
     { ...DEFAULT_FEATURES }
   )
 
@@ -203,13 +227,23 @@ function resolveFeatures(
   }
 }
 
-export function useAssistantFeatures(assistants: readonly AssistantData[]): AssistantFeatures {
-  return resolveFeatures(assistants, useCodeMinionsEnabled())
+/**
+ * The chat-wide features. `supportsFiles` is whether the chat's conversation takes workspace files; the
+ * caller resolves it (workspace first, then the minion record), and only a CodeMinion reads it.
+ */
+export function useAssistantFeatures(
+  assistants: readonly AssistantData[],
+  supportsFiles = false
+): AssistantFeatures {
+  return resolveFeatures(assistants, { enabled: useCodeMinionsEnabled(), supportsFiles })
 }
 
 interface ChatWithAssistants {
   assistantData?: readonly AssistantData[]
 }
+
+// A message resolves without its conversation's workspace: no file attachment for a CodeMinion here
+const MESSAGE_CODEMINIONS: CodeMinionsContext = { enabled: true, supportsFiles: false }
 
 /**
  * Features of one message: its own assistant (message.assistantId -> chat.assistantData type)
@@ -223,7 +257,7 @@ export function messageFeatures(
   const own = message.assistantId ? assistants.find((a) => a.id === message.assistantId) : undefined
 
   if (own) {
-    return { ...resolveFeatures([own]), ...pickViewFeatures(own.type) }
+    return { ...resolveFeatures([own], MESSAGE_CODEMINIONS), ...pickViewFeatures(own.type) }
   }
 
   const view = { ...DEFAULT_VIEW_FEATURES }
@@ -233,5 +267,5 @@ export function messageFeatures(
     if (kinds.every((k) => k.historyRefKind === kinds[0].historyRefKind))
       view.historyRefKind = kinds[0].historyRefKind
   }
-  return { ...resolveFeatures(assistants), ...view }
+  return { ...resolveFeatures(assistants, MESSAGE_CODEMINIONS), ...view }
 }

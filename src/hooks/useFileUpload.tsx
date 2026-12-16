@@ -16,6 +16,7 @@
 import { type ChangeEvent, ComponentProps, Dispatch, SetStateAction, useRef, useState } from 'react'
 import { useSnapshot } from 'valtio'
 
+import { MAX_FILE_SIZE_BYTES, MAX_FILE_SIZE_MB } from '@/constants'
 import { userStore } from '@/store'
 import { filesStore } from '@/store/files'
 import { decodeFileName, splitShareToken } from '@/utils/sandboxFileLink'
@@ -95,8 +96,8 @@ export const useFileUpload = ({
   setFiles,
   handleErrors,
   maxFiles = 20,
-  maxFileSize = 104_857_600,
-  maxFileSizeHumanized = '100MB',
+  maxFileSize = MAX_FILE_SIZE_BYTES,
+  maxFileSizeHumanized = `${MAX_FILE_SIZE_MB}MB`,
   maxFilesDisplayedInError = 4,
 }: UseFileUploadConfig): UseFileUploadReturn => {
   const fileInputRef = useRef<HTMLInputElement>(null)

@@ -13,7 +13,7 @@
 // limitations under the License.
 //
 
-import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 import { MessageStatus, type Conversation, type ChatMessage } from '@/types/entity/conversation'
 
@@ -263,9 +263,7 @@ describe('chatGenerationStore._sendRequest response-dispatch failures', () => {
       })
 
       const { chatGenerationStore } = await import('@/store/chatGeneration')
-      await expect(
-        chatGenerationStore._sendRequest(chat, 0, 0, {} as any)
-      ).resolves.toBeUndefined()
+      await expect(chatGenerationStore._sendRequest(chat, 0, 0, {} as any)).resolves.toBeUndefined()
 
       expect(anyInProgress(chat)).toBe(false)
       expect(historyItem.stream).toBeNull()
@@ -282,9 +280,7 @@ describe('chatGenerationStore._sendRequest response-dispatch failures', () => {
       mockStream.mockResolvedValue(response)
 
       const { chatGenerationStore } = await import('@/store/chatGeneration')
-      await expect(
-        chatGenerationStore._sendRequest(chat, 0, 0, {} as any)
-      ).resolves.toBeUndefined()
+      await expect(chatGenerationStore._sendRequest(chat, 0, 0, {} as any)).resolves.toBeUndefined()
 
       expect(anyInProgress(chat)).toBe(false)
       expect(historyItem.stream).toBeNull()
@@ -305,9 +301,7 @@ describe('chatGenerationStore._sendRequest response-dispatch failures', () => {
       vi.spyOn(chatGenerationStore, '_handleRequestError').mockRejectedValue(new Error('boom'))
       vi.spyOn(console, 'error').mockImplementation(() => undefined)
 
-      await expect(
-        chatGenerationStore._sendRequest(chat, 0, 0, {} as any)
-      ).resolves.toBeUndefined()
+      await expect(chatGenerationStore._sendRequest(chat, 0, 0, {} as any)).resolves.toBeUndefined()
 
       expect(anyInProgress(chat)).toBe(false)
       expect(historyItem.stream).toBeNull()
@@ -371,5 +365,112 @@ describe('chatGenerationStore._sendRequest response-dispatch failures', () => {
       )
       expect(spy).not.toHaveBeenCalled()
     })
+  })
+})
+
+describe('chatGenerationStore workspace refresh at the end of a turn', () => {
+  const streamReader = (...lines: string[]) => {
+    const read = vi.fn()
+    lines.forEach((value) => read.mockResolvedValueOnce({ done: false, value }))
+    read.mockResolvedValue({ done: true, value: undefined })
+    return { read, cancel: vi.fn() }
+  }
+
+  const refetchSpy = async () => {
+    const { agentWorkspaceStore } = await import('@/store/agentWorkspace')
+    agentWorkspaceStore.reset()
+    agentWorkspaceStore.currentConversationId = 'chat-1'
+    return vi.spyOn(agentWorkspaceStore, 'refetch').mockResolvedValue()
+  }
+
+  beforeEach(() => {
+    vi.clearAllMocks()
+    vi.restoreAllMocks()
+    mockChatsStore.currentChat = null
+  })
+
+  afterEach(async () => {
+    const { agentWorkspaceStore } = await import('@/store/agentWorkspace')
+    agentWorkspaceStore.reset()
+  })
+
+  it('refetches the open workspace once when the stream ends failed', async () => {
+    const refetch = await refetchSpy()
+    const historyItem = createHistoryItem()
+    const chat = createChat(historyItem)
+    mockChatsStore.currentChat = chat
+    mockStream.mockResolvedValue(
+      streamReader(JSON.stringify({ generated_chunk: '', last: true, execution_error: 'boom' }))
+    )
+
+    const { chatGenerationStore } = await import('@/store/chatGeneration')
+    await chatGenerationStore._sendRequest(chat, 0, 0, {} as any)
+
+    expect(refetch).toHaveBeenCalledTimes(1)
+  })
+
+  it('refetches the open workspace once when the stream ends stopped by the server', async () => {
+    const refetch = await refetchSpy()
+    const historyItem = createHistoryItem()
+    const chat = createChat(historyItem)
+    mockChatsStore.currentChat = chat
+    mockStream.mockResolvedValue(
+      streamReader(JSON.stringify({ generated_chunk: 'partial', last: true, aborted: true }))
+    )
+
+    const { chatGenerationStore } = await import('@/store/chatGeneration')
+    await chatGenerationStore._sendRequest(chat, 0, 0, {} as any)
+
+    expect(refetch).toHaveBeenCalledTimes(1)
+  })
+
+  it('refetches the open workspace once when the user aborts the stream', async () => {
+    const refetch = await refetchSpy()
+    const historyItem = createHistoryItem()
+    const chat = createChat(historyItem)
+    mockChatsStore.currentChat = chat
+    const abortError = Object.assign(new Error('aborted'), { name: 'AbortError' })
+    mockStream.mockResolvedValue({ read: vi.fn().mockRejectedValue(abortError), cancel: vi.fn() })
+
+    const { chatGenerationStore } = await import('@/store/chatGeneration')
+    await chatGenerationStore._sendRequest(chat, 0, 0, {} as any)
+
+    expect(historyItem.inProgress).toBe(false)
+    expect(refetch).toHaveBeenCalledTimes(1)
+  })
+
+  it.each([
+    ['an HTTP error status', new Response('{}', { status: 500 })],
+    ['an empty generated field', new Response(JSON.stringify({ generated: '' }), { status: 200 })],
+  ])(
+    'refetches the open workspace once when the non-stream response has %s',
+    async (_l, response) => {
+      const refetch = await refetchSpy()
+      const historyItem = createHistoryItem()
+      const chat = createChat(historyItem)
+      mockChatsStore.currentChat = chat
+      mockStream.mockResolvedValue(response)
+
+      const { chatGenerationStore } = await import('@/store/chatGeneration')
+      await chatGenerationStore._sendRequest(chat, 0, 0, {} as any)
+
+      expect(refetch).toHaveBeenCalledTimes(1)
+    }
+  )
+
+  it('does not refetch when the send is refused by the workspace', async () => {
+    const refetch = await refetchSpy()
+    const historyItem = createHistoryItem()
+    const chat = createChat(historyItem)
+    mockChatsStore.currentChat = chat
+    mockStream.mockRejectedValue({
+      status: 422,
+      parsedError: { details: { reason: 'unsupported', refusal: 'old_runtime' } },
+    })
+
+    const { chatGenerationStore } = await import('@/store/chatGeneration')
+    await chatGenerationStore._sendRequest(chat, 0, 0, {} as any)
+
+    expect(refetch).not.toHaveBeenCalled()
   })
 })

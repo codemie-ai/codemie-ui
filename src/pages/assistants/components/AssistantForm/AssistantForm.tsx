@@ -468,11 +468,9 @@ const AssistantForm = forwardRef<AssistantFormRef, AssistantFormProps>(
     const toolPermissionsEnabled = isFeatureEnabled(FEATURE_FLAGS.TOOL_PERMISSIONS)
     const codeMinionsEnabled = useCodeMinionsEnabled()
     const SECTION_VISIBILITY = getSectionVisibility(
-      withCodeMinionsFlag(
-        getAssistantFeatures(assistant?.type),
-        assistant?.type,
-        codeMinionsEnabled
-      )
+      withCodeMinionsFlag(getAssistantFeatures(assistant?.type), assistant?.type, {
+        enabled: codeMinionsEnabled,
+      })
     )
     const [toolkits, setToolkits] = useState<AssistantToolkit[]>(assistant?.toolkits ?? [])
     const [disabledContextTools, setDisabledContextTools] = useState<string[]>(

@@ -27,7 +27,16 @@ const {
   mockRefusalStore,
 } = vi.hoisted(() => ({
   mockRefusalStore: {
-    byChat: {} as Record<string, { text: string; message: string; messageRaw: string }>,
+    byChat: {} as Record<
+      string,
+      {
+        text: string
+        message: string
+        messageRaw: string
+        fileNames: string[]
+        filesRestored?: boolean
+      }
+    >,
   },
   mockChatGenerationStore: {
     stopChatGeneration: vi.fn(),
@@ -83,13 +92,26 @@ vi.mock('../../../hooks/useChatPromptDraft', async () => {
 })
 vi.mock('@/hooks/useTheme', () => ({ useTheme: () => ({ isDark: false }) }))
 vi.mock('@/hooks/useFileUpload', () => ({
-  useFileUpload: () => ({ addFiles: vi.fn(), hasActiveUploads: false }),
+  createFileMetadata: (fileId: string) => ({ fileId, fileName: fileId, isUploading: false }),
+  useFileUpload: ({
+    files,
+    setFiles,
+  }: {
+    files: { fileName: string }[]
+    setFiles: (value: unknown[]) => void
+  }) => ({
+    addFiles: vi.fn(),
+    hasActiveUploads: false,
+    removeFile: (index: number) => setFiles(files.filter((_, i) => i !== index)),
+  }),
 }))
+const mockCanAttach = vi.hoisted(() => ({ value: true }))
 vi.mock('../../../hooks/useChatContext', () => ({
   useChatContext: () => ({
     selectedSkills: [],
     isSharedPage: false,
     dynamicToolsConfig: null,
+    canAttachFiles: mockCanAttach.value,
     setMentionSignal: vi.fn(),
   }),
 }))
@@ -133,7 +155,30 @@ vi.mock('@/components/markdown/Markdown.utils', async (importOriginal) => {
   const actual = await importOriginal<typeof import('@/components/markdown/Markdown.utils')>()
   return { ...actual, sanitizeMessage: vi.fn((m) => m) }
 })
-vi.mock('../ChatPromptFileUpload', () => ({ default: () => null }))
+vi.mock('../ChatPromptFileUpload', async () => {
+  const { createElement } = await import('react')
+  return {
+    default: ({
+      files,
+      removeFile,
+    }: {
+      files: { fileName: string }[]
+      removeFile: (index: number) => void
+    }) =>
+      createElement(
+        'div',
+        null,
+        createElement('span', { 'data-testid': 'files' }, files.map((f) => f.fileName).join(',')),
+        files.map((_, index) =>
+          createElement(
+            'button',
+            { key: index, type: 'button', onClick: () => removeFile(index) },
+            'Remove file'
+          )
+        )
+      ),
+  }
+})
 vi.mock('../ChatPromptDatasourcesButton', () => ({ default: () => null }))
 vi.mock('../ChatPromptLlmSelector', () => ({ default: () => null }))
 vi.mock('../ChatPromptSkillsButton', () => ({ default: () => null }))
@@ -264,6 +309,7 @@ describe('ChatPrompt after a refused send', () => {
     text: 'This chat already has a CodeMinion. A chat can hold only one CodeMinion; start a new chat to talk to another one.',
     message: 'Hello agent',
     messageRaw: 'Hello agent',
+    fileNames: [],
   }
 
   beforeEach(() => {
@@ -297,6 +343,36 @@ describe('ChatPrompt after a refused send', () => {
 
     expect(screen.getByTestId('editor')).toHaveValue('Something else')
     expect(mockEditorSetContent).not.toHaveBeenCalled()
+  })
+
+  it('keeps the restored files visible and removable while attachments are locked', () => {
+    mockCanAttach.value = false
+    try {
+      mockRefusalStore.byChat = { 'chat-1': { ...REFUSAL, fileNames: ['file-a'] } }
+      render(<ChatPrompt />)
+      expect(screen.getByTestId('files')).toHaveTextContent('file-a')
+
+      fireEvent.click(screen.getByRole('button', { name: 'Remove file' }))
+      expect(screen.queryByTestId('files')).not.toBeInTheDocument()
+    } finally {
+      mockCanAttach.value = true
+    }
+  })
+
+  it('restores the files once, so a remount after the user removed them keeps them empty', () => {
+    mockRefusalStore.byChat = { 'chat-1': { ...REFUSAL, fileNames: ['file-a'] } }
+
+    const { unmount } = render(<ChatPrompt />)
+    expect(screen.getByTestId('files')).toHaveTextContent('file-a')
+    expect(mockRefusalStore.byChat['chat-1'].filesRestored).toBe(true)
+
+    fireEvent.click(screen.getByRole('button', { name: 'Remove file' }))
+    expect(screen.getByTestId('files')).toBeEmptyDOMElement()
+    unmount()
+
+    render(<ChatPrompt />)
+    expect(screen.getByTestId('files')).toBeEmptyDOMElement()
+    expect(screen.getByRole('alert')).toHaveTextContent(REFUSAL.text)
   })
 
   it('shows the message of the open chat only', () => {

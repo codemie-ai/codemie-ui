@@ -13,7 +13,7 @@
 // limitations under the License.
 //
 
-import { render, screen } from '@testing-library/react'
+import { render, screen, waitFor } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 import { AUTH_CALLBACK_HINT_MESSAGE } from '@/hooks/useAuthCallbackListener'
@@ -151,9 +151,15 @@ vi.mock('../components/CodeMinionNotice', () => ({
   default: () => <div data-testid="codeminion-notice" />,
 }))
 
-vi.mock('../components/ChatPrompt/ChatPrompt', () => ({
-  default: () => <div data-testid="chat-prompt" />,
-}))
+vi.mock('../components/ChatPrompt/ChatPrompt', async () => {
+  const { useContext } = await import('react')
+  const { ChatContext } = await import('../hooks/useChatContext')
+  const ChatPromptProbe = () => {
+    const context = useContext(ChatContext)
+    return <div data-testid="chat-prompt" data-can-attach={String(context?.canAttachFiles)} />
+  }
+  return { default: ChatPromptProbe }
+})
 
 vi.mock('../components/ChatPrompt/ChatPremiumModelTipSlot', () => ({
   default: () => <div data-testid="premium-tip-slot" />,
@@ -572,6 +578,135 @@ describe('ChatPage', () => {
 
     expect(screen.getByTestId('resizable-separator')).toBeInTheDocument()
     expect(screen.getByTestId('chat-history')).toBeInTheDocument()
+  })
+
+  describe('attach button of a minion chat', () => {
+    const minionChat = (assistantRecord: Record<string, unknown> = {}) =>
+      ({
+        id: 'chat-1',
+        history: [[{ createdAt: '2026-04-29T00:00:00Z' }]],
+        assistantIds: ['minion-1'],
+        assistantData: [
+          {
+            id: 'minion-1',
+            name: 'Minion',
+            type: 'codeminion',
+            fileAttachmentEnabled: null,
+            ...assistantRecord,
+          },
+        ],
+        initialAssistantId: 'minion-1',
+      } as unknown as Conversation)
+
+    beforeEach(async () => {
+      const { appInfoStore } = await import('@/store/appInfo')
+      const { FEATURE_FLAGS } = await import('@/constants/featureFlags')
+      const { resetWorkspaceSupport } = await import('@/store/workspaceSupport')
+      appInfoStore.configs = [
+        { id: FEATURE_FLAGS.CODEMINIONS, settings: { enabled: true } },
+      ] as typeof appInfoStore.configs
+      resetWorkspaceSupport()
+    })
+
+    afterEach(async () => {
+      const { agentWorkspaceStore } = await import('@/store/agentWorkspace')
+      agentWorkspaceStore.workspace = null
+    })
+
+    it('shows the attach button of a new minion chat whose record takes files, before any workspace is loaded', () => {
+      mockChatsStore.currentChat = minionChat({ supportsFiles: true })
+
+      render(<ChatPage />)
+
+      expect(screen.getByTestId('chat-prompt')).toHaveAttribute('data-can-attach', 'true')
+    })
+
+    it('hides the attach button of a minion chat whose record carries no supports_files', () => {
+      mockChatsStore.currentChat = minionChat()
+
+      render(<ChatPage />)
+
+      expect(screen.getByTestId('chat-prompt')).toHaveAttribute('data-can-attach', 'false')
+    })
+
+    it('reads the chat record and not the open workspace', async () => {
+      const { agentWorkspaceStore } = await import('@/store/agentWorkspace')
+      const { setChatSupportsFiles } = await import('@/store/workspaceSupport')
+      setChatSupportsFiles('chat-1', true)
+      agentWorkspaceStore.workspace = {
+        id: 'workspace-1',
+        conversation_id: 'chat-1',
+        user_id: 'user-1',
+        status: 'active',
+        date: '2026-04-23T10:00:00',
+        update_date: '2026-04-23T10:00:00',
+        supports_files: false,
+      }
+      mockChatsStore.currentChat = minionChat()
+
+      render(<ChatPage />)
+
+      expect(screen.getByTestId('chat-prompt')).toHaveAttribute('data-can-attach', 'true')
+    })
+
+    it('a newer true record from a workspace lookup wins over an earlier false of the assistant data', async () => {
+      const { setChatSupportsFiles } = await import('@/store/workspaceSupport')
+      setChatSupportsFiles('chat-1', true)
+      mockChatsStore.currentChat = minionChat({ supportsFiles: false })
+
+      render(<ChatPage />)
+
+      expect(screen.getByTestId('chat-prompt')).toHaveAttribute('data-can-attach', 'true')
+    })
+
+    it('a false record written after a true one wins over the assistant data', async () => {
+      const { setChatSupportsFiles } = await import('@/store/workspaceSupport')
+      setChatSupportsFiles('chat-1', true)
+      mockChatsStore.currentChat = minionChat({ supportsFiles: true })
+      const { rerender } = render(<ChatPage />)
+      expect(screen.getByTestId('chat-prompt')).toHaveAttribute('data-can-attach', 'true')
+
+      setChatSupportsFiles('chat-1', false)
+      rerender(<ChatPage />)
+
+      expect(screen.getByTestId('chat-prompt')).toHaveAttribute('data-can-attach', 'false')
+    })
+
+    it('ignores the workspace of another conversation', async () => {
+      const { agentWorkspaceStore } = await import('@/store/agentWorkspace')
+      mockChatsStore.currentChat = minionChat({ supportsFiles: true })
+      agentWorkspaceStore.workspace = {
+        id: 'workspace-9',
+        conversation_id: 'chat-9',
+        user_id: 'user-1',
+        status: 'active',
+        date: '2026-04-23T10:00:00',
+        update_date: '2026-04-23T10:00:00',
+        supports_files: false,
+      }
+
+      render(<ChatPage />)
+
+      expect(screen.getByTestId('chat-prompt')).toHaveAttribute('data-can-attach', 'true')
+    })
+
+    it('takes supports_files from the assistant detail when the record carries none', async () => {
+      const { assistantsStore } = await import('@/store')
+      const getAssistant = vi.spyOn(assistantsStore, 'getAssistant').mockResolvedValue({
+        id: 'minion-1',
+        file_attachment_enabled: null,
+        supports_files: true,
+      } as never)
+      mockChatsStore.currentChat = minionChat()
+
+      render(<ChatPage />)
+
+      await waitFor(() =>
+        expect(screen.getByTestId('chat-prompt')).toHaveAttribute('data-can-attach', 'true')
+      )
+      expect(getAssistant).toHaveBeenCalledWith('minion-1', true, expect.anything())
+      getAssistant.mockRestore()
+    })
   })
 
   it('fetches filtered models when page loads with projectId', () => {

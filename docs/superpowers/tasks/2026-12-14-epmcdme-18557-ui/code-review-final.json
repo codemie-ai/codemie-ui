@@ -1,0 +1,317 @@
+{
+  "schema": "sdlc-factory/code-review-final@1",
+  "passed": true,
+  "decision": "approve",
+  "gate_decision": {
+    "gate": "code-review.check",
+    "decision": "approve",
+    "source": "deterministic",
+    "rationale": "check round: CR-001 resolved, 0 findings, confidence high"
+  },
+  "gates": [
+    {
+      "gate": "code-review.final",
+      "decision": "request-changes",
+      "source": "deterministic",
+      "rationale": "1 blocking finding of 8; roster full"
+    },
+    {
+      "gate": "code-review.check",
+      "decision": "approve",
+      "source": "deterministic",
+      "rationale": "check round: CR-001 resolved, 0 findings, confidence high"
+    }
+  ],
+  "reviewed_head": "dc485f4e08b5334cc36d60b096effbd7af95dc9e",
+  "rounds": [
+    "final",
+    "check"
+  ],
+  "rationale": "CR-001 resolved: deleteFile at src/store/agentWorkspace.ts:279-284 now revokes the preview URL and clears selectedFilePath, selectedFile and selectedFilePreviewUrl when the deleted path is the selected one, and a test covers it. Advisory findings were not re-checked.",
+  "confidence": "medium",
+  "check_confidence": "high",
+  "risk_flags": [],
+  "open": 0,
+  "closed": {
+    "fixed": 1,
+    "moot": 0,
+    "decided": 0,
+    "wont_fix": 0
+  },
+  "findings": [
+    {
+      "id": "CR-001",
+      "kind": "code",
+      "severity": "major",
+      "triage": "patch",
+      "file": "src/store/agentWorkspace.ts",
+      "line": 265,
+      "title": "Deleting selected file leaves stale preview",
+      "problem": "deleteFile removes the file and refetches the list but never clears selectedFilePath, selectedFile or selectedFilePreviewUrl when the deleted path is the selected one. The popup keeps rendering the preview and the Download button for the removed file.",
+      "impact": "A user who opens a file and then deletes it sees the old content and a Download action that fails against a file that no longer exists. Workaround: pick another file.",
+      "recommendation": "After a successful delete, if selectedFilePath === filePath: revokePreviewUrl(this.selectedFilePreviewUrl); set selectedFilePath, selectedFile and selectedFilePreviewUrl to null.",
+      "status": "resolved",
+      "check_notes": "src/store/agentWorkspace.ts:279-284 revokes the preview URL and nulls the selection after a successful delete; test added in agentWorkspace.test.ts",
+      "fix": {
+        "change": "deleteFile clears selectedFilePath, selectedFile and selectedFilePreviewUrl (revoking the URL) when the deleted file is the selected one",
+        "test": "src/store/__tests__/agentWorkspace.test.ts: clears the selected file and its preview when that file is deleted"
+      }
+    },
+    {
+      "id": "CR-002",
+      "kind": "code",
+      "severity": "minor",
+      "triage": "advisory",
+      "type": "question",
+      "file": "src/constants/workspaceRefusals.ts",
+      "line": 25,
+      "title": "Old-runtime wording and retained files",
+      "problem": "WORKSPACE_OLD_RUNTIME_TEXT tells the user to start a new conversation, while AC18 describes restarting the session. sendRefusalStore keeps only message and messageRaw, so chosen attachments are not shown as retained after the refusal.",
+      "impact": "Message may not match the product intent; user may have to re-attach files. No data loss on the code path read.",
+      "recommendation": "Question: is 'start a new conversation' the intended wording, and must attached files survive an old-runtime refusal? Align text or retain files accordingly.",
+      "status": "wont-fix",
+      "disposition": {
+        "rationale": "no gate row: recommended action",
+        "source": "default",
+        "action": "fix-later"
+      }
+    },
+    {
+      "id": "CR-003",
+      "kind": "code",
+      "severity": "minor",
+      "triage": "advisory",
+      "file": "src/pages/chat/components/ChatHeader/AgentWorkspaceBrowserPopup.tsx",
+      "line": 161,
+      "title": "Upload notices stale, duplicate-keyed, unguarded",
+      "problem": "notices state is never cleared on conversation change or popup close, items use key={notice} so identical texts collide, and handleUpload awaits uploadFiles without a catch. An old_runtime refusal is not recorded in the result, so no notice appears besides the lock banner.",
+      "impact": "Narrow trigger: switching conversation with the popup mounted shows the previous upload's notices; two refused files with the same text give duplicate React keys. Unhandled rejection only if uploadFiles throws unexpectedly.",
+      "recommendation": "Clear notices in an effect keyed on conversationId and visible, key by index plus text, and wrap the upload in try/catch.",
+      "status": "wont-fix",
+      "disposition": {
+        "rationale": "no gate row: recommended action",
+        "source": "default",
+        "action": "fix-later"
+      }
+    },
+    {
+      "id": "CR-004",
+      "kind": "code",
+      "severity": "minor",
+      "triage": "advisory",
+      "file": "src/pages/chat/components/ChatHeader/AgentWorkspaceBrowserPopup.tsx",
+      "line": 333,
+      "title": "List flashes spinner on every refetch",
+      "problem": "The list is hidden while isFilesLoading is true, and refetch (after each turn, upload and delete) goes through listFiles, which sets that flag.",
+      "impact": "With the popup open the list is replaced by a spinner after each turn or file action. Cosmetic; no data is lost.",
+      "recommendation": "Keep rendering the current list while a refetch is in flight, and show the spinner only when there are no files yet.",
+      "status": "wont-fix",
+      "disposition": {
+        "rationale": "no gate row: recommended action",
+        "source": "default",
+        "action": "fix-later"
+      }
+    },
+    {
+      "id": "CR-005",
+      "kind": "code",
+      "severity": "minor",
+      "triage": "advisory",
+      "file": "src/store/agentWorkspace.ts",
+      "line": 139,
+      "title": "Conversation switch keeps old workspace and drops lock",
+      "problem": "openForConversation clears the previous conversation's old-runtime lock and the view, but leaves this.workspace pointing at the previous workspace until the new one loads. A refetch in that window passes listFiles' guard (conversation id is already the new one, workspace id still matches the old). Reachability unconfirmed.",
+      "impact": "Narrow window: previous workspace files may appear under the new conversation, and returning to the earlier conversation loses a lock though its runtime is still old. Reachability unconfirmed.",
+      "recommendation": "Set this.workspace = null and this.files = [] on switch, and keep the lock until a lifecycle change or successful upload clears it.",
+      "status": "wont-fix",
+      "disposition": {
+        "rationale": "no gate row: recommended action",
+        "source": "default",
+        "action": "fix-later"
+      }
+    },
+    {
+      "id": "CR-006",
+      "kind": "code",
+      "severity": "minor",
+      "triage": "advisory",
+      "file": "src/store/agentWorkspace.ts",
+      "line": 185,
+      "title": "Overlapping list requests can apply out of order",
+      "problem": "listFiles guards on conversation and workspace id only; two overlapping requests for the same workspace (turn-end refetch plus upload refetch) can resolve out of order, and the older response wins. The first finally also clears isFilesLoading for the newer request.",
+      "impact": "Narrow trigger: a turn ends while an upload or delete refetch is in flight; the list may briefly show a stale state until the next refetch.",
+      "recommendation": "Add a monotonically increasing request sequence and apply the result only if it is still the latest.",
+      "status": "wont-fix",
+      "disposition": {
+        "rationale": "no gate row: recommended action",
+        "source": "default",
+        "action": "fix-later"
+      }
+    },
+    {
+      "id": "CR-007",
+      "kind": "code",
+      "severity": "minor",
+      "triage": "advisory",
+      "file": "src/store/agentWorkspace.ts",
+      "line": 236,
+      "title": "Upload not aborted; old-runtime skip silent",
+      "problem": "On conversation change only the remaining files are skipped and the in-flight request completes (no AbortController). On an old_runtime refusal the loop breaks and the skipped files are not reported in the result.",
+      "impact": "Narrow trigger: switching conversation mid-upload, or a mid-batch old-runtime refusal. The lock banner explains the refusal; skipped files are not listed.",
+      "recommendation": "Pass an AbortSignal tied to the conversation to the per-file request and record the skipped files in the result.",
+      "status": "wont-fix",
+      "disposition": {
+        "rationale": "no gate row: recommended action",
+        "source": "default",
+        "action": "fix-later"
+      }
+    },
+    {
+      "id": "CR-008",
+      "kind": "code",
+      "severity": "minor",
+      "triage": "advisory",
+      "file": "src/store/agentWorkspace.ts",
+      "line": 317,
+      "title": "No test for selectFile stale guard",
+      "problem": "The new selectFile stale-response guard is untested: existing tests select a single file only. The guard is also not re-checked after the image blob await, before createObjectURL.",
+      "impact": "A removed or inverted guard would show the previous file's content under the new path with no failing test. Narrow trigger for the blob case: switching files while an image download is in flight.",
+      "recommendation": "Add a test with a deferred first response and a second selectFile; re-check selectedFilePath after the blob await.",
+      "status": "wont-fix",
+      "disposition": {
+        "rationale": "no gate row: recommended action",
+        "source": "default",
+        "action": "fix-later"
+      }
+    }
+  ],
+  "deferred": [],
+  "coverage_graded_at": "final",
+  "business_review": [
+    {
+      "kind": "story-ac",
+      "item": "AC4: attach button visible in minion chat; attached files sent",
+      "status": "pass",
+      "notes": "fileAttachment override removed; tests added"
+    },
+    {
+      "kind": "story-ac",
+      "item": "AC4b: assistant that disables attachments still hides the button",
+      "status": "pass",
+      "notes": "normal AND key again; test present"
+    },
+    {
+      "kind": "story-ac",
+      "item": "AC5: pending record text; refetch on own upload/delete and turn completion",
+      "status": "pass",
+      "notes": "popup shows pending text; refetch wired in store and _completeCleanTurn"
+    },
+    {
+      "kind": "story-ac",
+      "item": "AC8b: no edit action for sandbox-backed workspace",
+      "status": "pass",
+      "notes": "canEdit always false"
+    },
+    {
+      "kind": "story-ac",
+      "item": "AC-up: sandbox workspace offers upload; each record offers delete",
+      "status": "pass",
+      "notes": "canUpload/canDelete = sandboxBacked"
+    },
+    {
+      "kind": "story-ac",
+      "item": "AC3d: file cards rendered by same component for minion and assistant",
+      "status": "pass",
+      "notes": "ChatAiGeneratedFiles.tsx not in the diff"
+    },
+    {
+      "kind": "story-ac",
+      "item": "AC15: over-limit file shows message with the limit; others processed",
+      "status": "pass",
+      "notes": "panel path handled in uploadFiles; chat attachments use existing useFileUpload size check (useFileUpload.tsx:98)"
+    },
+    {
+      "kind": "story-ac",
+      "item": "AC15b: sync-limit refusal names the limit and file",
+      "status": "pass",
+      "notes": "parseWorkspaceRefusal + workspaceSendRefusalText + popup notice"
+    },
+    {
+      "kind": "story-ac",
+      "item": "AC18: old-runtime refusal shows restart message, keeps text, disables panel upload/delete",
+      "status": "partial",
+      "notes": "wording says start a new conversation; chosen files not shown retained; see CR-002"
+    },
+    {
+      "kind": "story-ac",
+      "item": "AC18: lock per conversation; clears on conversation change, state change, later upload",
+      "status": "partial",
+      "notes": "cleared on lifecycle change and upload; conversation-change clearing only in openForConversation; see CR-005"
+    },
+    {
+      "kind": "story-ac",
+      "item": "Workspace with no sandbox flags unchanged from today",
+      "status": "pass",
+      "notes": "missing flag maps to sandboxBacked:false; popup test confirms"
+    },
+    {
+      "kind": "spec",
+      "item": "Adapter is the only place that knows the unpublished backend shapes",
+      "status": "pass",
+      "notes": "sandboxWorkspaceAdapter.ts"
+    },
+    {
+      "kind": "spec",
+      "item": "Old-runtime lock lives in workspace store keyed by conversation id",
+      "status": "pass",
+      "notes": "oldRuntimeLockByConversation"
+    },
+    {
+      "kind": "spec",
+      "item": "Refusal texts in one constants module",
+      "status": "pass",
+      "notes": "src/constants/workspaceRefusals.ts"
+    },
+    {
+      "kind": "spec",
+      "item": "Freshness: each store method drops stale results",
+      "status": "partial",
+      "notes": "listFiles/selectFile guarded; upload/delete outcome not; see CR-005, CR-006"
+    },
+    {
+      "kind": "spec",
+      "item": "Busy state per action; upload one request per file, aborted on conversation change",
+      "status": "partial",
+      "notes": "in-flight request not aborted; see CR-007"
+    },
+    {
+      "kind": "spec",
+      "item": "UI does not validate paths itself",
+      "status": "pass",
+      "notes": "only display truncation"
+    }
+  ],
+  "standards_review": [
+    {
+      "kind": "commit-format",
+      "status": "pass",
+      "notes": "6 subjects match the documented EPMCDME-<n>: format with non-zero ticket number"
+    },
+    {
+      "kind": "code-quality",
+      "status": "na",
+      "notes": ".ai-run/guides/standards/code-quality.md is absent from the repo and no ref was passed; no standard to adjudicate against"
+    },
+    {
+      "kind": "security",
+      "status": "pass",
+      "notes": "checked against .ai-run/guides/development/security-patterns.md: no HTML sinks, redirects, postMessage, VITE_/_env_ config or secrets in changed files"
+    }
+  ],
+  "final_round": {
+    "decision": "request-changes",
+    "rationale": "One blocking defect: deleting the selected workspace file leaves its preview and download pointing at the removed file. Seven advisory findings (incl. one wording question); 0 deferred; 6 dismissed as noise. Some advisory reachability was unconfirmed, so confidence is medium.",
+    "confidence": "medium",
+    "risk_flags": []
+  }
+}

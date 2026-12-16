@@ -143,6 +143,7 @@ describe('chatGenerationStore send refusals', () => {
       text: 'This assistant cannot take attached files and a model choice in a message. Change the message and send it again.',
       message: 'Hi there',
       messageRaw: 'Hi <b>there</b>',
+      fileNames: [],
     })
     // A refused send still reads the chat's state once
     expect(refreshState).toHaveBeenCalledTimes(1)
@@ -170,6 +171,7 @@ describe('chatGenerationStore send refusals', () => {
       text: 'This chat already has a CodeMinion. A chat can hold only one CodeMinion; start a new chat to talk to another one.',
       message: 'Hi there',
       messageRaw: 'Hi <b>there</b>',
+      fileNames: [],
     })
     expect(mockToasterError).not.toHaveBeenCalled()
   })
@@ -232,5 +234,138 @@ describe('chatGenerationStore send refusals', () => {
 
     expect(chat.history[0]).toContain(historyItem)
     expect(historyItem.response).toContain('Oops! Something went wrong')
+  })
+})
+
+describe('chatGenerationStore workspace refusals of a send', () => {
+  beforeEach(async () => {
+    vi.clearAllMocks()
+    vi.restoreAllMocks()
+    mockChatsStore.currentChat = null
+    const { chatGenerationStore } = await import('@/store/chatGeneration')
+    chatGenerationStore.chatAbortControllers = {}
+    const { sendRefusalStore } = await import('@/store/sendRefusal')
+    sendRefusalStore.byChat = {}
+    const { oldRuntimeLockStore } = await import('@/store/oldRuntimeLock')
+    oldRuntimeLockStore.byChat = {}
+  })
+
+  const sendRefused = async (error: unknown, overrides: Partial<ChatMessage> = {}) => {
+    const historyItem = createHistoryItem({
+      request: 'Hi there',
+      requestRaw: 'Hi <b>there</b>',
+      ...overrides,
+    })
+    const chat = createChat(historyItem)
+    chat.history.unshift([createHistoryItem({ inProgress: false })])
+    mockChatsStore.currentChat = chat
+    mockStream.mockRejectedValue(error)
+
+    const { chatGenerationStore } = await import('@/store/chatGeneration')
+    await chatGenerationStore._sendRequest(chat, 1, 0, {} as any)
+    return { historyItem, chat }
+  }
+
+  it('restarts an old runtime: keeps the typed text and the attachments, shows the restart text and locks this chat', async () => {
+    const { historyItem, chat } = await sendRefused(
+      { status: 422, parsedError: { details: { reason: 'unsupported', refusal: 'old_runtime' } } },
+      { fileNames: ['id-a.txt'] }
+    )
+    const { sendRefusalStore } = await import('@/store/sendRefusal')
+    const { WORKSPACE_OLD_RUNTIME_TEXT } = await import('@/constants/workspaceRefusals')
+
+    expect(chat.history.flat()).not.toContain(historyItem)
+    expect(sendRefusalStore.byChat['chat-1']).toEqual({
+      text: WORKSPACE_OLD_RUNTIME_TEXT,
+      message: 'Hi there',
+      messageRaw: 'Hi <b>there</b>',
+      fileNames: ['id-a.txt'],
+    })
+    const { isOldRuntimeLocked } = await import('@/store/oldRuntimeLock')
+    expect(isOldRuntimeLocked('chat-1')).toBe(true)
+  })
+
+  it('clears the lock of its chat when a send with files is accepted, and of no other chat', async () => {
+    const { conversationEventsStore } = await import('@/store/conversationStream')
+    vi.spyOn(conversationEventsStore, 'refreshState').mockResolvedValue()
+    mockStream.mockResolvedValue({
+      read: vi.fn().mockResolvedValue({ done: true, value: undefined }),
+    })
+    const { isOldRuntimeLocked, setOldRuntimeLock } = await import('@/store/oldRuntimeLock')
+    setOldRuntimeLock('chat-1')
+    setOldRuntimeLock('chat-2')
+    const historyItem = createHistoryItem({ request: 'Hi', requestRaw: 'Hi' })
+    const chat = createChat(historyItem)
+    chat.history.unshift([createHistoryItem({ inProgress: false })])
+    mockChatsStore.currentChat = chat
+
+    const { chatGenerationStore } = await import('@/store/chatGeneration')
+    await chatGenerationStore._sendRequest(chat, 1, 0, { file_names: ['a.txt'] } as any)
+
+    expect(isOldRuntimeLocked('chat-1')).toBe(false)
+    expect(isOldRuntimeLocked('chat-2')).toBe(true)
+  })
+
+  it('keeps the lock of its chat until the first stream response of a send with files is read', async () => {
+    const { conversationEventsStore } = await import('@/store/conversationStream')
+    vi.spyOn(conversationEventsStore, 'refreshState').mockResolvedValue()
+    mockStream.mockResolvedValue({
+      read: vi.fn().mockResolvedValue({ done: false, value: 'refused' }),
+    })
+    const { chatGenerationStore } = await import('@/store/chatGeneration')
+    const { isOldRuntimeLocked, setOldRuntimeLock } = await import('@/store/oldRuntimeLock')
+    const lockWhenFirstChunkRead: boolean[] = []
+    // The first stream response is a refusal: the send is not accepted, so the lock must still hold
+    vi.spyOn(chatGenerationStore, '_processStreamChunk').mockImplementation(async () => {
+      lockWhenFirstChunkRead.push(isOldRuntimeLocked('chat-1'))
+      throw Object.assign(new Error('Refused'), {
+        status: 422,
+        parsedError: { details: { reason: 'unsupported', refusal: 'old_runtime' } },
+      })
+    })
+    setOldRuntimeLock('chat-1')
+    const historyItem = createHistoryItem({ request: 'Hi', requestRaw: 'Hi' })
+    const chat = createChat(historyItem)
+    chat.history.unshift([createHistoryItem({ inProgress: false })])
+    mockChatsStore.currentChat = chat
+
+    await chatGenerationStore._sendRequest(chat, 1, 0, { file_names: ['a.txt'] } as any)
+
+    expect(lockWhenFirstChunkRead).toEqual([true])
+    expect(isOldRuntimeLocked('chat-1')).toBe(true)
+  })
+
+  it('keeps the lock of its chat when a send without files is accepted', async () => {
+    const { conversationEventsStore } = await import('@/store/conversationStream')
+    vi.spyOn(conversationEventsStore, 'refreshState').mockResolvedValue()
+    mockStream.mockResolvedValue({
+      read: vi.fn().mockResolvedValue({ done: true, value: undefined }),
+    })
+    const { isOldRuntimeLocked, setOldRuntimeLock } = await import('@/store/oldRuntimeLock')
+    setOldRuntimeLock('chat-1')
+    const historyItem = createHistoryItem({ request: 'Hi', requestRaw: 'Hi' })
+    const chat = createChat(historyItem)
+    chat.history.unshift([createHistoryItem({ inProgress: false })])
+    mockChatsStore.currentChat = chat
+
+    const { chatGenerationStore } = await import('@/store/chatGeneration')
+    await chatGenerationStore._sendRequest(chat, 1, 0, { file_names: [] } as any)
+
+    expect(isOldRuntimeLocked('chat-1')).toBe(true)
+  })
+
+  it('names the file and the limit of a sync refusal, without locking the workspace', async () => {
+    await sendRefused({
+      status: 422,
+      parsedError: {
+        details: { reason: 'sync_limit', limit_bytes: 1048576, file_path: 'big.bin' },
+      },
+    })
+    const { sendRefusalStore } = await import('@/store/sendRefusal')
+    const { workspaceSyncLimitText } = await import('@/constants/workspaceRefusals')
+
+    expect(sendRefusalStore.byChat['chat-1']?.text).toBe(workspaceSyncLimitText(1048576, 'big.bin'))
+    const { isOldRuntimeLocked } = await import('@/store/oldRuntimeLock')
+    expect(isOldRuntimeLocked('chat-1')).toBe(false)
   })
 })

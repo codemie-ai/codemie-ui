@@ -19,9 +19,9 @@ import ImportSvg from '@/assets/icons/export.svg?react'
 import DropzoneArea from '@/components/form/DropzoneArea'
 import {
   isDisallowedFile,
-  MAX_FILE_SIZE_BYTES,
   skippedUnsupportedFileMessage,
 } from '@/components/form/FilesDropzone/constants'
+import { MAX_FILE_SIZE_BYTES } from '@/constants'
 import toaster from '@/utils/toaster'
 
 const DEFAULT_LABEL = 'Files'

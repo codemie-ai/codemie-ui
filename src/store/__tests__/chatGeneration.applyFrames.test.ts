@@ -13,7 +13,7 @@
 // limitations under the License.
 //
 
-import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 import type { ChatMessage, Conversation, Thought } from '@/types/entity/conversation'
 import type { ConversationFrame } from '@/types/entity/conversationStream'
@@ -622,5 +622,85 @@ describe('chatGenerationStore._applyTrailingThoughts', () => {
     store._applyTrailingThoughts(turn, lines.map((line) => JSON.stringify(line)).join('\n'), state)
 
     expect(turn.thoughts!.map((t) => t.id)).toEqual(['step-2', 'step-3'])
+  })
+})
+
+describe('chatGenerationStore workspace refresh of the open chat', () => {
+  const line = (parts: Record<string, unknown>) =>
+    JSON.stringify({ generated_chunk: '', last: false, thought: null, generated: null, ...parts })
+
+  beforeEach(() => {
+    vi.clearAllMocks()
+    vi.useFakeTimers()
+  })
+
+  afterEach(async () => {
+    vi.useRealTimers()
+    vi.restoreAllMocks()
+    const { agentWorkspaceStore } = await import('@/store/agentWorkspace')
+    agentWorkspaceStore.reset()
+  })
+
+  const openWorkspaceSpy = async (conversationId: string) => {
+    const { agentWorkspaceStore } = await import('@/store/agentWorkspace')
+    agentWorkspaceStore.reset()
+    agentWorkspaceStore.currentConversationId = conversationId
+    return vi.spyOn(agentWorkspaceStore, 'refetch').mockResolvedValue()
+  }
+
+  it('refetches at once for a send batch and once more at the window end (AC11)', async () => {
+    const store = await getStore()
+    const refetch = await openWorkspaceSpy('chat-1')
+    const turn = createTurn()
+
+    await store._handleChunk(turn, line({ frame_id: 'f1', generated_chunk: 'a' }), 'chat-1')
+    // f1 again: the events stream brought it first, so this batch has no fresh frame
+    await store._handleChunk(
+      turn,
+      line({ frame_id: 'f1', generated_chunk: 'a' }) +
+        line({ frame_id: 'f2', generated_chunk: 'b' }),
+      'chat-1'
+    )
+    await store._handleChunk(turn, line({ frame_id: 'f3', generated_chunk: 'c' }), 'chat-1')
+    expect(refetch).toHaveBeenCalledTimes(1)
+
+    vi.advanceTimersByTime(2000)
+    expect(refetch).toHaveBeenCalledTimes(2)
+  })
+
+  it('a send batch of another chat refetches nothing', async () => {
+    const store = await getStore()
+    const refetch = await openWorkspaceSpy('chat-1')
+
+    await store._handleChunk(createTurn(), line({ frame_id: 'f1', generated_chunk: 'a' }), 'chat-2')
+
+    expect(refetch).not.toHaveBeenCalled()
+  })
+
+  it('a kept entry that settles as a stop refetches the open workspace once (AC12)', async () => {
+    await getStore()
+    const { keptEntries } = await import('@/store/conversationStream')
+    const refetch = await openWorkspaceSpy('chat-1')
+    const turn = createTurn()
+    const chat = { id: 'chat-1', history: [[turn]] } as unknown as Conversation
+
+    keptEntries.mark(turn, new Date(), 'chat-1')
+    keptEntries.settle(chat)
+
+    expect(turn.inProgress).toBe(false)
+    expect(refetch).toHaveBeenCalledTimes(1)
+  })
+
+  it('a kept entry of another chat settles without a refetch of the open workspace', async () => {
+    await getStore()
+    const { keptEntries } = await import('@/store/conversationStream')
+    const refetch = await openWorkspaceSpy('chat-1')
+    const turn = createTurn()
+    const chat = { id: 'chat-other', history: [[turn]] } as unknown as Conversation
+
+    keptEntries.mark(turn, new Date(), 'chat-other')
+    keptEntries.settle(chat)
+
+    expect(refetch).not.toHaveBeenCalled()
   })
 })

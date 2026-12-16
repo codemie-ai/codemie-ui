@@ -29,7 +29,7 @@ import {
 import { sanitizeMessage } from '@/components/markdown/Markdown.utils'
 import { ButtonSize } from '@/constants'
 import { isImportedConversation } from '@/constants/chatImportSources'
-import { FileMetadata, useFileUpload } from '@/hooks/useFileUpload'
+import { FileMetadata, createFileMetadata, useFileUpload } from '@/hooks/useFileUpload'
 import { useTheme } from '@/hooks/useTheme'
 import ChatControls from '@/pages/chat/components/ChatControls'
 import { useAssistantFeatures } from '@/pages/chat/hooks/useAssistantFeatures'
@@ -125,21 +125,31 @@ const resolveFileHandler = (
 
 type PromptValue = { message: string; messageRaw: string }
 
-/** The refusal of the chat's last send, if any. It gives the typed text back to the prompt, unless
- *  the user has started something else. The editor still has focus from the send, and a focused
+/** The refusal of the chat's last send, if any. It gives the typed text and the attachments back to
+ *  the prompt, unless the user has started something else: the text only into an empty prompt, the
+ *  attachments only into an empty list. The editor still has focus from the send, and a focused
  *  Quill editor ignores a value change: the text is written into the editor as well. */
 const useSendRefusal = (
   chatId: string | undefined,
   prompt: PromptValue,
   setPrompt: (value: PromptValue) => void,
-  editorRef: RefObject<EditorRef | null>
+  editorRef: RefObject<EditorRef | null>,
+  files: FileMetadata[],
+  setFiles: (value: FileMetadata[]) => void
 ) => {
   const { byChat } = useSnapshot(sendRefusalStore)
   const refusal = chatId ? byChat[chatId] : undefined
   const promptRef = useRef(prompt)
   promptRef.current = prompt
+  const filesRef = useRef(files)
+  filesRef.current = files
   useEffect(() => {
-    if (!refusal || promptRef.current.message.length > 0) return
+    if (!refusal) return
+    if (filesRef.current.length === 0 && refusal.fileNames.length > 0 && !refusal.filesRestored) {
+      setFiles(refusal.fileNames.map((fileId) => createFileMetadata(fileId)))
+      if (chatId) sendRefusalStore.byChat[chatId].filesRestored = true
+    }
+    if (promptRef.current.message.length > 0) return
     setPrompt({ message: refusal.message, messageRaw: refusal.messageRaw })
     editorRef.current?.setContent(refusal.messageRaw)
   }, [refusal])
@@ -156,6 +166,52 @@ const promptTexts = (promptMode: PromptMode, codeMinionMode: CodeMinionPromptMod
   codeMinionMode === 'continue'
     ? CONTINUE_TEXTS
     : { placeholder: PLACEHOLDERS[promptMode], submitLabel: SUBMIT_LABELS[promptMode] }
+
+/** An interrupted workflow resumes; any other workflow runs; an assistant chat keeps the default prompt */
+const promptModeOf = (isInterrupted: boolean, isWorkflow: boolean): PromptMode => {
+  if (isInterrupted) return PROMPT_MODES.WORKFLOW_INTERRUPTED
+  return isWorkflow ? PROMPT_MODES.WORKFLOW : PROMPT_MODES.DEFAULT
+}
+
+interface SubmitState {
+  isInterrupted: boolean
+  isInProgress: boolean
+  hasActiveUploads: boolean
+  isCodeMinionLocked: boolean
+  isReplyRunning: boolean
+  hasPrompt: boolean
+  hasFiles: boolean
+}
+
+/** Whether the composer may send: an interrupted workflow only needs no run and no upload; otherwise a prompt or files, with nothing running or locked */
+const canSubmitPrompt = ({
+  isInterrupted,
+  isInProgress,
+  hasActiveUploads,
+  isCodeMinionLocked,
+  isReplyRunning,
+  hasPrompt,
+  hasFiles,
+}: SubmitState): boolean => {
+  if (isInterrupted) return !isInProgress && !hasActiveUploads
+  return (
+    (hasPrompt || hasFiles) &&
+    !hasActiveUploads &&
+    !isInProgress &&
+    !isCodeMinionLocked &&
+    !isReplyRunning
+  )
+}
+
+/** What the typed assistant tags say to the configuration panel: several tags, one other assistant, or none of note */
+const mentionSignalOf = (
+  messageRaw: string,
+  chatAssistantId: string | undefined
+): MentionSignal => {
+  const tagged = [...new Set(getAssistantMentions(messageRaw))]
+  if (tagged.length > 1) return 'multiple'
+  return tagged.length === 1 && tagged[0] !== chatAssistantId ? 'other' : 'none'
+}
 
 const ChatPrompt: FC<ChatPromptProps> = ({
   resizable = false,
@@ -175,6 +231,7 @@ const ChatPrompt: FC<ChatPromptProps> = ({
     isSharedPage,
     dynamicToolsConfig,
     canAttachFiles,
+    supportsFiles,
     contextOverride,
     setMentionSignal,
   } = useChatContext()
@@ -192,7 +249,7 @@ const ChatPrompt: FC<ChatPromptProps> = ({
     },
   })
 
-  const assistantFeatures = useAssistantFeatures(currentChat?.assistantData ?? [])
+  const assistantFeatures = useAssistantFeatures(currentChat?.assistantData ?? [], supportsFiles)
 
   const { setupPasteHandler } = useFilePaste({
     onFilePaste: resolveFileHandler(canAttachFiles, fileUpload.addFiles),
@@ -215,35 +272,37 @@ const ChatPrompt: FC<ChatPromptProps> = ({
   const isPromptDisabled = !!isInProgress || isToolCallPending || isCodeMinionLocked
   const isReplyRunning = useIsReplyRunning(currentChat?.id)
 
+  // Files restored after a refused send stay and go with the retry: the refusal, not the capability, decides
+  const hasRestoredFiles =
+    !!currentChat?.id && !!sendRefusalStore.byChat[currentChat.id]?.filesRestored
+  const sendsFiles = canAttachFiles || hasRestoredFiles
+  // Restored files stay visible and removable even when attaching new ones is locked
+  const showFileUpload = (assistantFeatures.fileAttachment && canAttachFiles) || files.length > 0
+
   useEffect(() => {
-    if (!canAttachFiles && files.length > 0) {
+    if (!sendsFiles && files.length > 0) {
       setFiles([])
     }
-  }, [canAttachFiles, files.length])
+  }, [sendsFiles, files.length])
 
   const toolPermissions = useToolPermissions(
     Boolean(currentChat?.isWorkflow) || isImportedConversation(currentChat)
   )
   const { isPremiumActive } = usePremiumModelTip()
 
-  let promptMode: PromptMode = PROMPT_MODES.DEFAULT
-  if (isInterrupted) promptMode = PROMPT_MODES.WORKFLOW_INTERRUPTED
-  else if (currentChat?.isWorkflow) promptMode = PROMPT_MODES.WORKFLOW
+  const promptMode = promptModeOf(isInterrupted, !!currentChat?.isWorkflow)
 
   const { placeholder, submitLabel } = promptTexts(promptMode, codeMinion.mode)
 
-  const canSubmit = (() => {
-    if (isInterrupted) return !isInProgress && !fileUpload.hasActiveUploads
-    const hasFiles = canAttachFiles && !!files.length
-    const hasPrompt = prompt.message.length > 0
-    return (
-      (hasPrompt || hasFiles) &&
-      !fileUpload.hasActiveUploads &&
-      !isInProgress &&
-      !isCodeMinionLocked &&
-      !isReplyRunning
-    )
-  })()
+  const canSubmit = canSubmitPrompt({
+    isInterrupted,
+    isInProgress: !!isInProgress,
+    hasActiveUploads: fileUpload.hasActiveUploads,
+    isCodeMinionLocked,
+    isReplyRunning,
+    hasPrompt: prompt.message.length > 0,
+    hasFiles: sendsFiles && !!files.length,
+  })
 
   const chatAssistantId = resolveActiveAssistantId({
     mentions: [],
@@ -254,11 +313,7 @@ const ChatPrompt: FC<ChatPromptProps> = ({
   // Tell the configuration panel which assistant the typed tags address, so it can reset the
   // datasource selection. Only the three-value result is published, never the prompt text.
   useEffect(() => {
-    const tagged = [...new Set(getAssistantMentions(prompt.messageRaw))]
-    let signal: MentionSignal = 'none'
-    if (tagged.length > 1) signal = 'multiple'
-    else if (tagged.length === 1 && tagged[0] !== chatAssistantId) signal = 'other'
-    setMentionSignal(signal)
+    setMentionSignal(mentionSignalOf(prompt.messageRaw, chatAssistantId))
   }, [prompt.messageRaw, chatAssistantId, currentChat?.id, setMentionSignal])
 
   const handleSubmit = () => {
@@ -269,7 +324,7 @@ const ChatPrompt: FC<ChatPromptProps> = ({
 
     if (isInterrupted) {
       const userInput = prompt.message.trim() || undefined
-      const fileNames = canAttachFiles ? files.flatMap((f) => (f.fileId ? [f.fileId] : [])) : []
+      const fileNames = sendsFiles ? files.flatMap((f) => (f.fileId ? [f.fileId] : [])) : []
       clearDraft()
       setPrompt({ message: '', messageRaw: '' })
       setFiles([])
@@ -305,7 +360,7 @@ const ChatPrompt: FC<ChatPromptProps> = ({
 
     clearDraft()
     setPrompt({ message: '', messageRaw: '' })
-    const fileIds = canAttachFiles ? files.map((f) => f.fileId!) : []
+    const fileIds = sendsFiles ? files.map((f) => f.fileId!) : []
     setFiles([])
 
     chatGenerationStore.createChatGeneration({
@@ -356,7 +411,7 @@ const ChatPrompt: FC<ChatPromptProps> = ({
     editorRef.current?.focus()
   }, [currentChat?.id])
 
-  const sendRefusal = useSendRefusal(currentChat?.id, prompt, setPrompt, editorRef)
+  const sendRefusal = useSendRefusal(currentChat?.id, prompt, setPrompt, editorRef, files, setFiles)
 
   useEffect(() => {
     if (externalPrompt) {
@@ -433,8 +488,8 @@ const ChatPrompt: FC<ChatPromptProps> = ({
                   isPromptDisabled && 'opacity-60'
                 )}
               >
-                {assistantFeatures.fileAttachment && canAttachFiles && (
-                  <ChatPromptFileUpload {...fileUpload} files={files} />
+                {showFileUpload && (
+                  <ChatPromptFileUpload {...fileUpload} files={files} canPick={canAttachFiles} />
                 )}
                 {!currentChat?.isWorkflow && !isSharedPage && (
                   <>

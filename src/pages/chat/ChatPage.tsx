@@ -19,6 +19,7 @@ import { useSnapshot } from 'valtio'
 
 import PageLayout from '@/components/Layouts/Layout'
 import ResizableSeparator from '@/components/ResizableSeparator/ResizableSeparator'
+import { AssistantType } from '@/constants'
 import { MOBILE_OVERLAY_CLASS_NAME } from '@/constants/mobileLayout'
 import { useIsMobileLayout } from '@/hooks/useIsMobileLayout'
 import { useNewIntegrationPopup } from '@/hooks/useNewIntegrationPopup'
@@ -27,6 +28,8 @@ import NewIntegrationPopup from '@/pages/integrations/components/NewIntegrationP
 import { assistantsStore } from '@/store'
 import { chatsStore } from '@/store/chats'
 import { conversationEventsStore } from '@/store/conversationEvents'
+import { workspaceSupportStore } from '@/store/workspaceSupport'
+import { minionAssistantSupportsFiles } from '@/utils/minionAssistantSupportsFiles'
 import { cn } from '@/utils/utils'
 
 import ChatConfigResizableSeparator from './components/ChatConfiguration/ChatConfigResizableSeparator'
@@ -80,13 +83,21 @@ const ChatPage: FC = () => {
   const router = useVueRouter()
   const { currentChat } = useSnapshot(chatsStore) as typeof chatsStore
   const chatId = router.currentRoute.value.params.id as string
-
-  const [resolvedFileAttachment, setResolvedFileAttachment] = useState<
-    Partial<Record<string, boolean | null>>
+  const { byChat: supportRecord } = useSnapshot(
+    workspaceSupportStore
+  ) as typeof workspaceSupportStore
+  // The assistant detail, read once for an assistant whose record lacks a value this page needs
+  const [resolvedDetail, setResolvedDetail] = useState<
+    Partial<Record<string, { fileAttachment: boolean | null; supportsFiles: boolean | null }>>
   >({})
 
   const pendingIdsKey = (currentChat?.assistantData ?? [])
-    .filter((a) => a.fileAttachmentEnabled === undefined && !(a.id in resolvedFileAttachment))
+    .filter(
+      (a) =>
+        !(a.id in resolvedDetail) &&
+        (a.fileAttachmentEnabled === undefined ||
+          (a.type === AssistantType.CODEMINION && a.supportsFiles === undefined))
+    )
     .map((a) => a.id)
     .join(',')
 
@@ -101,30 +112,51 @@ const ChatPage: FC = () => {
       .forEach(async (id) => {
         try {
           const detail = await assistantsStore.getAssistant(id, true, controller.signal)
-          setResolvedFileAttachment((prev) => ({
+          setResolvedDetail((prev) => ({
             ...prev,
-            [id]: detail.file_attachment_enabled ?? null,
+            [id]: {
+              fileAttachment: detail.file_attachment_enabled ?? null,
+              supportsFiles: minionAssistantSupportsFiles(detail) ?? null,
+            },
           }))
         } catch {
           if (!controller.signal.aborted) {
-            setResolvedFileAttachment((prev) => ({ ...prev, [id]: null }))
+            setResolvedDetail((prev) => ({
+              ...prev,
+              [id]: { fileAttachment: null, supportsFiles: null },
+            }))
           }
         }
       })
     return () => controller.abort()
   }, [pendingIdsKey, currentChat])
 
-  const enrichedAssistantData = (currentChat?.assistantData ?? []).map((a) => ({
-    ...a,
-    fileAttachmentEnabled:
-      a.fileAttachmentEnabled !== undefined
-        ? a.fileAttachmentEnabled
-        : resolvedFileAttachment[a.id],
-  }))
-  const { fileAttachment: canAttachFiles } = useAssistantFeatures(enrichedAssistantData)
+  const enrichedAssistantData = (currentChat?.assistantData ?? []).map((a) => {
+    const detail = resolvedDetail[a.id]
+    return {
+      ...a,
+      fileAttachmentEnabled:
+        a.fileAttachmentEnabled === undefined ? detail?.fileAttachment : a.fileAttachmentEnabled,
+      supportsFiles: a.supportsFiles ?? detail?.supportsFiles ?? undefined,
+    }
+  })
+  // The CodeMinion's assistant data: `undefined` until a detail says whether it takes files
+  const minionValues = enrichedAssistantData
+    .filter((a) => a.type === AssistantType.CODEMINION)
+    .map((a) => a.supportsFiles)
+  const minionSupportsFiles = minionValues.includes(false)
+    ? false
+    : minionValues.find((value) => value === true)
+  // Whether the chat's session takes files: the newer workspace lookup (the record) first, then the assistant data
+  const recordSupportsFiles = chatId ? supportRecord[chatId] : undefined
+  const supportsFiles = recordSupportsFiles ?? minionSupportsFiles ?? false
+  const { fileAttachment: canAttachFiles } = useAssistantFeatures(
+    enrichedAssistantData,
+    supportsFiles
+  )
 
   useEffect(() => {
-    setResolvedFileAttachment({})
+    setResolvedDetail({})
     if (chatId) {
       chatsStore.getChat(chatId, { saveAsRecent: true })
       chatsStore.isNewChat = false
@@ -183,8 +215,8 @@ const ChatPage: FC = () => {
   }, [currentChat?.id, isMobileLayout, closeConfig])
 
   const chatContextValue: ChatContextValue = useMemo(
-    () => ({ ...chatConfiguration, isSharedPage: false, canAttachFiles }),
-    [chatConfiguration, canAttachFiles]
+    () => ({ ...chatConfiguration, isSharedPage: false, canAttachFiles, supportsFiles }),
+    [chatConfiguration, canAttachFiles, supportsFiles]
   )
 
   const chatArea = currentChat && (

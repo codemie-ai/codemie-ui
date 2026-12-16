@@ -242,6 +242,8 @@ export interface AssistantData {
   hideToolOutputs?: boolean
   /** null/undefined/true = allowed; only explicit false disables */
   fileAttachmentEnabled?: boolean | null
+  /** A minion whose session takes workspace files; absent for other kinds */
+  supportsFiles?: boolean
 }
 
 export interface Conversation {
@@ -324,6 +326,8 @@ export interface AssistantDataBackend {
   tools?: { name: string }[]
   assistant_type?: string
   hide_tool_outputs?: boolean
+  /** A minion whose session takes workspace files; null or absent for other kinds */
+  supports_files?: boolean | null
 }
 
 export interface ThoughtBackend {

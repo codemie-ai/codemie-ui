@@ -13,6 +13,9 @@
 // limitations under the License.
 //
 
+export { AssistantType } from './assistants'
+export { MAX_FILE_SIZE_BYTES, MAX_FILE_SIZE_MB } from './uploadLimits'
+
 export const APP_VERSION = '0.4.6'
 
 export const USER_ID = 'codemie-user-id'
@@ -154,6 +157,14 @@ export type CheckerStatus = (typeof CHECKER_STATUSES)[keyof typeof CHECKER_STATU
 
 export { INDEX_TYPES } from '@/constants/dataSources'
 export { FEATURE_FLAGS, type FeatureFlag } from '@/constants/featureFlags'
+export {
+  WORKSPACE_OLD_RUNTIME_TEXT,
+  WORKSPACE_FILE_REFUSED_TEXT,
+  workspaceSizeLimitText,
+  workspaceSyncLimitText,
+  workspaceRecordRefusalText,
+  workspaceSendRefusalText,
+} from '@/constants/workspaceRefusals'
 
 export enum InfoWarningType {
   WARNING = 'warning',

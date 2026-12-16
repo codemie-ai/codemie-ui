@@ -438,7 +438,7 @@ export const sendEnded = {
 }
 
 /** Ends a kept entry as a stop; registered by `chatGeneration`, which owns the finaliser */
-let settleKept: ((entry: ChatMessage, startTime: Date) => void) | null = null
+let settleKept: ((entry: ChatMessage, startTime: Date, chatId?: string) => void) | null = null
 
 /** Kept entries (their send or decide stream ended without `last`) and when their turn started */
 const keptStarts = new WeakMap<ChatMessage, Date>()
@@ -455,7 +455,7 @@ const stateRecords = new WeakMap<ChatMessage, { liveSeen: boolean; nonLiveSeen: 
  */
 export const keptEntries = {
   /** The one function that ends a kept entry as a stop (registered by chatGeneration) */
-  onSettle: (settle: (entry: ChatMessage, startTime: Date) => void) => {
+  onSettle: (settle: (entry: ChatMessage, startTime: Date, chatId?: string) => void) => {
     settleKept = settle
   },
   /** A new feed (send or decide resume) starts the entry's record over */
@@ -481,10 +481,10 @@ export const keptEntries = {
   },
   /** The entry's send or decide stream ended without `last` and its turn is not settled yet */
   has: (entry: ChatMessage) => keptStarts.has(entry),
-  mark: (entry: ChatMessage, startTime: Date) => {
+  mark: (entry: ChatMessage, startTime: Date, chatId?: string) => {
     if (stateRecords.get(entry)?.nonLiveSeen && entry.inProgress) {
       keptStarts.delete(entry)
-      settleKept?.(entry, startTime)
+      settleKept?.(entry, startTime, chatId)
       return
     }
     keptStarts.set(entry, startTime)
@@ -495,7 +495,7 @@ export const keptEntries = {
       const startTime = keptStarts.get(entry)
       if (!startTime) return
       keptStarts.delete(entry)
-      if (entry.inProgress) settleKept?.(entry, startTime)
+      if (entry.inProgress) settleKept?.(entry, startTime, chat.id)
     })
   },
 }

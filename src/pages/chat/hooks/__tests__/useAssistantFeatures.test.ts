@@ -158,6 +158,40 @@ describe('useAssistantFeatures', () => {
     )
     expect(result.current.fileAttachment).toBe(true)
   })
+
+  it('enables fileAttachment for a chat with only a minion that supports files', () => {
+    setCodeMinionsFlag(true)
+    const { result } = renderHook(() =>
+      useAssistantFeatures([makeAssistant('c1', AssistantType.CODEMINION)], true)
+    )
+    expect(result.current.fileAttachment).toBe(true)
+  })
+
+  it('disables fileAttachment for a minion chat that does not support files, even with the flag on', () => {
+    setCodeMinionsFlag(true)
+    const { result } = renderHook(() =>
+      useAssistantFeatures([makeAssistant('c1', AssistantType.CODEMINION)])
+    )
+    expect(result.current.fileAttachment).toBe(false)
+  })
+
+  it('leaves an ordinary assistant unaffected by supportsFiles', () => {
+    const { result } = renderHook(() =>
+      useAssistantFeatures([makeAssistant('a1', AssistantType.CODEMIE)])
+    )
+    expect(result.current.fileAttachment).toBe(true)
+  })
+
+  it('disables fileAttachment for a minion chat when an assistant disables attachments', () => {
+    setCodeMinionsFlag(true)
+    const { result } = renderHook(() =>
+      useAssistantFeatures([
+        makeAssistant('c1', AssistantType.CODEMINION),
+        { id: 'a1', name: 'a1', type: AssistantType.CODEMIE, fileAttachmentEnabled: false },
+      ])
+    )
+    expect(result.current.fileAttachment).toBe(false)
+  })
 })
 
 describe('getAssistantFeatures', () => {
@@ -169,7 +203,6 @@ describe('getAssistantFeatures', () => {
       clone: false,
       publish: false,
       imageGeneration: false,
-      fileAttachment: false,
       modelSelector: false,
       messageHistory: false,
       aiGeneration: false,
@@ -248,10 +281,11 @@ describe('useAssistantFeatures with codeminion', () => {
 describe('withCodeMinionsFlag', () => {
   const codeminion = () => getAssistantFeatures(AssistantType.CODEMINION)
 
-  it('clears codeminionConfig, sessionStatus and edit of a CodeMinion when the flag is off', () => {
-    const features = withCodeMinionsFlag(codeminion(), AssistantType.CODEMINION, false)
+  it('clears codeminionConfig, sessionStatus, edit and fileAttachment of a CodeMinion when the flag is off', () => {
+    const features = withCodeMinionsFlag(codeminion(), AssistantType.CODEMINION, { enabled: false })
     expect(features).toEqual({
       ...codeminion(),
+      fileAttachment: false,
       codeminionConfig: false,
       sessionStatus: false,
       edit: false,
@@ -259,17 +293,42 @@ describe('withCodeMinionsFlag', () => {
     })
   })
 
+  it('gives a CodeMinion file attachment only when it supports files', () => {
+    expect(
+      withCodeMinionsFlag(codeminion(), AssistantType.CODEMINION, {
+        enabled: true,
+        supportsFiles: true,
+      }).fileAttachment
+    ).toBe(true)
+    expect(
+      withCodeMinionsFlag(codeminion(), AssistantType.CODEMINION, {
+        enabled: true,
+        supportsFiles: false,
+      }).fileAttachment
+    ).toBe(false)
+    expect(
+      withCodeMinionsFlag(codeminion(), AssistantType.CODEMINION, { enabled: true }).fileAttachment
+    ).toBe(false)
+  })
+
   it('keeps a CodeMinion unchanged when the flag is on', () => {
-    expect(withCodeMinionsFlag(codeminion(), AssistantType.CODEMINION, true)).toEqual(codeminion())
+    expect(
+      withCodeMinionsFlag(codeminion(), AssistantType.CODEMINION, {
+        enabled: true,
+        supportsFiles: true,
+      })
+    ).toEqual(codeminion())
   })
 
   it('leaves an ordinary assistant unchanged when the flag is off', () => {
     const features = getAssistantFeatures(AssistantType.CODEMIE)
-    expect(withCodeMinionsFlag(features, AssistantType.CODEMIE, false)).toEqual(features)
+    expect(withCodeMinionsFlag(features, AssistantType.CODEMIE, { enabled: false })).toEqual(
+      features
+    )
   })
 
   it('does not turn the ordinary sections on for a CodeMinion with the flag off', () => {
-    const features = withCodeMinionsFlag(codeminion(), AssistantType.CODEMINION, false)
+    const features = withCodeMinionsFlag(codeminion(), AssistantType.CODEMINION, { enabled: false })
     expect(features.assistantConfig).toBe(false)
   })
 })
@@ -353,6 +412,11 @@ describe('messageFeatures', () => {
   it('resolves the features of one message by its own assistant in a mixed chat', () => {
     expect(messageFeatures(chat, { assistantId: 'a1' }).fileAttachment).toBe(true)
     expect(messageFeatures(chat, { assistantId: 'ac1' }).fileAttachment).toBe(false)
+  })
+
+  it('gives a CodeMinion message no file attachment, since a message resolves without a workspace', () => {
+    const minionChat = { assistantData: [makeAssistant('c1', AssistantType.CODEMINION)] }
+    expect(messageFeatures(minionChat, { assistantId: 'c1' }).fileAttachment).toBe(false)
   })
 
   it('gives every assistant kind the assistant history_ref kind', () => {

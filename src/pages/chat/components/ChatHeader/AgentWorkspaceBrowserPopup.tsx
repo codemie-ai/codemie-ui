@@ -13,7 +13,7 @@
 // limitations under the License.
 //
 
-import { FC, useEffect, useMemo, useState } from 'react'
+import { ChangeEvent, FC, useEffect, useMemo, useRef, useState } from 'react'
 import { useSnapshot } from 'valtio'
 
 import DownloadSvg from '@/assets/icons/download.svg?react'
@@ -28,10 +28,20 @@ import ExpandedYamlShell from '@/components/ExpandedYaml/ExpandedYamlShell'
 import Markdown from '@/components/markdown/Markdown'
 import Popup from '@/components/Popup'
 import Spinner from '@/components/Spinner/Spinner'
-import { agentWorkspaceStore } from '@/store/agentWorkspace'
+import {
+  WORKSPACE_OLD_RUNTIME_TEXT,
+  workspaceRecordRefusalText,
+  workspaceSizeLimitText,
+  workspaceSyncLimitText,
+} from '@/constants'
+import { useCodeMinionsEnabled } from '@/pages/chat/hooks/useAssistantFeatures'
+import { agentWorkspaceStore, type WorkspaceUploadResult } from '@/store/agentWorkspace'
 import { hostedApplicationsStore } from '@/store/hostedApplications'
-import { AgentWorkspaceFileContent } from '@/types/entity/agentWorkspace'
+import { oldRuntimeLockStore } from '@/store/oldRuntimeLock'
+import { AgentWorkspaceFileContent, WorkspaceRefusal } from '@/types/entity/agentWorkspace'
+import { workspaceCapabilities } from '@/utils/sandboxWorkspaceAdapter'
 import { cn } from '@/utils/utils'
+import { workspaceSupportsFiles } from '@/utils/workspaceSupportsFiles'
 
 import HostedSendDialog from './HostedSendDialog'
 import {
@@ -113,6 +123,24 @@ const ImagePreview: FC<ImagePreviewProps> = ({ path, file, previewUrl, fill }) =
   </div>
 )
 
+// A file name is shown as plain text; a long one is cut here, the full path stays in the title
+const MAX_DISPLAY_PATH_LENGTH = 200
+
+const displayPath = (path: string) =>
+  path.length > MAX_DISPLAY_PATH_LENGTH ? `${path.slice(0, MAX_DISPLAY_PATH_LENGTH)}...` : path
+
+const refusalNotice = (file: string, refusal: WorkspaceRefusal): string => {
+  if (refusal.kind === 'sync_limit') return workspaceSyncLimitText(refusal.limit, refusal.file)
+  if (refusal.kind === 'size_limit') return workspaceSizeLimitText(refusal.limit, file)
+  return WORKSPACE_OLD_RUNTIME_TEXT
+}
+
+const uploadNotices = (result: WorkspaceUploadResult): string[] => [
+  ...result.refusals.map(({ file, refusal }) => refusalNotice(file, refusal)),
+  ...result.failed.map((file) => `${file} could not be uploaded.`),
+  ...result.notUploaded.map((file) => `${file} was not uploaded.`),
+]
+
 const AgentWorkspaceBrowserPopup: FC<AgentWorkspaceBrowserPopupProps> = ({
   visible,
   conversationId,
@@ -120,30 +148,68 @@ const AgentWorkspaceBrowserPopup: FC<AgentWorkspaceBrowserPopupProps> = ({
 }) => {
   const {
     workspace,
-    files,
+    view,
+    files: storedFiles,
     selectedFilePath,
     selectedFile,
     selectedFilePreviewUrl,
     isWorkspaceLoading,
     isFilesLoading,
+    isUploading,
     isPreviewLoading,
     isDownloading,
     isDownloadingAll,
     error,
   } = useSnapshot(agentWorkspaceStore)
+  const { byChat: oldRuntimeLocks } = useSnapshot(oldRuntimeLockStore)
 
-  const { capabilities, capabilitiesStatus } = useSnapshot(hostedApplicationsStore)
+  // Actions come only from the capabilities of the view; the list is the view's records
+  const codeMinionsEnabled = useCodeMinionsEnabled()
+  const capabilities = codeMinionsEnabled
+    ? workspaceCapabilities(view)
+    : { ...workspaceCapabilities(view), canUpload: false }
+  const { files } = view
+  // The session refuses file changes: a refusal already seen here, or the workspace lookup saying so up front
+  const isLocked =
+    Boolean(oldRuntimeLocks[conversationId]) || workspaceSupportsFiles(workspace) === false
+  const fileInputRef = useRef<HTMLInputElement>(null)
+  const [notices, setNotices] = useState<string[]>([])
+
+  const handleUpload = async (event: ChangeEvent<HTMLInputElement>) => {
+    const picked = Array.from(event.target.files ?? [])
+    event.target.value = ''
+    if (picked.length === 0) return
+
+    const { epoch } = agentWorkspaceStore
+    try {
+      const result = await agentWorkspaceStore.uploadFiles(picked)
+      // The popup moved on (closed, or another conversation opened) while the upload ran: its notices are stale
+      if (agentWorkspaceStore.epoch !== epoch) return
+      setNotices(uploadNotices(result))
+    } catch {
+      if (agentWorkspaceStore.epoch !== epoch) return
+      setNotices(picked.map((file) => `${file.name} could not be uploaded.`))
+    }
+  }
+
+  const { capabilities: hostedCapabilities, capabilitiesStatus } =
+    useSnapshot(hostedApplicationsStore)
   const [sendTarget, setSendTarget] = useState<SendTarget | null>(null)
-  const canSend = capabilitiesStatus === 'ready' && !!capabilities?.create
+  const canSend = capabilitiesStatus === 'ready' && !!hostedCapabilities?.create
+  // A file over the sync limit has no content to send, and the backend refuses it
+  const sendableFiles = storedFiles
+    .filter((file) => file.sync_state !== 'refused')
+    .map((file) => ({ ...file }))
 
   useEffect(() => {
+    setNotices([])
     if (!visible || !conversationId) return
 
     agentWorkspaceStore.openForConversation(conversationId)
     hostedApplicationsStore.ensureCapabilities()
   }, [conversationId, visible])
 
-  const folders = useMemo(() => buildFolders(files), [files])
+  const folders = useMemo(() => buildFolders([...storedFiles]), [storedFiles])
   // With sending on: root-level files first, then each folder followed by the files directly inside it.
   // Without it the list stays flat, as before hosted applications.
   const folderOf = (path: string) => path.slice(0, Math.max(path.lastIndexOf('/'), 0))
@@ -208,7 +274,7 @@ const AgentWorkspaceBrowserPopup: FC<AgentWorkspaceBrowserPopupProps> = ({
 
   const footerContent = (
     <div className="flex w-full justify-end">
-      <Button variant="secondary" onClick={onHide}>
+      <Button variant="secondary" disabled={isUploading} onClick={onHide}>
         Close
       </Button>
     </div>
@@ -267,7 +333,8 @@ const AgentWorkspaceBrowserPopup: FC<AgentWorkspaceBrowserPopupProps> = ({
   return (
     <Popup
       visible={visible}
-      onHide={onHide}
+      onHide={() => !isUploading && onHide()}
+      dismissableMask={!isUploading}
       header="Agent workspace"
       footerContent={footerContent}
       isFullWidth
@@ -281,6 +348,27 @@ const AgentWorkspaceBrowserPopup: FC<AgentWorkspaceBrowserPopupProps> = ({
         >
           <div className="border-b border-border-structural px-4 py-3 text-sm font-semibold text-text-primary">
             Files
+            {capabilities.canUpload && (
+              <>
+                <input
+                  ref={fileInputRef}
+                  type="file"
+                  multiple
+                  hidden
+                  data-testid="workspace-upload-input"
+                  onChange={handleUpload}
+                />
+                <Button
+                  variant="secondary"
+                  aria-label="Upload files"
+                  disabled={isLocked || isUploading}
+                  isLoading={isUploading}
+                  onClick={() => fileInputRef.current?.click()}
+                >
+                  Upload
+                </Button>
+              </>
+            )}
             <Button
               variant="secondary"
               aria-label="Download all workspace files"
@@ -294,11 +382,26 @@ const AgentWorkspaceBrowserPopup: FC<AgentWorkspaceBrowserPopupProps> = ({
             </Button>
           </div>
 
+          {isLocked && (
+            <div className="border-b border-border-structural px-4 py-2 text-xs text-text-quaternary">
+              {WORKSPACE_OLD_RUNTIME_TEXT}
+            </div>
+          )}
+          {notices.map((notice, index) => (
+            <output
+              key={`${index}-${notice}`}
+              className="block border-b border-border-structural px-4 py-2 text-xs text-failed-secondary"
+            >
+              {notice}
+            </output>
+          ))}
+
           <div
             data-testid="workspace-file-list"
             className="min-h-0 flex-1 overflow-y-auto px-2 py-2"
           >
-            {(isWorkspaceLoading || isFilesLoading) && (
+            {/* Only while nothing is listed yet: a refetch keeps the shown files in place */}
+            {(isWorkspaceLoading || isFilesLoading) && files.length === 0 && (
               <Spinner inline rootClassName="min-h-[160px]" className="h-5 w-5" />
             )}
 
@@ -309,61 +412,74 @@ const AgentWorkspaceBrowserPopup: FC<AgentWorkspaceBrowserPopupProps> = ({
             {!isWorkspaceLoading && !isFilesLoading && canSend && (
               <div className="mb-1 flex items-center gap-2 py-1 pl-3 text-sm text-text-primary">
                 <span className="min-w-0 flex-1 truncate">Workspace root</span>
-                {sendButton({ kind: 'root', path: '', files: [...files] }, 'workspace')}
+                {sendButton({ kind: 'root', path: '', files: sendableFiles }, 'workspace')}
               </div>
             )}
 
-            {!isWorkspaceLoading &&
-              !isFilesLoading &&
-              rows.map(({ file, folder }) => {
-                if (!file) {
-                  return (
-                    <div
-                      key={`folder:${folder}`}
-                      className="mb-1 mt-2 flex items-center gap-2 py-1 pl-3 text-sm font-semibold text-text-primary"
-                    >
-                      <FolderSvg className="shrink-0 text-text-accent" aria-hidden="true" />
-                      <span className="min-w-0 flex-1 break-all">{folder}</span>
-                      {canSend &&
-                        sendButton(
-                          {
-                            kind: 'folder',
-                            path: folder,
-                            files: filesUnder(files, folder),
-                          },
-                          folder
-                        )}
-                    </div>
-                  )
-                }
-
-                const isSelected = selectedFilePath === file.path
-
+            {rows.map(({ file, folder }, index) => {
+              if (!file) {
                 return (
-                  <div key={file.path} className="mb-1 flex items-start gap-1">
-                    <button
-                      type="button"
-                      className={cn(
-                        'flex min-w-0 flex-1 items-start gap-2 rounded-md border px-3 py-2 text-left text-sm transition',
-                        isSelected
-                          ? 'border-border-tertiary bg-surface-specific-secondary-button-hover text-text-primary'
-                          : 'border-transparent bg-transparent text-text-quaternary hover:border-border-structural hover:bg-surface-base-secondary hover:text-text-primary'
-                      )}
-                      onClick={() => agentWorkspaceStore.selectFile(file.path)}
-                      title={file.path}
-                    >
-                      <FileSvg className="mt-0.5 shrink-0 text-text-accent" aria-hidden="true" />
-                      <span className="break-all">{file.path}</span>
-                    </button>
+                  <div
+                    key={`folder:${folder}`}
+                    className="mb-1 mt-2 flex items-center gap-2 py-1 pl-3 text-sm font-semibold text-text-primary"
+                  >
+                    <FolderSvg className="shrink-0 text-text-accent" aria-hidden="true" />
+                    <span className="min-w-0 flex-1 break-all">{folder}</span>
                     {canSend &&
-                      isHtmlPath(file.path) &&
                       sendButton(
-                        { kind: 'file', path: file.path, files: [{ ...file }] },
-                        file.path
+                        { kind: 'folder', path: folder, files: filesUnder(sendableFiles, folder) },
+                        folder
                       )}
                   </div>
                 )
-              })}
+              }
+
+              const isSelected = selectedFilePath === file.path
+              const sendable = sendableFiles.find((stored) => stored.path === file.path)
+
+              return (
+                // The list has no record id, and a path can appear twice (the live file and a staged same-name upload)
+                <div
+                  key={`${file.path}|${file.syncState}|${index}`}
+                  className="mb-1 flex items-start gap-1"
+                >
+                  <button
+                    type="button"
+                    className={cn(
+                      'flex min-w-0 flex-1 items-start gap-2 rounded-md border px-3 py-2 text-left text-sm transition',
+                      isSelected
+                        ? 'border-border-tertiary bg-surface-specific-secondary-button-hover text-text-primary'
+                        : 'border-transparent bg-transparent text-text-quaternary hover:border-border-structural hover:bg-surface-base-secondary hover:text-text-primary'
+                    )}
+                    onClick={() => agentWorkspaceStore.selectFile(file.path)}
+                    title={file.path}
+                  >
+                    <FileSvg className="mt-0.5 shrink-0 text-text-accent" aria-hidden="true" />
+                    <span className="min-w-0">
+                      <code className="break-all font-ui-code text-xs">
+                        {displayPath(file.path)}
+                      </code>
+                      {(file.syncState === 'pending_put' ||
+                        file.syncState === 'pending_delete') && (
+                        <span className="block text-xs text-text-quaternary">
+                          Will be passed on the next turn
+                        </span>
+                      )}
+                      {file.syncState === 'refused' && (
+                        <span className="block text-xs text-text-quaternary">
+                          {workspaceRecordRefusalText(file.path, file.reason, file.limitBytes)}
+                        </span>
+                      )}
+                    </span>
+                  </button>
+                  {canSend &&
+                    isHtmlPath(file.path) &&
+                    file.syncState !== 'refused' &&
+                    sendable &&
+                    sendButton({ kind: 'file', path: file.path, files: [sendable] }, file.path)}
+                </div>
+              )
+            })}
           </div>
         </div>
 

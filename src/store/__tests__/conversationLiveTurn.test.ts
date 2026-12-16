@@ -700,7 +700,9 @@ describe('a decision resumes the turn while the events stream is attached', () =
     await decide()
 
     expect(seen).toEqual([1, 'Done!'])
-    expect(api.get).not.toHaveBeenCalled()
+    // The turn's end reads the chat's workspace support by design; no other read may happen
+    const reads = vi.mocked(api.get).mock.calls.map(([url]) => url)
+    expect(reads).not.toContainEqual(expect.not.stringMatching(/^v1\/workspaces\/conversations\//))
   })
 
   describe('a turn this tab sends is finalized by its send stream only', () => {

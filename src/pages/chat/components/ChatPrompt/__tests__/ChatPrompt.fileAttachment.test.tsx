@@ -71,6 +71,7 @@ vi.mock('../../../hooks/useChatPromptDraft', () => ({
 }))
 vi.mock('@/hooks/useTheme', () => ({ useTheme: () => ({ isDark: false }) }))
 vi.mock('@/hooks/useFileUpload', () => ({
+  createFileMetadata: (fileId: string) => ({ fileId, fileName: fileId, isUploading: false }),
   useFileUpload: ({
     files,
     setFiles,
@@ -112,7 +113,7 @@ vi.mock('@/components/Editor/Editor', async () => {
   return {
     default: forwardRef((props: any, ref) => {
       mockEditorProps.current = props
-      useImperativeHandle(ref, () => ({ focus: vi.fn() }))
+      useImperativeHandle(ref, () => ({ focus: vi.fn(), setContent: vi.fn() }))
       return <div data-testid="editor" />
     }),
   }
@@ -188,6 +189,37 @@ describe('ChatPrompt file attachment gating', () => {
     expect(mockAddFiles).toHaveBeenCalled()
   })
 
+  it('shows Attach files in a minion chat, which resolves fileAttachment on', () => {
+    mockUseAssistantFeatures.mockReturnValue({
+      ...ALL_FEATURES,
+      modelSelector: false,
+      skills: false,
+      tools: false,
+      codeminionConfig: true,
+      sessionStatus: true,
+      messageHistory: false,
+    })
+
+    render(<ChatPrompt />)
+
+    expect(screen.getByLabelText('Attach files')).toBeInTheDocument()
+  })
+
+  it('takes the chat supportsFiles from the context into its features, the same value ChatPage used', () => {
+    mockUseChatContext.mockReturnValue({
+      selectedSkills: [],
+      isSharedPage: false,
+      dynamicToolsConfig: null,
+      setMentionSignal: vi.fn(),
+      canAttachFiles: true,
+      supportsFiles: true,
+    })
+
+    render(<ChatPrompt />)
+
+    expect(mockUseAssistantFeatures).toHaveBeenCalledWith(expect.anything(), true)
+  })
+
   it('hides Attach files and blocks paste/drop when fileAttachment is disabled', () => {
     mockUseChatContext.mockReturnValue({
       selectedSkills: [],
@@ -246,6 +278,21 @@ describe('ChatPrompt file attachment gating', () => {
     render(<ChatPrompt initialFiles={[{ fileName: 'a.txt', fileId: 'id-a.txt' } as any]} />)
 
     expect(screen.getByTestId('file-count')).toHaveTextContent('1')
+  })
+
+  it('puts the attachments of a refused send back into the empty composer', async () => {
+    const { sendRefusalStore } = await import('@/store/sendRefusal')
+    sendRefusalStore.byChat = {
+      'chat-1': { text: 'Restart', message: 'Hi', messageRaw: 'Hi', fileNames: ['id-a.txt'] },
+    }
+
+    try {
+      render(<ChatPrompt />)
+
+      expect(screen.getByTestId('file-count')).toHaveTextContent('1')
+    } finally {
+      sendRefusalStore.byChat = {}
+    }
   })
 
   it('reports its attachments as they change', () => {

@@ -1,0 +1,128 @@
+{
+  "schema": 1,
+  "branch": "EPMCDME-18557-Files-between-chat-and-sandbox--exchange-files-with-the-minion-through-the-chat-workspace",
+  "head": "dc485f4e08b5334cc36d60b096effbd7af95dc9e",
+  "runner": "npm",
+  "started_at": "2026-12-14T13:24:34Z",
+  "completed_at": "2026-12-14T13:33:19Z",
+  "status": "PASSED",
+  "drift_detected": false,
+  "gates": [
+    {
+      "id": "lint",
+      "source": "guide",
+      "status": "PASS",
+      "duration_ms": 27763,
+      "command": "npm run lint",
+      "exit_code": 0,
+      "notes": "node_modules not reinstalled from the lock file in this run (AGENTS.md rule); results reflect the existing install dated 2026-12-14 15:39."
+    },
+    {
+      "id": "typecheck",
+      "source": "guide",
+      "status": "PASS",
+      "duration_ms": 21091,
+      "command": "npm run typecheck",
+      "exit_code": 0
+    },
+    {
+      "id": "build",
+      "source": "guide",
+      "status": "PASS",
+      "duration_ms": 28640,
+      "command": "npm run build",
+      "exit_code": 0
+    },
+    {
+      "id": "unit-tests",
+      "source": "guide",
+      "status": "PASS",
+      "duration_ms": 269104,
+      "command": "npm run test:unit:slnt",
+      "exit_code": 0,
+      "notes": "Test Files 1167 passed (1167); Tests 12996 passed | 1 skipped (12997)."
+    },
+    {
+      "id": "integration-tests",
+      "source": "guide",
+      "status": "PASS",
+      "duration_ms": 116478,
+      "command": "npm run test:integration:slnt",
+      "exit_code": 0,
+      "notes": "Test Files 95 passed (95); Tests 1300 passed | 1 skipped (1301). Skip-if not applied: the diff touches store and component code."
+    },
+    {
+      "id": "secrets",
+      "source": "guide",
+      "status": "PASS",
+      "duration_ms": 9279,
+      "command": "npm run secrets:check",
+      "exit_code": 0,
+      "notes": "Output shows a real scan: 'scanned ~52243986 bytes', 'no leaks found'. Scans the working tree only, not git history."
+    },
+    {
+      "id": "license",
+      "source": "guide",
+      "status": "PASS",
+      "duration_ms": 2070,
+      "command": "npm run license-check",
+      "exit_code": 0,
+      "notes": "Summary printed, no 'Found error' on stderr. License-checker matches allow-list entries by substring: '(BSD-3-Clause OR GPL-2.0)' and 'MIT-0' pass through BSD-3-Clause and MIT substrings."
+    },
+    {
+      "id": "sonar",
+      "source": "guide",
+      "status": "SKIPPED",
+      "duration_ms": 0,
+      "command": "npm run sonar-local",
+      "exit_code": null,
+      "notes": "Skip-if condition holds: SONAR_TOKEN is unset in this environment. Local enablement: export SONAR_TOKEN and make the Sonar host reachable. Only CI can settle the Sonar quality gate here."
+    },
+    {
+      "id": "license-headers",
+      "source": "hook",
+      "status": "PASS",
+      "duration_ms": 323,
+      "command": "npm run license-headers:check",
+      "exit_code": 0,
+      "notes": "Checked 3232 files, 0 missing license headers."
+    },
+    {
+      "id": "lint-staged",
+      "source": "hook",
+      "status": "SKIPPED",
+      "duration_ms": 324,
+      "command": "npx lint-staged",
+      "exit_code": 0,
+      "notes": "Output 'No staged files found.' so no prettier, eslint --fix or tsc checks ran through this hook. Its tsc and eslint checks are covered by the typecheck and lint gates; prettier formatting is not verified by any gate in this run. Run 'git add' on changed files and then npx lint-staged to check it locally, or let CI settle it."
+    },
+    {
+      "id": "pre-push-sonar",
+      "source": "hook",
+      "status": "SKIPPED",
+      "duration_ms": 0,
+      "command": "npm run sonar-local",
+      "exit_code": null,
+      "notes": "Opt-in pre-push hook is off: CODEMIE_PREPUSH_ENABLED is unset. Enable with CODEMIE_PREPUSH_ENABLED=true in the shell or .env.local. Same Sonar check as the sonar gate, which was skipped for missing SONAR_TOKEN."
+    },
+    {
+      "id": "ui",
+      "source": "guide",
+      "status": "SKIPPED",
+      "duration_ms": 0,
+      "command": "",
+      "exit_code": null,
+      "notes": "UI surface changed but no configured UI test script; end-to-end proof belongs to feature-verification, which runs for every behaviour change."
+    },
+    {
+      "id": "ci-wait-ci-init",
+      "source": "ci",
+      "status": "N/A",
+      "duration_ms": 0,
+      "command": "",
+      "exit_code": null,
+      "notes": "External pre-ci-guard template from epm-cdme/codemie-gitlab-templates; waits on ci-pipeline and compliance-report contexts that exist only in the MR pipeline. Cannot run locally."
+    }
+  ],
+  "failures": {}
+}

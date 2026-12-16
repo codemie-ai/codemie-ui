@@ -16,12 +16,16 @@
 import { proxy } from 'valtio'
 
 import type { Conversation } from '@/types/entity/conversation'
+import { workspaceErrorDetails } from '@/utils/workspaceErrorDetails'
 
-/** A refused send: the inline message under the prompt and the text to put back into it */
+/** A refused send: the inline message under the prompt, and the text and file ids to put back into it */
 export interface SendRefusal {
   text: string
   message: string
   messageRaw: string
+  fileNames: string[]
+  /** Set once the files are put back into the prompt, so a later mount does not restore them again */
+  filesRestored?: boolean
 }
 
 /** The request parts a `422 unsupported` names (`details.parts`), as the prompt says them */
@@ -65,12 +69,11 @@ const UNPROCESSABLE_STATUS = 422
 
 /** The listed refusal text of a rejected send, or null when the error is not a listed refusal */
 export const sendRefusalText = (error: any): string | null => {
-  if (error?.status !== UNPROCESSABLE_STATUS) return null
-  const details = (error?.error ?? error)?.details
-  if (!details || typeof details !== 'object') return null
-  const { reason } = details as { reason?: unknown }
+  const details = workspaceErrorDetails(error, UNPROCESSABLE_STATUS)
+  if (!details) return null
+  const { reason } = details
   return typeof reason === 'string' && Object.hasOwn(SEND_REFUSALS, reason)
-    ? SEND_REFUSALS[reason](details as Record<string, unknown>)
+    ? SEND_REFUSALS[reason](details)
     : null
 }
 

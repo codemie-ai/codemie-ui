@@ -34,6 +34,8 @@ import { FileMetadata, UseFileUploadReturn } from '@/hooks/useFileUpload'
 type ChatPromptFileUploadProps = UseFileUploadReturn & {
   files: FileMetadata[]
   tooltipContent?: string
+  // false keeps the chosen files and their Remove controls but hides the picker
+  canPick?: boolean
 }
 
 const ChatPromptFileUpload: FC<ChatPromptFileUploadProps> = ({
@@ -42,6 +44,7 @@ const ChatPromptFileUpload: FC<ChatPromptFileUploadProps> = ({
   removeFile,
   openFilePicker,
   tooltipContent = CHAT_FILE_MULTIUPLOAD_MESSAGE,
+  canPick = true,
 }) => {
   const displayedFiles = files.slice(0, 2)
   const [isOpen, setIsOpen] = useState(false)
@@ -64,17 +67,19 @@ const ChatPromptFileUpload: FC<ChatPromptFileUploadProps> = ({
 
   return (
     <div className="flex h-fit gap-3 cursor-auto">
-      <button
-        type="button"
-        onClick={openFilePicker}
-        aria-label="Attach files"
-        data-tooltip-id="react-tooltip"
-        data-tooltip-content={tooltipContent}
-        data-onboarding="chat-file-upload"
-        className="text-text-quaternary hover:text-text-primary hover:scale-110 transform duration-75"
-      >
-        <AttachmentSvg className="w-4 h-4" aria-hidden="true" />
-      </button>
+      {canPick && (
+        <button
+          type="button"
+          onClick={openFilePicker}
+          aria-label="Attach files"
+          data-tooltip-id="react-tooltip"
+          data-tooltip-content={tooltipContent}
+          data-onboarding="chat-file-upload"
+          className="text-text-quaternary hover:text-text-primary hover:scale-110 transform duration-75"
+        >
+          <AttachmentSvg className="w-4 h-4" aria-hidden="true" />
+        </button>
+      )}
 
       <div className="flex flex-wrap gap-2">
         <input {...inputProps} />

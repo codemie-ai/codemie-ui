@@ -96,7 +96,7 @@ const AssistantDetailsSidebarSections = ({
   const { assistantConfig, codeminionConfig } = withCodeMinionsFlag(
     getAssistantFeatures(assistant.type),
     assistant.type,
-    codeMinionsEnabled
+    { enabled: codeMinionsEnabled }
   )
 
   useEffect(() => {

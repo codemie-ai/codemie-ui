@@ -36,6 +36,13 @@ const { mockChatsStore, mockAgentWorkspaceStore } = vi.hoisted(() => ({
   mockAgentWorkspaceStore: {
     workspace: null,
     files: [] as AgentWorkspaceFile[],
+    // The popup lists the view; a non-sandbox view mirrors the files of this test
+    get view() {
+      return {
+        sandboxBacked: false,
+        files: this.files.map((file) => ({ path: file.path, syncState: 'synced' })),
+      }
+    },
     selectedFilePath: null as string | null,
     selectedFile: null as AgentWorkspaceFileContent | null,
     selectedFilePreviewUrl: null as string | null,

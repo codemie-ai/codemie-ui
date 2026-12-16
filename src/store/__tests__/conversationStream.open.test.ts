@@ -214,6 +214,8 @@ describe('matchDecision binds each waiting card to its own open item', () => {
   it('keeps a card without an item when its arguments differ in a value', () => {
     const step = card('run-thought-id', 'search', { q: 'x', page: 1 })
 
-    expect(itemIdOf([item('item-1', 'call-1', 'search', { page: 2, q: 'x' })], [step], step)).toBeNull()
+    expect(
+      itemIdOf([item('item-1', 'call-1', 'search', { page: 2, q: 'x' })], [step], step)
+    ).toBeNull()
   })
 })

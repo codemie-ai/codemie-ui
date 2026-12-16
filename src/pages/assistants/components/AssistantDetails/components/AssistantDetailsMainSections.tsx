@@ -57,7 +57,7 @@ const AssistantDetailsMainSections = ({
   const { codeminionConfig } = withCodeMinionsFlag(
     getAssistantFeatures(assistant.type),
     assistant.type,
-    codeMinionsEnabled
+    { enabled: codeMinionsEnabled }
   )
 
   // Global (marketplace) assistants support the full per-user mapping. Other shared assistants
