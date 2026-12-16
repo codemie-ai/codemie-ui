@@ -13,7 +13,7 @@
 // limitations under the License.
 //
 
-import React from 'react'
+import React, { useRef } from 'react'
 
 import ChevronUpSvg from '@/assets/icons/chevron-up.svg?react'
 import DeleteSvg from '@/assets/icons/delete.svg?react'
@@ -28,6 +28,7 @@ import { cleanObject } from '@/utils/helpers'
 import { cn } from '@/utils/utils'
 import { worstSeverity } from '@/utils/workflowEditor/helpers/issueSeverity'
 
+import StructuredValueField from './StructuredValueField'
 import { useWorkflowContext } from '../../hooks/useWorkflowContext'
 import { FieldElement } from '../../hooks/useWorkflowFieldIssues'
 
@@ -86,6 +87,9 @@ const MappingRow: React.FC<MappingRowProps> = ({
     isIssueResolved,
   } = useWorkflowContext()
 
+  // Structured fields edited as JSON; kept here because collapsing the row unmounts them.
+  const jsonModeMemory = useRef(new Set<string>())
+
   const getFieldIssue = <T extends FieldElement = HTMLInputElement>(fieldName: string) => {
     return getIssueField<T>(`config.mappings.${index}.${fieldName}`)
   }
@@ -121,13 +125,17 @@ const MappingRow: React.FC<MappingRowProps> = ({
     if (field === TYPE_FIELD) {
       setTimeout(() => onClearErrors?.(), 0)
       markAllMappingIssuesDirty()
+      jsonModeMemory.current.clear()
 
       onUpdate({ output_field: mapping.output_field, type: value })
       return
     }
 
-    const updated = cleanObject({ ...mapping, [field]: value })
-    onUpdate(updated as TransformMapping)
+    const next = { ...mapping, [field]: value }
+    // An empty array is a real value for structured fields; cleanObject would drop it,
+    // whichever field of the mapping is being edited.
+    const emptyArrays = Object.entries(next).filter(([, v]) => Array.isArray(v) && v.length === 0)
+    onUpdate({ ...cleanObject(next), ...Object.fromEntries(emptyArrays) } as TransformMapping)
   }
 
   const handleDelete = () => {
@@ -139,7 +147,7 @@ const MappingRow: React.FC<MappingRowProps> = ({
     switch (mapping.type) {
       case TransformMappingType.EXTRACT: {
         const sourcePathIssue = getFieldIssue('source_path')
-        const defaultIssue = getFieldIssue('default')
+        const defaultIssue = getFieldIssue<FieldElement>('default')
         return (
           <>
             <Input
@@ -157,17 +165,16 @@ const MappingRow: React.FC<MappingRowProps> = ({
               warning={sourcePathIssue.fieldWarning}
               required
             />
-            <Input
+            <StructuredValueField
+              jsonModeMemory={jsonModeMemory}
               name="default"
               label="Default Value"
-              value={mapping.default ?? ''}
-              onChange={(e) => {
-                defaultIssue.onChange()
-                handleFieldChange('default', e.target.value)
-              }}
+              value={mapping.default}
+              onBeforeChange={() => defaultIssue.onChange()}
+              onCommit={(next) => handleFieldChange('default', next)}
               placeholder="Optional: fallback value if path not found"
-              ref={defaultIssue.ref}
-              error={defaultIssue.fieldError}
+              inputRef={defaultIssue.ref}
+              error={errors?.default?.message || defaultIssue.fieldError}
               warning={defaultIssue.fieldWarning}
             />
           </>
@@ -176,8 +183,8 @@ const MappingRow: React.FC<MappingRowProps> = ({
 
       case TransformMappingType.CONDITION: {
         const conditionIssue = getFieldIssue('condition')
-        const thenValueIssue = getFieldIssue('then_value')
-        const elseValueIssue = getFieldIssue('else_value')
+        const thenValueIssue = getFieldIssue<FieldElement>('then_value')
+        const elseValueIssue = getFieldIssue<FieldElement>('else_value')
         return (
           <>
             <Input
@@ -195,30 +202,28 @@ const MappingRow: React.FC<MappingRowProps> = ({
               warning={conditionIssue.fieldWarning}
               required
             />
-            <Input
+            <StructuredValueField
+              jsonModeMemory={jsonModeMemory}
               name="then_value"
               label="Then Value"
-              value={mapping.then_value ?? ''}
-              onChange={(e) => {
-                thenValueIssue.onChange()
-                handleFieldChange('then_value', e.target.value)
-              }}
+              value={mapping.then_value}
+              onBeforeChange={() => thenValueIssue.onChange()}
+              onCommit={(next) => handleFieldChange('then_value', next)}
               placeholder="Value if condition is true"
-              ref={thenValueIssue.ref}
+              inputRef={thenValueIssue.ref}
               error={errors?.then_value?.message || thenValueIssue.fieldError}
               warning={thenValueIssue.fieldWarning}
               required
             />
-            <Input
+            <StructuredValueField
+              jsonModeMemory={jsonModeMemory}
               name="else_value"
               label="Else Value"
-              value={mapping.else_value ?? ''}
-              onChange={(e) => {
-                elseValueIssue.onChange()
-                handleFieldChange('else_value', e.target.value)
-              }}
+              value={mapping.else_value}
+              onBeforeChange={() => elseValueIssue.onChange()}
+              onCommit={(next) => handleFieldChange('else_value', next)}
               placeholder="Value if condition is false"
-              ref={elseValueIssue.ref}
+              inputRef={elseValueIssue.ref}
               error={errors?.else_value?.message || elseValueIssue.fieldError}
               warning={elseValueIssue.fieldWarning}
               required
@@ -250,18 +255,17 @@ const MappingRow: React.FC<MappingRowProps> = ({
       }
 
       case TransformMappingType.CONSTANT: {
-        const valueIssue = getFieldIssue('value')
+        const valueIssue = getFieldIssue<FieldElement>('value')
         return (
-          <Input
+          <StructuredValueField
+            jsonModeMemory={jsonModeMemory}
             name="value"
             label="Constant Value"
-            value={mapping.value ?? ''}
-            onChange={(e) => {
-              valueIssue.onChange()
-              handleFieldChange('value', e.target.value)
-            }}
+            value={mapping.value}
+            onBeforeChange={() => valueIssue.onChange()}
+            onCommit={(next) => handleFieldChange('value', next)}
             placeholder="e.g., high, active, 42"
-            ref={valueIssue.ref}
+            inputRef={valueIssue.ref}
             error={errors?.value?.message || valueIssue.fieldError}
             warning={valueIssue.fieldWarning}
             required

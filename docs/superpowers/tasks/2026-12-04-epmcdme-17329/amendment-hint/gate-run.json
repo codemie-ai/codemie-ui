@@ -1,0 +1,82 @@
+{
+  "schema": 1,
+  "branch": "EPMCDME-17329_transform-node-constant-value-object-object",
+  "head": "82fb20413f8ce2a97810b0c1ca99c423c64bb127",
+  "runner": "npm",
+  "started_at": "2026-12-07T00:00:00Z",
+  "completed_at": "2026-12-07T00:00:00Z",
+  "status": "PASSED",
+  "drift_detected": false,
+  "gates": [
+    {
+      "id": "lint",
+      "source": "guide",
+      "status": "PASS",
+      "duration_ms": 52662,
+      "command": "npm run lint",
+      "exit_code": 0
+    },
+    {
+      "id": "typecheck",
+      "source": "guide",
+      "status": "PASS",
+      "duration_ms": 42350,
+      "command": "npm run typecheck",
+      "exit_code": 0
+    },
+    {
+      "id": "unit-tests",
+      "source": "guide",
+      "status": "PASS",
+      "duration_ms": 522989,
+      "command": "npm run test:unit:slnt",
+      "exit_code": 0,
+      "notes": "Test Files 1103 passed (1103); Tests 12049 passed | 1 skipped"
+    },
+    {
+      "id": "integration-tests",
+      "source": "guide",
+      "status": "PASS",
+      "duration_ms": 337516,
+      "command": "npm run test:integration:slnt",
+      "exit_code": 0,
+      "notes": "Test Files 93 passed (93); Tests 1132 passed | 1 skipped"
+    },
+    {
+      "id": "secrets",
+      "source": "guide",
+      "status": "PASS",
+      "duration_ms": 26320,
+      "command": "npm run secrets:check",
+      "exit_code": 0,
+      "notes": "gitleaks: no leaks found"
+    },
+    {
+      "id": "license",
+      "source": "guide",
+      "status": "PASS",
+      "duration_ms": 4676,
+      "command": "npm run license-check",
+      "exit_code": 0,
+      "notes": "no error lines; summary printed"
+    },
+    {
+      "id": "license-headers",
+      "source": "hook",
+      "status": "PASS",
+      "duration_ms": 363,
+      "command": "npm run license-headers:check",
+      "exit_code": 0,
+      "notes": "Checked 3110 files, 0 missing license headers"
+    },
+    {
+      "id": "sonar",
+      "source": "guide",
+      "status": "SKIPPED",
+      "duration_ms": 0,
+      "command": "npm run sonar-local",
+      "notes": "SONAR_TOKEN unset in the runner environment; the pre-commit hook may load it from .env.local (not readable here). Enable locally by setting SONAR_TOKEN; CI/pre-commit settles it."
+    }
+  ],
+  "failures": {}
+}

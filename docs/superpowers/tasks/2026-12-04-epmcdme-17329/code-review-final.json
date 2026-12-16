@@ -1,0 +1,110 @@
+{
+  "schema": "sdlc-factory/code-review-final@1",
+  "passed": true,
+  "decision": "approve",
+  "gate_decision": {
+    "gate": "code-review.final",
+    "decision": "approve",
+    "source": "hitl",
+    "rationale": "Review approved with 0 findings; user approved"
+  },
+  "gates": [
+    {
+      "gate": "code-review.final",
+      "decision": "approve",
+      "source": "hitl",
+      "rationale": "Review approved with 0 findings; user approved"
+    }
+  ],
+  "reviewed_head": "d731ff01f66d602927884b4fb8b451c4e4498f4a",
+  "rounds": [
+    "final"
+  ],
+  "rationale": "Compact profile: edge-case and acceptance lenses ran with parseable output; edge-case returned no findings and all 8 acceptance items pass (YAML-tab and ref navigation runtime behaviour is pending-stage-7). 0 deferred, 0 advisory, 0 dismissed.",
+  "confidence": "high",
+  "check_confidence": null,
+  "risk_flags": [],
+  "open": 0,
+  "closed": {
+    "fixed": 0,
+    "moot": 0,
+    "decided": 0,
+    "wont_fix": 0
+  },
+  "findings": [],
+  "deferred": [],
+  "coverage_graded_at": "final",
+  "business_review": [
+    {
+      "kind": "story-ac",
+      "item": "AC1",
+      "status": "pass",
+      "notes": "Structured values render as pretty JSON in a textarea for all four fields."
+    },
+    {
+      "kind": "story-ac",
+      "item": "AC2",
+      "status": "pass",
+      "notes": "No commit on focus or blur; onChange only."
+    },
+    {
+      "kind": "story-ac",
+      "item": "AC3",
+      "status": "pass",
+      "notes": "Parsed value committed and text kept as typed."
+    },
+    {
+      "kind": "story-ac",
+      "item": "AC4",
+      "status": "pass",
+      "notes": "Invalid JSON draft rejected by Yup on all four fields; YAML-tab behaviour pending-stage-7."
+    },
+    {
+      "kind": "story-ac",
+      "item": "AC5",
+      "status": "pass",
+      "notes": "Scalar mode keeps original Input behaviour."
+    },
+    {
+      "kind": "story-ac",
+      "item": "AC6",
+      "status": "pass",
+      "notes": "preserveEmpty keeps []; empty text commits undefined."
+    },
+    {
+      "kind": "story-ac",
+      "item": "AC7",
+      "status": "pass",
+      "notes": "inputRef and onBeforeChange wired; runtime navigation to textarea pending-stage-7."
+    },
+    {
+      "kind": "story-ac",
+      "item": "AC8",
+      "status": "pass",
+      "notes": "Re-sync effect compares by deep equality."
+    }
+  ],
+  "standards_review": [
+    {
+      "kind": "commit-format",
+      "status": "na",
+      "notes": "Standards audit not part of this profile."
+    },
+    {
+      "kind": "code-quality",
+      "status": "na",
+      "notes": "Standards audit not part of this profile."
+    },
+    {
+      "kind": "security",
+      "status": "na",
+      "notes": "Standards audit not part of this profile."
+    }
+  ],
+  "final_round": {
+    "decision": "approve",
+    "rationale": "Compact profile: edge-case and acceptance lenses ran with parseable output; edge-case returned no findings and all 8 acceptance items pass (YAML-tab and ref navigation runtime behaviour is pending-stage-7). 0 deferred, 0 advisory, 0 dismissed.",
+    "confidence": "high",
+    "risk_flags": []
+  }
+}

@@ -29,6 +29,7 @@ import {
   TransformMapping,
   TransformMappingType,
 } from '@/types/workflowEditor/configuration'
+import { InvalidJsonDraft, INVALID_JSON_MESSAGE } from '@/utils/workflowEditor/structuredValue'
 
 import FieldController from './FieldController'
 import MappingBuilder from './MappingBuilder'
@@ -59,6 +60,13 @@ export interface TransformFormRef {
  * The backend runs a mapping without `type` as an extract mapping, so the form shows it as one: its
  * Source Path control then exists for issues that point at it.
  */
+const STRUCTURED_FIELDS = ['value', 'then_value', 'else_value', 'default'] as const
+
+const hasInvalidDraft = (mappings: TransformMapping[] = []) =>
+  mappings.some((mapping) =>
+    STRUCTURED_FIELDS.some((field) => mapping[field] instanceof InvalidJsonDraft)
+  )
+
 const withDefaultMappingType = (mapping: TransformMapping): TransformMapping =>
   mapping.type ? mapping : { ...mapping, type: TransformMappingType.EXTRACT }
 
@@ -92,6 +100,7 @@ const TransformForm = forwardRef<TransformFormRef, TransformFormProps>(
       () => ({
         getValues: () => {
           const values = getValues()
+          if (hasInvalidDraft(values.mappings)) throw new Error(INVALID_JSON_MESSAGE)
           return {
             ...values,
             output_schema: values.output_schema

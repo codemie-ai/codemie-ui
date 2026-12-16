@@ -20,6 +20,17 @@ import {
   TransformErrorStrategy,
   TransformMappingType,
 } from '@/types/workflowEditor/configuration'
+import {
+  InvalidJsonDraft,
+  INVALID_JSON_MESSAGE,
+  SCALAR_JSON_MESSAGE,
+} from '@/utils/workflowEditor/structuredValue'
+
+const rejectInvalidJsonDraft = <T extends Yup.Schema>(schema: T) =>
+  schema.test('not-invalid-json-draft', function (value: unknown) {
+    if (!(value instanceof InvalidJsonDraft)) return true
+    return this.createError({ message: value.scalar ? SCALAR_JSON_MESSAGE : INVALID_JSON_MESSAGE })
+  })
 
 export const mappingValidationSchema = Yup.object().shape({
   output_field: Yup.string().required('Output field is required'),
@@ -38,13 +49,13 @@ export const mappingValidationSchema = Yup.object().shape({
     }
     return schema.optional()
   }),
-  then_value: Yup.mixed().when('type', ([type], schema) => {
+  then_value: rejectInvalidJsonDraft(Yup.mixed()).when('type', ([type], schema) => {
     if (type === TransformMappingType.CONDITION) {
       return schema.required('Then value is required')
     }
     return schema.optional()
   }),
-  else_value: Yup.mixed().when('type', ([type], schema) => {
+  else_value: rejectInvalidJsonDraft(Yup.mixed()).when('type', ([type], schema) => {
     if (type === TransformMappingType.CONDITION) {
       return schema.required('Else value is required')
     }
@@ -56,12 +67,14 @@ export const mappingValidationSchema = Yup.object().shape({
     }
     return schema.optional()
   }),
-  value: Yup.mixed().when('type', ([type], schema) => {
+  value: rejectInvalidJsonDraft(Yup.mixed()).when('type', ([type], schema) => {
     if (type === TransformMappingType.CONSTANT) {
       return schema.required('Value is required')
     }
     return schema.optional()
   }),
+  // An explicit `default: null` saved before structured editing must stay valid.
+  default: rejectInvalidJsonDraft(Yup.mixed().nullable()),
   script: Yup.string().when('type', ([type], schema) => {
     if (type === TransformMappingType.SCRIPT) {
       return schema.required('Script is required')

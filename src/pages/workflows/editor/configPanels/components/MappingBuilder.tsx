@@ -13,7 +13,7 @@
 // limitations under the License.
 //
 
-import React, { useState, useEffect } from 'react'
+import React, { useState, useEffect, useRef } from 'react'
 
 import Button from '@/components/Button'
 import { ButtonType, ButtonSize } from '@/constants'
@@ -50,6 +50,16 @@ const MappingBuilder: React.FC<MappingBuilderProps> = ({
   const [expandedIndex, setExpandedIndex] = useState<number | null>(null)
   const { activeIssue, removeArrayIssue } = useWorkflowContext()
 
+  // Stable row identity: a row keeps its own state (e.g. JSON-mode memory) with its mapping
+  // when an earlier mapping is deleted, instead of inheriting the one at that position.
+  const rowKeys = useRef<number[]>([])
+  const nextRowKey = useRef(0)
+  while (rowKeys.current.length < value.length) {
+    rowKeys.current.push(nextRowKey.current)
+    nextRowKey.current += 1
+  }
+  rowKeys.current.length = value.length
+
   useEffect(() => {
     if (!activeIssue?.path) return
 
@@ -77,6 +87,7 @@ const MappingBuilder: React.FC<MappingBuilderProps> = ({
 
   const handleDeleteMapping = (index: number) => {
     const newMappings = value.filter((_, i) => i !== index)
+    rowKeys.current.splice(index, 1)
     onChange(newMappings)
     if (expandedIndex === index) {
       setExpandedIndex(null)
@@ -101,7 +112,7 @@ const MappingBuilder: React.FC<MappingBuilderProps> = ({
         <div className="flex flex-col gap-2">
           {value.map((mapping, index) => (
             <MappingRow
-              key={index}
+              key={rowKeys.current[index]}
               mapping={mapping}
               index={index}
               isExpanded={expandedIndex === index}

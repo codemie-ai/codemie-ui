@@ -1,0 +1,19 @@
+{
+  "decision": "approve",
+  "rationale": "Edge-case and acceptance lenses (compact profile) ran cleanly with no findings; the inline-note behavior and AC9 pass. Visual/aria verification is pending Stage 7. 0 deferred, 0 advisory, 0 dismissed; no reachability pass needed.",
+  "confidence": "high",
+  "risk_flags": [],
+  "business_review": [
+    { "kind": "spec", "item": "Behavior 10: inline note via warning prop in single-line branch, caller warning wins, hidden in JSON box", "status": "pass", "notes": "warning ?? (looksLikeStructuredText ? NOTE : undefined); Input ignores warning under error" },
+    { "kind": "story-ac", "item": "AC9: note shown for text starting with [ or { after leading whitespace; not for empty/high/42; not in JSON box", "status": "pass", "notes": "Regex on trimStart; tests cover cases" },
+    { "kind": "story-ac", "item": "AC1-AC8 (earlier work, unchanged by this diff)", "status": "na", "notes": "Not touched by this amendment diff" },
+    { "kind": "story-ac", "item": "AC9 visual look, announcement via aria-describedby, layout shift", "status": "pending-stage-7", "notes": "Needs browser verification" }
+  ],
+  "standards_review": [
+    { "kind": "commit-format", "status": "na", "notes": "Standards audit not expected for this profile" },
+    { "kind": "code-quality", "status": "na", "notes": "Standards audit not expected for this profile" },
+    { "kind": "security", "status": "na", "notes": "Standards audit not expected for this profile" }
+  ],
+  "findings": [],
+  "deferred": []
+}

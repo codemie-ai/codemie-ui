@@ -1,0 +1,82 @@
+{
+  "schema": 1,
+  "branch": "EPMCDME-17329_transform-node-constant-value-object-object",
+  "head": "d731ff01f66d602927884b4fb8b451c4e4498f4a",
+  "runner": "npm",
+  "started_at": "2026-12-04T13:19:31Z",
+  "completed_at": "2026-12-04T13:35:45Z",
+  "status": "PASSED",
+  "drift_detected": false,
+  "gates": [
+    {
+      "id": "lint",
+      "source": "guide",
+      "status": "PASS",
+      "duration_ms": 53517,
+      "command": "npm run lint",
+      "exit_code": 0
+    },
+    {
+      "id": "typecheck",
+      "source": "guide",
+      "status": "PASS",
+      "duration_ms": 35643,
+      "command": "npm run typecheck",
+      "exit_code": 0
+    },
+    {
+      "id": "unit-tests",
+      "source": "guide",
+      "status": "PASS",
+      "duration_ms": 536428,
+      "command": "npm run test:unit:slnt",
+      "exit_code": 0,
+      "notes": "Test Files 1103 passed (1103); Tests 12030 passed | 1 skipped. Prior-run DataSourceEditPage failure did not recur (flaky)."
+    },
+    {
+      "id": "integration-tests",
+      "source": "guide",
+      "status": "PASS",
+      "duration_ms": 277903,
+      "command": "npm run test:integration:slnt",
+      "exit_code": 0,
+      "notes": "Test Files 93 passed (93)"
+    },
+    {
+      "id": "secrets",
+      "source": "guide",
+      "status": "PASS",
+      "duration_ms": 21835,
+      "command": "npm run secrets:check",
+      "exit_code": 0,
+      "notes": "no leaks found"
+    },
+    {
+      "id": "license",
+      "source": "guide",
+      "status": "PASS",
+      "duration_ms": 3687,
+      "command": "npm run license-check",
+      "exit_code": 0
+    },
+    {
+      "id": "sonar",
+      "source": "guide",
+      "status": "SKIPPED",
+      "duration_ms": 0,
+      "command": "npm run sonar-local",
+      "exit_code": null,
+      "notes": "SONAR_TOKEN unset; set it to run locally"
+    },
+    {
+      "id": "license-headers",
+      "source": "hook",
+      "status": "PASS",
+      "duration_ms": 276,
+      "command": "npm run license-headers:check",
+      "exit_code": 0,
+      "notes": "0 missing headers"
+    }
+  ],
+  "failures": {}
+}

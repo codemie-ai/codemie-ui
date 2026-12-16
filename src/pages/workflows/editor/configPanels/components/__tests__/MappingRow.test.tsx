@@ -18,6 +18,7 @@ import { describe, it, expect, vi, beforeEach } from 'vitest'
 
 import { WorkflowContext } from '@/pages/workflows/editor/hooks/useWorkflowContext'
 import { TransformMappingType } from '@/types/workflowEditor/configuration'
+import { InvalidJsonDraft } from '@/utils/workflowEditor/structuredValue'
 
 import MappingRow from '../MappingRow'
 
@@ -27,9 +28,23 @@ vi.mock('@/assets/icons/chevron-up.svg?react', () => ({
 vi.mock('@/assets/icons/delete.svg?react', () => ({
   default: (props: any) => <svg data-testid="delete-icon" {...props} />,
 }))
-vi.mock('@/components/form/Input', () => ({ default: () => null }))
+vi.mock('@/components/form/Input', () => ({
+  default: (props: any) => {
+    inputProps[props.name] = props
+    return null
+  },
+}))
 vi.mock('@/components/form/Select', () => ({ default: () => null }))
 vi.mock('@/components/form/Textarea', () => ({ default: () => null }))
+vi.mock('../StructuredValueField', () => ({
+  default: (props: any) => {
+    structuredProps[props.name] = props
+    return <div data-testid={`structured-${props.name}`} />
+  },
+}))
+
+const structuredProps: Record<string, any> = {}
+const inputProps: Record<string, any> = {}
 
 const workflowContext = {
   selectedStateId: null,
@@ -169,5 +184,124 @@ describe('MappingRow — finding ownership by mapping index', () => {
   ])('index %i %s a warning on mapping 10', (index, marked) => {
     const row = renderWithIssues(index)
     expect(row.className.includes('!border-aborted-secondary')).toBe(marked)
+  })
+})
+
+describe('MappingRow — structured values', () => {
+  const FIELDS: [string, TransformMappingType, Record<string, unknown>][] = [
+    ['value', TransformMappingType.CONSTANT, {}],
+    ['then_value', TransformMappingType.CONDITION, { condition: 'a' }],
+    ['else_value', TransformMappingType.CONDITION, { condition: 'a' }],
+    ['default', TransformMappingType.EXTRACT, { source_path: 'a' }],
+  ]
+  const build = (field: string, type: TransformMappingType, extra: object, value?: unknown) => ({
+    output_field: 'out',
+    type,
+    ...extra,
+    ...(value === undefined ? {} : { [field]: value }),
+  })
+
+  it.each(FIELDS)('passes a structured %s to the JSON-capable field', (field, type, extra) => {
+    const value = [{ x: 'first' }]
+    renderMappingRow({ isExpanded: true, mapping: build(field, type, extra, value) })
+    expect(screen.getByTestId(`structured-${field}`)).toBeInTheDocument()
+    expect(structuredProps[field].value).toEqual(value)
+  })
+
+  it.each(FIELDS)('keeps [] and {} and drops undefined for %s', (field, type, extra) => {
+    const onUpdate = vi.fn()
+    renderMappingRow({ isExpanded: true, onUpdate, mapping: build(field, type, extra, 'x') })
+    structuredProps[field].onCommit([])
+    expect(onUpdate).toHaveBeenLastCalledWith(expect.objectContaining({ [field]: [] }))
+    structuredProps[field].onCommit({})
+    expect(onUpdate).toHaveBeenLastCalledWith(expect.objectContaining({ [field]: {} }))
+    structuredProps[field].onCommit(undefined)
+    expect(onUpdate.mock.calls.at(-1)![0]).not.toHaveProperty(field)
+  })
+
+  it('still cleans other empty fields while preserving []', () => {
+    const onUpdate = vi.fn()
+    renderMappingRow({
+      isExpanded: true,
+      onUpdate,
+      mapping: {
+        output_field: 'out',
+        type: TransformMappingType.EXTRACT,
+        source_path: 'a',
+        default: 'x',
+      },
+    })
+    structuredProps.default.onCommit([])
+    const updated = onUpdate.mock.calls[0][0]
+    expect(updated.default).toEqual([])
+    expect(updated.source_path).toBe('a')
+  })
+
+  it.each([
+    ['default', TransformMappingType.EXTRACT, { source_path: 'a' }, 'source_path'],
+    ['value', TransformMappingType.CONSTANT, {}, 'output_field'],
+    ['then_value', TransformMappingType.CONDITION, { condition: 'a' }, 'condition'],
+    ['else_value', TransformMappingType.CONDITION, { condition: 'a' }, 'output_field'],
+  ])('keeps a saved [] in %s when another field is edited', (field, type, extra, edited) => {
+    workflowContext.getIssueField.mockImplementation((() => ({
+      ref: { current: null },
+      onChange: vi.fn(),
+    })) as any)
+    const onUpdate = vi.fn()
+    renderMappingRow({ isExpanded: true, onUpdate, mapping: build(field, type, extra, []) })
+    inputProps[edited].onChange({ target: { value: 'changed' } })
+    const updated = onUpdate.mock.calls[0][0]
+    expect(updated[edited]).toBe('changed')
+    expect(updated[field]).toEqual([])
+  })
+
+  it('stores an invalid JSON marker in the mapping', () => {
+    const onUpdate = vi.fn()
+    renderMappingRow({
+      isExpanded: true,
+      onUpdate,
+      mapping: build('value', TransformMappingType.CONSTANT, {}, [1]),
+    })
+    structuredProps.value.onCommit(new InvalidJsonDraft('{bad'))
+    expect(onUpdate.mock.calls[0][0].value).toBeInstanceOf(InvalidJsonDraft)
+  })
+
+  it('stores a typed scalar constant as text', () => {
+    const onUpdate = vi.fn()
+    renderMappingRow({
+      isExpanded: true,
+      onUpdate,
+      mapping: build('value', TransformMappingType.CONSTANT, {}, 'a'),
+    })
+    structuredProps.value.onCommit('42')
+    expect(onUpdate.mock.calls[0][0].value).toBe('42')
+  })
+
+  it.each(FIELDS)('shows the form error for %s on the control', (field, type, extra) => {
+    renderMappingRow({
+      isExpanded: true,
+      mapping: build(field, type, extra, [1]),
+      errors: { [field]: { message: 'Invalid JSON format' } },
+    })
+    expect(structuredProps[field].error).toBe('Invalid JSON format')
+  })
+
+  it('wires the issue ref and calls the issue onChange before the change applies', () => {
+    const calls: string[] = []
+    const ref = { current: null }
+    workflowContext.getIssueField.mockImplementation((() => ({
+      ref,
+      onChange: () => calls.push('issue'),
+    })) as any)
+    const onUpdate = vi.fn(() => calls.push('update'))
+    renderMappingRow({
+      isExpanded: true,
+      onUpdate,
+      mapping: build('value', TransformMappingType.CONSTANT, {}, [1]),
+    })
+    expect(structuredProps.value.inputRef).toBe(ref)
+    structuredProps.value.onBeforeChange()
+    structuredProps.value.onCommit([2])
+    expect(calls).toEqual(['issue', 'update'])
   })
 })
