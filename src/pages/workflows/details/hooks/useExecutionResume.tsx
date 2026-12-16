@@ -16,6 +16,7 @@
 import { useCallback, useState } from 'react'
 
 import { workflowExecutionsStore } from '@/store/workflowExecutions'
+import { formatErrorMessage } from '@/utils/api'
 import toaster from '@/utils/toaster'
 
 interface UseExecutionResumeParams {
@@ -25,10 +26,19 @@ interface UseExecutionResumeParams {
 
 type UseExecutionResumeReturn = {
   isResuming: boolean
-  resume: () => void
-  resumeWithMessage: (message: string | undefined, fileNames: string[]) => void
+  resume: () => Promise<void>
+  resumeWithMessage: (message: string | undefined, fileNames: string[]) => Promise<void>
   refreshOutputKey: number
   refreshOutput: () => void
+}
+
+// The backend's own refusal text when there is one (it never reaches the toast as markup),
+// else the fixed message for a failure with no body such as a network error.
+const showResumeError = (error: any): void => {
+  const body = error?.parsedError
+  toaster.error(
+    body ? formatErrorMessage({ error: body }, true, true) : 'Failed to resume workflow execution'
+  )
 }
 
 const useExecutionResume = ({
@@ -45,7 +55,7 @@ const useExecutionResume = ({
     try {
       await workflowExecutionsStore.resumeWorkflowExecution(workflowId, executionId)
     } catch (error) {
-      toaster.error('Failed to resume workflow execution')
+      showResumeError(error)
     } finally {
       setIsResuming(false)
     }
@@ -57,9 +67,14 @@ const useExecutionResume = ({
 
       setIsResuming(true)
       try {
-        await workflowExecutionsStore.resumeWorkflowExecution(workflowId, executionId, message, fileNames)
+        await workflowExecutionsStore.resumeWorkflowExecution(
+          workflowId,
+          executionId,
+          message,
+          fileNames
+        )
       } catch (error) {
-        toaster.error('Failed to resume workflow execution')
+        showResumeError(error)
       } finally {
         setIsResuming(false)
       }

@@ -20,6 +20,11 @@ import {
   DEFAULT_CHAT_FOLDER,
   MAX_CHAT_POLL_ATTEMPTS,
 } from '@/constants/chats'
+import {
+  WORKFLOW_FINAL_STATUSES,
+  WORKFLOW_STATUSES,
+  isChatActiveWorkflowStatus,
+} from '@/constants/workflows'
 import { router } from '@/hooks/useVueRouter'
 import {
   AssistantFolderDeleteAction,
@@ -51,6 +56,7 @@ import { clearSharedFileGrants, setSharedFileGrants } from '@/utils/sharedFileGr
 import storage from '@/utils/storage'
 import toaster from '@/utils/toaster'
 import { getRootPath } from '@/utils/utils'
+import { getStopKind, getStopNodeName } from '@/utils/workflowStopPayload'
 
 import { appInfoStore } from './appInfo'
 import { conversationEventsStore } from './conversationEvents'
@@ -67,6 +73,67 @@ import {
 } from './utils/chats'
 import { withDeadline } from './utils/deadline'
 import { workflowExecutionsStore } from './workflowExecutions'
+
+type HistoryMessage = Conversation['history'][number][number]
+
+/**
+ * Merges a GET turn that has no response into a local turn that already holds streamed text.
+ * A terminal status is authoritative, but a lagging running status must not revive a finished
+ * turn. Replacing thoughts is safe here only because no live stream owns them (the caller
+ * returns earlier for those) and only when GET has some: an empty list would erase the tree.
+ */
+type HistoryThought = NonNullable<HistoryMessage['thoughts']>[number]
+
+// Same outcome as the hydrate (normaliseThought in chatHelpers): a thought still running when
+// the turn ended stops spinning, and it is aborted unless the run succeeded. chatGeneration's
+// finishThoughts is not reused: chatGeneration imports this store.
+const finishLocalThoughts = (thoughts: HistoryThought[] | undefined, aborted: boolean): void => {
+  thoughts?.forEach((thought) => {
+    if (thought.in_progress) {
+      thought.in_progress = false
+      if (aborted) thought.aborted = true
+    }
+    finishLocalThoughts(thought.children, aborted)
+  })
+}
+
+const KNOWN_WORKFLOW_STATUSES = new Set<string>(Object.values(WORKFLOW_STATUSES))
+
+// Status and stop kind always change together; the stop payload is the fresh response.
+const applyExecutionStatus = (existing: HistoryMessage, fresh: HistoryMessage): void => {
+  existing.executionStatus = fresh.executionStatus
+  const freshKind = getStopKind(fresh.executionStatus, fresh.response)
+  // Without a fresh payload the kind is not known: keep the previous one, never read streamed text.
+  existing.stopKind = fresh.response ? freshKind : freshKind && (existing.stopKind ?? freshKind)
+  // The step name travels with the kind: taken from the fresh payload, kept while there is none.
+  existing.stopNodeName = fresh.response
+    ? getStopNodeName(fresh.executionStatus, fresh.response)
+    : freshKind && (existing.stopNodeName ?? null)
+}
+
+const mergeEmptyResponseTurn = (existing: HistoryMessage, fresh: HistoryMessage): void => {
+  const hasFreshThoughts = Boolean(fresh.thoughts?.length)
+  if (fresh.executionStatus && WORKFLOW_FINAL_STATUSES.includes(fresh.executionStatus)) {
+    applyExecutionStatus(existing, fresh)
+    existing.inProgress = false
+    if (hasFreshThoughts) existing.thoughts = fresh.thoughts
+    else
+      finishLocalThoughts(existing.thoughts, fresh.executionStatus !== WORKFLOW_STATUSES.SUCCEEDED)
+  } else if (isChatActiveWorkflowStatus(fresh.executionStatus)) {
+    if (!existing.inProgress) return
+    applyExecutionStatus(existing, fresh)
+    if (hasFreshThoughts) existing.thoughts = fresh.thoughts
+  } else {
+    // No status, Not Started or unknown: a lagging GET must not end a chat-active turn; the
+    // next poll retries. A known non-active status (NEEDS_TRIAGE) ends the spinner but stays
+    // on the turn, and so does nothing on a turn without an active status.
+    const isKnownStatus = KNOWN_WORKFLOW_STATUSES.has(fresh.executionStatus ?? '')
+    if (!isKnownStatus && isChatActiveWorkflowStatus(existing.executionStatus)) return
+    applyExecutionStatus(existing, fresh)
+    existing.inProgress = false
+    finishLocalThoughts(existing.thoughts, true)
+  }
+}
 
 const mapConversationUpdatePayload = (data: Partial<Conversation>) => {
   const payload: Record<string, unknown> = {}
@@ -627,22 +694,22 @@ export const chatsStore = proxy<ChatsStoreType>({
         if (!existingMessage) return
 
         existingMessage.executionId = message.executionId
+        existingMessage.supersededExecutionTurn = message.supersededExecutionTurn
         existingMessage.workflowExecutionRef = message.workflowExecutionRef
         // Live SSE owns the thought tree; GET hydrate uses different ids/names
         // and would duplicate step cards if applied mid-stream.
         if (existingMessage.stream) {
-          existingMessage.executionStatus = message.executionStatus
+          applyExecutionStatus(existingMessage, message)
           return
         }
         // Stop on this page froze the turn; keep local progress hidden until reload.
         if (existingMessage.generationStopped) return
-        // Stream already finished locally; a lagging In Progress GET must not
-        // resurrect step cards or wipe thoughts while the message is still empty.
+        // Preserve local streamed text while GET has no response.
         if (existingMessage.response && !message.response) {
-          existingMessage.inProgress = false
+          mergeEmptyResponseTurn(existingMessage, message)
           return
         }
-        existingMessage.executionStatus = message.executionStatus
+        applyExecutionStatus(existingMessage, message)
         existingMessage.response = message.response
         existingMessage.inProgress = message.inProgress
         existingMessage.thoughts = message.thoughts ?? []

@@ -18,8 +18,9 @@ import userEvent, { UserEvent } from '@testing-library/user-event'
 import { BrowserRouter } from 'react-router'
 import { describe, it, expect, vi, beforeEach } from 'vitest'
 
-import { WORKFLOW_STATUSES } from '@/constants/workflows'
-import { ExtendedWorkflowExecution } from '@/types/entity/workflow'
+import { WORKFLOW_FINAL_STATUSES, WORKFLOW_STATUSES } from '@/constants/workflows'
+import { WORKFLOW_STATUS_BADGE_MAPPING } from '@/pages/workflows/constants'
+import { ExtendedWorkflowExecution, WorkflowExecutionStatus } from '@/types/entity/workflow'
 
 import WorkflowExecutionsListItem from '../WorkflowExecutionsListItem'
 
@@ -82,6 +83,46 @@ describe('WorkflowExecutionsListItem', () => {
 
     expect(screen.getByText(WORKFLOW_STATUSES.SUCCEEDED)).toBeInTheDocument()
     expect(screen.getByText('05')).toBeInTheDocument() // index padded
+  })
+
+  it.each([
+    ['RECOVERING', 'bg-interrupted-tertiary', 'bg-interrupted-primary'],
+    ['NEEDS_TRIAGE', 'bg-aborted-tertiary', 'bg-aborted-primary'],
+  ])('renders %s with its status colors', (status, containerClass, dotClass) => {
+    render(
+      <WorkflowExecutionsListItem
+        {...defaultProps}
+        execution={{ ...mockExecution, overall_status: status as WorkflowExecutionStatus }}
+      />,
+      { wrapper: Wrapper }
+    )
+
+    const badge = screen.getByRole('status', { name: status })
+    expect(badge).toHaveTextContent(status)
+    expect(badge).toHaveClass(containerClass)
+    expect(badge.firstElementChild).toHaveClass(dotClass)
+  })
+
+  it('preserves the wire and final status contracts and legacy badge variants', () => {
+    expect(WORKFLOW_STATUSES.RECOVERING).toBe('RECOVERING')
+    expect(WORKFLOW_STATUSES.NEEDS_TRIAGE).toBe('NEEDS_TRIAGE')
+    expect(WORKFLOW_FINAL_STATUSES).toEqual([
+      'Succeeded',
+      'Aborted',
+      'Failed',
+      'Interrupted',
+      'AUTHENTICATION_REQUIRED',
+    ])
+    expect(WORKFLOW_STATUS_BADGE_MAPPING).toMatchObject({
+      'In Progress': 'in_progress',
+      'Not Started': 'not_started',
+      Interrupted: 'pending',
+      Failed: 'error',
+      Succeeded: 'success',
+      AUTHENTICATION_REQUIRED: 'warning',
+      ABORTED: 'warning',
+      Aborted: 'warning',
+    })
   })
 
   it('applies active styling when isActive is true', () => {

@@ -34,7 +34,11 @@ import TruncationBadge from '@/components/TruncationBadge'
 import { ButtonSize, ButtonType } from '@/constants'
 import { AvatarType } from '@/constants/avatar'
 import { RETRY_BUTTON_LABEL, WORKFLOW_PROGRESS_RESTORE_FAILED_MESSAGE } from '@/constants/chats'
-import { WORKFLOW_FINAL_STATUSES, WORKFLOW_STATUSES } from '@/constants/workflows'
+import {
+  isChatActiveWorkflowStatus,
+  isRunningLikeWorkflowStatus,
+  WORKFLOW_FINAL_STATUSES,
+} from '@/constants/workflows'
 import { useIsMobileLayout } from '@/hooks/useIsMobileLayout'
 import { useVueRouter } from '@/hooks/useVueRouter'
 import { chatGenerationStore } from '@/store/chatGeneration'
@@ -48,6 +52,7 @@ import { openQuestionTarget } from '@/utils/codeminionChat'
 import { formatDateTime } from '@/utils/helpers'
 import toaster from '@/utils/toaster'
 import { cn } from '@/utils/utils'
+import { isResumableStop, parseStopPayload } from '@/utils/workflowStopPayload'
 
 import './ChatAiMessage.scss'
 
@@ -236,7 +241,7 @@ const ChatAiMessage: FC<ChatAiMessageProps> = ({
     !hasMcpAuthPrompt &&
     !message.thoughts?.length &&
     !markdownContent &&
-    message.executionStatus !== WORKFLOW_STATUSES.RUNNING &&
+    !isRunningLikeWorkflowStatus(message.executionStatus) &&
     !isTerminalExecution
 
   // Every token the back end listed for this conversation. An inline link to a turn artifact
@@ -291,6 +296,23 @@ const ChatAiMessage: FC<ChatAiMessageProps> = ({
   const hasAuthPrompt = Boolean(
     authPrompt.mcpRows?.length || authPrompt.gitlab || authPrompt.jira || authPrompt.confluence
   )
+  const stopNote = (() => {
+    if (message.supersededExecutionTurn) return null
+    if (!isResumableStop(message.executionStatus, message.stopKind)) return null
+    return message.stopKind === 'user_token'
+      ? 'This run is waiting for you to sign in.'
+      : 'This run is waiting for MCP sign-in.'
+  })()
+  // The response of a sign-in stop is the raw stop payload: hide it only when it parses as one
+  const hidesStopPayload = !!stopNote && parseStopPayload(message.response) !== null
+  // After Resume or Continue the stop state is gone and the run is active, but the content can
+  // still be the old payload until the stream writes: hide it while the run is active.
+  const isStaleStopPayload =
+    isChatActiveWorkflowStatus(message.executionStatus) &&
+    Object.keys(parseStopPayload(markdownContent) ?? {}).length > 0
+  // Resume on an older stopped message must not start a second stream beside a running one.
+  const isChatStreaming = Boolean(currentChat?.history.flat().some((item) => item.inProgress))
+  const stoppedStepName = stopNote ? message.stopNodeName ?? null : null
   const authPromptElement: ReactNode = hasAuthPrompt ? (
     <ChatAiAuthPrompt
       authPrompt={authPrompt}
@@ -319,6 +341,7 @@ const ChatAiMessage: FC<ChatAiMessageProps> = ({
     hideToolOutputs: hidesToolOutputs(currentChat, message, hideToolOutputs),
     canShowDecision,
     choices: toolCallChoices,
+    stoppedStepName,
     stepView: messageFeatures(currentChat, message).stepView,
     openQuestion,
   })
@@ -392,13 +415,15 @@ const ChatAiMessage: FC<ChatAiMessageProps> = ({
           <div ref={messageElementRef}>
             {authPromptElement ?? (
               <>
-                <Markdown
-                  className="mt-4"
-                  listedArtifactIds={listedArtifactIds}
-                  content={
-                    showRestoreFailed ? WORKFLOW_PROGRESS_RESTORE_FAILED_MESSAGE : markdownContent
-                  }
-                />
+                {!hidesStopPayload && !isStaleStopPayload && (
+                  <Markdown
+                    className="mt-4"
+                    listedArtifactIds={listedArtifactIds}
+                    content={
+                      showRestoreFailed ? WORKFLOW_PROGRESS_RESTORE_FAILED_MESSAGE : markdownContent
+                    }
+                  />
+                )}
                 <ChatAiGeneratedFiles
                   fileNames={message.generatedFileNames}
                   content={markdownContent}
@@ -431,6 +456,31 @@ const ChatAiMessage: FC<ChatAiMessageProps> = ({
                   onSubmitted={() => setIsFormEditing(false)}
                 />
               </>
+            )}
+          </div>
+        )}
+
+        {stopNote && (
+          <div
+            className="mt-2 flex items-center gap-3 text-sm text-text-quaternary"
+            data-testid="chat-stop-note"
+          >
+            {stopNote}
+            {message.stopKind === 'mcp' && (
+              <Button
+                type={ButtonType.SECONDARY}
+                size={ButtonSize.SMALL}
+                disabled={isChatStreaming}
+                onClick={() =>
+                  chatGenerationStore.resumeWorkflowExecution(
+                    undefined,
+                    undefined,
+                    message.executionId ?? undefined
+                  )
+                }
+              >
+                Resume
+              </Button>
             )}
           </div>
         )}

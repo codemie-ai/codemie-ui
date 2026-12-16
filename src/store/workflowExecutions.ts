@@ -15,7 +15,7 @@
 
 import { proxy } from 'valtio'
 
-import { WORKFLOW_FINAL_STATUSES } from '@/constants/workflows'
+import { WORKFLOW_FINAL_STATUSES, WORKFLOW_STATUSES } from '@/constants/workflows'
 import { Pagination, PaginatedResponse } from '@/types/common'
 import { Thought } from '@/types/entity'
 import {
@@ -844,9 +844,11 @@ export const workflowExecutionsStore = proxy<WorkflowExecutionsStoreType>({
               ...(fileNames?.length ? { file_names: fileNames } : {}),
             }
           : undefined
+      // The caller shows the one toast for a refusal, so the api layer must stay silent.
       const response = await api.put(
         `v1/workflows/${workflowId}/executions/${executionId}/resume`,
-        body
+        body,
+        { skipErrorHandling: true }
       )
 
       // Changed: Added comment to explain the sleep
@@ -857,6 +859,16 @@ export const workflowExecutionsStore = proxy<WorkflowExecutionsStoreType>({
       if (this.execution && this.execution.execution_id !== executionId) return response
 
       await this.getExecution(workflowId, executionId)
+      // The run may not have left the stop state yet; read once more so the page does not keep
+      // offering a resume that already happened.
+      if (this.execution?.overall_status === WORKFLOW_STATUSES.AUTHENTICATION_REQUIRED) {
+        await sleep(RESUME_EXECUTION_TIMEOUT)
+        if (this.execution && this.execution.execution_id !== executionId) return response
+        // The resume already succeeded, so a failed re-read must not report it as failed.
+        await this.getExecution(workflowId, executionId).catch((error) =>
+          console.error('Error re-reading execution after resume:', error)
+        )
+      }
       // States must be read after the execution so a final execution never pairs with older states.
       // The resume itself already succeeded, so a failed states refresh must not report it as failed.
       await this.getExecutionStates(workflowId, executionId, {

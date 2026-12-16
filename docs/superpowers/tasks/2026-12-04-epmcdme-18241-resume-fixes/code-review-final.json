@@ -1,0 +1,98 @@
+{
+  "schema": "sdlc-factory/code-review-final@1",
+  "passed": true,
+  "decision": "approve",
+  "gate_decision": {
+    "gate": "code-review.final",
+    "decision": "approve",
+    "source": "hitl",
+    "rationale": "Compact review: 0 blocking, 2 minor fix-later accepted as recommended; approved under the user's standing auto-approve rule for routine SDLC gates, not by an explicit answer"
+  },
+  "gates": [
+    {
+      "gate": "code-review.final",
+      "decision": "approve",
+      "source": "hitl",
+      "rationale": "Compact review: 0 blocking, 2 minor fix-later accepted as recommended; approved under the user's standing auto-approve rule for routine SDLC gates, not by an explicit answer"
+    }
+  ],
+  "reviewed_head": "ddee4812a0f5fa67ebdbd8935f928a423ecce7bf",
+  "rounds": [
+    "final"
+  ],
+  "rationale": "Edge-case lens only ran (compact, no spec: acceptance skipped, standards not expected), so confidence is low. 2 advisory findings kept, 0 deferred, 3 dismissed as noise; none blocks.",
+  "confidence": "low",
+  "check_confidence": null,
+  "risk_flags": [],
+  "open": 0,
+  "closed": {
+    "fixed": 0,
+    "moot": 0,
+    "decided": 0,
+    "wont_fix": 0
+  },
+  "findings": [
+    {
+      "id": "CR-001",
+      "kind": "code",
+      "severity": "minor",
+      "triage": "advisory",
+      "file": "src/pages/chat/components/ChatHistory/ChatAiMessage/ChatAiMessage.tsx",
+      "line": 445,
+      "title": "Resume with null executionId falls back to last run",
+      "problem": "Resume passes message.executionId ?? undefined; when the displayed message has no executionId the store falls back to the last message, which is the old bug for that case.",
+      "impact": "Narrow trigger: an MCP-stopped message with stopKind set but no executionId. Reachability not fully confirmed.",
+      "recommendation": "Hide Resume or return early when message.executionId is missing.",
+      "status": "wont-fix",
+      "disposition": {
+        "rationale": "recommended action accepted",
+        "source": "hitl",
+        "action": "fix-later"
+      }
+    },
+    {
+      "id": "CR-002",
+      "kind": "code",
+      "severity": "minor",
+      "triage": "advisory",
+      "file": "src/store/chatGeneration.ts",
+      "line": 1583,
+      "title": "Duplicate executionId resolves to last match",
+      "problem": "The forEach keeps the last message whose executionId matches, so if several history messages share one id the clicked message may not be the one resumed.",
+      "impact": "Narrow trigger: shared executionId across turns; not confirmed to occur. Reachability unconfirmed.",
+      "recommendation": "Prefer the first match with stopKind set, or pass the history and message indexes.",
+      "status": "wont-fix",
+      "disposition": {
+        "rationale": "recommended action accepted",
+        "source": "hitl",
+        "action": "fix-later"
+      }
+    }
+  ],
+  "deferred": [],
+  "coverage_graded_at": "final",
+  "business_review": [],
+  "standards_review": [
+    {
+      "kind": "commit-format",
+      "status": "na",
+      "notes": "standards not expected for this profile"
+    },
+    {
+      "kind": "code-quality",
+      "status": "na",
+      "notes": "standards not expected for this profile"
+    },
+    {
+      "kind": "security",
+      "status": "na",
+      "notes": "standards not expected for this profile"
+    }
+  ],
+  "final_round": {
+    "decision": "approve",
+    "rationale": "Edge-case lens only ran (compact, no spec: acceptance skipped, standards not expected), so confidence is low. 2 advisory findings kept, 0 deferred, 3 dismissed as noise; none blocks.",
+    "confidence": "low",
+    "risk_flags": []
+  }
+}

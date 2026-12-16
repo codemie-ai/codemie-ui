@@ -1,0 +1,30 @@
+{
+  "schema": 1,
+  "task": "UI: show a run waiting in AUTHENTICATION_REQUIRED for a missing user token (not MCP sign-in) in chat and workflow page, with a resume action.",
+  "generated": "2026-12-02T00:00:00Z",
+  "dimensions": {
+    "component_scope":      { "score": 3, "label": "M" },
+    "requirements_clarity": { "score": 3, "label": "M" },
+    "technical_risk":       { "score": 4, "label": "L" },
+    "file_change_estimate": { "score": 4, "label": "L" },
+    "dependencies":         { "score": 1, "label": "XS" },
+    "affected_layers":      { "score": 2, "label": "S" }
+  },
+  "total": 17,
+  "size": "M",
+  "size_legend": {
+    "XS": "6-9 — < half day — plan directly",
+    "S": "10-14 — 1 day — plan directly",
+    "M": "15-20 — 2-3 days — brainstorm first",
+    "L": "21-26 — 4-5 days — brainstorm first",
+    "XL": "27-31 — > 1 sprint — recommend splitting",
+    "XXL": "32-36 — > 1 sprint — must split"
+  },
+  "routing": "brainstorming",
+  "key_reasoning": [
+    { "dimension": "technical_risk", "reason": "No precedent for telling two causes of AUTHENTICATION_REQUIRED apart; the cause field comes from a backend child not yet built. The status is final and not chat-active, and the chat resume mode needs an interrupted marker it does not get. Shared status sets move other screens (list item, editor nodes, chat AI message). AC4 needs the MCP path to stay unchanged." },
+    { "dimension": "file_change_estimate", "reason": "About 8 modified files: constants/workflows.ts, WorkflowDetailsPage, WorkflowExecutionStateControls, ChatPrompt, chatHelpers, ChatAiMessage, SDK type usage, plus tests. 0-2 new test files, across 3 directories." }
+  ],
+  "red_flags_applied": [],
+  "split_recommendation": null
+}

@@ -18,7 +18,9 @@ import userEvent, { UserEvent } from '@testing-library/user-event'
 import { describe, it, expect, vi, beforeEach } from 'vitest'
 
 import { TRUNCATION_TOOLTIP_PREFIX } from '@/constants/workflows'
+import { WorkflowExecutionStatus } from '@/types/entity/workflow'
 import { NodeTypes } from '@/types/workflowEditor'
+import { groupIterationStates } from '@/utils/workflowEditor/helpers/executions/groupIterationStates'
 
 import WorkflowDrawerListItem from '../WorkflowDrawerListItem'
 
@@ -31,6 +33,12 @@ vi.mock('@/assets/icons/chevron-right.svg?react', () => ({
 vi.mock('@/assets/icons/status-warning.svg?react', () => ({
   default: ({ className }: { className?: string }) => (
     <svg data-testid="warning-icon" className={className} />
+  ),
+}))
+
+vi.mock('@/assets/icons/status-pending.svg?react', () => ({
+  default: ({ className }: { className?: string }) => (
+    <svg data-testid="pending-icon" className={className} />
   ),
 }))
 
@@ -125,6 +133,54 @@ describe('WorkflowDrawerListItem', () => {
     render(<WorkflowDrawerListItem {...defaultProps} status="Interrupted" />)
 
     expect(screen.getByText('Interrupted')).toBeInTheDocument()
+  })
+
+  it.each([
+    ['RECOVERING', 'pending-icon', 'text-interrupted-primary'],
+    ['NEEDS_TRIAGE', 'warning-icon', 'text-aborted-primary'],
+  ])('renders the %s indicator', (status, icon, color) => {
+    render(<WorkflowDrawerListItem {...defaultProps} status={status as WorkflowExecutionStatus} />)
+    expect(screen.getByTestId(icon)).toHaveClass(color)
+  })
+
+  it.each([
+    ['RECOVERING', 'Recovering', 'text-interrupted-primary'],
+    ['NEEDS_TRIAGE', 'Needs triage', 'text-aborted-primary'],
+  ] as const)('colours the %s label like its indicator', (status, label, color) => {
+    render(<WorkflowDrawerListItem {...defaultProps} status={status} />)
+    const labelElement = screen.getByText(label)
+    expect(labelElement).toHaveClass(color)
+    expect(labelElement).not.toHaveClass('text-text-quaternary')
+  })
+
+  it.each([
+    ['RECOVERING', 'Recovering'],
+    ['NEEDS_TRIAGE', 'Needs triage'],
+  ] as const)('exposes a distinguishing %s label on the state button', (status, label) => {
+    render(<WorkflowDrawerListItem {...defaultProps} status={status} />)
+    expect(screen.getByRole('button', { name: `Test State ${label}` })).toBeInTheDocument()
+  })
+
+  it.each([
+    ['RECOVERING', 'Recovering', 'pending-icon', 'text-interrupted-primary'],
+    ['NEEDS_TRIAGE', 'Needs triage', 'warning-icon', 'text-aborted-primary'],
+  ] as const)('shows the collapsed iterator %s status', (status, label, icon, color) => {
+    const child = { id: 'child-1', name: 'child', status, type: NodeTypes.ASSISTANT }
+    const [parent] = groupIterationStates(
+      [child as any],
+      [{ id: 'child', next: { meta_iter_state_id: 'iterator' } }]
+    )
+    render(
+      <WorkflowDrawerListItem
+        {...defaultProps}
+        name={parent.name}
+        status={parent.status}
+        items={parent.items}
+      />
+    )
+    expect(screen.getByRole('button', { name: `iterator ${label}` })).toBeInTheDocument()
+    expect(screen.getByTestId(icon)).toHaveClass(color)
+    expect(screen.queryByText('child')).not.toBeInTheDocument()
   })
 
   it('displays "Not Started" text for not started status', () => {

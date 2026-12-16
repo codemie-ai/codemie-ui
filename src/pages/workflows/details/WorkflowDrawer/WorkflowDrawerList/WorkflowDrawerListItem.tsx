@@ -81,6 +81,8 @@ const WorkflowDrawerListItem = ({
   const isFailed = status === 'Failed'
   const isInterrupted = status === 'Interrupted'
   const isNotStarted = status === 'Not Started'
+  const isRecovering = status === 'RECOVERING'
+  const isNeedsTriage = status === 'NEEDS_TRIAGE'
 
   return (
     <div className="flex flex-col gap-1">
@@ -113,12 +115,17 @@ const WorkflowDrawerListItem = ({
               isFailed && 'text-text-error',
               isAborted && 'text-aborted-primary',
               isInProgress && 'text-in-progress-primary',
-              isInterrupted && 'text-interrupted-primary'
+              isInterrupted && 'text-interrupted-primary',
+              // Same colours as their StatusIndicator icons (pending and warning styles).
+              isRecovering && 'text-interrupted-primary',
+              isNeedsTriage && 'text-aborted-primary'
             )}
           >
             {isFailed && 'Failed'}
             {isAborted && 'Aborted'}
             {isInterrupted && 'Interrupted'}
+            {isRecovering && 'Recovering'}
+            {isNeedsTriage && 'Needs triage'}
             {isNotStarted && 'Not Started'}
             {isSucceeded &&
               startedAt &&

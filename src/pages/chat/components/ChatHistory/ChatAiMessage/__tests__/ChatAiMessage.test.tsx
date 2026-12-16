@@ -13,18 +13,20 @@
 // limitations under the License.
 //
 
-import { render, screen } from '@testing-library/react'
+import { fireEvent, render, screen } from '@testing-library/react'
 import { ReactNode } from 'react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 import { AssistantType } from '@/constants/assistants'
-import { TRUNCATION_TOOLTIP_PREFIX } from '@/constants/workflows'
+import { TRUNCATION_TOOLTIP_PREFIX, WORKFLOW_STATUSES } from '@/constants/workflows'
 import { conversationStateStore } from '@/store/conversationState'
 import { ChatMessage, Thought as ThoughtType, ThoughtAuthorType } from '@/types/entity/conversation'
+import { getStopKind } from '@/utils/workflowStopPayload'
 
 import ChatAiMessage from '../ChatAiMessage'
 
-const { mockChatContext, mockChatsStore } = vi.hoisted(() => ({
+const { mockChatContext, mockChatsStore, mockResume } = vi.hoisted(() => ({
+  mockResume: vi.fn(),
   mockChatContext: {
     selectedAssistant: null,
     openConfigForm: vi.fn(),
@@ -54,6 +56,7 @@ vi.mock('@/store/chatGeneration', () => ({
     initiatePromptAuth: vi.fn(),
     continuePromptAuth: vi.fn(),
     cancelPromptAuth: vi.fn(),
+    resumeWorkflowExecution: mockResume,
   },
 }))
 
@@ -221,6 +224,171 @@ describe('ChatAiMessage — auth-prompt turns', () => {
   it('still renders the action toolbar for a normal AI answer', () => {
     renderMessage(createMessage())
     expect(screen.getByTestId('message-actions')).toBeInTheDocument()
+  })
+})
+
+describe('ChatAiMessage — run waiting for sign-in', () => {
+  const mcpRows = [
+    {
+      mcp_config_id: 'mcp-1',
+      mcp_config_name: 'GitHub',
+      mcp_server_name: 'GitHub',
+      auth_config_id: 'auth-1',
+      status: 'authentication_required',
+      initiate_url: '/v1/mcp-auth/oauth2/initiate',
+    },
+  ]
+
+  it('shows the sign-in note and no MCP prompt for a user_token stop', () => {
+    renderMessage(
+      createMessage({
+        executionStatus: 'AUTHENTICATION_REQUIRED',
+        stopKind: 'user_token',
+      } as Partial<ChatMessage>)
+    )
+    expect(screen.getByText(/waiting for you to sign in/i)).toBeInTheDocument()
+    expect(screen.queryByTestId('chat-ai-auth-prompt')).not.toBeInTheDocument()
+  })
+
+  it('shows both the MCP prompt and the MCP note for an mcp stop', () => {
+    renderMessage(
+      createMessage({
+        executionStatus: 'AUTHENTICATION_REQUIRED',
+        stopKind: 'mcp',
+        mcpAuthPromptRows: mcpRows,
+      } as Partial<ChatMessage>)
+    )
+    expect(screen.getByTestId('chat-ai-auth-prompt')).toBeInTheDocument()
+    expect(screen.getByText(/waiting for MCP sign-in/i)).toBeInTheDocument()
+  })
+
+  it('resumes the run from the Resume button of an mcp stop', () => {
+    renderMessage(
+      createMessage({
+        executionStatus: 'AUTHENTICATION_REQUIRED',
+        stopKind: 'mcp',
+        executionId: 'ex-7',
+      } as Partial<ChatMessage>)
+    )
+    fireEvent.click(screen.getByRole('button', { name: 'Resume' }))
+    expect(mockResume).toHaveBeenCalledOnce()
+    expect(mockResume).toHaveBeenCalledWith(undefined, undefined, 'ex-7')
+  })
+
+  it('disables Resume while another run streams in the chat', () => {
+    mockResume.mockClear()
+    const stopped = createMessage({
+      executionStatus: 'AUTHENTICATION_REQUIRED',
+      stopKind: 'mcp',
+      executionId: 'ex-7',
+    } as Partial<ChatMessage>)
+    const streaming = createMessage({ inProgress: true } as Partial<ChatMessage>)
+    mockChatsStore.currentChat.history = [[stopped], [streaming]]
+    try {
+      renderMessage(stopped)
+      const button = screen.getByRole('button', { name: 'Resume' })
+      expect(button).toBeDisabled()
+      fireEvent.click(button)
+      expect(mockResume).not.toHaveBeenCalled()
+    } finally {
+      mockChatsStore.currentChat.history = []
+    }
+  })
+
+  it('hides the stop payload once the run is RUNNING after Resume or Continue', () => {
+    const response =
+      '{"error":"authentication_required","cause":"mcp_auth_required","resumable":true}'
+    renderMessage(
+      createMessage({
+        executionStatus: WORKFLOW_STATUSES.RUNNING,
+        stopKind: null,
+        response,
+      } as Partial<ChatMessage>)
+    )
+    expect(screen.queryByTestId('markdown')).not.toBeInTheDocument()
+    expect(screen.queryByText(/authentication_required/)).not.toBeInTheDocument()
+  })
+
+  it('still shows a normal answer while the run is RUNNING', () => {
+    renderMessage(
+      createMessage({
+        executionStatus: WORKFLOW_STATUSES.RUNNING,
+        response: 'Partial answer',
+      } as Partial<ChatMessage>)
+    )
+    expect(screen.getByTestId('markdown')).toBeInTheDocument()
+  })
+
+  it('shows the raw payload and no resume offer for a non-resumable stop', () => {
+    const response =
+      '{"error":"authentication_required","cause":"mcp_auth_required","resumable":false}'
+    renderMessage(
+      createMessage({
+        executionStatus: 'AUTHENTICATION_REQUIRED',
+        stopKind: getStopKind('AUTHENTICATION_REQUIRED', response),
+        response,
+      } as Partial<ChatMessage>)
+    )
+    expect(screen.queryByText(/waiting for MCP sign-in/i)).not.toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: 'Resume' })).not.toBeInTheDocument()
+    expect(screen.getByTestId('markdown')).toBeInTheDocument()
+  })
+
+  it('has no Resume button in the message for a user_token stop (Continue lives in the prompt)', () => {
+    renderMessage(
+      createMessage({
+        executionStatus: 'AUTHENTICATION_REQUIRED',
+        stopKind: 'user_token',
+      } as Partial<ChatMessage>)
+    )
+    expect(screen.queryByRole('button', { name: 'Resume' })).not.toBeInTheDocument()
+  })
+
+  it.each([
+    [
+      'user_token',
+      '{"error":"authentication_required","cause":"user_token_required","node_name":"step2"}',
+    ],
+    [
+      'mcp',
+      '{"error":"authentication_required","servers":[{"name":"s"}],"auth_config_id":"c1","resumable":true}',
+    ],
+  ])('hides the raw stop payload of a %s stop', (expectedKind, response) => {
+    const stopKind = getStopKind('AUTHENTICATION_REQUIRED', response)
+    expect(stopKind).toBe(expectedKind)
+    renderMessage(
+      createMessage({
+        executionStatus: 'AUTHENTICATION_REQUIRED',
+        stopKind,
+        response,
+      } as Partial<ChatMessage>)
+    )
+    expect(screen.queryByTestId('markdown')).not.toBeInTheDocument()
+    expect(screen.queryByText(/authentication_required/)).not.toBeInTheDocument()
+    expect(screen.getByTestId('chat-stop-note')).toBeInTheDocument()
+  })
+
+  it('shows a response that is not a stop payload even on a stopped run', () => {
+    renderMessage(
+      createMessage({
+        executionStatus: 'AUTHENTICATION_REQUIRED',
+        stopKind: 'mcp',
+        response: 'Some text from the run',
+      } as Partial<ChatMessage>)
+    )
+    expect(screen.getByTestId('markdown')).toHaveTextContent('Some text from the run')
+  })
+
+  it('still shows the response of a run that is not stopped', () => {
+    renderMessage(
+      createMessage({ executionStatus: 'Succeeded', response: 'Done' } as Partial<ChatMessage>)
+    )
+    expect(screen.getByTestId('markdown')).toHaveTextContent('Done')
+  })
+
+  it('shows no note without a stop kind', () => {
+    renderMessage(createMessage({ executionStatus: 'In Progress' } as Partial<ChatMessage>))
+    expect(screen.queryByText(/waiting for/i)).not.toBeInTheDocument()
   })
 })
 
@@ -470,6 +638,25 @@ describe('ChatAiMessage — workflow restore-failed copy', () => {
       'Workflow progress could not be restored.'
     )
   })
+
+  it.each(['RECOVERING', 'NEEDS_TRIAGE'] as const)(
+    'does not show restore-failed copy for an empty %s execution',
+    (status) => {
+      mockChatsStore.currentChat.isWorkflow = true
+      renderMessage(
+        createMessage({
+          response: '',
+          thoughts: [],
+          inProgress: false,
+          executionId: 'exec-1',
+          executionStatus: status,
+        })
+      )
+      expect(screen.getByTestId('markdown')).not.toHaveTextContent(
+        'Workflow progress could not be restored.'
+      )
+    }
+  )
 
   it('does not show restore-failed copy when an in-progress thought card is present', () => {
     mockChatsStore.currentChat.isWorkflow = true

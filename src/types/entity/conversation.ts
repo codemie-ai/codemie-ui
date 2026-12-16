@@ -25,6 +25,7 @@ import type { WorkflowExecutionStatus } from '@/types/entity/workflow'
 import type { ConfluenceConnectRequired } from '@/utils/confluenceAuth'
 import type { GitLabConnectRequired } from '@/utils/gitlabAuth'
 import type { JiraConnectRequired } from '@/utils/jiraAuth'
+import type { StopKind } from '@/utils/workflowStopPayload'
 
 export const messageFeedbackMark = {
   correct: 'correct',
@@ -220,6 +221,14 @@ export interface ChatMessage {
   confluenceAuthPrompt?: ConfluenceConnectRequired | null
   executionId: string | null
   executionStatus?: WorkflowExecutionStatus | null
+  stopKind?: StopKind | null
+  // The step a sign-in stop names; set with stopKind from the stop payload
+  stopNodeName?: string | null
+  /**
+   * True when a later-appended turn references the same execution. The status copy on this
+   * turn is kept as is, but only the latest turn decides whether the execution is live.
+   */
+  supersededExecutionTurn?: boolean
   workflowExecutionRef?: boolean
   stateId?: string | null
   /** A2UI envelopes emitted with this assistant turn (streamed or from history). */
@@ -363,6 +372,7 @@ export interface HistoryItemBackend {
   userMark?: any
   executionId: string | null
   executionStatus?: WorkflowExecutionStatus | null
+  stopKind?: StopKind | null
   workflowExecutionRef?: boolean
   stateId?: string | null
   a2uiEnvelopes?: A2uiEnvelope[] | null

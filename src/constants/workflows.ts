@@ -22,7 +22,23 @@ export const WORKFLOW_STATUSES: Record<string, WorkflowExecutionStatus> = {
   ABORTED: 'Aborted',
   FAILED: 'Failed',
   AUTHENTICATION_REQUIRED: 'AUTHENTICATION_REQUIRED',
+  RECOVERING: 'RECOVERING',
+  NEEDS_TRIAGE: 'NEEDS_TRIAGE',
 }
+
+export const isRunningLikeWorkflowStatus = (
+  status: WorkflowExecutionStatus | null | undefined
+): boolean =>
+  status === WORKFLOW_STATUSES.RUNNING ||
+  status === WORKFLOW_STATUSES.RECOVERING ||
+  status === WORKFLOW_STATUSES.NEEDS_TRIAGE
+
+// Chat-side liveness: the chat shows a spinner and keeps polling only while the run makes
+// progress by itself. NEEDS_TRIAGE waits for an operator, so it is not active in the chat, but
+// workflow views still treat it as running-like (isRunningLikeWorkflowStatus).
+export const isChatActiveWorkflowStatus = (
+  status: WorkflowExecutionStatus | null | undefined
+): boolean => status === WORKFLOW_STATUSES.RUNNING || status === WORKFLOW_STATUSES.RECOVERING
 
 export const WORKFLOW_FINAL_STATUSES = [
   WORKFLOW_STATUSES.SUCCEEDED,

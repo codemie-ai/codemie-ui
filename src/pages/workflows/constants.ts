@@ -20,6 +20,8 @@ export const WORKFLOW_STATUS_BADGE_MAPPING = {
   Failed: 'error',
   Succeeded: 'success',
   AUTHENTICATION_REQUIRED: 'warning',
+  RECOVERING: 'pending',
+  NEEDS_TRIAGE: 'warning',
   ABORTED: 'warning',
   Aborted: 'warning',
 } as const

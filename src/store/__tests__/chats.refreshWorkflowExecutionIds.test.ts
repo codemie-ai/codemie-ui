@@ -324,6 +324,234 @@ describe('refreshWorkflowExecutionIds', () => {
     expect(message.thoughts![0]!.in_progress).toBe(false)
   })
 
+  it.each(['RECOVERING', 'NEEDS_TRIAGE'])(
+    'accepts terminal status with empty GET after %s without losing partial text',
+    async (status) => {
+      openWorkflowChat()
+      const message = chatsStore.openedChatsHistory[0]!.history[0]![0]!
+      message.response = 'partial output'
+      message.executionStatus = status as any
+      apiGet.mockResolvedValue(
+        jsonResponse({
+          id: 'chat-1',
+          conversation_name: 'WF',
+          assistant_ids: [],
+          initial_assistant_id: '',
+          assistant_data: [],
+          is_workflow: true,
+          history: [
+            { historyIndex: 0, message: 'hi', date: '2024-01-01', executionId: null },
+            {
+              historyIndex: 0,
+              message: '',
+              date: '2024-01-01',
+              executionId: 'exec-1',
+              workflowExecutionRef: true,
+              executionStatus: 'Succeeded',
+              thoughts: [],
+            },
+          ],
+        })
+      )
+      const localThoughts = message.thoughts
+      await chatsStore.refreshWorkflowExecutionIds('chat-1')
+      expect(message).toMatchObject({
+        response: 'partial output',
+        executionStatus: 'Succeeded',
+        inProgress: false,
+      })
+      expect(message.thoughts).toBe(localThoughts)
+    }
+  )
+
+  const freshAssistant = (overrides: Record<string, unknown>) =>
+    jsonResponse({
+      id: 'chat-1',
+      conversation_name: 'WF',
+      assistant_ids: [],
+      initial_assistant_id: '',
+      assistant_data: [],
+      is_workflow: true,
+      history: [
+        { historyIndex: 0, message: 'hi', date: '2024-01-01', executionId: null },
+        {
+          historyIndex: 0,
+          message: '',
+          date: '2024-01-01',
+          executionId: 'exec-1',
+          workflowExecutionRef: true,
+          thoughts: [],
+          ...overrides,
+        },
+      ],
+    })
+
+  it('copies the superseded-turn verdict so the poll check skips an older turn', async () => {
+    openWorkflowChat()
+    const message = chatsStore.openedChatsHistory[0]!.history[0]![0]!
+    apiGet.mockResolvedValue(
+      jsonResponse({
+        id: 'chat-1',
+        conversation_name: 'WF',
+        assistant_ids: [],
+        initial_assistant_id: '',
+        assistant_data: [],
+        is_workflow: true,
+        history: [
+          { historyIndex: 0, message: 'hi', date: '2024-01-01', executionId: null },
+          {
+            historyIndex: 0,
+            message: 'first',
+            date: '2024-01-01',
+            executionId: 'exec-1',
+            executionStatus: 'In Progress',
+          },
+          { historyIndex: 1, message: 'next', date: '2024-01-02', executionId: null },
+          {
+            historyIndex: 1,
+            message: '',
+            date: '2024-01-02',
+            executionId: 'exec-1',
+            executionStatus: 'In Progress',
+          },
+        ],
+      })
+    )
+
+    await chatsStore.refreshWorkflowExecutionIds('chat-1')
+
+    expect(message.supersededExecutionTurn).toBe(true)
+    expect(message.executionStatus).toBe('In Progress')
+    expect(message.inProgress).toBe(false)
+  })
+
+  it('keeps local thoughts when a terminal GET has no thoughts', async () => {
+    openWorkflowChat()
+    const message = chatsStore.openedChatsHistory[0]!.history[0]![0]!
+    const localThoughts = [{ id: 's1', message: 'local step', in_progress: false }]
+    message.response = 'partial output'
+    message.thoughts = localThoughts
+    apiGet.mockResolvedValue(freshAssistant({ executionStatus: 'Failed', thoughts: [] }))
+
+    await chatsStore.refreshWorkflowExecutionIds('chat-1')
+
+    expect(message).toMatchObject({
+      response: 'partial output',
+      executionStatus: 'Failed',
+      inProgress: false,
+    })
+    expect(message.thoughts).toBe(localThoughts)
+  })
+
+  it('replaces local thoughts when a running-like GET has thoughts', async () => {
+    openWorkflowChat()
+    const message = chatsStore.openedChatsHistory[0]!.history[0]![0]!
+    message.response = 'partial output'
+    message.thoughts = [{ id: 'local', message: 'local step', in_progress: false }]
+    apiGet.mockResolvedValue(
+      freshAssistant({
+        executionStatus: 'RECOVERING',
+        thoughts: [{ id: 'state-1', author_name: 'Step', message: 'server', in_progress: true }],
+      })
+    )
+
+    await chatsStore.refreshWorkflowExecutionIds('chat-1')
+
+    expect(message.inProgress).toBe(true)
+    expect(message.executionStatus).toBe('RECOVERING')
+    expect(message.thoughts!.map((thought) => thought.id)).toEqual(['state-1'])
+  })
+
+  it.each([null, 'Not Started'])(
+    'ends a turn with partial text when GET status is %s',
+    async (status) => {
+      openWorkflowChat()
+      const message = chatsStore.openedChatsHistory[0]!.history[0]![0]!
+      message.response = 'partial output'
+      message.inProgress = true
+      message.executionStatus = null
+      apiGet.mockResolvedValue(freshAssistant({ executionStatus: status }))
+
+      await chatsStore.refreshWorkflowExecutionIds('chat-1')
+
+      expect(message.inProgress).toBe(false)
+      expect(message.response).toBe('partial output')
+      expect(message.thoughts![0]).toMatchObject({ in_progress: false, aborted: true })
+    }
+  )
+
+  it.each([null, 'Not Started'])(
+    'keeps an In Progress turn for the next poll when GET status is %s',
+    async (status) => {
+      openWorkflowChat()
+      const message = chatsStore.openedChatsHistory[0]!.history[0]![0]!
+      message.response = 'partial output'
+      apiGet.mockResolvedValue(freshAssistant({ executionStatus: status }))
+
+      await chatsStore.refreshWorkflowExecutionIds('chat-1')
+
+      expect(message.inProgress).toBe(true)
+      expect(message.executionStatus).toBe('In Progress')
+      expect(message.thoughts![0]!.in_progress).toBe(true)
+    }
+  )
+
+  it('ends the spinner of an empty-GET NEEDS_TRIAGE turn but keeps the status', async () => {
+    openWorkflowChat()
+    const message = chatsStore.openedChatsHistory[0]!.history[0]![0]!
+    message.response = 'partial output'
+    apiGet.mockResolvedValue(freshAssistant({ executionStatus: 'NEEDS_TRIAGE' }))
+
+    await chatsStore.refreshWorkflowExecutionIds('chat-1')
+
+    expect(message).toMatchObject({
+      response: 'partial output',
+      executionStatus: 'NEEDS_TRIAGE',
+      inProgress: false,
+    })
+    expect(message.thoughts![0]).toMatchObject({ in_progress: false, aborted: true })
+  })
+
+  it('finishes local thoughts when a Failed GET has no thoughts', async () => {
+    openWorkflowChat()
+    const message = chatsStore.openedChatsHistory[0]!.history[0]![0]!
+    message.response = 'partial'
+    apiGet.mockResolvedValue(
+      freshAssistant({ executionStatus: 'Failed', message: '', thoughts: [] })
+    )
+
+    await chatsStore.refreshWorkflowExecutionIds('chat-1')
+
+    expect(message.inProgress).toBe(false)
+    expect(message.thoughts![0]).toMatchObject({ in_progress: false, aborted: true })
+  })
+
+  it('finishes local thoughts without aborting them when a Succeeded GET has no thoughts', async () => {
+    openWorkflowChat()
+    const message = chatsStore.openedChatsHistory[0]!.history[0]![0]!
+    message.response = 'partial'
+    apiGet.mockResolvedValue(freshAssistant({ executionStatus: 'Succeeded', thoughts: [] }))
+
+    await chatsStore.refreshWorkflowExecutionIds('chat-1')
+
+    expect(message.thoughts![0]!.in_progress).toBe(false)
+    expect(message.thoughts![0]!.aborted).toBeFalsy()
+  })
+
+  it('keeps an In Progress turn active with its partial text when GET is still In Progress', async () => {
+    openWorkflowChat()
+    const message = chatsStore.openedChatsHistory[0]!.history[0]![0]!
+    message.response = 'partial output'
+    message.inProgress = true
+    apiGet.mockResolvedValue(freshAssistant({ executionStatus: 'In Progress' }))
+
+    await chatsStore.refreshWorkflowExecutionIds('chat-1')
+
+    expect(message.inProgress).toBe(true)
+    expect(message.executionStatus).toBe('In Progress')
+    expect(message.response).toBe('partial output')
+  })
+
   it('does not restore in-progress thoughts after the user stopped generation', async () => {
     openWorkflowChat()
     const message = chatsStore.openedChatsHistory[0]!.history[0]![0]!

@@ -27,9 +27,11 @@ import ChatEditOutputForm from './ChatEditOutputForm'
 
 interface ChatControlsProps {
   chatId: string
+  // Edit Output needs an interrupted state; a sign-in stop has none.
+  canEditOutput?: boolean
 }
 
-const ChatControls: FC<ChatControlsProps> = ({ chatId }) => {
+const ChatControls: FC<ChatControlsProps> = ({ chatId, canEditOutput = true }) => {
   const [isPopupVisible, setPopupVisible] = useState(false)
 
   const handleAbort = async () => {
@@ -52,14 +54,16 @@ const ChatControls: FC<ChatControlsProps> = ({ chatId }) => {
           </Button>
         </div>
 
-        <Button
-          variant={ButtonType.SECONDARY}
-          onClick={() => {
-            setPopupVisible(true)
-          }}
-        >
-          <EditSvg /> Edit Output
-        </Button>
+        {canEditOutput && (
+          <Button
+            variant={ButtonType.SECONDARY}
+            onClick={() => {
+              setPopupVisible(true)
+            }}
+          >
+            <EditSvg /> Edit Output
+          </Button>
+        )}
       </div>
 
       <Popup

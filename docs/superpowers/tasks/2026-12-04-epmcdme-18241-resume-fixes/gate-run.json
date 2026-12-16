@@ -1,0 +1,81 @@
+{
+ "schema": 1,
+ "branch": "EPMCDME-18241_resume-fixes",
+ "head": "ddee4812a0f5fa67ebdbd8935f928a423ecce7bf",
+ "runner": "npm",
+ "started_at": "2026-12-04T09:22:41Z",
+ "completed_at": "2026-12-04T09:32:00Z",
+ "status": "PASSED",
+ "drift_detected": false,
+ "gates": [
+  {
+   "id": "lint",
+   "source": "guide",
+   "status": "PASS",
+   "duration_ms": 33000,
+   "command": "npm run lint",
+   "exit_code": 0
+  },
+  {
+   "id": "typecheck",
+   "source": "guide",
+   "status": "PASS",
+   "duration_ms": 23000,
+   "command": "npm run typecheck",
+   "exit_code": 0
+  },
+  {
+   "id": "unit-tests",
+   "source": "guide",
+   "status": "PASS",
+   "duration_ms": 284000,
+   "command": "npm run test:unit:slnt",
+   "exit_code": 0,
+   "notes": "Test Files 1110 passed (1110)"
+  },
+  {
+   "id": "integration-tests",
+   "source": "guide",
+   "status": "PASS",
+   "duration_ms": 136000,
+   "command": "npm run test:integration:slnt",
+   "exit_code": 0
+  },
+  {
+   "id": "secrets",
+   "source": "guide",
+   "status": "PASS",
+   "duration_ms": 22000,
+   "command": "npm run secrets:check",
+   "exit_code": 0,
+   "notes": "no leaks found"
+  },
+  {
+   "id": "license",
+   "source": "guide",
+   "status": "PASS",
+   "duration_ms": 2000,
+   "command": "npm run license-check",
+   "exit_code": 0
+  },
+  {
+   "id": "license-headers",
+   "source": "hook",
+   "status": "PASS",
+   "duration_ms": 5000,
+   "command": "npm run license-headers:check",
+   "exit_code": 0,
+   "notes": "0 missing license headers"
+  },
+  {
+   "id": "sonar",
+   "source": "hook",
+   "status": "SKIPPED",
+   "duration_ms": 0,
+   "command": "npm run sonar-local",
+   "exit_code": null,
+   "notes": "Not run: uploads analysis; SONAR_TOKEN not verified locally. Needs SONAR_TOKEN and reachable Sonar host; CI settles it."
+  }
+ ],
+ "failures": {}
+}

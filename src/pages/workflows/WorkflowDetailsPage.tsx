@@ -19,12 +19,13 @@ import { useSnapshot } from 'valtio'
 
 import PageLayout from '@/components/Layouts/Layout'
 import ResizableSeparator from '@/components/ResizableSeparator/ResizableSeparator'
-import { useAuthCallbackListener } from '@/hooks/useAuthCallbackListener'
 import { useEscapeKey } from '@/hooks/useEscapeKey'
 import { useVueRouter } from '@/hooks/useVueRouter'
 import { goBackFromWorkflowExecutions } from '@/pages/workflows/utils/goBackWorkflows'
+import { userStore } from '@/store'
 import { workflowExecutionsStore } from '@/store/workflowExecutions'
 import { AssistantStateConfiguration } from '@/types/workflowEditor/configuration'
+import { getStopKind, parseStopPayload } from '@/utils/workflowStopPayload'
 
 import AssistantNodePanel from './details/AssistantNodePanel'
 import WorkflowExecutionConfiguration from './details/configuration/WorkflowExecutionConfiguration'
@@ -32,6 +33,7 @@ import useExecutionResume from './details/hooks/useExecutionResume'
 import { ExecutionContext, ExecutionContextValue } from './details/hooks/useExecutionsContext'
 import { useExecutionSelection } from './details/hooks/useExecutionSelection'
 import { useExecutionStates } from './details/hooks/useExecutionStates'
+import { useStopSignInStatus } from './details/hooks/useStopSignInStatus'
 import { useWorkflowData } from './details/hooks/useWorkflowData'
 import useWorkflowExecutionEditor from './details/hooks/useWorkflowExecutionEditor'
 import WorkflowDetailsHeader from './details/WorkflowDetailsHeader'
@@ -40,6 +42,7 @@ import WorkflowDrawer from './details/WorkflowDrawer/WorkflowDrawer'
 import WorkflowExecutionEditor from './details/WorkflowExecutionEditor'
 import WorkflowExecutionHeader from './details/WorkflowExecutionHeader'
 import WorkflowExecutions from './details/WorkflowExecutions/WorkflowExecutions'
+import WorkflowResumeBanner from './details/WorkflowResumeBanner'
 import {
   aggregateFindings,
   findingsForRecord,
@@ -55,18 +58,32 @@ const WorkflowDetailsPage = () => {
   const [isConfigExpanded, setIsConfigExpanded] = useState(false)
   const { execution, executionStates, executionFindings, findingsTotal, findingsDropped } =
     useSnapshot(workflowExecutionsStore)
-  const trackedAuthConfigIds = useMemo(() => {
+  const mcpConfigIds = useMemo(() => {
     if (execution?.overall_status !== 'AUTHENTICATION_REQUIRED' || !execution.output) return []
 
-    try {
-      const parsedOutput = JSON.parse(execution.output) as { auth_config_id?: string }
-      return parsedOutput.auth_config_id ? [parsedOutput.auth_config_id] : []
-    } catch {
-      return []
-    }
+    return parseStopPayload(execution.output)?.mcpConfigIds ?? []
   }, [execution?.overall_status, execution?.output])
 
-  useAuthCallbackListener({ trackedAuthConfigIds })
+  const [signedInExecutionId, setSignedInExecutionId] = useState<string | null>(null)
+  const stopKind = getStopKind(execution?.overall_status, execution?.output)
+  const { user } = useSnapshot(userStore)
+  // The backend refuses Resume to anyone but the run owner, so only the owner sees the banner.
+  const creator = execution?.created_by
+  const isRunOwner =
+    !!creator?.id && !!user?.userId
+      ? creator.id === user.userId
+      : !!creator?.username && !!user?.username && creator.username === user.username
+
+  useEffect(() => {
+    if (execution?.overall_status !== 'AUTHENTICATION_REQUIRED') setSignedInExecutionId(null)
+  }, [execution?.overall_status])
+
+  const executionIdForSignIn = execution?.execution_id ?? null
+  const markSignedIn = useCallback(
+    () => setSignedInExecutionId(executionIdForSignIn),
+    [executionIdForSignIn]
+  )
+  useStopSignInStatus(mcpConfigIds, markSignedIn, stopKind === 'mcp')
   const {
     panelRef,
     isDrawerExpanded,
@@ -228,6 +245,14 @@ const WorkflowDetailsPage = () => {
               <Panel id="workflow-editor" defaultSize={75} minSize={53}>
                 <div className="flex flex-col min-h-[53px] h-full">
                   <WorkflowExecutionHeader workflow={workflow} execution={execution} />
+                  {stopKind && isRunOwner && (
+                    <WorkflowResumeBanner
+                      stopKind={stopKind}
+                      signedIn={!!execution && signedInExecutionId === execution.execution_id}
+                      onResume={resume}
+                      disabled={isResuming}
+                    />
+                  )}
                   {workflow && workflow.yaml_config && !isExecutionLoading && (
                     <WorkflowExecutionEditor
                       state={state}

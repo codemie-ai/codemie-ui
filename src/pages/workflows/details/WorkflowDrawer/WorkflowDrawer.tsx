@@ -15,6 +15,7 @@
 
 import WorkflowSvg from '@/assets/icons/workflow.svg?react'
 import Spinner from '@/components/Spinner'
+import { isRunningLikeWorkflowStatus } from '@/constants/workflows'
 import WorkflowDrawerWrapper from '@/pages/workflows/details/WorkflowDrawer/WorkflowDrawerWrapper'
 import {
   type WorkflowExecutionState as WorkflowExecutionStateType,
@@ -69,6 +70,7 @@ const WorkflowDrawer = ({
 }: WorkflowDrawerProps) => {
   const { workflowId, executionStatus } = useExecutionsContext()
 
+  const isActive = isRunningLikeWorkflowStatus(executionStatus)
   const isStartStateSelected = stateId === START_NODE_ID
   const input = (isStartStateSelected ? executionPrompt : state?.task) || '<empty prompt>'
 
@@ -78,11 +80,11 @@ const WorkflowDrawer = ({
       onExpandedChange={onExpandedChange}
       header={<WorkflowDrawerHeader state={state} showActions={!isStartStateSelected} />}
     >
-      {isLoading && executionStatus !== 'In Progress' && states && (
+      {isLoading && !isActive && states && (
         <Spinner inline className="mx-auto" rootClassName="w-full" />
       )}
 
-      {((!isLoading && !!states?.length) || (executionStatus === 'In Progress' && states)) && (
+      {((!isLoading && !!states?.length) || (isActive && states)) && (
         <>
           <WorkflowDrawerList
             states={states}
@@ -107,7 +109,7 @@ const WorkflowDrawer = ({
         </>
       )}
 
-      {!isLoading && !states?.length && executionStatus !== 'In Progress' && (
+      {!isLoading && !states?.length && !isActive && (
         <div className="flex flex-col items-center justify-center grow gap-6 px-8 py-6 text-center">
           {/* Text Content */}
           <div className="flex flex-col items-center gap-3 max-w-lg">

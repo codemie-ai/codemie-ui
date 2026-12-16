@@ -110,7 +110,11 @@ vi.mock('../ChatPromptVoiceRecorder', () => ({
   default: () => <div data-testid="voice-recorder" />,
 }))
 vi.mock('../DynamicToolsSettings', () => ({ default: () => null }))
-vi.mock('../../ChatControls', () => ({ default: () => <div data-testid="chat-controls" /> }))
+vi.mock('../../ChatControls', () => ({
+  default: ({ canEditOutput }: { canEditOutput?: boolean }) => (
+    <div data-testid="chat-controls" data-can-edit-output={String(canEditOutput)} />
+  ),
+}))
 vi.mock('@/assets/icons/stop.svg?react', () => ({ default: () => null }))
 vi.mock('@/assets/icons/play.svg?react', () => ({ default: () => null }))
 
@@ -458,11 +462,75 @@ describe('ChatPrompt', () => {
       mockChatsStore.currentChat = interruptedChat(true)
       render(<ChatPrompt />)
 
-      expect(screen.getByTestId('chat-controls')).toBeInTheDocument()
+      expect(screen.getByTestId('chat-controls')).toHaveAttribute('data-can-edit-output', 'true')
       fireEvent.click(screen.getByRole('button', { name: /continue/i }))
 
       expect(mockChatGenerationStore.resumeWorkflowExecution).toHaveBeenCalledOnce()
       expect(mockChatGenerationStore.createChatGeneration).not.toHaveBeenCalled()
+    })
+  })
+
+  describe('stopped run waiting for sign-in', () => {
+    const stoppedChat = (stopKind: 'user_token' | 'mcp' | null, executionStatus: string) => ({
+      id: 'chat-1',
+      history: [[{ inProgress: false, executionId: 'exec-1', executionStatus, stopKind }]],
+      isInterrupted: false,
+      isWorkflow: true,
+      assistantIds: ['assistant-1'],
+    })
+
+    beforeEach(() => {
+      vi.clearAllMocks()
+      mockUseChatPromptDraft.initial = { message: '', messageRaw: '' }
+      mockChatGenerationStore.resumeWorkflowExecution = vi.fn()
+      mockChatGenerationStore.createChatGeneration = vi.fn()
+    })
+
+    afterEach(() => {
+      mockChatsStore.currentChat = {
+        id: 'chat-1',
+        history: [[{ inProgress: true }]],
+        isInterrupted: false,
+        isWorkflow: false,
+        assistantIds: ['assistant-1'],
+      }
+    })
+
+    it('resumes with an empty submit for a user_token stop', () => {
+      mockChatsStore.currentChat = stoppedChat('user_token', 'AUTHENTICATION_REQUIRED') as any
+      render(<ChatPrompt />)
+
+      fireEvent.click(screen.getByRole('button', { name: /continue/i }))
+
+      expect(mockChatGenerationStore.resumeWorkflowExecution).toHaveBeenCalledOnce()
+      expect(mockChatGenerationStore.createChatGeneration).not.toHaveBeenCalled()
+    })
+
+    it('does not offer Edit Output for a sign-in stop without an interrupted state', () => {
+      mockChatsStore.currentChat = stoppedChat('user_token', 'AUTHENTICATION_REQUIRED') as any
+      render(<ChatPrompt />)
+
+      expect(screen.getByTestId('chat-controls')).toHaveAttribute('data-can-edit-output', 'false')
+    })
+
+    it('keeps the normal prompt for an mcp stop: a new message starts a new run', () => {
+      mockUseChatPromptDraft.initial = { message: 'start again', messageRaw: 'start again' }
+      mockChatsStore.currentChat = stoppedChat('mcp', 'AUTHENTICATION_REQUIRED') as any
+      render(<ChatPrompt />)
+
+      expect(screen.queryByRole('button', { name: /continue/i })).not.toBeInTheDocument()
+      expect(screen.queryByTestId('chat-controls')).not.toBeInTheDocument()
+      fireEvent.click(screen.getByRole('button', { name: /send/i }))
+
+      expect(mockChatGenerationStore.createChatGeneration).toHaveBeenCalledOnce()
+      expect(mockChatGenerationStore.resumeWorkflowExecution).not.toHaveBeenCalled()
+    })
+
+    it('shows no resume mode without a stop kind', () => {
+      mockChatsStore.currentChat = stoppedChat(null, 'In Progress') as any
+      render(<ChatPrompt />)
+
+      expect(screen.queryByRole('button', { name: /continue/i })).not.toBeInTheDocument()
     })
   })
 

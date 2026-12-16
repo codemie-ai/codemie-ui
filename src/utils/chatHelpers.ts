@@ -19,7 +19,7 @@ import {
   isValidImportSourceKind,
   resolveImportDisplay,
 } from '@/constants/chatImportSources'
-import { WORKFLOW_STATUSES } from '@/constants/workflows'
+import { isChatActiveWorkflowStatus } from '@/constants/workflows'
 import type {
   ChatBackend,
   Conversation,
@@ -31,6 +31,7 @@ import type {
 } from '@/types/entity/conversation'
 import { isCodeMinionMessage } from '@/utils/codeminionChat'
 import { minionAssistantSupportsFiles } from '@/utils/minionAssistantSupportsFiles'
+import { getStopKind, getStopNodeName } from '@/utils/workflowStopPayload'
 
 export const transformChatBEtoFE = (chatBE: ChatBackend): Conversation => {
   const importSource = isValidImportSourceKind(chatBE.import_source) ? chatBE.import_source : null
@@ -107,9 +108,6 @@ export const transformWorkflowExecutionHistoryBEtoFE = (
   return history
 }
 
-const isActiveWorkflowTurn = (assistantItem: HistoryItemBackend): boolean =>
-  assistantItem.executionStatus === WORKFLOW_STATUSES.RUNNING
-
 const normaliseThought = (t: ThoughtBackend, isAssistantInProgress: boolean): Thought => ({
   id: t.id,
   author_name: t.author_name,
@@ -133,6 +131,41 @@ const normaliseThought = (t: ThoughtBackend, isAssistantInProgress: boolean): Th
   source: t.source,
 })
 
+/**
+ * Returns the last item per key. The order is the list order: a later item replaces an
+ * earlier item with the same key. Items without a key are skipped.
+ */
+export const latestByKey = <T>(
+  items: readonly T[],
+  keyOf: (item: T) => string | null | undefined
+): Map<string, T> => {
+  const latest = new Map<string, T>()
+  items.forEach((item) => {
+    const key = keyOf(item)
+    if (key) latest.set(key, item)
+  })
+  return latest
+}
+
+/**
+ * The latest assistant turn per executionId, in backend append order. The backend copies the
+ * run's status onto every turn that references the execution, and its resume path appends a
+ * turn that reuses the execution's own historyIndex, so historyIndex order is not enough.
+ * Items of one historyIndex alternate user, assistant, so the odd ones are assistant turns.
+ */
+export const latestTurnPerExecution = (
+  history: readonly HistoryItemBackend[]
+): Map<string, HistoryItemBackend> => {
+  const seenPerIndex = new Map<number, number>()
+  const assistantTurns = history.filter((item) => {
+    if (!Number.isInteger(item.historyIndex)) return false
+    const position = seenPerIndex.get(item.historyIndex) ?? 0
+    seenPerIndex.set(item.historyIndex, position + 1)
+    return position % 2 === 1
+  })
+  return latestByKey(assistantTurns, (item) => item.executionId)
+}
+
 function groupAndTransformHistory(
   history: HistoryItemBackend[],
   {
@@ -154,8 +187,10 @@ function groupAndTransformHistory(
     return acc
   }, {})
 
-  return Object.values(groupedHistory).map((group) =>
-    transformHistoryGroup(group, { assistantData, folder, importSource })
+  const groups = Object.values(groupedHistory)
+  const latestTurns = latestTurnPerExecution(history)
+  return groups.map((group) =>
+    transformHistoryGroup(group, { assistantData, folder, importSource, latestTurns })
   )
 }
 
@@ -165,10 +200,12 @@ function transformHistoryGroup(
     assistantData,
     folder,
     importSource,
+    latestTurns,
   }: {
     assistantData?: AssistantDataBackend[]
     folder?: string
     importSource?: ImportSourceKind | null
+    latestTurns: Map<string, HistoryItemBackend>
   }
 ): any[] {
   // Imported chats (e.g. Claude Desktop) reference an assistant that isn't in the
@@ -187,9 +224,13 @@ function transformHistoryGroup(
     }
     const assistant =
       assistantData?.find((assistant) => assistant.assistant_id === assistantItem.assistantId) ?? {}
+    const supersededExecutionTurn = Boolean(
+      assistantItem.executionId && latestTurns.get(assistantItem.executionId) !== assistantItem
+    )
     const isAssistantInProgress =
-      isActiveWorkflowTurn(assistantItem) ||
-      Boolean(assistantItem.in_progress ?? (assistantItem as any).inProgress ?? false)
+      !supersededExecutionTurn &&
+      (isChatActiveWorkflowStatus(assistantItem.executionStatus) ||
+        Boolean(assistantItem.in_progress ?? (assistantItem as any).inProgress ?? false))
     return {
       request: userItem.message ?? '',
       requestRaw: userItem.messageRaw,
@@ -221,6 +262,9 @@ function transformHistoryGroup(
       stream: null,
       executionId: assistantItem.executionId,
       executionStatus: assistantItem.executionStatus ?? null,
+      stopKind: getStopKind(assistantItem.executionStatus, assistantItem.message),
+      stopNodeName: getStopNodeName(assistantItem.executionStatus, assistantItem.message),
+      supersededExecutionTurn,
       workflowExecutionRef: assistantItem.workflowExecutionRef ?? false,
       stateId: assistantItem.stateId,
       a2uiEnvelopes: assistantItem.a2uiEnvelopes ?? null,

@@ -22,6 +22,8 @@ import type { StatusMap } from './common'
 // high -> low
 const STATE_STATUS_PRIORITY: WorkflowExecutionStatus[] = [
   'Interrupted',
+  'NEEDS_TRIAGE',
+  'RECOVERING',
   'In Progress',
   'Aborted',
   'Failed',
@@ -33,11 +35,9 @@ const STATE_STATUS_PRIORITY: WorkflowExecutionStatus[] = [
  * Select a final status from execution states with the same state_id with specific priority
  */
 export const getPriorityStatus = (statuses: WorkflowExecutionStatus[]): WorkflowExecutionStatus => {
+  const rank = (status: WorkflowExecutionStatus) => STATE_STATUS_PRIORITY.indexOf(status)
   return statuses.reduce(
-    (highest, current) =>
-      STATE_STATUS_PRIORITY.indexOf(current) < STATE_STATUS_PRIORITY.indexOf(highest)
-        ? current
-        : highest,
+    (highest, current) => (rank(current) < rank(highest) ? current : highest),
     'Not Started'
   )
 }

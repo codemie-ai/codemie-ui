@@ -19,7 +19,7 @@ import { describe, it, expect, vi, beforeEach } from 'vitest'
 
 import { ABSENT_VALUE_MARKER } from '@/constants'
 import { WORKFLOW_STATUSES } from '@/constants/workflows'
-import { ExtendedWorkflowExecution } from '@/types/entity/workflow'
+import { ExtendedWorkflowExecution, WorkflowExecutionStatus } from '@/types/entity/workflow'
 
 import WorkflowExecutionInfoPopup from '../WorkflowExecutionInfoPopup'
 
@@ -97,6 +97,23 @@ describe('WorkflowExecutionInfoPopup', () => {
     render(<WorkflowExecutionInfoPopup {...defaultProps} />)
 
     expect(screen.getByText(WORKFLOW_STATUSES.SUCCEEDED)).toBeInTheDocument()
+  })
+
+  it.each([
+    ['RECOVERING', 'bg-interrupted-tertiary', 'bg-interrupted-primary'],
+    ['NEEDS_TRIAGE', 'bg-aborted-tertiary', 'bg-aborted-primary'],
+  ])('renders %s with its status colors', (status, containerClass, dotClass) => {
+    render(
+      <WorkflowExecutionInfoPopup
+        {...defaultProps}
+        execution={{ ...mockExecution, overall_status: status as WorkflowExecutionStatus }}
+      />
+    )
+
+    const badge = screen.getByRole('status', { name: status })
+    expect(badge).toHaveTextContent(status)
+    expect(badge).toHaveClass(containerClass)
+    expect(badge.firstElementChild).toHaveClass(dotClass)
   })
 
   it('displays triggered by information', () => {

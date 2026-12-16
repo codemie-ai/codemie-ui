@@ -1,0 +1,661 @@
+diff --git a/src/constants/workflows.ts b/src/constants/workflows.ts
+index e6825725a..2388804f0 100644
+--- a/src/constants/workflows.ts
++++ b/src/constants/workflows.ts
+@@ -22,8 +22,17 @@ export const WORKFLOW_STATUSES: Record<string, WorkflowExecutionStatus> = {
+   ABORTED: 'Aborted',
+   FAILED: 'Failed',
+   AUTHENTICATION_REQUIRED: 'AUTHENTICATION_REQUIRED',
++  RECOVERING: 'RECOVERING',
++  NEEDS_TRIAGE: 'NEEDS_TRIAGE',
+ }
+ 
++export const isRunningLikeWorkflowStatus = (
++  status: WorkflowExecutionStatus | null | undefined
++): boolean =>
++  status === WORKFLOW_STATUSES.RUNNING ||
++  status === WORKFLOW_STATUSES.RECOVERING ||
++  status === WORKFLOW_STATUSES.NEEDS_TRIAGE
++
+ export const WORKFLOW_FINAL_STATUSES = [
+   WORKFLOW_STATUSES.SUCCEEDED,
+   WORKFLOW_STATUSES.ABORTED,
+diff --git a/src/pages/chat/components/ChatHistory/ChatAiMessage/ChatAiMessage.tsx b/src/pages/chat/components/ChatHistory/ChatAiMessage/ChatAiMessage.tsx
+index 2d8bc0128..14c8958b7 100644
+--- a/src/pages/chat/components/ChatHistory/ChatAiMessage/ChatAiMessage.tsx
++++ b/src/pages/chat/components/ChatHistory/ChatAiMessage/ChatAiMessage.tsx
+@@ -36,7 +36,7 @@ import TruncationBadge from '@/components/TruncationBadge'
+ import { ButtonSize, ButtonType } from '@/constants'
+ import { AvatarType } from '@/constants/avatar'
+ import { WORKFLOW_PROGRESS_RESTORE_FAILED_MESSAGE } from '@/constants/chats'
+-import { WORKFLOW_FINAL_STATUSES, WORKFLOW_STATUSES } from '@/constants/workflows'
++import { isRunningLikeWorkflowStatus, WORKFLOW_FINAL_STATUSES } from '@/constants/workflows'
+ import { useIsMobileLayout } from '@/hooks/useIsMobileLayout'
+ import { useVueRouter } from '@/hooks/useVueRouter'
+ import { chatGenerationStore } from '@/store/chatGeneration'
+@@ -190,7 +190,7 @@ const ChatAiMessage: FC<ChatAiMessageProps> = ({
+     !hasMcpAuthPrompt &&
+     !message.thoughts?.length &&
+     !markdownContent &&
+-    message.executionStatus !== WORKFLOW_STATUSES.RUNNING &&
++    !isRunningLikeWorkflowStatus(message.executionStatus) &&
+     !isTerminalExecution
+ 
+   const processingTime = useMemo(() => {
+diff --git a/src/pages/chat/components/ChatHistory/ChatAiMessage/__tests__/ChatAiMessage.test.tsx b/src/pages/chat/components/ChatHistory/ChatAiMessage/__tests__/ChatAiMessage.test.tsx
+index da87dc4ae..ad75e7f72 100644
+--- a/src/pages/chat/components/ChatHistory/ChatAiMessage/__tests__/ChatAiMessage.test.tsx
++++ b/src/pages/chat/components/ChatHistory/ChatAiMessage/__tests__/ChatAiMessage.test.tsx
+@@ -450,6 +450,25 @@ describe('ChatAiMessage — workflow restore-failed copy', () => {
+     )
+   })
+ 
++  it.each(['RECOVERING', 'NEEDS_TRIAGE'] as const)(
++    'does not show restore-failed copy for an empty %s execution',
++    (status) => {
++      mockChatsStore.currentChat.isWorkflow = true
++      renderMessage(
++        createMessage({
++          response: '',
++          thoughts: [],
++          inProgress: false,
++          executionId: 'exec-1',
++          executionStatus: status,
++        })
++      )
++      expect(screen.getByTestId('markdown')).not.toHaveTextContent(
++        'Workflow progress could not be restored.'
++      )
++    }
++  )
++
+   it('does not show restore-failed copy when an in-progress thought card is present', () => {
+     mockChatsStore.currentChat.isWorkflow = true
+     renderMessage(
+diff --git a/src/pages/chat/hooks/__tests__/useWorkflowExecutionPoll.test.ts b/src/pages/chat/hooks/__tests__/useWorkflowExecutionPoll.test.ts
+index 2320efeba..62fdcadd1 100644
+--- a/src/pages/chat/hooks/__tests__/useWorkflowExecutionPoll.test.ts
++++ b/src/pages/chat/hooks/__tests__/useWorkflowExecutionPoll.test.ts
+@@ -103,6 +103,60 @@ describe('useWorkflowExecutionPoll', () => {
+     expect(mockChatsStore.refreshWorkflowExecutionIds).toHaveBeenCalledWith('chat-1')
+   })
+ 
++  it.each(['RECOVERING', 'NEEDS_TRIAGE'])('polls %s and stops when succeeded', async (status) => {
++    setOpenChat({
++      id: 'chat-1',
++      isWorkflow: true,
++      history: [[{ executionStatus: status, inProgress: false, executionId: 'exec-1' }]],
++    })
++    const { rerender } = renderHook(() => useWorkflowExecutionPoll('chat-1'))
++    await act(async () => {
++      await vi.advanceTimersByTimeAsync(4000)
++    })
++    expect(mockChatsStore.refreshWorkflowExecutionIds).toHaveBeenCalledWith('chat-1')
++
++    setOpenChat({
++      id: 'chat-1',
++      isWorkflow: true,
++      history: [[{ executionStatus: 'Succeeded', inProgress: false, executionId: 'exec-1' }]],
++    })
++    rerender()
++    await act(async () => {
++      await vi.advanceTimersByTimeAsync(20000)
++    })
++    expect(mockChatsStore.refreshWorkflowExecutionIds).toHaveBeenCalledTimes(1)
++  })
++
++  it.each(['RECOVERING', 'NEEDS_TRIAGE'])(
++    'does not poll %s after stop or while streaming',
++    async (status) => {
++      setOpenChat({
++        id: 'chat-1',
++        isWorkflow: true,
++        history: [
++          [
++            { executionStatus: status, generationStopped: true },
++            { executionStatus: status, stream: { isStreaming: true } },
++          ],
++        ],
++      })
++      renderHook(() => useWorkflowExecutionPoll('chat-1'))
++      await act(async () => {
++        await vi.advanceTimersByTimeAsync(4000)
++      })
++      expect(mockChatsStore.refreshWorkflowExecutionIds).not.toHaveBeenCalled()
++    }
++  )
++
++  it.each(['Not Started', 'UNKNOWN'])('does not poll %s', async (status) => {
++    setOpenChat({ id: 'chat-1', isWorkflow: true, history: [[{ executionStatus: status }]] })
++    renderHook(() => useWorkflowExecutionPoll('chat-1'))
++    await act(async () => {
++      await vi.advanceTimersByTimeAsync(4000)
++    })
++    expect(mockChatsStore.refreshWorkflowExecutionIds).not.toHaveBeenCalled()
++  })
++
+   it.each(WORKFLOW_FINAL_STATUSES)(
+     'does not poll a %s run even when a thought is still in_progress (stuck step)',
+     async (status) => {
+diff --git a/src/pages/chat/hooks/useWorkflowExecutionPoll.ts b/src/pages/chat/hooks/useWorkflowExecutionPoll.ts
+index d354de93a..07aa8cd2b 100644
+--- a/src/pages/chat/hooks/useWorkflowExecutionPoll.ts
++++ b/src/pages/chat/hooks/useWorkflowExecutionPoll.ts
+@@ -16,7 +16,7 @@
+ import { useCallback, useMemo } from 'react'
+ import { useSnapshot } from 'valtio'
+ 
+-import { WORKFLOW_STATUSES } from '@/constants/workflows'
++import { isRunningLikeWorkflowStatus } from '@/constants/workflows'
+ import { usePolling } from '@/hooks/usePolling'
+ import { chatsStore } from '@/store/chats'
+ import type { Conversation } from '@/types/entity/conversation'
+@@ -60,7 +60,7 @@ const hasInProgressExecution = (chat: typeof chatsStore.currentChat): boolean =>
+       (message) =>
+         !message.generationStopped &&
+         !isLiveStreaming(message) &&
+-        message.executionStatus === WORKFLOW_STATUSES.RUNNING
++        isRunningLikeWorkflowStatus(message.executionStatus)
+     )
+   )
+ 
+diff --git a/src/pages/workflows/constants.ts b/src/pages/workflows/constants.ts
+index ca1e7aad2..36b53d6e1 100644
+--- a/src/pages/workflows/constants.ts
++++ b/src/pages/workflows/constants.ts
+@@ -20,6 +20,8 @@ export const WORKFLOW_STATUS_BADGE_MAPPING = {
+   Failed: 'error',
+   Succeeded: 'success',
+   AUTHENTICATION_REQUIRED: 'warning',
++  RECOVERING: 'pending',
++  NEEDS_TRIAGE: 'warning',
+   ABORTED: 'warning',
+   Aborted: 'warning',
+ } as const
+diff --git a/src/pages/workflows/details/WorkflowDrawer/WorkflowDrawerList/__tests__/WorkflowDrawerListItem.test.tsx b/src/pages/workflows/details/WorkflowDrawer/WorkflowDrawerList/__tests__/WorkflowDrawerListItem.test.tsx
+index 763a53596..9f537ed29 100644
+--- a/src/pages/workflows/details/WorkflowDrawer/WorkflowDrawerList/__tests__/WorkflowDrawerListItem.test.tsx
++++ b/src/pages/workflows/details/WorkflowDrawer/WorkflowDrawerList/__tests__/WorkflowDrawerListItem.test.tsx
+@@ -18,6 +18,7 @@ import userEvent, { UserEvent } from '@testing-library/user-event'
+ import { describe, it, expect, vi, beforeEach } from 'vitest'
+ 
+ import { TRUNCATION_TOOLTIP_PREFIX } from '@/constants/workflows'
++import { WorkflowExecutionStatus } from '@/types/entity/workflow'
+ import { NodeTypes } from '@/types/workflowEditor'
+ 
+ import WorkflowDrawerListItem from '../WorkflowDrawerListItem'
+@@ -34,6 +35,12 @@ vi.mock('@/assets/icons/status-warning.svg?react', () => ({
+   ),
+ }))
+ 
++vi.mock('@/assets/icons/status-pending.svg?react', () => ({
++  default: ({ className }: { className?: string }) => (
++    <svg data-testid="pending-icon" className={className} />
++  ),
++}))
++
+ vi.mock('../../../WorkflowStateIcon', () => ({
+   default: ({ type, className }: { type: string; className?: string }) => (
+     <svg data-testid="state-icon" data-type={type} className={className} />
+@@ -127,6 +134,14 @@ describe('WorkflowDrawerListItem', () => {
+     expect(screen.getByText('Interrupted')).toBeInTheDocument()
+   })
+ 
++  it.each([
++    ['RECOVERING', 'pending-icon', 'text-interrupted-primary'],
++    ['NEEDS_TRIAGE', 'warning-icon', 'text-aborted-primary'],
++  ])('renders the %s indicator', (status, icon, color) => {
++    render(<WorkflowDrawerListItem {...defaultProps} status={status as WorkflowExecutionStatus} />)
++    expect(screen.getByTestId(icon)).toHaveClass(color)
++  })
++
+   it('displays "Not Started" text for not started status', () => {
+     render(<WorkflowDrawerListItem {...defaultProps} status="Not Started" />)
+ 
+diff --git a/src/pages/workflows/details/WorkflowExecutions/__tests__/WorkflowExecutionsListItem.test.tsx b/src/pages/workflows/details/WorkflowExecutions/__tests__/WorkflowExecutionsListItem.test.tsx
+index 288a6bdf3..a41a7c284 100644
+--- a/src/pages/workflows/details/WorkflowExecutions/__tests__/WorkflowExecutionsListItem.test.tsx
++++ b/src/pages/workflows/details/WorkflowExecutions/__tests__/WorkflowExecutionsListItem.test.tsx
+@@ -18,8 +18,9 @@ import userEvent, { UserEvent } from '@testing-library/user-event'
+ import { BrowserRouter } from 'react-router'
+ import { describe, it, expect, vi, beforeEach } from 'vitest'
+ 
+-import { WORKFLOW_STATUSES } from '@/constants/workflows'
+-import { ExtendedWorkflowExecution } from '@/types/entity/workflow'
++import { WORKFLOW_FINAL_STATUSES, WORKFLOW_STATUSES } from '@/constants/workflows'
++import { WORKFLOW_STATUS_BADGE_MAPPING } from '@/pages/workflows/constants'
++import { ExtendedWorkflowExecution, WorkflowExecutionStatus } from '@/types/entity/workflow'
+ 
+ import WorkflowExecutionsListItem from '../WorkflowExecutionsListItem'
+ 
+@@ -84,6 +85,46 @@ describe('WorkflowExecutionsListItem', () => {
+     expect(screen.getByText('05')).toBeInTheDocument() // index padded
+   })
+ 
++  it.each([
++    ['RECOVERING', 'bg-interrupted-tertiary', 'bg-interrupted-primary'],
++    ['NEEDS_TRIAGE', 'bg-aborted-tertiary', 'bg-aborted-primary'],
++  ])('renders %s with its status colors', (status, containerClass, dotClass) => {
++    render(
++      <WorkflowExecutionsListItem
++        {...defaultProps}
++        execution={{ ...mockExecution, overall_status: status as WorkflowExecutionStatus }}
++      />,
++      { wrapper: Wrapper }
++    )
++
++    const badge = screen.getByRole('status', { name: status })
++    expect(badge).toHaveTextContent(status)
++    expect(badge).toHaveClass(containerClass)
++    expect(badge.firstElementChild).toHaveClass(dotClass)
++  })
++
++  it('preserves the wire and final status contracts and legacy badge variants', () => {
++    expect(WORKFLOW_STATUSES.RECOVERING).toBe('RECOVERING')
++    expect(WORKFLOW_STATUSES.NEEDS_TRIAGE).toBe('NEEDS_TRIAGE')
++    expect(WORKFLOW_FINAL_STATUSES).toEqual([
++      'Succeeded',
++      'Aborted',
++      'Failed',
++      'Interrupted',
++      'AUTHENTICATION_REQUIRED',
++    ])
++    expect(WORKFLOW_STATUS_BADGE_MAPPING).toMatchObject({
++      'In Progress': 'in_progress',
++      'Not Started': 'not_started',
++      Interrupted: 'pending',
++      Failed: 'error',
++      Succeeded: 'success',
++      AUTHENTICATION_REQUIRED: 'warning',
++      ABORTED: 'warning',
++      Aborted: 'warning',
++    })
++  })
++
+   it('applies active styling when isActive is true', () => {
+     const { container } = render(<WorkflowExecutionsListItem {...defaultProps} isActive={true} />, {
+       wrapper: Wrapper,
+diff --git a/src/pages/workflows/details/__tests__/WorkflowExecutionHeader.test.tsx b/src/pages/workflows/details/__tests__/WorkflowExecutionHeader.test.tsx
+index e2b85424b..7c803827a 100644
+--- a/src/pages/workflows/details/__tests__/WorkflowExecutionHeader.test.tsx
++++ b/src/pages/workflows/details/__tests__/WorkflowExecutionHeader.test.tsx
+@@ -19,7 +19,7 @@ import { BrowserRouter } from 'react-router'
+ import { describe, it, expect, vi, beforeEach } from 'vitest'
+ 
+ import { WORKFLOW_STATUSES } from '@/constants/workflows'
+-import { WorkflowExecution } from '@/types/entity/workflow'
++import { WorkflowExecution, WorkflowExecutionStatus } from '@/types/entity/workflow'
+ 
+ import WorkflowExecutionHeader from '../WorkflowExecutionHeader'
+ 
+@@ -122,6 +122,17 @@ describe('WorkflowExecutionHeader', () => {
+     expect(screen.getByText('Abort')).toBeInTheDocument()
+   })
+ 
++  it.each(['RECOVERING', 'NEEDS_TRIAGE'])('allows abort while %s', (status) => {
++    render(
++      <WorkflowExecutionHeader
++        workflow={mockWorkflow}
++        execution={{ ...mockExecution, overall_status: status as WorkflowExecutionStatus }}
++      />,
++      { wrapper: Wrapper }
++    )
++    expect(screen.getByText('Abort')).toBeInTheDocument()
++  })
++
+   it('does not show abort button when execution is succeeded', () => {
+     const succeededExecution = {
+       ...mockExecution,
+diff --git a/src/pages/workflows/details/__tests__/WorkflowExecutionInfoPopup.test.tsx b/src/pages/workflows/details/__tests__/WorkflowExecutionInfoPopup.test.tsx
+index dd4447212..24cc0c178 100644
+--- a/src/pages/workflows/details/__tests__/WorkflowExecutionInfoPopup.test.tsx
++++ b/src/pages/workflows/details/__tests__/WorkflowExecutionInfoPopup.test.tsx
+@@ -18,7 +18,7 @@ import userEvent, { UserEvent } from '@testing-library/user-event'
+ import { describe, it, expect, vi, beforeEach } from 'vitest'
+ 
+ import { WORKFLOW_STATUSES } from '@/constants/workflows'
+-import { ExtendedWorkflowExecution } from '@/types/entity/workflow'
++import { ExtendedWorkflowExecution, WorkflowExecutionStatus } from '@/types/entity/workflow'
+ import { ABSENT_VALUE_MARKER } from '@/utils/analyticsFormatters'
+ 
+ import WorkflowExecutionInfoPopup from '../WorkflowExecutionInfoPopup'
+@@ -99,6 +99,23 @@ describe('WorkflowExecutionInfoPopup', () => {
+     expect(screen.getByText(WORKFLOW_STATUSES.SUCCEEDED)).toBeInTheDocument()
+   })
+ 
++  it.each([
++    ['RECOVERING', 'bg-interrupted-tertiary', 'bg-interrupted-primary'],
++    ['NEEDS_TRIAGE', 'bg-aborted-tertiary', 'bg-aborted-primary'],
++  ])('renders %s with its status colors', (status, containerClass, dotClass) => {
++    render(
++      <WorkflowExecutionInfoPopup
++        {...defaultProps}
++        execution={{ ...mockExecution, overall_status: status as WorkflowExecutionStatus }}
++      />
++    )
++
++    const badge = screen.getByRole('status', { name: status })
++    expect(badge).toHaveTextContent(status)
++    expect(badge).toHaveClass(containerClass)
++    expect(badge.firstElementChild).toHaveClass(dotClass)
++  })
++
+   it('displays triggered by information', () => {
+     render(<WorkflowExecutionInfoPopup {...defaultProps} />)
+ 
+diff --git a/src/pages/workflows/details/hooks/__tests__/useWorkflowData.test.ts b/src/pages/workflows/details/hooks/__tests__/useWorkflowData.test.ts
+index 304639f42..4df622d6b 100644
+--- a/src/pages/workflows/details/hooks/__tests__/useWorkflowData.test.ts
++++ b/src/pages/workflows/details/hooks/__tests__/useWorkflowData.test.ts
+@@ -18,7 +18,7 @@ import { afterEach, beforeEach, describe, expect, it, vi, type MockInstance } fr
+ 
+ import { WORKFLOW_STATUSES } from '@/constants/workflows'
+ import { workflowExecutionsStore } from '@/store/workflowExecutions'
+-import { Workflow, WorkflowExecution } from '@/types/entity/workflow'
++import { Workflow, WorkflowExecution, WorkflowExecutionStatus } from '@/types/entity/workflow'
+ 
+ import { useWorkflowData } from '../useWorkflowData'
+ 
+@@ -136,4 +136,20 @@ describe('useWorkflowData — polling a finished execution whose cost is pending
+ 
+     expect(getExecution).not.toHaveBeenCalled()
+   })
++
++  it.each(['RECOVERING', 'NEEDS_TRIAGE'])(
++    'polls %s until the execution finishes',
++    async (status) => {
++      renderForExecution(createExecution({ overall_status: status as WorkflowExecutionStatus }))
++      served = createExecution({
++        overall_status: WORKFLOW_STATUSES.SUCCEEDED,
++        tokens_usage: SETTLED_COST,
++      })
++
++      await advance(POLL_INTERVAL_MS)
++      expect(getExecution).toHaveBeenCalledWith('wf-1', 'exec-1')
++      await advance(TEN_MINUTES_MS)
++      expect(getExecution).toHaveBeenCalledTimes(1)
++    }
++  )
+ })
+diff --git a/src/pages/workflows/editor/hooks/useWorkflowEditorExecution.ts b/src/pages/workflows/editor/hooks/useWorkflowEditorExecution.ts
+index 2bdcab61d..c7ee5411e 100644
+--- a/src/pages/workflows/editor/hooks/useWorkflowEditorExecution.ts
++++ b/src/pages/workflows/editor/hooks/useWorkflowEditorExecution.ts
+@@ -168,7 +168,9 @@ export const useWorkflowEditorExecution = ({
+       const shouldAddEndNode =
+         overallExecutionStatus &&
+         overallExecutionStatus !== 'In Progress' &&
+-        overallExecutionStatus !== 'Interrupted'
++        overallExecutionStatus !== 'Interrupted' &&
++        overallExecutionStatus !== 'RECOVERING' &&
++        overallExecutionStatus !== 'NEEDS_TRIAGE'
+ 
+       if (shouldAddEndNode && executionStates.length > 0) {
+         const endNodeExists = executionStates.some((s) => s.resolvedId === END_NODE_ID)
+diff --git a/src/pages/workflows/editor/nodes/common.ts b/src/pages/workflows/editor/nodes/common.ts
+index ee2145c5f..bb927c27e 100644
+--- a/src/pages/workflows/editor/nodes/common.ts
++++ b/src/pages/workflows/editor/nodes/common.ts
+@@ -48,8 +48,8 @@ export const getStatusBorderClass = (status?: WorkflowExecutionStatus) => {
+     '!border-failed-primary': status === 'Failed',
+     '!border-in-progress-primary': status === 'In Progress',
+     '!border-aborted-primary': status === 'Aborted',
+-    '!border-interrupted-primary': status === 'Interrupted',
+-    '!border-warning-main': status === 'AUTHENTICATION_REQUIRED',
++    '!border-interrupted-primary': status === 'Interrupted' || status === 'RECOVERING',
++    '!border-warning-main': status === 'AUTHENTICATION_REQUIRED' || status === 'NEEDS_TRIAGE',
+   })
+ }
+ 
+@@ -63,6 +63,8 @@ export const getEdgeStatusClass = (status?: WorkflowExecutionStatus) => {
+     Aborted: 'xyflow-edge__edge-path_aborted',
+     Interrupted: 'xyflow-edge__edge-path_interrupted',
+     AUTHENTICATION_REQUIRED: 'xyflow-edge__edge-path_interrupted',
++    RECOVERING: 'xyflow-edge__edge-path_interrupted',
++    NEEDS_TRIAGE: 'xyflow-edge__edge-path_interrupted',
+   }
+ 
+   return statusMap[status] ?? ''
+diff --git a/src/types/entity/workflow.ts b/src/types/entity/workflow.ts
+index 7ede14b72..bb632e744 100644
+--- a/src/types/entity/workflow.ts
++++ b/src/types/entity/workflow.ts
+@@ -74,6 +74,8 @@ export type WorkflowExecutionStatus =
+   | 'Aborted'
+   | 'Interrupted'
+   | 'AUTHENTICATION_REQUIRED'
++  | 'RECOVERING'
++  | 'NEEDS_TRIAGE'
+ 
+ export interface WorkflowExecutionTokensUsage {
+   input_tokens: number
+diff --git a/src/utils/__tests__/chatHelpers.test.ts b/src/utils/__tests__/chatHelpers.test.ts
+index b87728e0f..0a09e7aa3 100644
+--- a/src/utils/__tests__/chatHelpers.test.ts
++++ b/src/utils/__tests__/chatHelpers.test.ts
+@@ -336,6 +336,17 @@ describe('transformChatBEtoFE', () => {
+     expect(message.thoughts![0]!.aborted).toBe(false)
+   })
+ 
++  it.each(['RECOVERING', 'NEEDS_TRIAGE'])(
++    'keeps a %s workflow turn active between steps',
++    (status) => {
++      const result = transformChatBEtoFE(
++        workflowHistoryChat({ executionStatus: status, in_progress: false, thoughts: [] })
++      )
++      expect(result.history[0]![0]!.inProgress).toBe(true)
++      expect(result.history[0]![0]!.executionStatus).toBe(status)
++    }
++  )
++
+   it('does not treat a succeeded workflow turn as in progress', () => {
+     const result = transformChatBEtoFE(
+       workflowHistoryChat({
+diff --git a/src/utils/chatHelpers.ts b/src/utils/chatHelpers.ts
+index 26e30a910..7e7b17fb6 100644
+--- a/src/utils/chatHelpers.ts
++++ b/src/utils/chatHelpers.ts
+@@ -19,7 +19,7 @@ import {
+   isValidImportSourceKind,
+   resolveImportDisplay,
+ } from '@/constants/chatImportSources'
+-import { WORKFLOW_STATUSES } from '@/constants/workflows'
++import { isRunningLikeWorkflowStatus } from '@/constants/workflows'
+ import type {
+   ChatBackend,
+   Conversation,
+@@ -103,7 +103,7 @@ export const transformWorkflowExecutionHistoryBEtoFE = (
+ }
+ 
+ const isActiveWorkflowTurn = (assistantItem: HistoryItemBackend): boolean =>
+-  assistantItem.executionStatus === WORKFLOW_STATUSES.RUNNING
++  isRunningLikeWorkflowStatus(assistantItem.executionStatus)
+ 
+ function groupAndTransformHistory(
+   history: HistoryItemBackend[],
+diff --git a/src/utils/workflowEditor/helpers/executions/__tests__/buildStatesStatusMap.test.ts b/src/utils/workflowEditor/helpers/executions/__tests__/buildStatesStatusMap.test.ts
+index 57984ad87..d5dba68f9 100644
+--- a/src/utils/workflowEditor/helpers/executions/__tests__/buildStatesStatusMap.test.ts
++++ b/src/utils/workflowEditor/helpers/executions/__tests__/buildStatesStatusMap.test.ts
+@@ -54,6 +54,16 @@ describe('getPriorityStatus', () => {
+   ] as const)('picks the higher-priority status from %s', (pair, expected) => {
+     expect(getPriorityStatus([...pair])).toBe(expected)
+   })
++
++  it.each(['RECOVERING', 'NEEDS_TRIAGE'] as const)(
++    'ranks %s like In Progress without changing the selected value',
++    (status) => {
++      expect(getPriorityStatus([status, 'Interrupted'])).toBe('Interrupted')
++      expect(getPriorityStatus(['Failed', status])).toBe(status)
++      expect(getPriorityStatus([status, 'In Progress'])).toBe(status)
++      expect(getPriorityStatus(['In Progress', status])).toBe('In Progress')
++    }
++  )
+ })
+ 
+ // ---------------------------------------------------------------------------
+diff --git a/src/utils/workflowEditor/helpers/executions/buildStatesStatusMap.ts b/src/utils/workflowEditor/helpers/executions/buildStatesStatusMap.ts
+index 47432fd03..1801faaef 100644
+--- a/src/utils/workflowEditor/helpers/executions/buildStatesStatusMap.ts
++++ b/src/utils/workflowEditor/helpers/executions/buildStatesStatusMap.ts
+@@ -33,11 +33,12 @@ const STATE_STATUS_PRIORITY: WorkflowExecutionStatus[] = [
+  * Select a final status from execution states with the same state_id with specific priority
+  */
+ export const getPriorityStatus = (statuses: WorkflowExecutionStatus[]): WorkflowExecutionStatus => {
++  const rank = (status: WorkflowExecutionStatus) =>
++    STATE_STATUS_PRIORITY.indexOf(
++      status === 'RECOVERING' || status === 'NEEDS_TRIAGE' ? 'In Progress' : status
++    )
+   return statuses.reduce(
+-    (highest, current) =>
+-      STATE_STATUS_PRIORITY.indexOf(current) < STATE_STATUS_PRIORITY.indexOf(highest)
+-        ? current
+-        : highest,
++    (highest, current) => (rank(current) < rank(highest) ? current : highest),
+     'Not Started'
+   )
+ }
+diff --git a/src/utils/workflowEditor/helpers/executions/groupIterationStates.ts b/src/utils/workflowEditor/helpers/executions/groupIterationStates.ts
+index 7fb551f20..a26aff937 100644
+--- a/src/utils/workflowEditor/helpers/executions/groupIterationStates.ts
++++ b/src/utils/workflowEditor/helpers/executions/groupIterationStates.ts
+@@ -121,7 +121,11 @@ const calculateIteratorStatus = (
+   }
+ 
+   // Check for in-progress state
+-  if (statuses.includes('In Progress')) {
++  if (
++    statuses.includes('In Progress') ||
++    statuses.includes('RECOVERING') ||
++    statuses.includes('NEEDS_TRIAGE')
++  ) {
+     return 'In Progress'
+   }
+ 
+diff --git a/src/pages/workflows/editor/hooks/__tests__/useWorkflowEditorExecution.test.ts b/src/pages/workflows/editor/hooks/__tests__/useWorkflowEditorExecution.test.ts
+new file mode 100644
+index 000000000..1a46481e2
+--- /dev/null
++++ b/src/pages/workflows/editor/hooks/__tests__/useWorkflowEditorExecution.test.ts
+@@ -0,0 +1,47 @@
++// Copyright 2026 EPAM Systems, Inc. ("EPAM")
++//
++// Licensed under the Apache License, Version 2.0 (the "License");
++// you may not use this file except in compliance with the License.
++// You may obtain a copy of the License at
++//
++//     http://www.apache.org/licenses/LICENSE-2.0
++//
++// Unless required by applicable law or agreed to in writing, software
++// distributed under the License is distributed on an "AS IS" BASIS,
++// WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
++// See the License for the specific language governing permissions and
++// limitations under the License.
++//
++
++import { renderHook } from '@testing-library/react'
++import { describe, expect, it } from 'vitest'
++
++import {
++  configState,
++  execState,
++  xyEdge,
++  xyNode,
++} from '@/utils/workflowEditor/helpers/executions/__tests__/factories'
++
++import { useWorkflowEditorExecution } from '../useWorkflowEditorExecution'
++
++describe('useWorkflowEditorExecution', () => {
++  it.each([
++    ['RECOVERING', undefined],
++    ['NEEDS_TRIAGE', undefined],
++    ['Succeeded', 'Succeeded'],
++  ] as const)('synthesizes END only when %s is terminal', (status, expected) => {
++    const { result } = renderHook(() =>
++      useWorkflowEditorExecution({
++        executionEnabled: true,
++        executionStates: [execState({ resolvedId: 'A' })],
++        executionActiveStateId: null,
++        overallExecutionStatus: status,
++        configStates: [configState({ id: 'A', next: 'end' }), configState({ id: 'end' })],
++        nodes: [xyNode('start'), xyNode('A'), xyNode('end')],
++        edges: [xyEdge('start', 'A'), xyEdge('A', 'end')],
++      })
++    )
++    expect(result.current.statesStatusMap.get('end')).toBe(expected)
++  })
++})
+diff --git a/src/pages/workflows/editor/nodes/__tests__/common.test.ts b/src/pages/workflows/editor/nodes/__tests__/common.test.ts
+new file mode 100644
+index 000000000..90eab8fdb
+--- /dev/null
++++ b/src/pages/workflows/editor/nodes/__tests__/common.test.ts
+@@ -0,0 +1,28 @@
++// Copyright 2026 EPAM Systems, Inc. ("EPAM")
++//
++// Licensed under the Apache License, Version 2.0 (the "License");
++// you may not use this file except in compliance with the License.
++// You may obtain a copy of the License at
++//
++//     http://www.apache.org/licenses/LICENSE-2.0
++//
++// Unless required by applicable law or agreed to in writing, software
++// distributed under the License is distributed on an "AS IS" BASIS,
++// WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
++// See the License for the specific language governing permissions and
++// limitations under the License.
++//
++
++import { describe, expect, it } from 'vitest'
++
++import { getEdgeStatusClass, getStatusBorderClass } from '../common'
++
++describe('graph status styles', () => {
++  it.each([
++    ['RECOVERING', '!border-interrupted-primary', 'xyflow-edge__edge-path_interrupted'],
++    ['NEEDS_TRIAGE', '!border-warning-main', 'xyflow-edge__edge-path_interrupted'],
++  ] as const)('styles %s', (status, border, edge) => {
++    expect(getStatusBorderClass(status)).toBe(border)
++    expect(getEdgeStatusClass(status)).toBe(edge)
++  })
++})
+diff --git a/src/utils/workflowEditor/helpers/executions/__tests__/groupIterationStates.test.ts b/src/utils/workflowEditor/helpers/executions/__tests__/groupIterationStates.test.ts
+new file mode 100644
+index 000000000..a1625b020
+--- /dev/null
++++ b/src/utils/workflowEditor/helpers/executions/__tests__/groupIterationStates.test.ts
+@@ -0,0 +1,34 @@
++// Copyright 2026 EPAM Systems, Inc. ("EPAM")
++//
++// Licensed under the Apache License, Version 2.0 (the "License");
++// you may not use this file except in compliance with the License.
++// You may obtain a copy of the License at
++//
++//     http://www.apache.org/licenses/LICENSE-2.0
++//
++// Unless required by applicable law or agreed to in writing, software
++// distributed under the License is distributed on an "AS IS" BASIS,
++// WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
++// See the License for the specific language governing permissions and
++// limitations under the License.
++//
++
++import { describe, expect, it } from 'vitest'
++
++import { execState } from './factories'
++import { groupIterationStates } from '../groupIterationStates'
++
++describe('groupIterationStates', () => {
++  it.each(['RECOVERING', 'NEEDS_TRIAGE'] as const)(
++    'treats a %s child as active and preserves failure priority',
++    (status) => {
++      const child = execState({ resolvedId: 'child', name: 'child', status })
++      const config = [{ id: 'child', next: { meta_iter_state_id: 'iterator' } }]
++      expect(groupIterationStates([child], config)[0].status).toBe('In Progress')
++      expect(
++        groupIterationStates([child, { ...child, id: 'failed', status: 'Failed' }], config)[0]
++          .status
++      ).toBe('Failed')
++    }
++  )
++})

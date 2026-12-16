@@ -93,7 +93,8 @@ const collectIterationItems = (
 
 /**
  * Calculates the status of an iterator based on its children's statuses.
- * Uses priority order: Failed > Aborted > Interrupted > In Progress > Succeeded > Not Started
+ * Uses priority order: Failed > Aborted > Interrupted > NEEDS_TRIAGE > RECOVERING > In Progress > Succeeded > Not Started
+ * This order differs from STATE_STATUS_PRIORITY in buildStatesStatusMap.ts on purpose (pre-existing).
  *
  * @param items - Array of child states from an iteration
  * @returns The calculated status for the iterator parent
@@ -120,10 +121,9 @@ const calculateIteratorStatus = (
     return 'Interrupted'
   }
 
-  // Check for in-progress state
-  if (statuses.includes('In Progress')) {
-    return 'In Progress'
-  }
+  if (statuses.includes('NEEDS_TRIAGE')) return 'NEEDS_TRIAGE'
+  if (statuses.includes('RECOVERING')) return 'RECOVERING'
+  if (statuses.includes('In Progress')) return 'In Progress'
 
   // If all succeeded, then succeeded
   if (statuses.every((status) => status === 'Succeeded')) {

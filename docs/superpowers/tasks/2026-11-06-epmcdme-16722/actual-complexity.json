@@ -1,0 +1,27 @@
+{
+  "schema": 1,
+  "generated": "2026-11-09T00:00:00Z",
+  "dimensions": {
+    "component_scope":      { "score": 5, "label": "XL" },
+    "requirements_clarity": { "score": 2, "label": "S" },
+    "technical_risk":       { "score": 3, "label": "M" },
+    "file_change_estimate": { "score": 6, "label": "XXL" },
+    "dependencies":         { "score": 1, "label": "XS" },
+    "affected_layers":      { "score": 2, "label": "S" }
+  },
+  "total": 19,
+  "size": "M",
+  "band_range": "15-20",
+  "files_changed": 28,
+  "routing": "brainstorming",
+  "key_reasoning": [
+    { "dimension": "component_scope", "reason": "Base L: the change reaches many components in two subsystems. In chat: ChatAiMessage, the useWorkflowExecutionPoll hook, the chats store (refresh merge of a lagging GET) and the chatGeneration store (keeps partial text when a workflow stream closes). In workflows: the status badge mapping, WorkflowDrawer and its list item, the editor execution hook, node and edge status classes, and the buildStatesStatusMap and groupIterationStates graph helpers. Bumped to XL because the new isRunningLikeWorkflowStatus helper lives in the shared constants/workflows.ts module, and chatHelpers.ts also changed. Each edit is small, so this score overstates the effort." },
+    { "dimension": "file_change_estimate", "reason": "28 files changed: 14 source files, 11 modified test files and 3 new test files (useWorkflowEditorExecution.test.ts, nodes/common.test.ts, groupIterationStates.test.ts). They sit across src/constants, src/types, src/store, src/utils and src/pages/{chat,workflows}. This is above the 16-file XXL threshold. About half the count is tests, and most source edits are only a few lines." },
+    { "dimension": "technical_risk", "reason": "M. Some status-mapping work is copy and adapt. The real risk is race handling in the polling merge (a lagging running-state GET must not revive a finished turn, and a terminal status must win) and in keeping streamed text when the reader closes. That needed a second review round. The edge cases are covered by extending existing test suites, so the edge-case bump does not apply. No security surface." },
+    { "dimension": "requirements_clarity", "reason": "S. The story names the two new statuses and the running-like behaviour clearly. The review findings were about implementation, not requirements." }
+  ],
+  "red_flags_applied": [
+    "Component Scope bumped from L to XL: touches core shared utilities (constants/workflows.ts helper, chatHelpers.ts) and affects several workflows (chat streaming, chat polling, workflow drawer, execution graph editor)"
+  ],
+  "split_recommendation": null
+}

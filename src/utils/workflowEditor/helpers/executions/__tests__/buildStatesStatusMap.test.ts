@@ -54,6 +54,21 @@ describe('getPriorityStatus', () => {
   ] as const)('picks the higher-priority status from %s', (pair, expected) => {
     expect(getPriorityStatus([...pair])).toBe(expected)
   })
+
+  it('prioritizes triage over recovery regardless of order', () => {
+    expect(getPriorityStatus(['RECOVERING', 'NEEDS_TRIAGE'])).toBe('NEEDS_TRIAGE')
+    expect(getPriorityStatus(['NEEDS_TRIAGE', 'RECOVERING'])).toBe('NEEDS_TRIAGE')
+  })
+
+  it.each(['RECOVERING', 'NEEDS_TRIAGE'] as const)(
+    'prioritizes %s over ordinary progress',
+    (status) => {
+      expect(getPriorityStatus([status, 'Interrupted'])).toBe('Interrupted')
+      expect(getPriorityStatus(['Failed', status])).toBe(status)
+      expect(getPriorityStatus([status, 'In Progress'])).toBe(status)
+      expect(getPriorityStatus(['In Progress', status])).toBe(status)
+    }
+  )
 })
 
 // ---------------------------------------------------------------------------

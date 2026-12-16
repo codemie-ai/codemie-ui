@@ -16,6 +16,7 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
 import { GENERATION_CANCELLED_MESSAGE } from '@/constants/chats'
+import { isChatActiveWorkflowStatus } from '@/constants/workflows'
 import type { ChatRequest } from '@/types/chatGeneration'
 import type { Conversation, ChatMessage } from '@/types/entity/conversation'
 import { ThoughtAuthorType } from '@/types/entity/conversation'
@@ -78,6 +79,7 @@ vi.mock('@/utils/watchSignInWindow', () => ({ watchSignInWindow: () => () => und
 
 vi.mock('@/utils/helpers', () => ({
   fileToBase64: vi.fn(),
+  sleep: vi.fn().mockResolvedValue(undefined),
 }))
 
 vi.mock('@/utils/toaster', () => ({
@@ -155,6 +157,7 @@ describe('chatGenerationStore', () => {
   beforeEach(async () => {
     vi.clearAllMocks()
     vi.restoreAllMocks()
+    mockChatsStore.refreshWorkflowExecutionIds.mockReset()
     mockChatsStore.currentChat = null
     const { chatGenerationStore } = await import('@/store/chatGeneration')
     chatGenerationStore.chatAbortControllers = {}
@@ -1114,6 +1117,156 @@ describe('chatGenerationStore', () => {
 
       expect(historyItem.response).not.toBe('/Empty message/')
       expect(historyItem.response).toBeUndefined()
+    })
+
+    it('releases a closed unterminated workflow stream and preserves its buffered text', async () => {
+      const historyItem = createHistoryItem()
+      const chat = createChat(historyItem)
+      chat.isWorkflow = true
+      mockChatsStore.currentChat = chat
+      mockChatsStore.refreshWorkflowExecutionIds.mockResolvedValue(undefined)
+      const reader = {
+        read: vi
+          .fn()
+          .mockResolvedValueOnce({
+            done: false,
+            value: JSON.stringify({ generated_chunk: 'partial', last: false }),
+          })
+          .mockResolvedValue({ done: true }),
+        cancel: vi.fn(),
+      } as unknown as ReadableStreamDefaultReader
+      const { chatGenerationStore } = await import('@/store/chatGeneration')
+      await chatGenerationStore._handleStreamResponse(reader, historyItem, chat, new Date())
+      expect(historyItem.stream).toBeNull()
+      expect(historyItem.response).toBe('partial')
+      expect(historyItem.processingTime).toBeUndefined()
+      expect(mockChatsStore.refreshWorkflowExecutionIds).toHaveBeenCalledWith('chat-1')
+    })
+
+    const unterminatedReader = () =>
+      ({
+        read: vi
+          .fn()
+          .mockResolvedValueOnce({
+            done: false,
+            value: JSON.stringify({ generated_chunk: 'partial', last: false }),
+          })
+          .mockResolvedValue({ done: true }),
+        cancel: vi.fn(),
+      } as unknown as ReadableStreamDefaultReader)
+
+    it('ends a closed workflow turn and keeps its text when the refresh fails', async () => {
+      const historyItem = createHistoryItem()
+      const chat = createChat(historyItem)
+      chat.isWorkflow = true
+      mockChatsStore.currentChat = chat
+      mockChatsStore.refreshWorkflowExecutionIds.mockRejectedValue(new Error('network'))
+      const consoleError = vi.spyOn(console, 'error').mockImplementation(() => undefined)
+
+      const { chatGenerationStore } = await import('@/store/chatGeneration')
+      await chatGenerationStore._handleStreamResponse(
+        unterminatedReader(),
+        historyItem,
+        chat,
+        new Date()
+      )
+
+      expect(historyItem.inProgress).toBe(false)
+      expect(historyItem.stream).toBeNull()
+      expect(historyItem.response).toBe('partial')
+      expect(consoleError).toHaveBeenCalled()
+    })
+
+    it('retries the refresh of a closed workflow turn and leaves the poll to start when it passes', async () => {
+      const historyItem = createHistoryItem()
+      const chat = createChat(historyItem)
+      chat.isWorkflow = true
+      mockChatsStore.currentChat = chat
+      mockChatsStore.refreshWorkflowExecutionIds
+        .mockRejectedValueOnce(new Error('pod restarting'))
+        .mockImplementationOnce(async () => {
+          historyItem.executionStatus = 'RECOVERING'
+        })
+      vi.spyOn(console, 'error').mockImplementation(() => undefined)
+
+      const { chatGenerationStore } = await import('@/store/chatGeneration')
+      await chatGenerationStore._handleStreamResponse(
+        unterminatedReader(),
+        historyItem,
+        chat,
+        new Date()
+      )
+
+      expect(mockChatsStore.refreshWorkflowExecutionIds).toHaveBeenCalledTimes(2)
+      expect(historyItem.inProgress).toBe(true)
+      expect(isChatActiveWorkflowStatus(historyItem.executionStatus)).toBe(true)
+    })
+
+    it('ends a closed workflow turn after every refresh attempt failed, keeping its text', async () => {
+      vi.mocked((await import('@/utils/helpers')).sleep).mockClear()
+      const historyItem = createHistoryItem()
+      const chat = createChat(historyItem)
+      chat.isWorkflow = true
+      mockChatsStore.currentChat = chat
+      mockChatsStore.refreshWorkflowExecutionIds.mockRejectedValue(new Error('network'))
+      vi.spyOn(console, 'error').mockImplementation(() => undefined)
+
+      const { chatGenerationStore } = await import('@/store/chatGeneration')
+      await chatGenerationStore._handleStreamResponse(
+        unterminatedReader(),
+        historyItem,
+        chat,
+        new Date()
+      )
+
+      expect(mockChatsStore.refreshWorkflowExecutionIds).toHaveBeenCalledTimes(5)
+      expect(historyItem.inProgress).toBe(false)
+      expect(historyItem.response).toBe('partial')
+      const { sleep } = await import('@/utils/helpers')
+      expect(vi.mocked(sleep).mock.calls.map(([ms]) => ms)).toEqual([1000, 2000, 4000, 8000])
+    })
+
+    it('stops streamed step cards when the refresh of a closed workflow turn fails', async () => {
+      const historyItem = createHistoryItem()
+      historyItem.thoughts = [
+        { id: 'step-1', message: 'working', in_progress: true, children: [] },
+      ] as any
+      const chat = createChat(historyItem)
+      chat.isWorkflow = true
+      mockChatsStore.currentChat = chat
+      mockChatsStore.refreshWorkflowExecutionIds.mockRejectedValue(new Error('network'))
+      vi.spyOn(console, 'error').mockImplementation(() => undefined)
+
+      const { chatGenerationStore } = await import('@/store/chatGeneration')
+      await chatGenerationStore._handleStreamResponse(
+        unterminatedReader(),
+        historyItem,
+        chat,
+        new Date()
+      )
+
+      expect(historyItem.inProgress).toBe(false)
+      expect(historyItem.thoughts![0]!.in_progress).toBe(false)
+    })
+
+    it('does not refresh workflow progress for a non-workflow unterminated stream', async () => {
+      const historyItem = createHistoryItem()
+      const chat = createChat(historyItem)
+      mockChatsStore.currentChat = chat
+      mockChatsStore.refreshWorkflowExecutionIds.mockRejectedValue(new Error('network'))
+
+      const { chatGenerationStore } = await import('@/store/chatGeneration')
+      await chatGenerationStore._handleStreamResponse(
+        unterminatedReader(),
+        historyItem,
+        chat,
+        new Date()
+      )
+
+      expect(mockChatsStore.refreshWorkflowExecutionIds).not.toHaveBeenCalled()
+      // A non-workflow send stream that closes without `last` stays a kept entry: the chat's
+      // state settles it, not the stream close
+      expect(historyItem.inProgress).toBe(true)
     })
 
     it('still refreshes workflow progress when the stream completes normally', async () => {

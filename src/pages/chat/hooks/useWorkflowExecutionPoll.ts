@@ -16,10 +16,11 @@
 import { useCallback, useMemo } from 'react'
 import { useSnapshot } from 'valtio'
 
-import { WORKFLOW_STATUSES } from '@/constants/workflows'
+import { isChatActiveWorkflowStatus } from '@/constants/workflows'
 import { usePolling } from '@/hooks/usePolling'
 import { chatsStore } from '@/store/chats'
 import type { Conversation } from '@/types/entity/conversation'
+import { latestByKey } from '@/utils/chatHelpers'
 
 const WORKFLOW_CHAT_POLL_INTERVAL_MS = 4000
 const WORKFLOW_CHAT_POLL_IDLE_BACKOFF = { threshold: 3, multiplier: 2, maxInterval: 30_000 }
@@ -51,18 +52,28 @@ const progressSignature = (chat: Conversation): string =>
     ),
   })
 
+type HistoryMessage = Conversation['history'][number][number]
+
 const isLiveStreaming = (message: { stream?: unknown }): boolean => Boolean(message.stream)
 
-// executionStatus alone decides liveness: the backend copies the run's status onto every turn.
-const hasInProgressExecution = (chat: typeof chatsStore.currentChat): boolean =>
-  !!chat?.history?.some((group) =>
-    group.some(
-      (message) =>
-        !message.generationStopped &&
-        !isLiveStreaming(message) &&
-        message.executionStatus === WORKFLOW_STATUSES.RUNNING
-    )
+// The backend copies the run's status onto every turn that references the execution, so an
+// older turn keeps a running-like status after the run ends. Only the latest turn per
+// executionId decides liveness. Hydrated turns carry the transform's verdict
+// (supersededExecutionTurn, from backend append order); among the rest, local turns included,
+// the later turn in the history wins, by the same latestByKey rule.
+const hasInProgressExecution = (chat: typeof chatsStore.currentChat): boolean => {
+  const candidates: HistoryMessage[] = (chat?.history?.flat() ?? []).filter(
+    (message) => !message.supersededExecutionTurn
   )
+  const latestTurns = latestByKey<HistoryMessage>(candidates, (message) => message.executionId)
+  return candidates.some(
+    (message) =>
+      (!message.executionId || latestTurns.get(message.executionId) === message) &&
+      !message.generationStopped &&
+      !isLiveStreaming(message) &&
+      isChatActiveWorkflowStatus(message.executionStatus)
+  )
+}
 
 export const useWorkflowExecutionPoll = (chatId: string | undefined): void => {
   const { currentChat } = useSnapshot(chatsStore)

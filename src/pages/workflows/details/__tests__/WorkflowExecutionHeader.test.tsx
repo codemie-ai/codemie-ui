@@ -19,7 +19,7 @@ import { BrowserRouter } from 'react-router'
 import { describe, it, expect, vi, beforeEach } from 'vitest'
 
 import { WORKFLOW_STATUSES } from '@/constants/workflows'
-import { WorkflowExecution } from '@/types/entity/workflow'
+import { WorkflowExecution, WorkflowExecutionStatus } from '@/types/entity/workflow'
 
 import WorkflowExecutionHeader from '../WorkflowExecutionHeader'
 
@@ -119,6 +119,17 @@ describe('WorkflowExecutionHeader', () => {
       wrapper: Wrapper,
     })
 
+    expect(screen.getByText('Abort')).toBeInTheDocument()
+  })
+
+  it.each(['RECOVERING', 'NEEDS_TRIAGE'])('allows abort while %s', (status) => {
+    render(
+      <WorkflowExecutionHeader
+        workflow={mockWorkflow}
+        execution={{ ...mockExecution, overall_status: status as WorkflowExecutionStatus }}
+      />,
+      { wrapper: Wrapper }
+    )
     expect(screen.getByText('Abort')).toBeInTheDocument()
   })
 

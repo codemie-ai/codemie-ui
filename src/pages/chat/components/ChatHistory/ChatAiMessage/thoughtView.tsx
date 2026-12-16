@@ -26,6 +26,7 @@ import { chatGenerationStore } from '@/store/chatGeneration'
 import { ToolCallAction } from '@/types/chatGeneration'
 import { ChatMessage, Thought } from '@/types/entity/conversation'
 import { canDecide, collectDecidableSteps, findPath, nextUndecidedStep } from '@/utils/thoughtTree'
+import { toThoughtName } from '@/utils/workflowStopPayload'
 
 import { applyCodeMinionView } from './thoughtView.codeminion'
 
@@ -37,6 +38,8 @@ interface ThoughtViewOptions {
   canShowDecision: boolean
   // Local Allow/Deny choices per waiting step id, before the batch is sent
   choices: Record<string, ToolCallAction>
+  // Set while the run waits for a sign-in: the raw node name from the stop payload
+  stoppedStepName?: string | null
   // How the message's own assistant shows its steps (messageFeatures(chat, message).stepView)
   stepView?: string
   // The message is the chat's latest entry while a CodeMinion question is open
@@ -141,6 +144,7 @@ export const createThoughtView = ({
   hideToolOutputs,
   canShowDecision,
   choices,
+  stoppedStepName,
   stepView,
   openQuestion = false,
 }: ThoughtViewOptions): ((thought: Thought) => ThoughtView) => {
@@ -160,6 +164,16 @@ export const createThoughtView = ({
 
   // A sent step's chain stays open and not Success while the step runs; then normal statuses apply
   const runningAncestorIds = message.inProgress ? collectRunningAncestorIds(thoughts) : new Set()
+
+  // A sign-in stop leaves the stopped step with no error or abort flag, so it would read Success.
+  // The payload names the node raw. A live thought carries the backend's title-cased name, a
+  // reloaded one the raw state id, so both sides are normalised. A step that is not found gets no
+  // override. A step can repeat in one turn: the last one stopped.
+  const stoppedThoughtName = stoppedStepName ? toThoughtName(stoppedStepName) : null
+  const stoppedStepId = stoppedThoughtName
+    ? (thoughts ?? []).findLast((t) => toThoughtName(t.author_name ?? '') === stoppedThoughtName)
+        ?.id
+    : undefined
 
   // One decision per click, the same for an assistant's tool call and a CodeMinion approval: the
   // store sends it and shows a refusal, the buttons are released on it; the view scrolls on
@@ -210,6 +224,10 @@ export const createThoughtView = ({
       !hasOwnStatus &&
       (waitingAncestorIds.has(thought.id) || !thought.message)
     ) {
+      view.status = WAITING_THOUGHT_STATUS
+    }
+
+    if (thought.id === stoppedStepId && !hasOwnStatus && !view.status) {
       view.status = WAITING_THOUGHT_STATUS
     }
 

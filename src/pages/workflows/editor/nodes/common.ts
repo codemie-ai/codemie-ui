@@ -52,8 +52,8 @@ export const getStatusBorderClass = (status?: WorkflowExecutionStatus) => {
     '!border-failed-primary': status === 'Failed',
     '!border-in-progress-primary': status === 'In Progress',
     '!border-aborted-primary': status === 'Aborted',
-    '!border-interrupted-primary': status === 'Interrupted',
-    '!border-warning-main': status === 'AUTHENTICATION_REQUIRED',
+    '!border-interrupted-primary': status === 'Interrupted' || status === 'RECOVERING',
+    '!border-warning-main': status === 'AUTHENTICATION_REQUIRED' || status === 'NEEDS_TRIAGE',
   })
 }
 
@@ -67,6 +67,8 @@ export const getEdgeStatusClass = (status?: WorkflowExecutionStatus) => {
     Aborted: 'xyflow-edge__edge-path_aborted',
     Interrupted: 'xyflow-edge__edge-path_interrupted',
     AUTHENTICATION_REQUIRED: 'xyflow-edge__edge-path_interrupted',
+    RECOVERING: 'xyflow-edge__edge-path_interrupted',
+    NEEDS_TRIAGE: 'xyflow-edge__edge-path_interrupted',
   }
 
   return statusMap[status] ?? ''

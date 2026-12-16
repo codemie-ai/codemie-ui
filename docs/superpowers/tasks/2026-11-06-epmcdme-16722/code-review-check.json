@@ -1,0 +1,23 @@
+{
+  "decision": "approve",
+  "rationale": "All 8 prior blocking findings (CR-001..CR-008) are resolved in the source at code HEAD 028105d8a, each with a matching regression test; no new findings are raised because the check round verifies prior ids only. business_review and standards_review are carried forward from the final round; the brief was written to code-review-brief.local.md.",
+  "confidence": "high",
+  "risk_flags": ["breaking-change"],
+  "business_review": [],
+  "standards_review": [
+    { "kind": "commit-format", "status": "na", "notes": "No commits exist between the supplied HEAD baseline and HEAD; the frozen review scope consists of worktree changes." },
+    { "kind": "code-quality", "status": "na", "notes": "The prescribed guide .ai-run/guides/standards/code-quality.md is absent." },
+    { "kind": "security", "status": "pass", "notes": "Reviewed the frozen scope, including all three untracked tests; scoped file hashes match the frozen artifact. No security-patterns checklist violation was introduced." }
+  ],
+  "findings": [],
+  "finding_status": [
+    { "id": "CR-001", "status": "resolved", "notes": "chatGeneration.ts preserveClosedWorkflowStream keeps partial text and sets stream=null after an unterminated workflow reader closes, so hasInProgressExecution can enable polling; covered in chatGeneration.test.ts." },
+    { "id": "CR-002", "status": "resolved", "notes": "workflowExecutionPoll.integration.test.tsx drives the real chatsStore refresh with mocked API responses for RECOVERING and NEEDS_TRIAGE through Succeeded." },
+    { "id": "CR-003", "status": "resolved", "notes": "WorkflowDrawer.tsx loading and empty-state guards use isRunningLikeWorkflowStatus; WorkflowDrawer.test.tsx covers both statuses." },
+    { "id": "CR-004", "status": "resolved", "notes": "WorkflowDrawerListItem.tsx renders visible 'Recovering' and 'Needs triage' text; covered in WorkflowDrawerListItem.test.tsx." },
+    { "id": "CR-005", "status": "resolved", "notes": "chats.ts mergeEmptyResponseTurn applies a terminal status and clears inProgress despite an empty GET response; running status cannot revive a finished turn; tests added." },
+    { "id": "CR-006", "status": "resolved", "notes": "chatHelpers.test.ts asserts in_progress:true and aborted:false for an active thought under RECOVERING and NEEDS_TRIAGE." },
+    { "id": "CR-007", "status": "resolved", "notes": "chatHelpers.ts treats a running-like turn as active only when it is the latest turn for its executionId (latestTurns map)." },
+    { "id": "CR-008", "status": "resolved", "notes": "groupIterationStates.ts calculateIteratorStatus returns NEEDS_TRIAGE / RECOVERING ahead of In Progress, with mixed-status priority tests." }
+  ]
+}

@@ -15,6 +15,7 @@
 
 import { useMemo } from 'react'
 
+import { isRunningLikeWorkflowStatus } from '@/constants/workflows'
 import { ExtendedWorkflowExecutionState, WorkflowExecutionStatus } from '@/types/entity'
 import { WorkflowEdge, WorkflowNode } from '@/types/workflowEditor/base'
 import { StateConfiguration } from '@/types/workflowEditor/configuration'
@@ -172,7 +173,7 @@ export const useWorkflowEditorExecution = ({
       // 2. Add END node when execution has terminal status and parents have status
       const shouldAddEndNode =
         overallExecutionStatus &&
-        overallExecutionStatus !== 'In Progress' &&
+        !isRunningLikeWorkflowStatus(overallExecutionStatus) &&
         overallExecutionStatus !== 'Interrupted'
 
       if (shouldAddEndNode && executionStates.length > 0) {

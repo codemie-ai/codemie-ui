@@ -79,6 +79,8 @@ export type WorkflowExecutionStatus =
   | 'Aborted'
   | 'Interrupted'
   | 'AUTHENTICATION_REQUIRED'
+  | 'RECOVERING'
+  | 'NEEDS_TRIAGE'
 
 export interface WorkflowExecutionTokensUsage {
   input_tokens: number

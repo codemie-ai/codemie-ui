@@ -51,18 +51,26 @@ describe('workflowExecutionsStore.resumeWorkflowExecution', () => {
       'encoded-url-2',
     ])
 
-    expect(api.put).toHaveBeenCalledWith('v1/workflows/wf-1/executions/exec-1/resume', {
-      user_input: 'my message',
-      file_names: ['encoded-url-1', 'encoded-url-2'],
-    })
+    expect(api.put).toHaveBeenCalledWith(
+      'v1/workflows/wf-1/executions/exec-1/resume',
+      {
+        user_input: 'my message',
+        file_names: ['encoded-url-1', 'encoded-url-2'],
+      },
+      { skipErrorHandling: true }
+    )
   })
 
   it('sends only user_input when no fileNames provided', async () => {
     await workflowExecutionsStore.resumeWorkflowExecution('wf-1', 'exec-1', 'msg only')
 
-    expect(api.put).toHaveBeenCalledWith('v1/workflows/wf-1/executions/exec-1/resume', {
-      user_input: 'msg only',
-    })
+    expect(api.put).toHaveBeenCalledWith(
+      'v1/workflows/wf-1/executions/exec-1/resume',
+      {
+        user_input: 'msg only',
+      },
+      { skipErrorHandling: true }
+    )
   })
 
   it('sends only file_names when no userInput provided', async () => {
@@ -70,15 +78,21 @@ describe('workflowExecutionsStore.resumeWorkflowExecution', () => {
       'encoded-url-1',
     ])
 
-    expect(api.put).toHaveBeenCalledWith('v1/workflows/wf-1/executions/exec-1/resume', {
-      file_names: ['encoded-url-1'],
-    })
+    expect(api.put).toHaveBeenCalledWith(
+      'v1/workflows/wf-1/executions/exec-1/resume',
+      {
+        file_names: ['encoded-url-1'],
+      },
+      { skipErrorHandling: true }
+    )
   })
 
   it('sends undefined body when neither userInput nor fileNames provided', async () => {
     await workflowExecutionsStore.resumeWorkflowExecution('wf-1', 'exec-1')
 
-    expect(api.put).toHaveBeenCalledWith('v1/workflows/wf-1/executions/exec-1/resume', undefined)
+    expect(api.put).toHaveBeenCalledWith('v1/workflows/wf-1/executions/exec-1/resume', undefined, {
+      skipErrorHandling: true,
+    })
   })
 
   describe('stale state regression', () => {
@@ -147,6 +161,70 @@ describe('workflowExecutionsStore.resumeWorkflowExecution', () => {
       expect(api.get).toHaveBeenCalledWith(expect.stringContaining('/states'), {
         skipErrorHandling: true,
       })
+    })
+
+    it('reads the execution once more while it is still AUTHENTICATION_REQUIRED', async () => {
+      const statuses = ['AUTHENTICATION_REQUIRED', 'In Progress']
+      vi.mocked(api.get).mockImplementation((url: string) => {
+        calls.push(url)
+        if (url.includes('/states')) {
+          return Promise.resolve({
+            status: 200,
+            json: () => Promise.resolve({ data: [gatedState], pagination }),
+          }) as any
+        }
+        return Promise.resolve({
+          status: 200,
+          json: () =>
+            Promise.resolve({
+              id: 'exec-1',
+              execution_id: 'exec-1',
+              overall_status: statuses.shift(),
+            }),
+        }) as any
+      })
+
+      await workflowExecutionsStore.resumeWorkflowExecution('wf-1', 'exec-1')
+
+      const executionReads = calls.filter((u) => u === 'v1/workflows/wf-1/executions/exec-1')
+      expect(executionReads).toHaveLength(2)
+      expect(workflowExecutionsStore.execution?.overall_status).toBe('In Progress')
+    })
+
+    it('resolves the resume when the second execution read fails', async () => {
+      const response = { json: vi.fn() }
+      vi.mocked(api.put).mockResolvedValueOnce(response as any)
+      let reads = 0
+      vi.mocked(api.get).mockImplementation((url: string) => {
+        if (url.includes('/states')) {
+          return Promise.resolve({
+            status: 200,
+            json: () => Promise.resolve({ data: [gatedState], pagination }),
+          }) as any
+        }
+        reads += 1
+        if (reads > 1) return Promise.reject(new Error('read failed'))
+        return Promise.resolve({
+          status: 200,
+          json: () =>
+            Promise.resolve({
+              id: 'exec-1',
+              execution_id: 'exec-1',
+              overall_status: 'AUTHENTICATION_REQUIRED',
+            }),
+        }) as any
+      })
+
+      await expect(workflowExecutionsStore.resumeWorkflowExecution('wf-1', 'exec-1')).resolves.toBe(
+        response
+      )
+    })
+
+    it('reads the execution only once when it left AUTHENTICATION_REQUIRED', async () => {
+      await workflowExecutionsStore.resumeWorkflowExecution('wf-1', 'exec-1')
+
+      const executionReads = calls.filter((u) => u === 'v1/workflows/wf-1/executions/exec-1')
+      expect(executionReads).toHaveLength(1)
     })
 
     it('does not refresh when another execution was opened during the delay', async () => {

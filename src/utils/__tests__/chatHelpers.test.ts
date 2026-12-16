@@ -338,6 +338,147 @@ describe('transformChatBEtoFE', () => {
     expect(message.thoughts![0]!.aborted).toBe(false)
   })
 
+  it.each(['RECOVERING'])('keeps a %s workflow turn active between steps', (status) => {
+    const result = transformChatBEtoFE(
+      workflowHistoryChat({ executionStatus: status, in_progress: false, thoughts: [] })
+    )
+    expect(result.history[0]![0]!.inProgress).toBe(true)
+    expect(result.history[0]![0]!.executionStatus).toBe(status)
+  })
+
+  // NEEDS_TRIAGE waits for an operator, so the chat stops its spinner but keeps the status.
+  it('does not keep a NEEDS_TRIAGE workflow turn active', () => {
+    const message = transformChatBEtoFE(
+      workflowHistoryChat({ executionStatus: WORKFLOW_STATUSES.NEEDS_TRIAGE, in_progress: false })
+    ).history[0][0]
+    expect(message.inProgress).toBe(false)
+    expect(message.executionStatus).toBe(WORKFLOW_STATUSES.NEEDS_TRIAGE)
+    expect(message.thoughts![0]).toMatchObject({ in_progress: false, aborted: true })
+  })
+
+  it.each(['RECOVERING'])('preserves active %s thought flags', (status) => {
+    const message = transformChatBEtoFE(workflowHistoryChat({ executionStatus: status }))
+      .history[0][0]
+    expect(message.thoughts![0]).toMatchObject({ in_progress: true, aborted: false })
+  })
+
+  it.each(['RECOVERING'] as const)('activates only the latest turn of a %s execution', (status) => {
+    const chat = workflowHistoryChat({
+      executionStatus: status,
+      message: 'previous answer',
+      responseTime: 4,
+    })
+    chat.history.push(
+      { historyIndex: 1, message: 'next', date: '2024-01-02', executionId: null },
+      {
+        historyIndex: 1,
+        message: '',
+        date: '2024-01-02',
+        executionId: 'exec-1',
+        workflowExecutionRef: true,
+        executionStatus: status,
+        thoughts: [{ id: 'next', message: '', in_progress: true }],
+      }
+    )
+    const result = transformChatBEtoFE(chat)
+    expect(result.history[0][0]).toMatchObject({
+      response: 'previous answer',
+      inProgress: false,
+      processingTime: 4,
+    })
+    expect(result.history[1][0]).toMatchObject({ inProgress: true, executionStatus: status })
+    expect(result.history[1][0].thoughts![0]).toMatchObject({ in_progress: true, aborted: false })
+  })
+
+  const pushInProgressTurn = (chat: ChatBackend, executionId: string) =>
+    chat.history.push(
+      { historyIndex: 1, message: 'next', date: '2024-01-02', executionId: null },
+      {
+        historyIndex: 1,
+        message: '',
+        date: '2024-01-02',
+        executionId,
+        workflowExecutionRef: true,
+        executionStatus: WORKFLOW_STATUSES.RUNNING,
+        thoughts: [],
+      }
+    )
+
+  it('activates only the latest In Progress turn of a shared execution', () => {
+    const chat = workflowHistoryChat({ message: 'previous answer' })
+    pushInProgressTurn(chat, 'exec-1')
+    const result = transformChatBEtoFE(chat)
+    expect(result.history[0][0].inProgress).toBe(false)
+    expect(result.history[1][0].inProgress).toBe(true)
+  })
+
+  it('keeps two different In Progress executions both active', () => {
+    const chat = workflowHistoryChat()
+    pushInProgressTurn(chat, 'exec-2')
+    const result = transformChatBEtoFE(chat)
+    expect(result.history[0][0].inProgress).toBe(true)
+    expect(result.history[1][0].inProgress).toBe(true)
+  })
+
+  // The backend resume path appends a turn that reuses the execution's own historyIndex,
+  // so append order, not historyIndex, decides which turn of an execution is the latest.
+  const resumedExecutionChat = (): ChatBackend =>
+    ({
+      id: 'wf-1',
+      conversation_name: 'WF',
+      assistant_ids: [],
+      initial_assistant_id: '',
+      assistant_data: [],
+      is_workflow: true,
+      history: [
+        { historyIndex: 0, message: 'u0', date: '2024-01-01', executionId: null },
+        {
+          historyIndex: 0,
+          message: 'a0',
+          date: '2024-01-01',
+          executionId: 'exec-a',
+          executionStatus: WORKFLOW_STATUSES.SUCCEEDED,
+        },
+        { historyIndex: 1, message: 'u1', date: '2024-01-02', executionId: null },
+        {
+          historyIndex: 1,
+          message: 'b1',
+          date: '2024-01-02',
+          executionId: 'exec-b',
+          executionStatus: WORKFLOW_STATUSES.SUCCEEDED,
+        },
+        { historyIndex: 2, message: 'u2', date: '2024-01-03', executionId: null },
+        {
+          historyIndex: 2,
+          message: 'c2',
+          date: '2024-01-03',
+          executionId: 'exec-c',
+          executionStatus: WORKFLOW_STATUSES.RUNNING,
+          thoughts: [{ id: 'c-step', message: '', in_progress: true }],
+        },
+        { historyIndex: 1, message: 'resume', date: '2024-01-04', executionId: null },
+        {
+          historyIndex: 1,
+          message: '',
+          date: '2024-01-04',
+          executionId: 'exec-c',
+          executionStatus: WORKFLOW_STATUSES.RUNNING,
+          thoughts: [{ id: 'r-step', message: '', in_progress: true }],
+        },
+      ],
+    } as ChatBackend)
+
+  it('activates the resume turn appended last, even with a lower historyIndex', () => {
+    const result = transformChatBEtoFE(resumedExecutionChat())
+    const resumeTurn = result.history[1][1]
+    const olderTurn = result.history[2][0]
+    expect(resumeTurn.request).toBe('resume')
+    expect(resumeTurn.inProgress).toBe(true)
+    expect(resumeTurn.thoughts![0]).toMatchObject({ in_progress: true, aborted: false })
+    expect(olderTurn.inProgress).toBe(false)
+    expect(olderTurn.executionStatus).toBe(WORKFLOW_STATUSES.RUNNING)
+  })
+
   it('does not treat a succeeded workflow turn as in progress', () => {
     const result = transformChatBEtoFE(
       workflowHistoryChat({

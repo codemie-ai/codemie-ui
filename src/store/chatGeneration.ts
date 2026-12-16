@@ -21,7 +21,11 @@ import type { A2uiActionEnvelope, A2uiDataModel } from '@/a2ui/types'
 import { ROLE_USER, workspaceSendRefusalText } from '@/constants'
 import { GENERATION_CANCELLED_MESSAGE } from '@/constants/chats'
 import { FEATURE_FLAGS } from '@/constants/featureFlags'
-import { WORKFLOW_STATE_EVENT_INTERRUPTED, WORKFLOW_STATUSES } from '@/constants/workflows'
+import {
+  WORKFLOW_STATE_EVENT_INTERRUPTED,
+  WORKFLOW_STATUSES,
+  isChatActiveWorkflowStatus,
+} from '@/constants/workflows'
 import {
   ChatRequest,
   HistoryMessage,
@@ -45,7 +49,12 @@ import {
   MCPAuthInitiateResponse,
   MCPAuthRecoverableStatus,
 } from '@/types/entity/mcpAuth'
-import api, { ABORT_ERROR, DEFAULT_ERROR_MESSAGE } from '@/utils/api'
+import api, {
+  ABORT_ERROR,
+  DEFAULT_ERROR_MESSAGE,
+  formatErrorMessage,
+  StreamOptions,
+} from '@/utils/api'
 import { emptyAnswerOptions, isAgentEmptyAnswer, isEmptyAnswerTurn } from '@/utils/chatEmptyAnswer'
 import { transformChatHistoryFEtoBE } from '@/utils/chatHelpers'
 import {
@@ -60,7 +69,7 @@ import { isProcessStep } from '@/utils/codeminionSteps'
 import { ConfluenceConnectRequired, parseConfluenceConnectRequired } from '@/utils/confluenceAuth'
 import { isChatContextualNamingEnabled, isFeatureEnabled } from '@/utils/featureFlags'
 import { GitLabConnectRequired, parseGitLabConnectRequired } from '@/utils/gitlabAuth'
-import { fileToBase64 } from '@/utils/helpers'
+import { fileToBase64, sleep } from '@/utils/helpers'
 import { JiraConnectRequired, parseJiraConnectRequired } from '@/utils/jiraAuth'
 import { isAuthenticatingGateRow, parseMCPAuthRequiredErrorPayload } from '@/utils/mcpAuth'
 import {
@@ -178,7 +187,11 @@ interface ChatGenerationStoreType {
     displayText: string,
     replaceHistoryIndex?: number
   ) => Promise<void>
-  resumeWorkflowExecution: (userInput?: string, fileNames?: string[]) => Promise<void>
+  resumeWorkflowExecution: (
+    userInput?: string,
+    fileNames?: string[],
+    executionId?: string
+  ) => Promise<void>
   abortWorkflowChat: (chatId: string) => Promise<void>
   updateWorkflowChatOutput: (chatId: string, output: string) => Promise<{ message: string } | void>
   getAuthenticatingPromptIds: (chatId: string) => string[]
@@ -623,6 +636,62 @@ const extractServerDuration = (payload: any): number | undefined => {
   return typeof duration === 'number' ? duration : undefined
 }
 
+// Preserve partial text and stop the typing timer once an unterminated reader closes.
+const preserveClosedWorkflowStream = (historyItem: ChatMessage): void => {
+  const stream = historyItem.stream as Stream | null | undefined
+  if (!stream) return
+  const partialText = stream.stream + stream.streamBuffer
+  if (partialText) historyItem.response = partialText
+  stream.finish()
+  historyItem.stream = null
+}
+
+const WORKFLOW_REFRESH_ATTEMPTS = 5
+const WORKFLOW_REFRESH_BACKOFF_MS = 1000
+
+// The refresh can fail while the pod that served the stream restarts, so retry it with a doubling
+// pause (1, 2, 4, 8 s). Returns false when every attempt failed.
+const refreshWorkflowExecutionIdsWithRetry = async (
+  chatId: string,
+  attempt = 1
+): Promise<boolean> => {
+  try {
+    await chatsStore.refreshWorkflowExecutionIds(chatId)
+    return true
+  } catch (error) {
+    console.error(error)
+    if (attempt >= WORKFLOW_REFRESH_ATTEMPTS) return false
+    await sleep(WORKFLOW_REFRESH_BACKOFF_MS * 2 ** (attempt - 1))
+    return refreshWorkflowExecutionIdsWithRetry(chatId, attempt + 1)
+  }
+}
+
+// Workflow part of a finished stream: execution id, id refresh, interrupted flag.
+const finalizeWorkflowTurn = async (
+  response: any,
+  historyItem: ChatMessage,
+  chat: Conversation,
+  finishThoughts: (historyItem: ChatMessage) => void
+): Promise<void> => {
+  if (response?.workflow_execution_id) {
+    historyItem.executionId = response.workflow_execution_id
+  }
+  if (!response?.aborted && !historyItem.generationStopped) {
+    const refreshed = await refreshWorkflowExecutionIdsWithRetry(chat.id)
+    // Without a running-like status the poll hook never starts, so nothing else
+    // would clear the spinner of a closed stream. Keep its partial response.
+    if (
+      !refreshed &&
+      historyItem.inProgress &&
+      !isChatActiveWorkflowStatus(historyItem.executionStatus)
+    ) {
+      historyItem.inProgress = false
+      finishThoughts(historyItem)
+    }
+  }
+  chat.isInterrupted = response?.workflow_state?.event_type === WORKFLOW_STATE_EVENT_INTERRUPTED
+}
+
 const finalizeFailedRequest = (historyItem: ChatMessage, startTime: Date): void => {
   historyItem.inProgress = false
   historyItem.stream = null
@@ -920,6 +989,21 @@ const persistNewChatSettings = (
   saveChatContextOverride(chatId, userId, contextOverride ?? null)
   saveChatContextOverride('', userId, null)
 }
+
+// Extra api.stream arguments: a workflow resume turns off the generic "Failed to generate answer"
+// toast, because it reports its own failure.
+const resumeStreamArgs = (data: ChatRequest): [StreamOptions] | [] =>
+  data.resumeExecution ? [{ errorToast: false }] : []
+
+// The backend refusal text of a resume-execution call, or null when the error carries none
+// (network failure, abort).
+const toResumeRefusalText = (error: any): string | null => {
+  const body = error?.parsedError ?? (isPlainObject(error?.error) ? error.error : null)
+  return body ? formatErrorMessage({ error: body }, true, true) : null
+}
+
+const isClientErrorStatus = (status: unknown): boolean =>
+  typeof status === 'number' && status >= 400 && status < 500
 
 // Creates the not-yet-saved chat and carries over what the user picked on it.
 const createPendingChat = async (
@@ -1711,30 +1795,62 @@ export const chatGenerationStore = proxy<ChatGenerationStoreType>({
     }
   },
 
-  async resumeWorkflowExecution(userInput?: string, fileNames?: string[]) {
+  async resumeWorkflowExecution(userInput?: string, fileNames?: string[], executionId?: string) {
     const chat = chatsStore.currentChat
     if (!chat) return Promise.resolve()
 
     chat.isInterrupted = false
 
-    const lastHistoryIndex = chat.history.length - 1
-    const lastMessageIndex = chat.history[lastHistoryIndex].length - 1
-    const lastHistoryItem = chat.history[lastHistoryIndex][lastMessageIndex]
+    // The message the user acted on; without an id (or a match) the last message.
+    let targetHistoryIndex = chat.history.length - 1
+    let targetMessageIndex = chat.history[targetHistoryIndex].length - 1
+    if (executionId) {
+      chat.history.forEach((turn, historyIndex) =>
+        turn.forEach((item, messageIndex) => {
+          if (item.executionId === executionId) {
+            targetHistoryIndex = historyIndex
+            targetMessageIndex = messageIndex
+          }
+        })
+      )
+    }
+    const targetItem = chat.history[targetHistoryIndex][targetMessageIndex]
 
-    lastHistoryItem.thoughts?.forEach((thought) => {
+    targetItem.thoughts?.forEach((thought) => {
       if (thought.interrupted) thought.interrupted = false
     })
-
-    const lastMessage = chat.history.at(-1)?.at(-1)
 
     const data: ChatRequest = {
       conversationId: chat.id,
       resumeExecution: true,
-      workflowId: lastMessage?.assistantId ?? undefined,
-      executionId: lastMessage?.executionId ?? undefined,
+      workflowId: targetItem.assistantId ?? undefined,
+      executionId: targetItem.executionId ?? undefined,
       ...(userInput ? { resumeExecutionInput: userInput } : {}),
       ...(fileNames?.length ? { resumeExecutionFileNames: fileNames } : {}),
     } as ChatRequest
+
+    // Leaving the stop state is optimistic; a refused resume puts it back.
+    const previousStatus = targetItem.executionStatus
+    const previousStopKind = targetItem.stopKind
+    if (targetItem.stopKind) {
+      targetItem.stopKind = null
+      targetItem.executionStatus = WORKFLOW_STATUSES.RUNNING
+    }
+
+    const send = async (historyIndex: number, messageIndex: number) => {
+      // Take the item from the store: the proxied entry, not the plain object that was pushed.
+      const historyItem = chat.history[historyIndex][messageIndex]
+      const startTime = new Date()
+      try {
+        await chatGenerationStore._sendRequest(chat, historyIndex, messageIndex, data)
+      } catch (error: any) {
+        targetItem.executionStatus = previousStatus
+        targetItem.stopKind = previousStopKind
+        if (userInput) chatGenerationStore._removeOptimisticTurn(historyItem, chat)
+        finalizeFailedRequest(historyItem, startTime)
+        toaster.error(toResumeRefusalText(error) ?? DEFAULT_ERROR_MESSAGE)
+      }
+    }
 
     if (userInput) {
       const newHistoryItem: ChatMessage = {
@@ -1743,19 +1859,19 @@ export const chatGenerationStore = proxy<ChatGenerationStoreType>({
         requestRaw: userInput,
         createdAt: new Date().toISOString(),
         inProgress: true,
-        assistantId: lastHistoryItem.assistantId,
-        assistant: lastHistoryItem.assistant,
+        assistantId: targetItem.assistantId,
+        assistant: targetItem.assistant,
         executionId: null,
         ...(fileNames?.length ? { fileNames } : {}),
       }
       chat.history.push([newHistoryItem])
       const newHistoryIndex = chat.history.length - 1
-      return chatGenerationStore._sendRequest(chat, newHistoryIndex, 0, data)
+      return send(newHistoryIndex, 0)
     }
 
-    if (fileNames?.length) lastHistoryItem.fileNames = fileNames
-    lastHistoryItem.inProgress = true
-    return chatGenerationStore._sendRequest(chat, lastHistoryIndex, lastMessageIndex, data)
+    if (fileNames?.length) targetItem.fileNames = fileNames
+    targetItem.inProgress = true
+    return send(targetHistoryIndex, targetMessageIndex)
   },
 
   // Decides one waiting step through the conversation's decide endpoint, the same for every
@@ -2034,7 +2150,13 @@ export const chatGenerationStore = proxy<ChatGenerationStoreType>({
     let reader: ReadableStreamDefaultReader | Response
 
     try {
-      reader = await api.stream(endpoint, requestData, abortController, method ?? 'POST')
+      reader = await api.stream(
+        endpoint,
+        requestData,
+        abortController,
+        method ?? 'POST',
+        ...resumeStreamArgs(data)
+      )
     } catch (error: any) {
       // The send carried the whole turn: one state read settles what the chat shows next
       conversationEventsStore.refreshState(chat)
@@ -2046,6 +2168,11 @@ export const chatGenerationStore = proxy<ChatGenerationStoreType>({
       chatGenerationStore._clearPendingRenameForFirstMessage(chat, historyIndex, messageIndex)
 
       if (applyAuthGate(historyItem, error, startTime)) return
+
+      // A workflow resume reports a refusal itself (one toast, no error text in the turn).
+      // Only a 4xx answer is a refusal; a network or 5xx failure takes the ordinary error path.
+      if (data.resumeExecution && error?.name !== ABORT_ERROR && isClientErrorStatus(error?.status))
+        throw error
 
       await chatGenerationStore._handleRequestError(historyItem, error, startTime, chat)
       return
@@ -2326,16 +2453,13 @@ export const chatGenerationStore = proxy<ChatGenerationStoreType>({
       )
     } else {
       applyStreamedResponse(historyItem, response)
+      if (chat.isWorkflow) preserveClosedWorkflowStream(historyItem)
     }
 
     if (chat.isWorkflow) {
-      if (response?.workflow_execution_id) {
-        historyItem.executionId = response.workflow_execution_id
-      }
-      if (!response?.aborted && !historyItem.generationStopped) {
-        await chatsStore.refreshWorkflowExecutionIds(chat.id).catch(console.error)
-      }
-      chat.isInterrupted = response?.workflow_state?.event_type === WORKFLOW_STATE_EVENT_INTERRUPTED
+      await finalizeWorkflowTurn(response, historyItem, chat, (item) =>
+        chatGenerationStore._finishThoughts(item)
+      )
     }
 
     // The LLM-generated name (EPMCDME-11647) lands seconds after the stream

@@ -55,6 +55,7 @@ import type { CodeMinionPromptMode } from '@/utils/codeminionChat'
 import { collectDecidableSteps } from '@/utils/thoughtTree'
 import toaster from '@/utils/toaster'
 import { cn } from '@/utils/utils'
+import { isContinueModeStop } from '@/utils/workflowStopPayload'
 
 import ChatPromptDatasourcesButton from './ChatPromptDatasourcesButton'
 import ChatPromptFileUpload from './ChatPromptFileUpload'
@@ -260,7 +261,13 @@ const ChatPrompt: FC<ChatPromptProps> = ({
   const isInProgress = currentChat?.history.flat().some((m) => m.inProgress) || isRetrying
   // Interrupted mode (Continue, ChatControls, workflow resume) exists for workflow chats only;
   // an assistant chat with interrupted thoughts keeps the normal prompt
-  const isInterrupted = !!currentChat?.isWorkflow && !!currentChat?.isInterrupted
+  const lastMessage = currentChat?.history.at(-1)?.at(-1)
+  // A run stopped for the user's own sign-in resumes through the same Continue action. An MCP
+  // stop keeps the normal prompt; its Resume button lives in the chat message.
+  const isInterrupted =
+    !!currentChat?.isWorkflow &&
+    (!!currentChat?.isInterrupted ||
+      isContinueModeStop(lastMessage?.executionStatus, lastMessage?.stopKind))
   const onAddFiles = resolveFileHandler(canAttachFiles, fileUpload.addFiles)
   // Blocked while any waiting step the user decides exists in the last entry (spec rule 8)
   const isToolCallPending =
@@ -430,7 +437,9 @@ const ChatPrompt: FC<ChatPromptProps> = ({
 
   return (
     <div className={cn('relative w-full z-20', resizable && 'h-full flex flex-col')}>
-      {isInterrupted && <ChatControls chatId={currentChat!.id} />}
+      {isInterrupted && (
+        <ChatControls chatId={currentChat!.id} canEditOutput={!!currentChat?.isInterrupted} />
+      )}
       <div
         className={cn(
           'w-full flex flex-col px-6 overflow-y-auto z-10',

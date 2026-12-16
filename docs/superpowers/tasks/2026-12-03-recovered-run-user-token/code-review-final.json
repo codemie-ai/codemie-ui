@@ -1,0 +1,219 @@
+{
+  "schema": "sdlc-factory/code-review-final@1",
+  "passed": true,
+  "decision": "approve",
+  "gate_decision": {
+    "gate": "code-review.check",
+    "decision": "approve",
+    "source": "hitl",
+    "rationale": "check round approve, CR-001..CR-005 resolved"
+  },
+  "gates": [
+    {
+      "gate": "code-review.final",
+      "decision": "request-changes",
+      "source": "hitl",
+      "rationale": "fix all chosen: CR-001..CR-005 fix-now"
+    },
+    {
+      "gate": "code-review.check",
+      "decision": "approve",
+      "source": "hitl",
+      "rationale": "check round approve, CR-001..CR-005 resolved"
+    }
+  ],
+  "reviewed_head": "37e91f1f96f4a2cebf8e56ab7121572265b58e41",
+  "rounds": [
+    "final",
+    "check"
+  ],
+  "rationale": "The one blocking finding (CR-001) is resolved: source at HEAD and the added _sendRequest-level tests cover the errorToast:false option and the refusal rethrow. All four advisory fix-set ids are also resolved. Runtime toaster text-vs-HTML check stays pending-stage-7.",
+  "confidence": "medium",
+  "check_confidence": "high",
+  "risk_flags": [
+    "auth"
+  ],
+  "open": 0,
+  "closed": {
+    "fixed": 1,
+    "moot": 0,
+    "decided": 0,
+    "wont_fix": 0
+  },
+  "findings": [
+    {
+      "id": "CR-001",
+      "kind": "code",
+      "severity": "major",
+      "triage": "patch",
+      "file": "src/store/chatGeneration.ts",
+      "line": 1891,
+      "title": "Resume refusal wiring in _sendRequest untested",
+      "problem": "resumeStreamArgs sets errorToast:false for resumeExecution and _sendRequest rethrows non-abort errors for resumeExecution. The new tests replace _sendRequest with a mock, so this wiring is never exercised; existing resumeErrors tests cover only the tool-call resume path.",
+      "impact": "If the errorToast flag or the rethrow is dropped, a refused resume shows two toasts or writes error text into the turn, and the new tests still pass. This is a missing test for changed behaviour (AC5).",
+      "recommendation": "Add a _sendRequest-level test: data.resumeExecution=true, api.stream rejects with a parsedError; assert api.stream options equal {errorToast:false}, the error propagates, and _handleRequestError is not called.",
+      "status": "resolved",
+      "check_notes": "chatGeneration.resumeErrors.test.ts now calls _sendRequest with resumeExecution, asserts api.stream options {errorToast:false}, rethrow and no _handleRequestError. Source: chatGeneration.ts:824 and :1896.",
+      "fix": {
+        "change": "Added _sendRequest-level tests for the resume refusal wiring (errorToast:false, rethrow, no _handleRequestError)",
+        "test": "chatGeneration.resumeErrors.test.ts"
+      },
+      "disposition": {
+        "rationale": "fix all chosen",
+        "source": "hitl",
+        "action": "fix-now"
+      }
+    },
+    {
+      "id": "CR-002",
+      "kind": "code",
+      "severity": "minor",
+      "triage": "advisory",
+      "file": "src/pages/workflows/WorkflowDetailsPage.tsx",
+      "line": 67,
+      "title": "Signed-in banner state never cleared on repeat stop",
+      "problem": "signedInExecutionId is keyed by execution id and never cleared, so a second stop on the same execution after sign-in shows 'Signed in. Resume the run.'",
+      "impact": "Narrow trigger: the same run must stop again after an MCP sign-in. Resume is never gated, so the user can still act; only the text is stale.",
+      "recommendation": "Clear signedInExecutionId when overall_status leaves AUTHENTICATION_REQUIRED.",
+      "status": "resolved",
+      "check_notes": "WorkflowDetailsPage.tsx:71 clears signedInExecutionId when status leaves AUTHENTICATION_REQUIRED.",
+      "fix": {
+        "change": "Clear signedInExecutionId when status leaves AUTHENTICATION_REQUIRED",
+        "test": "n/a"
+      },
+      "disposition": {
+        "rationale": "fix all chosen",
+        "source": "hitl",
+        "action": "fix-now"
+      }
+    },
+    {
+      "id": "CR-003",
+      "kind": "code",
+      "severity": "minor",
+      "triage": "advisory",
+      "file": "src/store/chatGeneration.ts",
+      "line": 1494,
+      "title": "Any non-abort stream error rolls back to waiting state",
+      "problem": "The send catch restores stopKind/status and toasts for every non-abort error, not only refusals. A mid-stream failure after the server accepted the resume is shown as a refusal.",
+      "impact": "Narrow trigger: network drop or 5xx after acceptance; the next refresh re-syncs status from the server.",
+      "recommendation": "Restore only for a 4xx refusal received before any stream event.",
+      "status": "resolved",
+      "check_notes": "chatGeneration.ts:1896 rethrows only for 4xx status; other errors take the ordinary error path; test added.",
+      "fix": {
+        "change": "Rethrow resume errors for the rollback path only for 4xx statuses; others take the ordinary error path",
+        "test": "chatGeneration.resumeErrors.test.ts"
+      },
+      "disposition": {
+        "rationale": "fix all chosen",
+        "source": "hitl",
+        "action": "fix-now"
+      }
+    },
+    {
+      "id": "CR-004",
+      "kind": "code",
+      "severity": "minor",
+      "triage": "advisory",
+      "file": "src/store/chats.ts",
+      "line": 99,
+      "title": "stopKind may be derived from streamed text",
+      "problem": "applyExecutionStatus falls back to existing.response when the fresh GET response is empty, so streamed prose can classify a user_token stop as mcp.",
+      "impact": "Narrow trigger: AUTHENTICATION_REQUIRED with an empty GET response while local text exists; corrected on the next refresh. Reachability not fully confirmed.",
+      "recommendation": "Derive from fresh.response only when the status is AUTHENTICATION_REQUIRED, or keep the previous stopKind until a payload arrives.",
+      "status": "resolved",
+      "check_notes": "chats.ts:98-100 no longer reads existing.response; empty fresh response keeps previous kind; test added.",
+      "fix": {
+        "change": "Derive stopKind from the fresh response only; keep the previous kind when it is empty",
+        "test": "chats.stopKind.test.ts"
+      },
+      "disposition": {
+        "rationale": "fix all chosen",
+        "source": "hitl",
+        "action": "fix-now"
+      }
+    },
+    {
+      "id": "CR-005",
+      "kind": "code",
+      "severity": "minor",
+      "triage": "advisory",
+      "file": "src/store/workflowExecutions.ts",
+      "line": 862,
+      "title": "Failed second re-read reported as failed resume",
+      "problem": "The second getExecution after the extra sleep is not guarded, so a rejected re-read surfaces as a resume failure although the PUT succeeded.",
+      "impact": "Narrow trigger: a transient read error on the second reload; user sees a false failure toast and can reload.",
+      "recommendation": "Wrap the second getExecution in try/catch and log, as done for the states refresh.",
+      "status": "resolved",
+      "check_notes": "workflowExecutions.ts:869 catches and logs the second getExecution failure; test added.",
+      "fix": {
+        "change": "Guard the second getExecution re-read with catch and log",
+        "test": "workflowExecutions.resumeWorkflowExecution.test.ts"
+      },
+      "disposition": {
+        "rationale": "fix all chosen",
+        "source": "hitl",
+        "action": "fix-now"
+      }
+    }
+  ],
+  "deferred": [],
+  "coverage_graded_at": "final",
+  "business_review": [
+    {
+      "kind": "spec",
+      "item": "Shared parser parseStopPayload/getStopKind; details page uses it",
+      "status": "pass",
+      "notes": "src/utils/workflowStopPayload.ts"
+    },
+    {
+      "kind": "spec",
+      "item": "stopKind set wherever executionStatus is set (history, merge, refresh)",
+      "status": "pass",
+      "notes": "Only writer is applyExecutionStatus in chats.ts plus chatGeneration reset/restore; no separate stream-end writer exists."
+    },
+    {
+      "kind": "spec",
+      "item": "403 in chat: one toast, rollback, no error text in turn",
+      "status": "pass",
+      "notes": "Behaviour present; wiring test gap tracked as CR-001."
+    },
+    {
+      "kind": "spec",
+      "item": "Toaster renders backend text as text, not HTML",
+      "status": "pending-stage-7",
+      "notes": "Tests only assert the string; confirm in runtime evidence."
+    },
+    {
+      "kind": "spec",
+      "item": "AC1-AC10 (user_token note, resume, MCP kept, 403 toast, hydration)",
+      "status": "pass",
+      "notes": "Covered by added tests per acceptance lens."
+    }
+  ],
+  "standards_review": [
+    {
+      "kind": "commit-format",
+      "status": "pass",
+      "notes": "6 subjects in range all match EPMCDME-<n>: <Capitalised summary> with non-zero ticket number"
+    },
+    {
+      "kind": "code-quality",
+      "status": "na",
+      "notes": "guide .ai-run/guides/standards/code-quality.md absent from the repo and no ref passed"
+    },
+    {
+      "kind": "security",
+      "status": "na",
+      "notes": "guide .ai-run/guides/security/security-practices.md absent; no concrete security issue seen in a pattern scan of the new non-test files (no HTML sinks, redirects, postMessage, storage or logging)"
+    }
+  ],
+  "final_round": {
+    "decision": "request-changes",
+    "rationale": "All lenses ran; one major test gap blocks (resume refusal wiring in _sendRequest is only covered with _sendRequest mocked). 4 advisory findings, 0 deferred, 9 dismissed as noise; toaster text-vs-HTML rendering stays pending-stage-7.",
+    "confidence": "medium",
+    "risk_flags": [
+      "auth"
+    ]
+  }
+}

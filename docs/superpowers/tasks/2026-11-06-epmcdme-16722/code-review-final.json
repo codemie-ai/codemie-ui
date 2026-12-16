@@ -1,0 +1,176 @@
+{
+  "schema": "sdlc-factory/code-review-final@1",
+  "passed": false,
+  "decision": "request-changes",
+  "gate_decision": {
+    "gate": "code-review.final",
+    "decision": "approve",
+    "source": "hitl",
+    "rationale": "User reviewed and confirmed fixes for CR-001 through CR-008."
+  },
+  "gates": [
+    {
+      "gate": "code-review.final",
+      "decision": "request-changes",
+      "source": "hitl",
+      "rationale": "User requested fixes for review findings CR-001 through CR-008."
+    },
+    {
+      "gate": "code-review.final",
+      "decision": "approve",
+      "source": "hitl",
+      "rationale": "User reviewed and confirmed fixes for CR-001 through CR-008."
+    }
+  ],
+  "reviewed_head": "0fa14160bf55888b016b08696bc197112888a69a",
+  "rounds": [
+    "final"
+  ],
+  "rationale": "Acceptance was not run because there is no spec, so confidence is low. Eight findings block; one candidate was filtered because its helper has no live caller.",
+  "confidence": "low",
+  "check_confidence": null,
+  "risk_flags": [
+    "breaking-change"
+  ],
+  "open": 8,
+  "closed": {
+    "fixed": 0,
+    "moot": 0,
+    "decided": 0,
+    "wont_fix": 0
+  },
+  "findings": [
+    {
+      "id": "CR-001",
+      "kind": "code",
+      "severity": "critical",
+      "triage": "patch",
+      "file": "src/pages/chat/hooks/useWorkflowExecutionPoll.ts",
+      "line": 60,
+      "title": "Closed streams block recovery polling",
+      "problem": "Edge lens: after a workflow reader closes without a terminal chunk, the stream object remains set. The subsequent refresh can record RECOVERING or NEEDS_TRIAGE, but the polling hook excludes that message because it still has a stream.",
+      "impact": "An open recovery chat can stop updating indefinitely and never display the final execution result without a reload.",
+      "recommendation": "Clear or otherwise mark the stream inactive after an unterminated workflow reader closes, preserving partial output and allowing recovery polling; cover this transition with a test.",
+      "status": "not-rechecked"
+    },
+    {
+      "id": "CR-002",
+      "kind": "code",
+      "severity": "major",
+      "triage": "patch",
+      "file": "src/pages/chat/hooks/useWorkflowExecutionPoll.ts",
+      "line": 63,
+      "title": "Test polling through the real refresh path",
+      "problem": "Verification lens, broken-verification-gap: the new polling test mocks refreshWorkflowExecutionIds and manually replaces the chat with a succeeded message; it never verifies the real store's hydration or the resulting displayed response.",
+      "impact": "ChatPage consumers can continue showing stale recovery progress or miss the completed response while this test still passes.",
+      "recommendation": "Add a focused test using the real refresh store and mocked conversation responses, covering each new status through completion, displayed data, and polling cessation.",
+      "status": "not-rechecked"
+    },
+    {
+      "id": "CR-003",
+      "kind": "code",
+      "severity": "major",
+      "triage": "patch",
+      "file": "src/pages/workflows/details/WorkflowDrawer/WorkflowDrawer.tsx",
+      "line": 70,
+      "title": "Drawer treats active recovery as absent",
+      "problem": "Edge and verification lenses, missing-adoption-gap: the drawer still treats only In Progress as active. For RECOVERING and NEEDS_TRIAGE it hides existing states while loading and, when no states exist, renders the no-executions message and run buttons.",
+      "impact": "A real active execution is represented as absent, and its state details disappear during refresh; the current drawer tests do not cover these statuses.",
+      "recommendation": "Use the shared running-like predicate in the drawer loading and empty-state guards, and cover both statuses with and without execution states.",
+      "status": "not-rechecked"
+    },
+    {
+      "id": "CR-004",
+      "kind": "code",
+      "severity": "major",
+      "triage": "patch",
+      "file": "src/pages/workflows/details/WorkflowDrawer/WorkflowDrawerList/WorkflowDrawerListItem.tsx",
+      "line": 97,
+      "title": "Drawer indicators lack distinguishing status labels",
+      "problem": "Edge lens: the new statuses render only a naked, unlabeled icon in the drawer. RECOVERING shares its icon with Interrupted, and NEEDS_TRIAGE shares its warning icon with other statuses.",
+      "impact": "Users, including screen-reader users, cannot distinguish these states from the indicator or identify the new state in the drawer.",
+      "recommendation": "Provide visible status text or an accessible status label for both new drawer indicators, with coverage.",
+      "status": "not-rechecked"
+    },
+    {
+      "id": "CR-005",
+      "kind": "code",
+      "severity": "critical",
+      "triage": "patch",
+      "file": "src/store/chats.ts",
+      "line": 489,
+      "title": "Empty response discards terminal status",
+      "problem": "Edge lens: when a locally nonempty response is followed by an empty GET response, the preservation guard returns before copying the fresh executionStatus, even if the new backend status is terminal.",
+      "impact": "A recovering or triaged execution can retain its stale running-like status and keep polling indefinitely after it finishes.",
+      "recommendation": "Apply authoritative terminal status despite an empty fresh response while preserving local text, without allowing a stale running response to resurrect a finished turn; add regression coverage.",
+      "status": "not-rechecked"
+    },
+    {
+      "id": "CR-006",
+      "kind": "code",
+      "severity": "major",
+      "triage": "patch",
+      "file": "src/utils/__tests__/chatHelpers.test.ts",
+      "line": 339,
+      "title": "Test active thought hydration for new statuses",
+      "problem": "Verification lens, regression-gap: the added tests supply no thoughts, although the new active-turn classification controls whether hydrated in-progress thoughts remain active or are marked aborted.",
+      "impact": "Chat thought consumers can regress to displaying active workflow steps as finished or aborted without any new-status test failing.",
+      "recommendation": "Add assertions for an in-progress backend thought under each new status, including its in_progress and aborted flags.",
+      "status": "not-rechecked"
+    },
+    {
+      "id": "CR-007",
+      "kind": "code",
+      "severity": "major",
+      "triage": "patch",
+      "file": "src/utils/chatHelpers.ts",
+      "line": 105,
+      "title": "Completed turns become active during recovery",
+      "problem": "Edge lens: the backend copies execution status onto every turn, and hydration now treats every turn bearing RECOVERING or NEEDS_TRIAGE as in progress, including previously completed turns.",
+      "impact": "Earlier answers show Thinking and lose their action toolbar and completion metadata until the execution changes status.",
+      "recommendation": "Distinguish the active workflow turn from earlier completed turns during hydration while retaining execution-level polling, and cover multi-turn recovery and triage.",
+      "status": "not-rechecked"
+    },
+    {
+      "id": "CR-008",
+      "kind": "code",
+      "severity": "major",
+      "triage": "patch",
+      "file": "src/utils/workflowEditor/helpers/executions/groupIterationStates.ts",
+      "line": 123,
+      "title": "Iterator aggregation hides new status styling",
+      "problem": "Blind lens: the iterator aggregate converts even a sole RECOVERING or NEEDS_TRIAGE child into In Progress, and the drawer uses that aggregate for the collapsed parent indicator.",
+      "impact": "Collapsed iterators mask the recovery or triage state and show the ordinary in-progress indicator rather than the requested pending or warning styling.",
+      "recommendation": "Preserve a recovery or triage status in the iterator aggregate when appropriate, with explicit mixed-status priority and tests for the resulting styling.",
+      "status": "not-rechecked"
+    }
+  ],
+  "deferred": [],
+  "coverage_graded_at": "final",
+  "business_review": [],
+  "standards_review": [
+    {
+      "kind": "commit-format",
+      "status": "na",
+      "notes": "No commits exist between the supplied HEAD baseline and HEAD; the frozen review scope consists of worktree changes."
+    },
+    {
+      "kind": "code-quality",
+      "status": "na",
+      "notes": "The prescribed guide .ai-run/guides/standards/code-quality.md is absent."
+    },
+    {
+      "kind": "security",
+      "status": "pass",
+      "notes": "Reviewed the frozen scope, including all three untracked tests; scoped file hashes match the frozen artifact. No security-patterns checklist violation was introduced in the reviewed changes."
+    }
+  ],
+  "final_round": {
+    "decision": "request-changes",
+    "rationale": "Acceptance was not run because there is no spec, so confidence is low. Eight findings block; one candidate was filtered because its helper has no live caller.",
+    "confidence": "low",
+    "risk_flags": [
+      "breaking-change"
+    ]
+  }
+}

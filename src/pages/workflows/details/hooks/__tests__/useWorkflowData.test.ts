@@ -18,7 +18,7 @@ import { afterEach, beforeEach, describe, expect, it, vi, type MockInstance } fr
 
 import { WORKFLOW_STATUSES } from '@/constants/workflows'
 import { workflowExecutionsStore } from '@/store/workflowExecutions'
-import { Workflow, WorkflowExecution } from '@/types/entity/workflow'
+import { Workflow, WorkflowExecution, WorkflowExecutionStatus } from '@/types/entity/workflow'
 
 import { useWorkflowData } from '../useWorkflowData'
 
@@ -136,4 +136,20 @@ describe('useWorkflowData — polling a finished execution whose cost is pending
 
     expect(getExecution).not.toHaveBeenCalled()
   })
+
+  it.each(['RECOVERING', 'NEEDS_TRIAGE'])(
+    'polls %s until the execution finishes',
+    async (status) => {
+      renderForExecution(createExecution({ overall_status: status as WorkflowExecutionStatus }))
+      served = createExecution({
+        overall_status: WORKFLOW_STATUSES.SUCCEEDED,
+        tokens_usage: SETTLED_COST,
+      })
+
+      await advance(POLL_INTERVAL_MS)
+      expect(getExecution).toHaveBeenCalledWith('wf-1', 'exec-1')
+      await advance(TEN_MINUTES_MS)
+      expect(getExecution).toHaveBeenCalledTimes(1)
+    }
+  )
 })

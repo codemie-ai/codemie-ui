@@ -1,0 +1,112 @@
+{
+  "schema": 1,
+  "branch": "EPMCDME-16722",
+  "head": "028105d8a5e872dfe4c6f1b6d5b9d0550d44fb72",
+  "runner": "npm",
+  "started_at": "2026-11-09T12:25:12Z",
+  "completed_at": "2026-11-09T12:31:24Z",
+  "status": "BLOCKED",
+  "drift_detected": false,
+  "gates": [
+    {
+      "id": "lint",
+      "source": "guide",
+      "status": "PASS",
+      "duration_ms": 32367,
+      "command": "npm run lint",
+      "exit_code": 0
+    },
+    {
+      "id": "typecheck",
+      "source": "guide",
+      "status": "PASS",
+      "duration_ms": 21326,
+      "command": "npm run typecheck",
+      "exit_code": 0
+    },
+    {
+      "id": "license",
+      "source": "guide",
+      "status": "SKIPPED",
+      "duration_ms": 0,
+      "command": "npm run license-check",
+      "exit_code": null,
+      "notes": "Skip if: no dependency added, removed, or moved \u2014 diff vs origin/main touches no package.json/package-lock.json."
+    },
+    {
+      "id": "secrets",
+      "source": "guide",
+      "status": "PASS",
+      "duration_ms": 22424,
+      "command": "npm run secrets:check",
+      "exit_code": 0,
+      "notes": "gitleaks: 'no leaks found' (working tree only, not history)."
+    },
+    {
+      "id": "unit",
+      "source": "guide",
+      "status": "PASS",
+      "duration_ms": 179069,
+      "command": "npm run test:unit:slnt -- --maxWorkers 4",
+      "exit_code": 0,
+      "notes": "Test Files 848 passed (848); Tests 8829 passed | 1 skipped (8830). --maxWorkers 4 added per caller (memory constraint)."
+    },
+    {
+      "id": "integration",
+      "source": "guide",
+      "status": "PASS",
+      "duration_ms": 95921,
+      "command": "npm run test:integration:slnt -- --maxWorkers 4",
+      "exit_code": 0,
+      "notes": "Test Files 59 passed (59); Tests 663 passed | 1 skipped (664). --maxWorkers 4 added per caller."
+    },
+    {
+      "id": "test-harness",
+      "source": "guide",
+      "status": "FAIL",
+      "duration_ms": 829220,
+      "command": "uvx codemie-test-harness run sanity-ui -n 4",
+      "exit_code": 1,
+      "notes": "Not rerun per caller; recorded from test-harness.local.log on HEAD 028105d8a: '2 failed, 89 passed, 10 rerun'. Both failures (test_stop_generation_button_css_state_and_halt_flow, test_stop_button_visible_after_resend_first_message_in_multi_message_chat) reproduce on clean origin/main (test-harness-main-stop-tests.local.log: '2 failed'); caller attributes to published harness expecting 'Continue' button removed by main commit c2844b496 (EPMCDME-16464). Pre-existing; caller decides."
+    },
+    {
+      "id": "lint-staged",
+      "source": "hook",
+      "status": "SKIPPED",
+      "duration_ms": 0,
+      "command": "npx lint-staged",
+      "exit_code": 0,
+      "notes": "Self-skip: '\u2192 No staged files found.' Its eslint/tsc steps are covered by lint/typecheck; prettier --write formatting of changed files not verified here \u2014 runs on commit with staged files."
+    },
+    {
+      "id": "license-headers",
+      "source": "hook",
+      "status": "PASS",
+      "duration_ms": 358,
+      "command": "npm run license-headers:check",
+      "exit_code": 0,
+      "notes": "Checked 2627 files, 0 missing license headers."
+    },
+    {
+      "id": "sonar",
+      "source": "hook",
+      "status": "SKIPPED",
+      "duration_ms": 205,
+      "command": "npm run sonar-local",
+      "exit_code": 0,
+      "notes": "Self-skip: '[sonar-local] Skipping Sonar scan because SONAR_TOKEN is not set.' Set SONAR_TOKEN and a reachable Sonar server to run locally; still owed to CI (Sonar quality gate incl. hotspot review)."
+    },
+    {
+      "id": "wait-ci-init",
+      "source": "ci",
+      "status": "N/A",
+      "duration_ms": 0,
+      "command": ".wait-ci-init-template",
+      "exit_code": null,
+      "notes": "Waits for external Tekton ci-pipeline and compliance-report contexts; needs GitLab MR pipeline infrastructure. compliance-report requires a fully green harness in the MR description."
+    }
+  ],
+  "failures": {
+    "test-harness": "E           - text: Skills\nE         - button \"Send\" [disabled]\nE         - separator \"Resize configuration panel\"\nE         - complementary\nE       - button \"Help\":\nE         - img\nE       - status: Completion generation has been cancelled\n\ntests/ui/pageobject/chats/chat_page.py:1220: AssertionError\n------------------------------ Captured log setup ------------------------------\nINFO     codemie_sdk.utils.http:http.py:33 Successfully processed GET request to /v1/user\nINFO     codemie_sdk.utils.http:http.py:33 Successfully processed POST request to /v1/conversations\n---------------------------- Captured log teardown -----------------------------\nINFO     codemie_sdk.utils.http:http.py:33 Successfully processed DELETE request to /v1/conversations/38e56bdd-faa7-41f5-b51f-7054dc2908f2\nINFO     reportportal_logger:rp_guard.py:64 Test failed - Screenshot captured: test_stop_button_visible_after_resend_first_message_in_multi_message_chat[chromium]\nINFO     codemie_sdk.utils.http:http.py:33 Successfully processed GET request to /v1/assistants\nINFO     codemie_sdk.utils.http:http.py:33 Successfully processed GET request to /v1/conversations\n------------------------------ Captured log setup ------------------------------\nINFO     codemie_sdk.utils.http:http.py:33 Successfully processed GET request to /v1/user\nINFO     codemie_sdk.utils.http:http.py:33 Successfully processed POST request to /v1/conversations\n---------------------------- Captured log teardown -----------------------------\nINFO     codemie_sdk.utils.http:http.py:33 Successfully processed DELETE request to /v1/conversations/af2289ec-3f3d-48bb-a68e-307e9345465f\nINFO     reportportal_logger:rp_guard.py:64 Test failed - Screenshot captured: test_stop_button_visible_after_resend_first_message_in_multi_message_chat[chromium]\nINFO     codemie_sdk.utils.http:http.py:33 Successfully processed GET request to /v1/assistants\nINFO     codemie_sdk.utils.http:http.py:33 Successfully processed GET request to /v1/conversations\n------------------------------ Captured log setup ------------------------------\nINFO     codemie_sdk.utils.http:http.py:33 Successfully processed GET request to /v1/user\nINFO     codemie_sdk.utils.http:http.py:33 Successfully processed POST request to /v1/conversations\n---------------------------- Captured log teardown -----------------------------\nINFO     codemie_sdk.utils.http:http.py:33 Successfully processed DELETE request to /v1/conversations/38e56bdd-faa7-41f5-b51f-7054dc2908f2\nINFO     reportportal_logger:rp_guard.py:64 Test failed - Screenshot captured: test_stop_button_visible_after_resend_first_message_in_multi_message_chat[chromium]\nINFO     codemie_sdk.utils.http:http.py:33 Successfully processed GET request to /v1/assistants\nINFO     codemie_sdk.utils.http:http.py:33 Successfully processed GET request to /v1/conversations\n---------------------------- Captured log teardown -----------------------------\nINFO     codemie_sdk.utils.http:http.py:33 Successfully processed DELETE request to /v1/conversations/af2289ec-3f3d-48bb-a68e-307e9345465f\nINFO     reportportal_logger:rp_guard.py:64 Test failed - Screenshot captured: test_stop_button_visible_after_resend_first_message_in_multi_message_chat[chromium]\nINFO     codemie_sdk.utils.http:http.py:33 Successfully processed GET request to /v1/assistants\nINFO     codemie_sdk.utils.http:http.py:33 Successfully processed GET request to /v1/conversations\n---------------------------- Captured log teardown -----------------------------\nINFO     codemie_sdk.utils.http:http.py:33 Successfully processed DELETE request to /v1/conversations/122bc636-f41a-4858-ad0b-48c83caedb1e\nINFO     reportportal_logger:rp_guard.py:64 Test failed - Screenshot captured: test_stop_button_visible_after_resend_first_message_in_multi_message_chat[chromium]\nINFO     codemie_sdk.utils.http:http.py:33 Successfully processed GET request to /v1/assistants\nINFO     codemie_sdk.utils.http:http.py:33 Successfully processed GET request to /v1/conversations2026-11-09 11:05:15,182 - codemie_test_harness.tests.conftest - INFO - Starting session cleanup...\n2026-11-09 11:05:16,635 - codemie_test_harness.tests.conftest - INFO - Session cleanup completed.\n\n- generated xml file: /Users/oleg_sotnichenko/codemie-dev/codemie-ui/codemie-test-reports/junit.xml -\n=========================== short test summary info ============================\nFAILED tests/ui/chats/test_chat_functionality.py::test_stop_generation_button_css_state_and_halt_flow[chromium]\nFAILED tests/ui/chats/test_chat_functionality.py::test_stop_button_visible_after_resend_first_message_in_multi_message_chat[chromium]\n============== 2 failed, 89 passed, 10 rerun in 829.22s (0:13:49) =============="
+  }
+}
