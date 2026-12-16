@@ -1,5 +1,358 @@
 [
   {
+    "version": "2.77.0",
+    "date": "2026-12-16",
+    "sections": [
+      {
+        "code": "highlights",
+        "items": [
+          {
+            "title": "Advanced GitHub webhook filtering",
+            "description": "Added advanced filtering capabilities for GitHub webhook integrations.",
+            "issues": [
+              {
+                "key": "EPMCDME-13797",
+                "type": "STORY",
+                "link": "https://jiraeu.epam.com/browse/EPMCDME-13797"
+              }
+            ]
+          },
+          {
+            "title": "Git tools without a data source",
+            "description": "Enabled Git tools to be used without configuring a data source.",
+            "issues": [
+              {
+                "key": "EPMCDME-14345",
+                "type": "STORY",
+                "link": "https://jiraeu.epam.com/browse/EPMCDME-14345"
+              }
+            ]
+          },
+          {
+            "title": "Scheduler resource search",
+            "description": "Added resource search when creating scheduler integrations.",
+            "issues": [
+              {
+                "key": "EPMCDME-14801",
+                "type": "STORY",
+                "link": "https://jiraeu.epam.com/browse/EPMCDME-14801"
+              }
+            ]
+          },
+          {
+            "title": "Workflow conversation starters",
+            "description": "Added configurable conversation starters for Workflow chat mode.",
+            "issues": [
+              {
+                "key": "EPMCDME-16606",
+                "type": "STORY",
+                "link": "https://jiraeu.epam.com/browse/EPMCDME-16606"
+              }
+            ]
+          },
+          {
+            "title": "Chat artifacts in hosted applications",
+            "description": "Enabled sending workspace artifacts from chat to hosted applications.",
+            "issues": [
+              {
+                "key": "EPMCDME-17248",
+                "type": "STORY",
+                "link": "https://jiraeu.epam.com/browse/EPMCDME-17248"
+              }
+            ]
+          },
+          {
+            "title": "Hosted application favorites",
+            "description": "Added support for marking hosted applications as favorites.",
+            "issues": [
+              {
+                "key": "EPMCDME-17379",
+                "type": "STORY",
+                "link": "https://jiraeu.epam.com/browse/EPMCDME-17379"
+              }
+            ]
+          },
+          {
+            "title": "Default project management",
+            "description": "Project administrators can now set a project as a member’s default project.",
+            "issues": [
+              {
+                "key": "EPMCDME-18068",
+                "type": "STORY",
+                "link": "https://jiraeu.epam.com/browse/EPMCDME-18068"
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "code": "features",
+        "items": [
+          {
+            "title": "Improved MCP management",
+            "description": "Added alphabetical sorting for MCP servers and search for the MCP catalog management list.",
+            "issues": [
+              {
+                "key": "EPMCDME-15540",
+                "type": "STORY",
+                "link": "https://jiraeu.epam.com/browse/EPMCDME-15540"
+              },
+              {
+                "key": "EPMCDME-17782",
+                "type": "STORY",
+                "link": "https://jiraeu.epam.com/browse/EPMCDME-17782"
+              }
+            ]
+          },
+          {
+            "title": "IaC entity-document support",
+            "description": "Completed entity-document support for IaC tooling and SDK sub-task organization.",
+            "issues": [
+              {
+                "key": "EPMCDME-15799",
+                "type": "STORY",
+                "link": "https://jiraeu.epam.com/browse/EPMCDME-15799"
+              }
+            ]
+          },
+          {
+            "title": "Marketplace submission feedback",
+            "description": "Updated the success message displayed after submitting an assistant to the Marketplace.",
+            "issues": [
+              {
+                "key": "EPMCDME-16641",
+                "type": "TASK",
+                "link": "https://jiraeu.epam.com/browse/EPMCDME-16641"
+              }
+            ]
+          },
+          {
+            "title": "Workflow resilience",
+            "description": "Improved workflow resilience so workflows can continue after their pod is lost.",
+            "issues": [
+              {
+                "key": "EPMCDME-16767",
+                "type": "STORY",
+                "link": "https://jiraeu.epam.com/browse/EPMCDME-16767"
+              }
+            ]
+          },
+          {
+            "title": "Shared usage labels",
+            "description": "Introduced a shared usage label across assistant and workflow cards.",
+            "issues": [
+              {
+                "key": "EPMCDME-17631",
+                "type": "TASK",
+                "link": "https://jiraeu.epam.com/browse/EPMCDME-17631"
+              }
+            ]
+          },
+          {
+            "title": "Improved project administration",
+            "description": "Moved project history to a detailed Audit tab and improved User Management search for identifying exact project members.",
+            "issues": [
+              {
+                "key": "EPMCDME-17817",
+                "type": "TASK",
+                "link": "https://jiraeu.epam.com/browse/EPMCDME-17817"
+              },
+              {
+                "key": "EPMCDME-18146",
+                "type": "TASK",
+                "link": "https://jiraeu.epam.com/browse/EPMCDME-18146"
+              }
+            ]
+          },
+          {
+            "title": "Cost center creator names",
+            "description": "Cost Centers now display creator names instead of raw user IDs.",
+            "issues": [
+              {
+                "key": "EPMCDME-17823",
+                "type": "TASK",
+                "link": "https://jiraeu.epam.com/browse/EPMCDME-17823"
+              }
+            ]
+          },
+          {
+            "title": "Gemini Nano Banana 3 model availability",
+            "description": "Added the gemini-nano-banana-3 model to CodeMie environments.",
+            "issues": [
+              {
+                "key": "EPMCDME-19106",
+                "type": "STORY",
+                "link": "https://jiraeu.epam.com/browse/EPMCDME-19106"
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "code": "fixes",
+        "items": [
+          {
+            "title": "User-management authentication defaults",
+            "description": "Aligned local UI and backend authentication defaults for user-management mode.",
+            "issues": [
+              {
+                "key": "EPMCDME-13413",
+                "type": "BUG",
+                "link": "https://jiraeu.epam.com/browse/EPMCDME-13413"
+              }
+            ]
+          },
+          {
+            "title": "Data source file validation",
+            "description": "Prevented unsupported MP4 files from being uploaded and saved as data sources.",
+            "issues": [
+              {
+                "key": "EPMCDME-14362",
+                "type": "BUG",
+                "link": "https://jiraeu.epam.com/browse/EPMCDME-14362"
+              }
+            ]
+          },
+          {
+            "title": "Assistant and tool execution reliability",
+            "description": "Corrected failed assistant-run reporting and ensured Confluence tools return meaningful responses when credentials are empty.",
+            "issues": [
+              {
+                "key": "EPMCDME-15545",
+                "type": "BUG",
+                "link": "https://jiraeu.epam.com/browse/EPMCDME-15545"
+              },
+              {
+                "key": "EPMCDME-15743",
+                "type": "BUG",
+                "link": "https://jiraeu.epam.com/browse/EPMCDME-15743"
+              }
+            ]
+          },
+          {
+            "title": "Code Executor local test stability",
+            "description": "Fixed filesystem-policy test failures that occurred with higher local thread counts.",
+            "issues": [
+              {
+                "key": "EPMCDME-16829",
+                "type": "BUG",
+                "link": "https://jiraeu.epam.com/browse/EPMCDME-16829"
+              }
+            ]
+          },
+          {
+            "title": "Budget and allocation improvements",
+            "description": "Corrected budget category filtering and project preselection in the Create Budget dialog, improved bulk project-allocation performance, and cleared selections after bulk overrides.",
+            "issues": [
+              {
+                "key": "EPMCDME-16987",
+                "type": "BUG",
+                "link": "https://jiraeu.epam.com/browse/EPMCDME-16987"
+              },
+              {
+                "key": "EPMCDME-17879",
+                "type": "BUG",
+                "link": "https://jiraeu.epam.com/browse/EPMCDME-17879"
+              },
+              {
+                "key": "EPMCDME-18488",
+                "type": "BUG",
+                "link": "https://jiraeu.epam.com/browse/EPMCDME-18488"
+              },
+              {
+                "key": "EPMCDME-19067",
+                "type": "BUG",
+                "link": "https://jiraeu.epam.com/browse/EPMCDME-19067"
+              }
+            ]
+          },
+          {
+            "title": "Workflow transform rendering",
+            "description": "Corrected rendering of arrays of objects in the Transform node Constant Value field.",
+            "issues": [
+              {
+                "key": "EPMCDME-17329",
+                "type": "BUG",
+                "link": "https://jiraeu.epam.com/browse/EPMCDME-17329"
+              }
+            ]
+          },
+          {
+            "title": "Assistant export completeness",
+            "description": "Ensured assistant exports include the effort value in the exported specification.",
+            "issues": [
+              {
+                "key": "EPMCDME-17431",
+                "type": "BUG",
+                "link": "https://jiraeu.epam.com/browse/EPMCDME-17431"
+              }
+            ]
+          },
+          {
+            "title": "MCP configuration deletion feedback",
+            "description": "Improved conflict responses when MCP configuration deletion is blocked by concurrent references.",
+            "issues": [
+              {
+                "key": "EPMCDME-18261",
+                "type": "BUG",
+                "link": "https://jiraeu.epam.com/browse/EPMCDME-18261"
+              }
+            ]
+          },
+          {
+            "title": "Cross-platform Keycloak theme tests",
+            "description": "Fixed Windows-specific path separator handling in Keycloak theme literal tests.",
+            "issues": [
+              {
+                "key": "EPMCDME-18284",
+                "type": "BUG",
+                "link": "https://jiraeu.epam.com/browse/EPMCDME-18284"
+              }
+            ]
+          },
+          {
+            "title": "Project integration access control",
+            "description": "Corrected an access-control issue in project integration handling.",
+            "issues": [
+              {
+                "key": "EPMCDME-18571",
+                "type": "BUG",
+                "link": "https://jiraeu.epam.com/browse/EPMCDME-18571"
+              }
+            ]
+          },
+          {
+            "title": "Marketplace accessibility",
+            "description": "Improved the accessible name of the Marketplace usage label so it includes its visible text.",
+            "issues": [
+              {
+                "key": "EPMCDME-18867",
+                "type": "BUG",
+                "link": "https://jiraeu.epam.com/browse/EPMCDME-18867"
+              }
+            ]
+          },
+          {
+            "title": "AI Champions Leaderboard snapshots",
+            "description": "Restored saving of AI Champions Leaderboard snapshots when the nightly processing job cannot complete.",
+            "issues": [
+              {
+                "key": "EPMCDME-19061",
+                "type": "BUG",
+                "link": "https://jiraeu.epam.com/browse/EPMCDME-19061"
+              }
+            ]
+          },
+          {
+            "title": "Security maintenance",
+            "description": "Included security maintenance updates.",
+            "issues": []
+          }
+        ]
+      }
+    ]
+  },
+  {
     "version": "2.76.0",
     "date": "2026-12-14",
     "sections": [
