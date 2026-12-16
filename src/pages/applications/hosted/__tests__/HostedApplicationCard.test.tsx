@@ -135,7 +135,7 @@ describe('card labels', () => {
 
   it('puts the icon beside the uses count', () => {
     renderCard(make({ is_global: true, unique_users_count: 7 }))
-    expect(screen.getByLabelText('7 total uses').querySelector('svg')).not.toBeNull()
+    expect(screen.getByLabelText('7 uses').querySelector('svg')).not.toBeNull()
   })
 
   it('shows project sharing to the creator, as assistant cards do, and only the uses count when published', () => {

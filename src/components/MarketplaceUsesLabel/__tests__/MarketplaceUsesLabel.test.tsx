@@ -24,20 +24,46 @@ describe('MarketplaceUsesLabel', () => {
     expect(screen.getByText('0 uses')).toBeInTheDocument()
     rerender(<MarketplaceUsesLabel count={1} />)
     expect(screen.getByText('1 use')).toBeInTheDocument()
-    expect(screen.getByLabelText('1 total use')).toBeInTheDocument()
+    expect(screen.getByLabelText('1 use')).toBeInTheDocument()
   })
 
-  it('uses a compact form with an exact aria-label', () => {
+  it('uses a compact form as its accessible name', () => {
     render(<MarketplaceUsesLabel count={1234} />)
     expect(screen.getByText('1.2K uses')).toBeInTheDocument()
-    expect(screen.getByLabelText('1,234 total uses')).toBeInTheDocument()
+    expect(screen.getByLabelText('1.2K uses')).toBeInTheDocument()
   })
 
   it('puts the diagram icon beside the count and carries the exact count in the tooltip', () => {
     render(<MarketplaceUsesLabel count={4} />)
-    const label = screen.getByLabelText('4 total uses')
+    const label = screen.getByLabelText('4 uses')
     expect(label.querySelector('svg')).not.toBeNull()
     expect(label).toHaveClass('gap-1')
     expect(label).toHaveAttribute('data-tooltip-content', '4 total uses')
+  })
+
+  it.each([1, 4, 1234])('has an accessible name equal to its visible text for %i', count => {
+    render(<MarketplaceUsesLabel count={count} />)
+    const status = screen.getByRole('status')
+    const visibleText = Array.from(status.childNodes)
+      .filter(node => node.nodeType === Node.TEXT_NODE)
+      .map(node => node.textContent)
+      .join('')
+    expect(status).toHaveAttribute('aria-label', visibleText)
+  })
+
+  it('keeps the exact-count description out of the accessibility tree so it is not read twice', () => {
+    render(<MarketplaceUsesLabel count={1234} />)
+    expect(screen.queryByText('1,234 total uses')).not.toBeVisible()
+    expect(screen.getByRole('status').children).toHaveLength(2)
+  })
+
+  it.each([
+    [1, '1 total use'],
+    [4, '4 total uses'],
+    [1234, '1,234 total uses'],
+  ])('describes the exact count to screen readers for %i', (count, exact) => {
+    render(<MarketplaceUsesLabel count={count} />)
+    const status = screen.getByRole('status')
+    expect(status).toHaveAccessibleDescription(exact)
   })
 })

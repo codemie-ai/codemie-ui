@@ -1,0 +1,23 @@
+{
+  "schema": 1,
+  "generated": "2026-12-11T00:00:00Z",
+  "dimensions": {
+    "component_scope":      { "score": 2, "label": "S" },
+    "requirements_clarity": { "score": 1, "label": "XS" },
+    "technical_risk":       { "score": 1, "label": "XS" },
+    "file_change_estimate": { "score": 3, "label": "M" },
+    "dependencies":         { "score": 1, "label": "XS" },
+    "affected_layers":      { "score": 1, "label": "XS" }
+  },
+  "total": 9,
+  "size": "XS",
+  "band_range": "6-9",
+  "files_changed": 6,
+  "routing": "writing-plans",
+  "key_reasoning": [
+    { "dimension": "file_change_estimate", "reason": "6 files changed (1 source component, 5 test files updated to match the new accessible name)." },
+    { "dimension": "component_scope", "reason": "Single UI component (MarketplaceUsesLabel) changed: aria-label now equals the visible text; exact count remains in tooltip. Tests in consumers adjusted." }
+  ],
+  "red_flags_applied": [],
+  "split_recommendation": null
+}

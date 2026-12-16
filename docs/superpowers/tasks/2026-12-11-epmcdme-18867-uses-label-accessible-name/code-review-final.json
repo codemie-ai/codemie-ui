@@ -1,0 +1,86 @@
+{
+  "schema": "sdlc-factory/code-review-final@1",
+  "passed": true,
+  "decision": "approve",
+  "gate_decision": {
+    "gate": "code-review.final",
+    "decision": "approve",
+    "source": "hitl",
+    "rationale": "User approved; no findings"
+  },
+  "gates": [
+    {
+      "gate": "code-review.final",
+      "decision": "approve",
+      "source": "hitl",
+      "rationale": "User approved; no findings"
+    }
+  ],
+  "reviewed_head": "0d1f351120339b70d32f00febc5f60361c6dee1c",
+  "rounds": [
+    "final"
+  ],
+  "rationale": "Edge-case and acceptance lenses ran cleanly with no findings; all story criteria pass and lint/typecheck/tests are pending Stage 7. 0 deferred, 0 advisory, 0 dismissed. Brief written; no standards audit in compact profile.",
+  "confidence": "high",
+  "check_confidence": null,
+  "risk_flags": [],
+  "open": 0,
+  "closed": {
+    "fixed": 0,
+    "moot": 0,
+    "decided": 0,
+    "wont_fix": 0
+  },
+  "findings": [],
+  "deferred": [],
+  "coverage_graded_at": "final",
+  "business_review": [
+    {
+      "kind": "story-ac",
+      "item": "1. Accessible name equals visible text on every consumer",
+      "status": "pass",
+      "notes": "aria-label={visible}; same string rendered as text; consumer tests updated"
+    },
+    {
+      "kind": "story-ac",
+      "item": "2. Tooltip keeps exact N total use(s)",
+      "status": "pass",
+      "notes": "data-tooltip-content={exact} unchanged"
+    },
+    {
+      "kind": "story-ac",
+      "item": "3. Tests updated incl. one aria-label equals visible text test",
+      "status": "pass",
+      "notes": "Consumer tests updated; it.each added"
+    },
+    {
+      "kind": "story-ac",
+      "item": "4. Lint, typecheck and affected tests pass",
+      "status": "pending-stage-7",
+      "notes": "needs run"
+    }
+  ],
+  "standards_review": [
+    {
+      "kind": "commit-format",
+      "status": "na",
+      "notes": "No standards audit in compact profile"
+    },
+    {
+      "kind": "code-quality",
+      "status": "na",
+      "notes": "No standards audit in compact profile"
+    },
+    {
+      "kind": "security",
+      "status": "na",
+      "notes": "No standards audit in compact profile"
+    }
+  ],
+  "final_round": {
+    "decision": "approve",
+    "rationale": "Edge-case and acceptance lenses ran cleanly with no findings; all story criteria pass and lint/typecheck/tests are pending Stage 7. 0 deferred, 0 advisory, 0 dismissed. Brief written; no standards audit in compact profile.",
+    "confidence": "high",
+    "risk_flags": []
+  }
+}

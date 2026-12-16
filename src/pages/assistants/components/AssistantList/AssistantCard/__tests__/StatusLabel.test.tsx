@@ -50,7 +50,7 @@ describe('StatusLabel', () => {
 
     const statusElement = screen.getByRole('status')
     expect(statusElement).toHaveTextContent('1 use')
-    expect(statusElement).toHaveAttribute('aria-label', '1 total use')
+    expect(statusElement).toHaveAttribute('aria-label', '1 use')
   })
 
   it('renders singular "use" and "total use" wording when unique_users_count is the string "1"', () => {
@@ -61,7 +61,7 @@ describe('StatusLabel', () => {
 
     const statusElement = screen.getByRole('status')
     expect(statusElement).toHaveTextContent('1 use')
-    expect(statusElement).toHaveAttribute('aria-label', '1 total use')
+    expect(statusElement).toHaveAttribute('aria-label', '1 use')
   })
 
   it('renders "0 uses" when unique_users_count is 0', () => {
@@ -74,7 +74,7 @@ describe('StatusLabel', () => {
     expect(statusElement).toHaveTextContent('0 uses')
   })
 
-  it('renders compact label and exact tooltip/aria wording for large counts', () => {
+  it('renders compact label and exact tooltip wording for large counts', () => {
     const mockAssistant = createMockAssistant(true)
     mockAssistant.unique_users_count = 20900
 
@@ -82,7 +82,7 @@ describe('StatusLabel', () => {
 
     const statusElement = screen.getByRole('status')
     expect(statusElement).toHaveTextContent('20.9K uses')
-    expect(statusElement).toHaveAttribute('aria-label', '20,900 total uses')
+    expect(statusElement).toHaveAttribute('aria-label', '20.9K uses')
     expect(statusElement).toHaveAttribute('data-tooltip-content', '20,900 total uses')
     expect(statusElement).not.toHaveAttribute('data-pr-tooltip')
   })
