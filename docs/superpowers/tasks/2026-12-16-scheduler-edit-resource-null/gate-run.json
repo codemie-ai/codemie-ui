@@ -1,0 +1,15 @@
+{"schema":1,"branch":"EPMCDME-19169_fix-scheduler-resource-name","head":"62e5f32656201408bcfbb102130b3c8011567545","runner":"npm","started_at":"2026-12-16T14:44:19Z","completed_at":"2026-12-16T16:18:14Z","status":"BLOCKED","drift_detected":false,
+"gates":[
+{"id":"lint","source":"guide","status":"PASS","duration_ms":345587,"command":"npm run lint","exit_code":0},
+{"id":"typecheck","source":"guide","status":"PASS","duration_ms":228538,"command":"npm run typecheck","exit_code":0},
+{"id":"unit-tests","source":"guide","status":"FAIL","duration_ms":2981650,"command":"npm run test:unit:slnt","exit_code":1,"notes":"Test Files  3 failed | 1210 passed (1213); Tests 17 failed | 13896 passed. Only one failing file was visible in captured tail: src/pages/settings/administration/projectsManagement/__tests__/ProjectMembersModelFilter.test.tsx (not in branch diff)."},
+{"id":"integration-tests","source":"guide","status":"FAIL","duration_ms":1695075,"command":"npm run test:integration:slnt","exit_code":1,"notes":"Test Files  1 failed | 101 passed (102); Tests 1 failed | 1417 passed. Failing: src/pages/favorites/__tests__/FavoritesPagePagination.integration.test.tsx (timed out in 30000ms; not in branch diff)."},
+{"id":"secrets","source":"guide","status":"PASS","duration_ms":128338,"command":"npm run secrets:check","exit_code":0,"notes":"gitleaks: no leaks found"},
+{"id":"license","source":"guide","status":"FAIL","duration_ms":20921,"command":"npm run license-check","exit_code":1,"notes":"Package \"@adobe/css-tools@4.5.0\" is licensed under \"MIT\" which is not permitted by the --onlyAllow flag (MIT is in the allow list; likely quote handling of the allow list by the Windows shell, so environmental)."},
+{"id":"sonar","source":"guide","status":"SKIPPED","command":"npm run sonar-local","notes":"Skip if SONAR_TOKEN unset: it is unset in this shell."},
+{"id":"license-headers","source":"hook","status":"PASS","duration_ms":7705,"command":"npm run license-headers:check","exit_code":0,"notes":"Checked 3316 files, 0 missing"},
+{"id":"lint-staged","source":"hook","status":"N/A","command":"npx lint-staged","notes":"Operates on staged files; nothing staged. Its tsc --noEmit part is covered by typecheck."}],
+"failures":{
+"unit-tests":"Test Files  3 failed | 1210 passed (1213); Tests 17 failed | 13896 passed | 1 skipped. Visible: ProjectMembersModelFilter.test.tsx:207 getByText('Custom User') not found. Other two failing files not captured (output tail only).",
+"integration-tests":"FavoritesPagePagination.integration.test.tsx > never shows pagination controls and always fetches fixed page=0&per_page=12 for the \"all\" view: Test timed out in 30000ms.",
+"license":"Package \"@adobe/css-tools@4.5.0\" is licensed under \"MIT\" which is not permitted by the --onlyAllow flag. Exiting."}}

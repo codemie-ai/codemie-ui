@@ -13,8 +13,9 @@
 // limitations under the License.
 //
 
-import { useState, useEffect } from 'react'
+import { useState, useEffect, useMemo } from 'react'
 
+import { ASSISTANT_INDEX_SCOPES } from '@/constants/assistants'
 import { useCoreAvailable } from '@/hooks/useFeatureFlags'
 import { assistantsStore } from '@/store/assistants'
 import { dataSourceStore } from '@/store/dataSources'
@@ -26,13 +27,16 @@ export function useResourceOptions(
   resourceType: string,
   project?: string,
   search?: string,
-  perPage?: number
+  perPage?: number,
+  selectedId?: string
 ): {
   options: ResourceOption[]
   loading: boolean
 } {
   const [options, setOptions] = useState<ResourceOption[]>([])
   const [loading, setLoading] = useState(false)
+  const [loadedType, setLoadedType] = useState<string | null>(null)
+  const [pinned, setPinned] = useState<(ResourceOption & { type: string }) | null>(null)
   const isCoreOn = useCoreAvailable()
 
   useEffect(() => {
@@ -44,6 +48,7 @@ export function useResourceOptions(
     }
     let cancelled = false
     setLoading(true)
+    setLoadedType(null)
     const fetchOptions = async () => {
       try {
         let mapped: ResourceOption[] = []
@@ -73,7 +78,10 @@ export function useResourceOptions(
       } catch {
         if (!cancelled) setOptions([])
       } finally {
-        if (!cancelled) setLoading(false)
+        if (!cancelled) {
+          setLoading(false)
+          setLoadedType(resourceType)
+        }
       }
     }
     fetchOptions()
@@ -82,5 +90,52 @@ export function useResourceOptions(
     }
   }, [resourceType, project, search, perPage, isCoreOn])
 
-  return { options, loading }
+  const inPage = !!selectedId && options.some((o) => o.value === selectedId)
+
+  // Resolve the stored assistant or workflow by id when it is outside the fetched page
+  useEffect(() => {
+    if (!['assistant', 'workflow'].includes(resourceType) || !isCoreOn || !selectedId) {
+      setPinned(null)
+      return () => {}
+    }
+    if (
+      loadedType !== resourceType ||
+      inPage ||
+      (pinned?.value === selectedId && pinned.type === resourceType)
+    )
+      return () => {}
+    let cancelled = false
+    const resolve = async () => {
+      let label = selectedId
+      try {
+        const data =
+          resourceType === 'workflow'
+            ? await workflowsStore.getWorkflowOptions({ ids: [selectedId] })
+            : await assistantsStore.getAssistantOptions(
+                '',
+                { ids: [selectedId] },
+                ASSISTANT_INDEX_SCOPES.ALL
+              )
+        const found = data.find((item: { id: string }) => String(item.id) === selectedId)
+        if (found?.name) label = found.name
+      } catch {
+        // fall back to the id as label
+      }
+      if (!cancelled) setPinned({ label, value: selectedId, type: resourceType })
+    }
+    resolve()
+    return () => {
+      cancelled = true
+    }
+  }, [resourceType, selectedId, isCoreOn, loadedType, inPage, pinned?.value, pinned?.type])
+
+  const mergedOptions = useMemo(
+    () =>
+      pinned && pinned.value === selectedId && pinned.type === resourceType && !inPage
+        ? [...options, { label: pinned.label, value: pinned.value }]
+        : options,
+    [options, pinned, selectedId, inPage, resourceType]
+  )
+
+  return { options: mergedOptions, loading }
 }

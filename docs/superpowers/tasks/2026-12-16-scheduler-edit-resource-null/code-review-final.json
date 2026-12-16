@@ -1,0 +1,121 @@
+{
+  "schema": "sdlc-factory/code-review-final@1",
+  "passed": true,
+  "decision": "approve",
+  "gate_decision": {
+    "gate": "code-review.final",
+    "decision": "approve",
+    "source": "hitl",
+    "rationale": "User approved fixed code after CR-001 fix-up"
+  },
+  "gates": [
+    {
+      "gate": "code-review.final",
+      "decision": "request-changes",
+      "source": "hitl",
+      "rationale": "Fix all chosen: CR-001 fix-now"
+    },
+    {
+      "gate": "code-review.final",
+      "decision": "approve",
+      "source": "hitl",
+      "rationale": "User approved fixed code after CR-001 fix-up"
+    }
+  ],
+  "reviewed_head": "761c4c57fa33c9448f79958dddd2ea9307b9384d",
+  "rounds": [
+    "final"
+  ],
+  "rationale": "Edge-case and acceptance lenses ran; all five criteria pass and the one edge finding was verified as a harmless redundant fetch (1 advisory, 0 deferred, 0 dismissed).",
+  "confidence": "high",
+  "check_confidence": null,
+  "risk_flags": [],
+  "open": 0,
+  "closed": {
+    "fixed": 0,
+    "moot": 0,
+    "decided": 0,
+    "wont_fix": 0
+  },
+  "findings": [
+    {
+      "id": "CR-001",
+      "kind": "code",
+      "severity": "minor",
+      "triage": "advisory",
+      "file": "src/pages/integrations/components/SettingsForm/hooks/useResourceOptions.ts",
+      "line": 101,
+      "title": "Stale loaded flag causes redundant by-id fetch",
+      "problem": "When resourceType switches to assistant with selectedId set, loaded is still true from the prior type in the first render, so the by-id resolve effect can fire against stale options.",
+      "impact": "One redundant request on a type switch; result is correct afterwards (pinned is only merged when not in page). Narrow trigger, no behavior consequence.",
+      "recommendation": "Reset loaded synchronously on type change, or guard the resolve effect on the options belonging to the current resourceType.",
+      "status": "fixed",
+      "fix": {
+        "change": "track loadedType (resourceType the page belongs to) instead of boolean loaded, so by-id resolve waits for the current type page",
+        "test": "useResourceOptions.test.ts: does not resolve by id until the assistant page loads after a type switch"
+      },
+      "disposition": {
+        "rationale": "fix all chosen",
+        "source": "hitl",
+        "action": "fix-now"
+      }
+    }
+  ],
+  "deferred": [],
+  "coverage_graded_at": "final",
+  "business_review": [
+    {
+      "kind": "story-ac",
+      "item": "Resource dropdown shows stored assistant name even outside first 12 results",
+      "status": "pass",
+      "notes": "by-id fetch via getAssistantOptions ids with scope ALL; merged into options"
+    },
+    {
+      "kind": "story-ac",
+      "item": "useResourceOptions resolves stored resource_id by id for assistants",
+      "status": "pass",
+      "notes": "selectedId param added; CredentialFields passes formValues.resource_id"
+    },
+    {
+      "kind": "story-ac",
+      "item": "Stored option kept across searches",
+      "status": "pass",
+      "notes": "pinned state persists; test covers search change"
+    },
+    {
+      "kind": "story-ac",
+      "item": "Fall back to id as label",
+      "status": "pass",
+      "notes": "empty result and rejection both fall back"
+    },
+    {
+      "kind": "story-ac",
+      "item": "Workflows out of scope",
+      "status": "pass",
+      "notes": "resolution gated on resourceType assistant"
+    }
+  ],
+  "standards_review": [
+    {
+      "kind": "commit-format",
+      "status": "na",
+      "notes": "Standards audit not part of the compact profile."
+    },
+    {
+      "kind": "code-quality",
+      "status": "na",
+      "notes": "Standards audit not part of the compact profile."
+    },
+    {
+      "kind": "security",
+      "status": "na",
+      "notes": "Standards audit not part of the compact profile."
+    }
+  ],
+  "final_round": {
+    "decision": "approve",
+    "rationale": "Edge-case and acceptance lenses ran; all five criteria pass and the one edge finding was verified as a harmless redundant fetch (1 advisory, 0 deferred, 0 dismissed).",
+    "confidence": "high",
+    "risk_flags": []
+  }
+}

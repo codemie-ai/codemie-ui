@@ -16,6 +16,7 @@
 import { renderHook, act } from '@testing-library/react'
 import { vi, describe, it, expect, beforeEach } from 'vitest'
 
+import { ASSISTANT_INDEX_SCOPES } from '@/constants/assistants'
 import { assistantsStore } from '@/store/assistants'
 import { dataSourceStore } from '@/store/dataSources'
 import { workflowsStore } from '@/store/workflows'
@@ -184,6 +185,147 @@ describe('useResourceOptions', () => {
       expect(vi.mocked(workflowsStore.getWorkflowOptions)).toHaveBeenLastCalledWith(
         expect.objectContaining({ search: 'deploy' })
       )
+    })
+  })
+
+  describe('stored workflow resolution', () => {
+    it('includes stored workflow outside the first page', async () => {
+      vi.mocked(workflowsStore.getWorkflowOptions).mockImplementation(
+        async (params?: { ids?: string[] }) =>
+          (params?.ids
+            ? [{ id: 'w-99', name: 'Stored Flow' }]
+            : [{ id: '10', name: 'Deploy Flow' }]) as any
+      )
+      const { result } = renderHook(() =>
+        useResourceOptions('workflow', undefined, '', undefined, 'w-99')
+      )
+      await act(async () => {})
+      expect(vi.mocked(workflowsStore.getWorkflowOptions)).toHaveBeenCalledWith({ ids: ['w-99'] })
+      expect(result.current.options).toContainEqual({ label: 'Stored Flow', value: 'w-99' })
+    })
+  })
+
+  describe('stored assistant resolution', () => {
+    const page = [{ id: '1', name: 'My Assistant' }]
+    const mockPage = () => {
+      vi.mocked(assistantsStore.getAssistantOptions).mockImplementation(
+        async (_s: string, params?: { ids?: string[] }) =>
+          params?.ids ? [{ id: 'a-99', name: 'Stored' }] : page
+      )
+    }
+
+    it('includes stored assistant outside the first page', async () => {
+      mockPage()
+      const { result } = renderHook(() =>
+        useResourceOptions('assistant', undefined, '', undefined, 'a-99')
+      )
+      await act(async () => {})
+      expect(vi.mocked(assistantsStore.getAssistantOptions)).toHaveBeenCalledWith(
+        '',
+        { ids: ['a-99'] },
+        ASSISTANT_INDEX_SCOPES.ALL
+      )
+      expect(result.current.options).toContainEqual({ label: 'Stored', value: 'a-99' })
+    })
+
+    it('keeps the stored option when search changes', async () => {
+      mockPage()
+      const { result, rerender } = renderHook(
+        ({ s }: { s: string }) => useResourceOptions('assistant', undefined, s, undefined, 'a-99'),
+        { initialProps: { s: '' } }
+      )
+      await act(async () => {})
+      rerender({ s: 'zzz' })
+      await act(async () => {})
+      expect(result.current.options).toContainEqual({ label: 'Stored', value: 'a-99' })
+      const byIdCalls = vi
+        .mocked(assistantsStore.getAssistantOptions)
+        .mock.calls.filter((c) => (c[1] as { ids?: string[] })?.ids)
+      expect(byIdCalls).toHaveLength(1)
+    })
+
+    it('does not fetch by id when stored id is in the page', async () => {
+      const { result } = renderHook(() =>
+        useResourceOptions('assistant', undefined, '', undefined, '1')
+      )
+      await act(async () => {})
+      expect(vi.mocked(assistantsStore.getAssistantOptions)).toHaveBeenCalledTimes(1)
+      expect(result.current.options.filter((o) => o.value === '1')).toHaveLength(1)
+    })
+
+    it('falls back to the id as label when by-id returns nothing', async () => {
+      vi.mocked(assistantsStore.getAssistantOptions).mockImplementation(
+        async (_s: string, params?: { ids?: string[] }) => (params?.ids ? [] : page)
+      )
+      const { result } = renderHook(() =>
+        useResourceOptions('assistant', undefined, '', undefined, 'a-99')
+      )
+      await act(async () => {})
+      expect(result.current.options).toContainEqual({ label: 'a-99', value: 'a-99' })
+    })
+
+    it('falls back to the id as label when by-id rejects', async () => {
+      vi.mocked(assistantsStore.getAssistantOptions).mockImplementation(
+        async (_s: string, params?: { ids?: string[] }) => {
+          if (params?.ids) throw new Error('boom')
+          return page
+        }
+      )
+      const { result } = renderHook(() =>
+        useResourceOptions('assistant', undefined, '', undefined, 'a-99')
+      )
+      await act(async () => {})
+      expect(result.current.options).toContainEqual({ label: 'a-99', value: 'a-99' })
+      expect(result.current.options).toContainEqual({ label: 'My Assistant', value: '1' })
+    })
+
+    it('drops the pinned option when selectedId becomes empty', async () => {
+      mockPage()
+      const { result, rerender } = renderHook(
+        ({ id }: { id: string }) => useResourceOptions('assistant', undefined, '', undefined, id),
+        { initialProps: { id: 'a-99' } }
+      )
+      await act(async () => {})
+      expect(result.current.options.some((o) => o.value === 'a-99')).toBe(true)
+      rerender({ id: '' })
+      await act(async () => {})
+      expect(result.current.options.some((o) => o.value === 'a-99')).toBe(false)
+    })
+
+    it('does not resolve by id until the assistant page loads after a type switch', async () => {
+      let releasePage: (v: { id: string; name: string }[]) => void = () => {}
+      vi.mocked(assistantsStore.getAssistantOptions).mockImplementation(
+        (_s: string, params?: { ids?: string[] }) =>
+          params?.ids
+            ? Promise.resolve([{ id: 'a-99', name: 'Stored' }])
+            : new Promise((res) => {
+                releasePage = res
+              })
+      )
+      const { result, rerender } = renderHook(
+        ({ rt }: { rt: string }) => useResourceOptions(rt, undefined, '', undefined, 'a-99'),
+        { initialProps: { rt: 'workflow' } }
+      )
+      await act(async () => {})
+      rerender({ rt: 'assistant' })
+      await act(async () => {})
+      const byIdCalls = () =>
+        vi
+          .mocked(assistantsStore.getAssistantOptions)
+          .mock.calls.filter((c) => (c[1] as { ids?: string[] })?.ids)
+      expect(byIdCalls()).toHaveLength(0)
+
+      await act(async () => {
+        releasePage([{ id: '1', name: 'My Assistant' }])
+      })
+      expect(byIdCalls()).toHaveLength(1)
+      expect(result.current.options).toContainEqual({ label: 'Stored', value: 'a-99' })
+    })
+
+    it('does not resolve by id for datasource type', async () => {
+      renderHook(() => useResourceOptions('datasource', undefined, '', undefined, 'x'))
+      await act(async () => {})
+      expect(vi.mocked(assistantsStore.getAssistantOptions)).not.toHaveBeenCalled()
     })
   })
 })

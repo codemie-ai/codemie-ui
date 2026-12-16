@@ -95,7 +95,11 @@ interface WorkflowsStore {
     slug: string,
     variables: Record<string, string>
   ) => Promise<WorkflowTemplateMaterializeSeed>
-  getWorkflowOptions: (params?: { search?: string; project?: string }) => Promise<Workflow>
+  getWorkflowOptions: (params?: {
+    search?: string
+    project?: string
+    ids?: string[]
+  }) => Promise<Workflow>
   getSelectableWorkflows: (params?: { search?: string; project?: string }) => Promise<Workflow[]>
   createWorkflow: (values: any, errorFormat?: ErrorFormat, ownErrors?: boolean) => Promise<any>
   updateWorkflow: (
@@ -308,10 +312,11 @@ export const workflowsStore = proxy<WorkflowsStore>({
       .then((response) => response.data ?? response)
   },
 
-  async getWorkflowOptions({ search, project } = {}) {
+  async getWorkflowOptions({ search, project, ids } = {}) {
     const filters = {
-      search,
+      name: search,
       project,
+      id: ids,
     }
 
     const url =

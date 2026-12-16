@@ -156,7 +156,9 @@ const CredentialFields: React.FC<CredentialFieldsProps> = ({
   const { options: resourceOptions, loading: resourceLoading } = useResourceOptions(
     resourceType,
     project,
-    debouncedSearch
+    debouncedSearch,
+    undefined,
+    formValues.resource_id ? String(formValues.resource_id) : ''
   )
 
   const togglePasswordVisibility = (fieldName: string) => {
