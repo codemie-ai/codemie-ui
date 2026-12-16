@@ -19,6 +19,11 @@ export interface Category {
   description?: string
   projectAssistantCount?: number
   marketplaceAssistantCount?: number
+  projectWorkflowCount?: number
+  marketplaceWorkflowCount?: number
+  projectHostedAppCount?: number
+  marketplaceHostedAppCount?: number
+
   created_at?: string
   updated_at?: string
 }

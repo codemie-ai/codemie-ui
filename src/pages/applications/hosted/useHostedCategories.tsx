@@ -18,27 +18,19 @@ import { useSnapshot } from 'valtio'
 import Button from '@/components/Button'
 import { ButtonType } from '@/constants'
 import { assistantsStore } from '@/store/assistants'
+import { refreshCategories } from '@/utils/categoryFilters'
+
+/** Test-only: forget the shared request. */
+export { resetCategoriesRefresh as resetHostedCategoriesRequest } from '@/utils/categoryFilters'
 
 export type HostedCategoriesStatus = 'loading' | 'ready' | 'failed'
 
-// Shared by every mounted consumer so they make one request; cleared on failure so Retry can start over.
-let request: Promise<void> | null = null
-
-const load = (): Promise<void> => {
-  request ??= assistantsStore.getAssistantCategories({ skipErrorHandling: true }).catch((error) => {
-    request = null
-    throw error
-  })
-  return request!
-}
-
-/** Test-only: forget the shared request. */
-export const resetHostedCategoriesRequest = () => {
-  request = null
-}
+// The request is shared by every consumer mounted while it is in flight (refreshCategories), so
+// they make one request; Retry starts over and a later mount never reuses an old answer.
+const load = refreshCategories
 
 export const useHostedCategories = () => {
-  const { assistantCategories } = useSnapshot(assistantsStore)
+  const { assistantCategories, assistantCategoriesLoaded } = useSnapshot(assistantsStore)
   const [outcome, setOutcome] = useState<'pending' | 'loaded' | 'failed'>('pending')
   const hasCategories = assistantCategories.length > 0
 
@@ -58,7 +50,13 @@ export const useHostedCategories = () => {
   if (hasCategories || outcome === 'loaded') status = 'ready'
   else if (outcome === 'failed') status = 'failed'
 
-  return { categories: assistantCategories, status, retry: start }
+  // `loaded` is true only once a fetch succeeded: an empty list before that proves nothing.
+  return {
+    categories: assistantCategories,
+    status,
+    retry: start,
+    loaded: assistantCategoriesLoaded,
+  }
 }
 
 interface HostedCategoriesNoticeProps {

@@ -12,9 +12,10 @@
 // See the License for the specific language governing permissions and
 // limitations under the License.
 
-import { useCallback, useEffect, useMemo, useState } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { useSearchParams } from 'react-router'
 
+import CrossIcon from '@/assets/icons/cross.svg?react'
 import Filters from '@/components/Filters'
 import UserFilter from '@/components/UserFilter'
 import { CREATED_BY } from '@/constants'
@@ -24,6 +25,7 @@ import { useResolvedProjectOptions } from '@/hooks/useResolvedProjectOptions'
 import { userStore } from '@/store/user'
 import type { User } from '@/types/entity/user'
 import { FilterDefinitionType, type FilterDefinition, type FilterOption } from '@/types/filters'
+import { categoryIdsKey, keepConfirmedCategoryIds } from '@/utils/categoryFilters'
 import { createdBy } from '@/utils/helpers'
 
 import {
@@ -33,7 +35,7 @@ import {
   hasHostedFilters,
   readHostedCatalogSearch,
   type HostedCollectionId,
-  type HostedFilterKey,
+  type HostedVisibleFilterKey,
 } from './hostedCollections'
 import { HostedCategoriesNotice, useHostedCategories } from './useHostedCategories'
 
@@ -60,9 +62,12 @@ const STATUS_OPTIONS: FilterOption[] = [
 const text = (value: unknown) =>
   typeof value === 'string' ? value.trim().slice(0, MAX_FILTER_LENGTH) : ''
 
+const PROJECT_CREATED_LABEL = 'Project-created apps only'
+
 const HostedCatalogFilters = ({ query, scope }: Props) => {
   const [search, setSearch] = useSearchParams()
   const accepted = HOSTED_COLLECTIONS[scope].filters
+  const visible = useMemo(() => accepted.filter((key) => !HOSTED_FILTERS[key].hidden), [accepted])
   const catalogSearch = readHostedCatalogSearch(search, scope)
   const { project, category, createdBy: creator, shared, status } = catalogSearch
   const projectKey = JSON.stringify(project)
@@ -70,7 +75,36 @@ const HostedCatalogFilters = ({ query, scope }: Props) => {
   const selectedProjects = useMemo<string[]>(() => JSON.parse(projectKey), [projectKey])
   const categoryKey = JSON.stringify(category)
   const selectedCategories = useMemo<string[]>(() => JSON.parse(categoryKey), [categoryKey])
-  const { categories, status: categoriesStatus, retry: retryCategories } = useHostedCategories()
+  const {
+    categories,
+    status: categoriesStatus,
+    retry: retryCategories,
+    loaded: categoriesLoaded,
+  } = useHostedCategories()
+  // A category id in the URL that no category has (deleted, or typed by hand) is dropped once the
+  // list has loaded and a fresh list confirms it is gone: the cached list may predate a category
+  // created elsewhere. The URL changes in place.
+  const knownCategoriesKey = useMemo(() => categoryIdsKey(categories), [categories])
+  useEffect(() => {
+    let cancelled = false
+    if (categoriesLoaded) {
+      keepConfirmedCategoryIds(selectedCategories).then((kept) => {
+        if (cancelled || !kept || kept.length === selectedCategories.length) return
+        setSearch(
+          (previous) => {
+            const next = new URLSearchParams(previous)
+            next.delete('category')
+            for (const id of kept) next.append('category', id)
+            return next
+          },
+          { replace: true }
+        )
+      })
+    }
+    return () => {
+      cancelled = true
+    }
+  }, [categoriesLoaded, knownCategoriesKey, selectedCategories, setSearch])
   const categoryOptions = useMemo<FilterOption[]>(
     () => categories.map(({ id, name }) => ({ label: name, value: id })),
     [categories]
@@ -115,7 +149,7 @@ const HostedCatalogFilters = ({ query, scope }: Props) => {
   }, [scope])
 
   const definitions = useMemo<FilterDefinition[]>(() => {
-    const byKey: Record<HostedFilterKey, FilterDefinition> = {
+    const byKey: Record<HostedVisibleFilterKey, FilterDefinition> = {
       project: {
         name: 'project',
         label: 'Project',
@@ -163,9 +197,9 @@ const HostedCatalogFilters = ({ query, scope }: Props) => {
         config: { defaultValue: null },
       },
     }
-    return accepted.map((key) => byKey[key])
+    return visible.map((key) => byKey[key as HostedVisibleFilterKey])
   }, [
-    accepted,
+    visible,
     selectedProjects,
     resolvedProjectOptions,
     handleProjectFilter,
@@ -178,6 +212,13 @@ const HostedCatalogFilters = ({ query, scope }: Props) => {
     status,
   ])
 
+  // Clear all empties the bar, which makes Filters apply once more on a URL that may still show the
+  // hidden filter. The flag keeps that apply from putting it back; the next URL change resets it.
+  const hiddenDropped = useRef(false)
+  useEffect(() => {
+    hiddenDropped.current = false
+  }, [search])
+
   const apply = (values: Record<string, unknown>) =>
     setSearch(
       (previous) => {
@@ -187,13 +228,30 @@ const HostedCatalogFilters = ({ query, scope }: Props) => {
         setText('q', text(values.q))
         // Keys the tab does not declare are dropped, so they are never sent.
         for (const key of HOSTED_FILTER_KEYS) {
-          next.delete(key)
-          if (accepted.includes(key)) HOSTED_FILTERS[key].write(next, values[key])
+          const { hidden } = HOSTED_FILTERS[key]
+          // A hidden filter has no control: Apply always leaves it as the link set it.
+          // Only Clear all (onReset) and the chip's remove button drop it.
+          if (!(hidden && accepted.includes(key) && !hiddenDropped.current)) {
+            next.delete(key)
+            if (accepted.includes(key) && !hidden) HOSTED_FILTERS[key].write(next, values[key])
+          }
         }
         return next
       },
       { replace: true }
     )
+
+  const dropHiddenFilters = () => {
+    hiddenDropped.current = true
+    setSearch(
+      (previous) => {
+        const next = new URLSearchParams(previous)
+        for (const key of accepted) if (HOSTED_FILTERS[key].hidden) next.delete(key)
+        return next
+      },
+      { replace: true }
+    )
+  }
 
   return (
     <>
@@ -205,6 +263,7 @@ const HostedCatalogFilters = ({ query, scope }: Props) => {
         searchPlaceholder="Search"
         filterDefinitions={definitions}
         onApply={apply}
+        onReset={dropHiddenFilters}
         areFiltersEmpty={!query && !hasHostedFilters(scope, catalogSearch)}
         renderCustomFilter={(definition, _value, updateValue) =>
           definition.name === CREATED_BY ? (
@@ -218,6 +277,19 @@ const HostedCatalogFilters = ({ query, scope }: Props) => {
           ) : null
         }
       />
+      {catalogSearch.isGlobal === false && (
+        <span className="inline-flex w-fit items-center gap-1.5 py-0.5 px-2 h-7 rounded-lg border border-border-structural bg-surface-base-secondary text-text-primary font-body text-xs leading-6 font-semibold">
+          {PROJECT_CREATED_LABEL}
+          <button
+            type="button"
+            aria-label={`Remove ${PROJECT_CREATED_LABEL}`}
+            className="inline-flex rounded-md hover:text-text-quaternary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-border-secondary"
+            onClick={dropHiddenFilters}
+          >
+            <CrossIcon className="w-4 h-4" aria-hidden="true" />
+          </button>
+        </span>
+      )}
       <HostedCategoriesNotice status={categoriesStatus} retry={retryCategories} />
     </>
   )

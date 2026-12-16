@@ -610,6 +610,52 @@ describe('catalog filters', () => {
   })
 })
 
+describe('a list asked for a category the server no longer has', () => {
+  const rejected = (body: unknown) =>
+    vi.spyOn(globalThis, 'fetch').mockResolvedValue(
+      new Response(JSON.stringify(body), {
+        status: 422,
+        headers: { 'Content-Type': 'application/json' },
+      })
+    )
+
+  it('shows "This category no longer exists." for the INVALID_FILTER code', async () => {
+    rejected({ error: { message: 'Validation failed', details: { code: 'INVALID_FILTER' } } })
+    store.setFilters({ scope: 'marketplace', q: '', sort: 'updated_desc', category: ['gone'] })
+    await store.loadApplications()
+    expect(store.error).toBe('This category no longer exists.')
+  })
+
+  it('also recognises the code in the message', async () => {
+    rejected({ error: { message: 'INVALID_FILTER: unknown category gone' } })
+    store.setFilters({ scope: 'marketplace', q: '', sort: 'updated_desc', category: ['gone'] })
+    await store.loadApplications()
+    expect(store.error).toBe('This category no longer exists.')
+  })
+
+  it('keeps the server message for INVALID_FILTER when no category was sent', async () => {
+    rejected({ error: { message: 'Validation failed', details: { code: 'INVALID_FILTER' } } })
+    store.setFilters({ scope: 'marketplace', q: '', sort: 'updated_desc' })
+    await store.loadApplications()
+    expect(store.error).toBe('Validation failed')
+  })
+
+  it('never reads INVALID_FILTER outside the catalog as a gone category', () => {
+    // The same code comes from a bad version list, a bad validation page or an oversized batch.
+    const error = Object.assign(new Error('422'), {
+      parsedError: { message: 'Too many versions', details: { code: 'INVALID_FILTER' } },
+    })
+    expect(hostedErrorMessage(error)).toBe('Too many versions')
+  })
+
+  it('keeps the server message for another rejection', async () => {
+    rejected({ error: { message: 'Unsupported sort', details: { code: 'INVALID_SORT' } } })
+    store.setFilters({ scope: 'marketplace', q: '', sort: 'updated_desc' })
+    await store.loadApplications()
+    expect(store.error).toBe('Unsupported sort')
+  })
+})
+
 describe('catalog filter parameters', () => {
   const page = () => new Response(JSON.stringify({ items: [], next_cursor: null }))
 

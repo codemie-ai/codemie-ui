@@ -21,6 +21,7 @@ import {
   HOSTED_COLLECTIONS,
   HOSTED_FILTER_KEYS,
   HOSTED_FILTERS,
+  hasHostedFilters,
   hostedCatalogParams,
   isHostedCollection,
   loadHostedCollection,
@@ -79,8 +80,60 @@ describe('hosted catalog collections', () => {
       'shared',
       'status',
     ])
-    for (const id of ['project', 'marketplace', 'shared'] as const)
+    expect(HOSTED_COLLECTIONS.project.filters).toEqual([
+      'project',
+      'created_by',
+      'category',
+      'is_global',
+    ])
+    for (const id of ['marketplace', 'shared'] as const)
       expect(HOSTED_COLLECTIONS[id].filters).toEqual(['project', 'created_by', 'category'])
+  })
+
+  describe('is_global (project-created apps only)', () => {
+    const url = new URLSearchParams('is_global=false&category=c1')
+
+    it('is read and sent as is_global=false by the project tab', () => {
+      const search = readHostedCatalogSearch(url, 'project')
+      expect(search.isGlobal).toBe(false)
+      expect(hostedCatalogParams('project', search)).toEqual({
+        scope: 'project',
+        q: '',
+        sort: 'updated_desc',
+        category: ['c1'],
+        is_global: false,
+      })
+      expect(
+        hasHostedFilters(
+          'project',
+          readHostedCatalogSearch(new URLSearchParams('is_global=false'), 'project')
+        )
+      ).toBe(true)
+    })
+
+    it.each(['mine', 'marketplace', 'shared'] as const)('is ignored by the %s tab', (id) => {
+      const search = readHostedCatalogSearch(url, id)
+      expect(search).not.toHaveProperty('isGlobal')
+      expect(hostedCatalogParams(id, search)).not.toHaveProperty('is_global')
+    })
+
+    it('does not send is_global unless the value is false', () => {
+      for (const value of ['true', '', 'yes']) {
+        const search = readHostedCatalogSearch(new URLSearchParams({ is_global: value }), 'project')
+        expect(search).not.toHaveProperty('isGlobal')
+        expect(hostedCatalogParams('project', search)).not.toHaveProperty('is_global')
+        expect(hasHostedFilters('project', search)).toBe(false)
+      }
+      const absent = readHostedCatalogSearch(new URLSearchParams('category=c1'), 'project')
+      expect(hostedCatalogParams('project', absent)).not.toHaveProperty('is_global')
+    })
+
+    it('is a hidden filter that writes is_global=false', () => {
+      const next = new URLSearchParams()
+      HOSTED_FILTERS.is_global.write(next, undefined)
+      expect(next.get('is_global')).toBe('false')
+      expect(HOSTED_FILTERS.is_global.hidden).toBe(true)
+    })
   })
 
   it('reads and sends only the filters a tab declares', () => {
@@ -150,7 +203,14 @@ describe('hosted catalog collections', () => {
   })
 
   it('lists every filter key', () => {
-    expect(HOSTED_FILTER_KEYS).toEqual(['project', 'created_by', 'category', 'shared', 'status'])
+    expect(HOSTED_FILTER_KEYS).toEqual([
+      'project',
+      'created_by',
+      'category',
+      'shared',
+      'status',
+      'is_global',
+    ])
   })
 
   it('offers Create application only from My apps when empty', () => {

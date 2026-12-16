@@ -15,6 +15,7 @@
 
 import { proxy } from 'valtio'
 
+import { assistantsStore } from '@/store/assistants'
 import { Pagination } from '@/types/common'
 import { Category, CategoryRequest } from '@/types/entity/category'
 import api from '@/utils/api'
@@ -25,11 +26,24 @@ interface CategoriesStore {
   pagination: Pagination
   loading: boolean
   error: string | null
+  loadError: string | null
   indexCategories: (page?: number, perPage?: number) => Promise<Category[]>
   getCategory: (id: string) => Promise<Category>
   createCategory: (data: CategoryRequest) => Promise<Category>
   updateCategory: (id: string, data: CategoryRequest) => Promise<Category>
   deleteCategory: (id: string) => Promise<void>
+}
+
+/**
+ * Re-reads the category list the filters and pickers use, so they follow a change made here.
+ * The change has already succeeded: a failure to re-read is logged and never fails it.
+ */
+const refreshAssistantCategories = async () => {
+  try {
+    await assistantsStore.getAssistantCategories({ skipErrorHandling: true })
+  } catch (error) {
+    console.error('Categories Store Error (refreshAssistantCategories):', error)
+  }
 }
 
 const DEFAULT_PAGE = 0
@@ -46,10 +60,12 @@ export const categoriesStore = proxy<CategoriesStore>({
   },
   loading: false,
   error: null,
+  loadError: null,
 
   async indexCategories(page = DEFAULT_PAGE, perPage = DEFAULT_PER_PAGE) {
     this.loading = true
     this.error = null
+    this.loadError = null
 
     try {
       const params = {
@@ -93,6 +109,8 @@ export const categoriesStore = proxy<CategoriesStore>({
     } catch (error: any) {
       const contextualError = error.response?.data?.message ?? error.message
       this.error = `Failed to load categories: ${contextualError}`
+      this.loadError = this.error
+      this.categories = []
       console.error('Categories Store Error (indexCategories):', error)
       throw error
     } finally {
@@ -123,14 +141,13 @@ export const categoriesStore = proxy<CategoriesStore>({
     this.loading = true
     this.error = null
 
+    let result: Category
     try {
       const response = await api.post('v1/assistants/categories', data)
-      const result = await response.json()
+      result = await response.json()
 
       this.categories.unshift(result)
       this.pagination.totalCount += 1
-
-      return result
     } catch (error: any) {
       const contextualError = error.response?.data?.message ?? error.message
       this.error = `Failed to create category: ${contextualError}`
@@ -139,22 +156,24 @@ export const categoriesStore = proxy<CategoriesStore>({
     } finally {
       this.loading = false
     }
+
+    await refreshAssistantCategories()
+    return result
   },
 
   async updateCategory(id: string, data: CategoryRequest) {
     this.loading = true
     this.error = null
 
+    let result: Category
     try {
       const response = await api.put(`v1/assistants/categories/${id}`, data)
-      const result = await response.json()
+      result = await response.json()
 
       const index = this.categories.findIndex((cat) => cat.id === id)
       if (index !== -1) {
         this.categories[index] = result
       }
-
-      return result
     } catch (error: any) {
       const contextualError = error.response?.data?.message ?? error.message
       this.error = `Failed to update category: ${contextualError}`
@@ -163,6 +182,9 @@ export const categoriesStore = proxy<CategoriesStore>({
     } finally {
       this.loading = false
     }
+
+    await refreshAssistantCategories()
+    return result
   },
 
   async deleteCategory(id: string) {
@@ -182,5 +204,7 @@ export const categoriesStore = proxy<CategoriesStore>({
     } finally {
       this.loading = false
     }
+
+    await refreshAssistantCategories()
   },
 })

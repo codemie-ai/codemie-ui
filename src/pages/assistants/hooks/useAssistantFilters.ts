@@ -18,11 +18,14 @@ import { useSnapshot } from 'valtio'
 
 import { ASSISTANT_INDEX_SCOPES, FILTER_INITIAL_STATE } from '@/constants/assistants'
 import { useMcpEnabled } from '@/hooks/useFeatureFlags'
+import { assistantsStore } from '@/store/assistants'
 import { userStore } from '@/store/user'
+import { categoryIdsKey, keepConfirmedCategoryIds } from '@/utils/categoryFilters'
 import {
   FILTER_ENTITY,
   FilterKeys,
   getFilters,
+  removeFilterValues,
   setFilters,
   updateUrlWithFilters,
 } from '@/utils/filters'
@@ -116,6 +119,37 @@ export const useAssistantFilters = ({ scope }: UseAssistantFiltersProps) => {
       }
     }
   }, [scope, mcpDisabled, getFilterKey])
+
+  // Saved category ids of a deleted category would keep filtering the list to nothing. Only a
+  // loaded list can say an id is unknown, and an id it lacks is dropped only once a fresh list
+  // confirms it (the cached one may predate a category created elsewhere). Only the confirmed-gone
+  // ids are removed, from the URL and the saved filters each, so a link's other filters are not
+  // saved.
+  const { assistantCategories, assistantCategoriesLoaded } = useSnapshot(assistantsStore)
+  const knownCategoriesKey = useMemo(
+    () => categoryIdsKey(assistantCategories),
+    [assistantCategories]
+  )
+  useEffect(() => {
+    let cancelled = false
+    if (assistantCategoriesLoaded) {
+      const filterKey = getFilterKey()
+      const savedIds =
+        getFilters<AssistantFilters>(filterKey, ASSISTANT_FILTER_KEYS).categories ?? []
+      keepConfirmedCategoryIds(savedIds).then((kept) => {
+        if (cancelled || !kept || kept.length === savedIds.length) return
+        removeFilterValues(
+          filterKey,
+          'categories',
+          savedIds.filter((id) => !kept.includes(id))
+        )
+        setFilterState(getFilters<AssistantFilters>(filterKey, ASSISTANT_FILTER_KEYS))
+      })
+    }
+    return () => {
+      cancelled = true
+    }
+  }, [knownCategoriesKey, assistantCategoriesLoaded, getFilterKey])
 
   // Re-read filters from storage once userId becomes available (handles initial page load
   // where userStore.user is null at mount time and getFilters returns {} as a result).

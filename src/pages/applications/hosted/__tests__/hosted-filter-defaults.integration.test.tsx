@@ -14,8 +14,8 @@
 
 import { act, fireEvent, render, renderHook, screen, waitFor } from '@testing-library/react'
 import { PrimeReactProvider } from 'primereact/api'
-import { MemoryRouter, useLocation } from 'react-router'
-import { beforeEach, expect, it, vi } from 'vitest'
+import { MemoryRouter, useLocation, useNavigationType } from 'react-router'
+import { beforeEach, describe, expect, it, vi } from 'vitest'
 
 import HostedApplicationsPage from '@/pages/applications/hosted/HostedApplicationsPage'
 import HostedCatalogFilters from '@/pages/applications/hosted/HostedCatalogFilters'
@@ -95,6 +95,7 @@ beforeEach(() => {
   vi.spyOn(userStore, 'loadHostedApplicationsUsers').mockResolvedValue(CREATORS as never)
   resetHostedCategoriesRequest()
   assistantsStore.assistantCategories = []
+  assistantsStore.assistantCategoriesLoaded = false
   vi.spyOn(assistantsStore, 'getAssistantCategories').mockResolvedValue(undefined as never)
   boundary.store.items = []
   boundary.store.error = null
@@ -282,6 +283,164 @@ it('writes picked categories as repeated URL keys and keeps the projects', async
   fireEvent.click(screen.getByText('Ops'))
   await waitFor(() => expect(currentSearch().getAll('category')).toEqual(['c1', 'c2']))
   expect(currentSearch().getAll('project')).toEqual(['alpha'])
+})
+
+const CatalogProbe = () => {
+  useHostedApplicationCatalog()
+  return null
+}
+
+const NavigationProbe = () => <output aria-label="navigation">{useNavigationType()}</output>
+
+const barAndCatalog = (url: string, scope: HostedCollectionId) => (
+  <MemoryRouter initialEntries={[url]}>
+    <PrimeReactProvider value={{ unstyled: true, cssTransition: false }}>
+      <CatalogProbe />
+      <HostedCatalogFilters query="" scope={scope} />
+      <SearchProbe />
+      <NavigationProbe />
+    </PrimeReactProvider>
+  </MemoryRouter>
+)
+
+const renderBarAndCatalog = (url: string, scope: HostedCollectionId = 'project') =>
+  render(barAndCatalog(url, scope))
+
+describe('is_global drill-down filter on the project tab', () => {
+  const CHIP = 'Project-created apps only'
+
+  it('requests scope=project with is_global=false and the category', async () => {
+    renderCatalog('/apps/project?is_global=false&category=c1')
+    await waitFor(() => expect(boundary.store.setFilters).toHaveBeenCalled())
+    expect(lastSentFilters()).toEqual({
+      scope: 'project',
+      q: '',
+      sort: 'updated_desc',
+      category: ['c1'],
+      is_global: false,
+    })
+  })
+
+  it.each(['/apps/project?category=c1', '/apps/project?category=c1&is_global=true'])(
+    'sends no is_global for %s',
+    async (url) => {
+      renderCatalog(url)
+      await waitFor(() => expect(boundary.store.setFilters).toHaveBeenCalled())
+      expect(lastSentFilters()).not.toHaveProperty('is_global')
+    }
+  )
+
+  it('shows no chip and no filter control for it', async () => {
+    renderFilters('project', '/apps/project?category=c1')
+    await optionsLoaded()
+    expect(screen.queryByText(CHIP)).not.toBeInTheDocument()
+    renderFilters('marketplace', '/apps/marketplace?is_global=false')
+    await optionsLoaded()
+    expect(screen.queryByText(CHIP)).not.toBeInTheDocument()
+  })
+
+  it('shows a chip, keeps is_global on Apply and sends it', async () => {
+    renderBarAndCatalog('/apps/project?is_global=false&category=c1')
+    await optionsLoaded()
+    expect(screen.getByText(CHIP)).toBeVisible()
+    fireEvent.change(screen.getByRole('textbox', { name: 'Search' }), { target: { value: 'map' } })
+    await waitFor(() => expect(currentSearch().get('q')).toBe('map'), { timeout: 3000 })
+    expect(currentSearch().get('is_global')).toBe('false')
+    expect(currentSearch().getAll('category')).toEqual(['c1'])
+    await waitFor(() => expect(lastSentFilters()).toMatchObject({ q: 'map', is_global: false }))
+  })
+
+  it('keeps is_global and its chip when the search is erased and the bar becomes empty', async () => {
+    renderBarAndCatalog('/apps/project?is_global=false')
+    await optionsLoaded()
+    fireEvent.change(screen.getByRole('textbox', { name: 'Search' }), { target: { value: 'map' } })
+    await waitFor(() => expect(currentSearch().get('q')).toBe('map'), { timeout: 3000 })
+    fireEvent.change(screen.getByRole('textbox', { name: 'Search' }), { target: { value: '' } })
+    await waitFor(() => expect(currentSearch().has('q')).toBe(false), { timeout: 3000 })
+    expect(currentSearch().get('is_global')).toBe('false')
+    expect(screen.getByText(CHIP)).toBeVisible()
+    await waitFor(() => expect(lastSentFilters()).toMatchObject({ is_global: false }))
+  })
+
+  it('keeps is_global and its chip when the last category is deselected', async () => {
+    assistantsStore.assistantCategories = [{ id: 'c1', name: 'Dev', description: '' }] as never
+    assistantsStore.assistantCategoriesLoaded = true
+    renderBarAndCatalog('/apps/project?is_global=false&category=c1')
+    await optionsLoaded()
+    // The selected category labels the control; once it opens, the same name is also an option.
+    fireEvent.click(screen.getByText('Dev').closest('[data-pc-name="multiselect"]')!)
+    await waitFor(() => expect(screen.getAllByText('Dev')).toHaveLength(2))
+    fireEvent.click(screen.getAllByText('Dev')[1])
+    await waitFor(() => expect(currentSearch().has('category')).toBe(false))
+    expect(currentSearch().get('is_global')).toBe('false')
+    expect(screen.getByText(CHIP)).toBeVisible()
+    await waitFor(() => expect(lastSentFilters()).toMatchObject({ is_global: false }))
+  })
+
+  it('removes only is_global when the chip is removed, and re-requests without it', async () => {
+    renderBarAndCatalog('/apps/project?is_global=false&category=c1')
+    await optionsLoaded()
+    fireEvent.click(screen.getByRole('button', { name: `Remove ${CHIP}` }))
+    await waitFor(() => expect(currentSearch().has('is_global')).toBe(false))
+    expect(currentSearch().getAll('category')).toEqual(['c1'])
+    await waitFor(() => expect(screen.queryByText(CHIP)).not.toBeInTheDocument())
+    expect(lastSentFilters()).toMatchObject({ scope: 'project', category: ['c1'] })
+    expect(lastSentFilters()).not.toHaveProperty('is_global')
+  })
+
+  it.each(['/apps/project?is_global=false', '/apps/project?is_global=false&category=c1'])(
+    'bar Clear on %s drops is_global and re-requests the list without it',
+    async (url) => {
+      renderBarAndCatalog(url)
+      await optionsLoaded()
+      expect(lastSentFilters()).toMatchObject({ is_global: false })
+      fireEvent.click(screen.getByRole('button', { name: /Clear all/ }))
+      await waitFor(() => expect(currentSearch().has('is_global')).toBe(false))
+      expect(currentSearch().has('category')).toBe(false)
+      await waitFor(() => expect(lastSentFilters()).not.toHaveProperty('is_global'))
+    }
+  )
+})
+
+describe('category ids that no category has', () => {
+  const URL_WITH_GONE = '/apps/marketplace?category=gone&category=keep'
+  const KEEP = [{ id: 'keep', name: 'Keep', description: '' }] as never
+
+  it('drops them from the URL in place once the list has loaded, and re-requests', async () => {
+    assistantsStore.assistantCategories = KEEP
+    assistantsStore.assistantCategoriesLoaded = true
+    renderBarAndCatalog(URL_WITH_GONE, 'marketplace')
+    await optionsLoaded()
+
+    await waitFor(() => expect(currentSearch().getAll('category')).toEqual(['keep']))
+    expect(screen.getByLabelText('navigation').textContent).toBe('REPLACE')
+    await waitFor(() => expect(lastSentFilters().category).toEqual(['keep']))
+  })
+
+  it('leaves the URL alone before the list has loaded, then cleans it', async () => {
+    const view = renderBarAndCatalog(URL_WITH_GONE, 'marketplace')
+    await optionsLoaded()
+    expect(currentSearch().getAll('category')).toEqual(['gone', 'keep'])
+    expect(lastSentFilters().category).toEqual(['gone', 'keep'])
+
+    assistantsStore.assistantCategories = KEEP
+    assistantsStore.assistantCategoriesLoaded = true
+    view.rerender(barAndCatalog(URL_WITH_GONE, 'marketplace'))
+    await waitFor(() => expect(currentSearch().getAll('category')).toEqual(['keep']))
+  })
+
+  it('keeps every id while all of them are known', async () => {
+    assistantsStore.assistantCategories = [
+      { id: 'gone', name: 'Gone', description: '' },
+      ...(KEEP as unknown as []),
+    ] as never
+    assistantsStore.assistantCategoriesLoaded = true
+    renderBarAndCatalog(URL_WITH_GONE, 'marketplace')
+    await optionsLoaded()
+
+    expect(currentSearch().getAll('category')).toEqual(['gone', 'keep'])
+    expect(screen.getByLabelText('navigation').textContent).toBe('POP')
+  })
 })
 
 it('shows the categories notice in the bar when the list fails to load', async () => {

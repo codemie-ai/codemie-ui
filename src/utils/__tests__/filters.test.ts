@@ -23,6 +23,7 @@ import {
   getFilterStorageKey,
   getFilters,
   getFiltersFromUrl,
+  removeFilterValues,
   updateUrlWithFilters,
   FilterKeys,
   WORKFLOWS_FILTER_KEYS,
@@ -293,6 +294,53 @@ describe('updateUrlWithFilters', () => {
     const q = mockReplace.mock.calls[0][0].query
     expect(q.tab).toBe('insights')
     expect(q.time_period).toBe('last_hour')
+  })
+})
+
+describe('removeFilterValues', () => {
+  beforeEach(() => {
+    mockReplace.mockClear()
+    vi.mocked(storage.put).mockClear()
+  })
+  afterEach(() => {
+    vi.unstubAllGlobals()
+    vi.mocked(storage.getObject).mockReturnValue({})
+  })
+
+  it('removes the values from the URL and keeps every other parameter', () => {
+    vi.stubGlobal('location', {
+      ...window.location,
+      search: '?search=x&categories=gone&categories=keep&page=3',
+    })
+
+    removeFilterValues('workflows.all', 'categories', ['gone'])
+
+    expect(mockReplace).toHaveBeenCalledWith({
+      query: { search: 'x', page: '3', categories: 'keep' },
+    })
+  })
+
+  it('changes only that field in the saved filters, copying nothing from the URL', () => {
+    vi.stubGlobal('location', { ...window.location, search: '?search=from-link' })
+    vi.mocked(storage.getObject).mockReturnValue({ search: 'mine', categories: ['gone', 'keep'] })
+
+    removeFilterValues('workflows.all', 'categories', ['gone'])
+
+    expect(storage.put).toHaveBeenCalledWith('u1', 'filters_workflows.all', {
+      search: 'mine',
+      categories: ['keep'],
+    })
+    expect(mockReplace).not.toHaveBeenCalled()
+  })
+
+  it('writes nothing where the values are absent', () => {
+    vi.stubGlobal('location', { ...window.location, search: '?categories=keep' })
+    vi.mocked(storage.getObject).mockReturnValue({ categories: ['keep'] })
+
+    removeFilterValues('workflows.all', 'categories', ['gone'])
+
+    expect(mockReplace).not.toHaveBeenCalled()
+    expect(storage.put).not.toHaveBeenCalled()
   })
 })
 

@@ -36,6 +36,7 @@ import { MultiSelectProps } from '../form/MultiSelect/MultiSelect'
 
 const Filters: React.FC<FiltersProps> = ({
   onApply,
+  onReset,
   filterDefinitions,
   searchKey,
   searchPlaceholder = 'Search',
@@ -108,6 +109,7 @@ const Filters: React.FC<FiltersProps> = ({
     const resetFilters = createEmptyFilters(filters)
 
     setFilters(resetFilters)
+    onReset?.()
   }
 
   const apply = (e?: FormEvent) => {

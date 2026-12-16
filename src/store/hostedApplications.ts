@@ -63,6 +63,7 @@ export const HOSTED_COVER_MAX_BYTES = 1024 * 1024
 const CATALOG_PAGE_SIZE = 24
 const GENERIC_ERROR = 'This action could not be completed. Please try again.'
 const NETWORK_ERROR = 'Network error. Check your connection and try again.'
+const CATEGORY_GONE = 'This category no longer exists.'
 let catalogSequence = 0
 let catalogController: AbortController | null = null
 let capabilitiesSequence = 0
@@ -91,6 +92,19 @@ async function inCurrentAuthentication<T>(run: () => Promise<T>): Promise<T> {
 }
 
 /**
+ * Whether the server refused a filter (422 INVALID_FILTER). The code is shared by other refusals
+ * (a bad version list, a bad page), so only the catalog, when it sent a category, reads it as
+ * "the category is gone".
+ */
+function isInvalidFilter(error: unknown): boolean {
+  const parsed = (
+    error as { parsedError?: { message?: unknown; details?: { code?: unknown } } } | null
+  )?.parsedError
+  if (parsed?.details?.code === 'INVALID_FILTER') return true
+  return typeof parsed?.message === 'string' && parsed.message.includes('INVALID_FILTER')
+}
+
+/**
  * A message that is safe to show: the server's, one written for users (`HostedUserError`) or a
  * network hint. Internal and browser error texts become a generic message.
  */
@@ -99,7 +113,9 @@ export function hostedErrorMessage(error: unknown): string {
   if (error instanceof TypeError && /fetch|network|load failed/i.test(error.message))
     return NETWORK_ERROR
   const parsed = (
-    error as { parsedError?: { message?: unknown; details?: { fields?: unknown } } } | null
+    error as {
+      parsedError?: { message?: unknown; details?: { code?: unknown; fields?: unknown } }
+    } | null
   )?.parsedError
   const fields = parsed?.details?.fields
   const fieldText = Array.isArray(fields)
@@ -196,6 +212,8 @@ export interface CatalogFilters {
   shared?: HostedSharedFilter
   /** My apps only. */
   status?: HostedStatusFilter
+  /** Project tab only: `false` lists project-created apps. */
+  is_global?: boolean
 }
 
 /** `idle` until requested (and again after a reset), then `loading` → `ready` or `failed`. */
@@ -459,6 +477,7 @@ export const hostedApplicationsStore = proxy<HostedApplicationsStore>({
     catalogController = new AbortController()
     this.loading = true
     this.error = null
+    const sentCategory = (this.filters.category?.length ?? 0) > 0
     try {
       const response = await api.get(ROOT, {
         params: {
@@ -475,7 +494,9 @@ export const hostedApplicationsStore = proxy<HostedApplicationsStore>({
       this.nextCursor = page.next_cursor
     } catch (error) {
       if (sequence === catalogSequence && (error as Error)?.name !== 'AbortError')
-        this.error = hostedErrorMessage(error)
+        // Asked for a category the server no longer has: the one INVALID_FILTER the catalog can cause.
+        this.error =
+          sentCategory && isInvalidFilter(error) ? CATEGORY_GONE : hostedErrorMessage(error)
     } finally {
       if (sequence === catalogSequence) this.loading = false
     }

@@ -88,4 +88,18 @@ describe('useHostedCategories', () => {
     expect(api.get).toHaveBeenCalledTimes(2)
     expect(screen.queryByRole('alert')).toBeNull()
   })
+
+  it('asks again on a later mount once the last request settled and the list is empty', async () => {
+    vi.mocked(api.get).mockImplementation((() =>
+      Promise.resolve({ json: () => Promise.resolve([]) })) as any)
+    const first = render(<Probe id="a" />)
+    await waitFor(() => expect(screen.getByTestId('status-a').textContent).toBe('ready'))
+    expect(api.get).toHaveBeenCalledTimes(1)
+    first.unmount()
+
+    // The last category was deleted: the store list is empty and nothing may serve the old one.
+    render(<Probe id="b" />)
+    await waitFor(() => expect(api.get).toHaveBeenCalledTimes(2))
+    await waitFor(() => expect(screen.getByTestId('status-b').textContent).toBe('ready'))
+  })
 })

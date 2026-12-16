@@ -25,6 +25,8 @@ import Popup from '@/components/Popup'
 import { InfoWarningType } from '@/constants'
 import { Category } from '@/types/entity/category'
 
+import { getCategoryUsage } from '../utils/categoryUsage'
+
 interface CategoryModalProps {
   visible: boolean
   category?: Category | null
@@ -122,13 +124,12 @@ const CategoryModal: FC<CategoryModalProps> = ({ visible, category, onHide, onSu
           )}
         />
 
-        {category &&
-          (category.projectAssistantCount ?? 0) + (category.marketplaceAssistantCount ?? 0) > 0 && (
-            <InfoWarning
-              type={InfoWarningType.WARNING}
-              message="This category is used by existing assistants. Changes may affect them."
-            />
-          )}
+        {category && getCategoryUsage(category).total > 0 && (
+          <InfoWarning
+            type={InfoWarningType.WARNING}
+            message="This category is in use by assistants, workflows or hosted apps. Changes may affect them."
+          />
+        )}
       </form>
     </Popup>
   )

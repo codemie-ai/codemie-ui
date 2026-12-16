@@ -13,12 +13,14 @@
 // limitations under the License.
 //
 
-import { renderHook } from '@testing-library/react'
+import { act, renderHook, waitFor } from '@testing-library/react'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
 import { ASSISTANT_INDEX_SCOPES } from '@/constants/assistants'
 import { useMcpEnabled } from '@/hooks/useFeatureFlags'
+import { assistantsStore } from '@/store/assistants'
 import { userStore } from '@/store/user'
+import { keepConfirmedCategoryIds } from '@/utils/categoryFilters'
 import * as filtersModule from '@/utils/filters'
 
 import { useAssistantFilters } from '../useAssistantFilters'
@@ -29,8 +31,15 @@ vi.mock('@/utils/filters', async (importOriginal) => {
     ...actual,
     getFilters: vi.fn(),
     setFilters: vi.fn(),
+    removeFilterValues: vi.fn(),
     updateUrlWithFilters: vi.fn(),
   }
+})
+
+// The fresh-list check: by default the fresh list is the cached one.
+vi.mock('@/utils/categoryFilters', async (importOriginal) => {
+  const actual = await importOriginal<typeof import('@/utils/categoryFilters')>()
+  return { ...actual, keepConfirmedCategoryIds: vi.fn() }
 })
 
 vi.mock('@/hooks/useFeatureFlags', async (importOriginal) => {
@@ -50,6 +59,107 @@ describe('useAssistantFilters', () => {
       username: 'testuser',
     } as any
     vi.mocked(filtersModule.getFilters).mockReturnValue({})
+    assistantsStore.assistantCategories = []
+    assistantsStore.assistantCategoriesLoaded = false
+    vi.mocked(keepConfirmedCategoryIds).mockImplementation(async (ids) => {
+      const known = new Set(assistantsStore.assistantCategories.map(({ id }) => id))
+      return ids.filter((id) => known.has(id))
+    })
+  })
+
+  describe('saved category ids', () => {
+    const SAVED = { categories: ['gone', 'keep'], search: 'x' } as any
+    const scope = ASSISTANT_INDEX_SCOPES.VISIBLE_TO_USER
+
+    it('drops the ids of a category that no longer exists once the list has loaded', async () => {
+      // What removeFilterValues removes is gone from the next read, as with the real storage.
+      let stored = SAVED
+      vi.mocked(filtersModule.getFilters).mockImplementation(() => stored)
+      vi.mocked(filtersModule.removeFilterValues).mockImplementation((_key, field, values) => {
+        stored = { ...stored, [field]: stored[field].filter((id) => !values.includes(id)) }
+      })
+      assistantsStore.assistantCategories = [{ id: 'keep', name: 'Keep' }] as never
+      assistantsStore.assistantCategoriesLoaded = true
+
+      const { result } = renderHook(() => useAssistantFilters({ scope }))
+
+      // Only the category field changes: a link's other filters are not copied into saved ones.
+      await waitFor(() =>
+        expect(vi.mocked(filtersModule.removeFilterValues)).toHaveBeenCalledWith(
+          `assistants.${scope}`,
+          'categories',
+          ['gone']
+        )
+      )
+      expect(vi.mocked(filtersModule.setFilters)).not.toHaveBeenCalled()
+      expect(result.current.filters.categories).toEqual(['keep'])
+      expect(result.current.filters.search).toBe('x')
+    })
+
+    it('keeps every saved id when the fresh list cannot confirm which are gone', async () => {
+      vi.mocked(filtersModule.getFilters).mockReturnValue(SAVED)
+      vi.mocked(keepConfirmedCategoryIds).mockResolvedValue(null)
+      assistantsStore.assistantCategories = [{ id: 'keep', name: 'Keep' }] as never
+      assistantsStore.assistantCategoriesLoaded = true
+
+      const { result } = renderHook(() => useAssistantFilters({ scope }))
+
+      await waitFor(() =>
+        expect(vi.mocked(keepConfirmedCategoryIds)).toHaveBeenCalledWith(['gone', 'keep'])
+      )
+      expect(vi.mocked(filtersModule.removeFilterValues)).not.toHaveBeenCalled()
+      expect(result.current.filters.categories).toEqual(['gone', 'keep'])
+    })
+
+    it('waits for the list: an empty list that never loaded saves and drops nothing', () => {
+      vi.mocked(filtersModule.getFilters).mockReturnValue(SAVED)
+
+      const { result } = renderHook(() => useAssistantFilters({ scope }))
+
+      expect(vi.mocked(filtersModule.removeFilterValues)).not.toHaveBeenCalled()
+      expect(result.current.filters.categories).toEqual(['gone', 'keep'])
+    })
+
+    it('rewrites nothing when every saved id is known', async () => {
+      vi.mocked(filtersModule.getFilters).mockReturnValue({ categories: ['keep'] } as any)
+      assistantsStore.assistantCategories = [{ id: 'keep', name: 'Keep' }] as never
+      assistantsStore.assistantCategoriesLoaded = true
+
+      renderHook(() => useAssistantFilters({ scope }))
+      await waitFor(() => expect(vi.mocked(keepConfirmedCategoryIds)).toHaveBeenCalled())
+
+      expect(vi.mocked(filtersModule.removeFilterValues)).not.toHaveBeenCalled()
+    })
+
+    it('keeps its check when a fetch stores the same categories in a new array', async () => {
+      vi.mocked(filtersModule.getFilters).mockReturnValue(SAVED)
+      assistantsStore.assistantCategories = [{ id: 'keep', name: 'Keep' }] as never
+      assistantsStore.assistantCategoriesLoaded = true
+      let finish: (kept: string[]) => void = () => {}
+      vi.mocked(keepConfirmedCategoryIds).mockImplementationOnce(
+        () =>
+          new Promise((resolve) => {
+            finish = resolve
+          })
+      )
+
+      renderHook(() => useAssistantFilters({ scope }))
+      await waitFor(() => expect(vi.mocked(keepConfirmedCategoryIds)).toHaveBeenCalledTimes(1))
+      // The fetch behind the check replaces the array; its ids are the same.
+      await act(async () => {
+        assistantsStore.assistantCategories = [{ id: 'keep', name: 'Keep' }] as never
+      })
+      await act(async () => {
+        finish(['keep'])
+      })
+
+      expect(vi.mocked(keepConfirmedCategoryIds)).toHaveBeenCalledTimes(1)
+      expect(vi.mocked(filtersModule.removeFilterValues)).toHaveBeenCalledWith(
+        `assistants.${scope}`,
+        'categories',
+        ['gone']
+      )
+    })
   })
 
   it('strips persisted sort_by for non-marketplace scopes', () => {

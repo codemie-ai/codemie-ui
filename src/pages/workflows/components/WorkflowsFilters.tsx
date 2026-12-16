@@ -36,10 +36,12 @@ import { assistantsStore } from '@/store'
 import { userStore } from '@/store/user'
 import { workflowsStore } from '@/store/workflows'
 import { FilterDefinition, FilterDefinitionType, FilterOption } from '@/types/filters'
+import { categoryIdsKey, keepConfirmedCategoryIds } from '@/utils/categoryFilters'
 import {
   FILTER_ENTITY,
   FILTERS_ONLY_PARAM,
   getFilters,
+  removeFilterValues,
   setFilters,
   updateUrlWithFilters,
   WORKFLOWS_FILTER_KEYS,
@@ -66,7 +68,7 @@ interface WorkflowsFiltersProps {
 const WorkflowsFilters: React.FC<WorkflowsFiltersProps> = ({ scope, onApply }) => {
   const router = useVueRouter()
   const route = useVueRoute()
-  const { assistantCategories } = useSnapshot(assistantsStore)
+  const { assistantCategories, assistantCategoriesLoaded } = useSnapshot(assistantsStore)
   const { workflowTemplates } = useSnapshot(workflowsStore)
   const { user } = useSnapshot(userStore)
   const { projectOptions, loadProjectOptions } = useProjectOptions()
@@ -76,6 +78,9 @@ const WorkflowsFilters: React.FC<WorkflowsFiltersProps> = ({ scope, onApply }) =
   const [isLoadingMcpConfigs, setIsLoadingMcpConfigs] = useState(false)
   const [createdByOptions, setCreatedByOptions] = useState<FilterOption[]>([])
   const [isCreatedByMeChecked, setIsCreatedByMeChecked] = useState(false)
+  // Filters keeps its values in state and reads props only on mount: bumping this key remounts
+  // it, so a cleanup that rewrites the saved filters also reaches the form.
+  const [filtersFormKey, setFiltersFormKey] = useState(0)
 
   // initialFilterValues is an IIFE that creates new array references on every render.
   // Stabilize the project list so useProjectDisplayNames doesn't re-run the effect every render.
@@ -237,6 +242,37 @@ const WorkflowsFilters: React.FC<WorkflowsFiltersProps> = ({ scope, onApply }) =
     // Flags that arrived late mean the list may already have been requested with the filter.
     if (!disabledAtMount.current) workflowsStore.indexWorkflows()
   }, [mcpDisabled, onApply, scope])
+
+  // Saved ids of a deleted category would keep filtering the list to nothing. Only a loaded list
+  // can say an id is unknown, and an id it lacks is dropped only once a fresh list confirms it
+  // (the cached one may predate a category created elsewhere). Only the confirmed-gone ids are
+  // removed, from the URL and the saved filters each, so a link's other filters are not saved.
+  const knownCategoriesKey = useMemo(
+    () => categoryIdsKey(assistantCategories),
+    [assistantCategories]
+  )
+  useEffect(() => {
+    let cancelled = false
+    if (assistantCategoriesLoaded && !onApply) {
+      const key = `${FILTER_ENTITY.WORKFLOWS}.${scope}`
+      const saved = getFilters<WorkflowsFilters>(key, WORKFLOWS_FILTER_KEYS)
+      const savedIds = Array.isArray(saved.categories) ? saved.categories : []
+      keepConfirmedCategoryIds(savedIds).then((kept) => {
+        if (cancelled || !kept || kept.length === savedIds.length) return
+        removeFilterValues(
+          key,
+          'categories',
+          savedIds.filter((id) => !kept.includes(id))
+        )
+        workflowsStore.setWorkflowsFilters({ categories: kept })
+        workflowsStore.indexWorkflows()
+        setFiltersFormKey((k) => k + 1)
+      })
+    }
+    return () => {
+      cancelled = true
+    }
+  }, [knownCategoriesKey, assistantCategoriesLoaded, onApply, scope])
 
   const statusOptions: FilterOption[] = [
     { label: 'All', value: '' },
@@ -431,6 +467,7 @@ const WorkflowsFilters: React.FC<WorkflowsFiltersProps> = ({ scope, onApply }) =
 
   return (
     <Filters
+      key={filtersFormKey}
       areFiltersEmpty={areFiltersEmpty}
       searchKey="name"
       searchValue={initialFilterValues.name}

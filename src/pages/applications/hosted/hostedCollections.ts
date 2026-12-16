@@ -35,12 +35,25 @@ export interface HostedCatalogSearch {
   createdBy?: string
   shared?: HostedSharedFilter
   status?: HostedStatusFilter
+  /** Set only by the usage-count drill-down: project-created apps only. */
+  isGlobal?: false
 }
 
 /** URL keys a hosted tab may accept; the API rejects any its scope does not support. */
-export type HostedFilterKey = 'project' | 'created_by' | 'category' | 'shared' | 'status'
+export type HostedFilterKey =
+  | 'project'
+  | 'created_by'
+  | 'category'
+  | 'shared'
+  | 'status'
+  | 'is_global'
+
+/** The keys the filter bar offers a control for. */
+export type HostedVisibleFilterKey = Exclude<HostedFilterKey, 'is_global'>
 
 interface HostedFilter {
+  /** Not offered by the filter bar: it is set by a link and shown as a chip. */
+  hidden?: boolean
   /** Reads the key from the URL; unknown values are ignored. */
   read(search: URLSearchParams): Partial<HostedCatalogSearch>
   /** The API parameters it sends; nothing while it is unset. */
@@ -110,6 +123,13 @@ export const HOSTED_FILTERS: Record<HostedFilterKey, HostedFilter> = {
     params: ({ status }) => (status ? { status } : {}),
     write: writeText('status'),
   },
+  // Only `false` is read: the categories page links to project-created apps.
+  is_global: {
+    hidden: true,
+    read: (search) => (search.get('is_global') === 'false' ? { isGlobal: false } : {}),
+    params: ({ isGlobal }) => (isGlobal === false ? { is_global: false } : {}),
+    write: (next) => next.set('is_global', 'false'),
+  },
 }
 
 /** Every URL filter key, in registry order. */
@@ -145,7 +165,7 @@ export const HOSTED_COLLECTIONS: Record<HostedCollectionId, HostedCollection> = 
   },
   project: {
     scope: 'project',
-    filters: COMMON_FILTERS,
+    filters: [...COMMON_FILTERS, 'is_global'],
     empty: {
       title: 'Nothing shared with your project yet',
       description: 'Applications shared with your project will appear here.',

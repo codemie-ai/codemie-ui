@@ -1,0 +1,23 @@
+{
+  "schema": 1,
+  "generated": "2026-12-08T00:00:00Z",
+  "dimensions": {
+    "component_scope":      { "score": 4, "label": "L" },
+    "requirements_clarity": { "score": 2, "label": "S" },
+    "technical_risk":       { "score": 3, "label": "M" },
+    "file_change_estimate": { "score": 6, "label": "XXL" },
+    "dependencies":         { "score": 1, "label": "XS" },
+    "affected_layers":      { "score": 3, "label": "M" }
+  },
+  "total": 19,
+  "size": "M",
+  "band_range": "15-20",
+  "files_changed": 22,
+  "routing": "brainstorming",
+  "key_reasoning": [
+    { "dimension": "component_scope", "reason": "Touches the categories, assistants and hostedApplications stores, the hosted catalog hooks and filters, the assistant and workflow filter components, the shared Filters component, the admin CategoriesManagementPage and one new util (categoryFilters). Four feature subsystems but all in one repo with an established Valtio/filter pattern and no new abstraction beyond a small pure helper, so L rather than XL." },
+    { "dimension": "file_change_estimate", "reason": "diffstat reports 22 files changed (1102 insertions, 113 deletions), which maps to XXL (16+). About 10 of those are test files (unit and integration), and the source change is 12 files in src/store, src/pages and src/utils, so the XXL score overstates production-code effort." }
+  ],
+  "red_flags_applied": [],
+  "split_recommendation": null
+}

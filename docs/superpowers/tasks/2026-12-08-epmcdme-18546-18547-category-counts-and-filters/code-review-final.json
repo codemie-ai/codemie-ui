@@ -1,0 +1,275 @@
+{
+  "schema": "sdlc-factory/code-review-final@1",
+  "passed": true,
+  "decision": "approve",
+  "gate_decision": {
+    "gate": "code-review.check",
+    "decision": "approve",
+    "source": "hitl",
+    "rationale": "User approved the check round: CR-001, CR-005, CR-006 resolved; CR-002/003/004/007 fix-later."
+  },
+  "gates": [
+    {
+      "gate": "code-review.final",
+      "decision": "request-changes",
+      "source": "hitl",
+      "rationale": "Fix set CR-001, CR-005, CR-006; CR-002/003/004/007 fix-later."
+    },
+    {
+      "gate": "code-review.check",
+      "decision": "approve",
+      "source": "hitl",
+      "rationale": "User approved the check round: CR-001, CR-005, CR-006 resolved; CR-002/003/004/007 fix-later."
+    }
+  ],
+  "reviewed_head": "1f5247579e585cb428de6beb169660ad6e33548b",
+  "rounds": [
+    "final",
+    "check"
+  ],
+  "rationale": "CR-001 (the only blocking finding) is resolved at HEAD: the cleared heuristic was removed from apply, hidden filters are dropped only by Clear all or the chip, and two new tests cover the erased-search and last-category paths. Advisory CR-005 (aria-label) and CR-006 (request sequencing) are also resolved. A stray .codemie/codemie-cli.config.json profile change is in the working tree and looks unrelated.",
+  "confidence": "medium",
+  "check_confidence": "high",
+  "risk_flags": [
+    "public-api"
+  ],
+  "open": 0,
+  "closed": {
+    "fixed": 1,
+    "moot": 0,
+    "decided": 0,
+    "wont_fix": 0
+  },
+  "findings": [
+    {
+      "id": "CR-001",
+      "kind": "code",
+      "severity": "major",
+      "triage": "patch",
+      "file": "src/pages/applications/hosted/HostedCatalogFilters.tsx",
+      "line": 218,
+      "title": "Apply with empty bar silently drops hidden is_global",
+      "problem": "apply() computes `cleared` as no search and every visible filter empty, and deletes hidden filters such as is_global whenever it is true. Clear all already drops them through onReset (dropHiddenFilters), but apply also runs from the debounced search and from filter changes. Erasing the search text, or deselecting the last category, on /apps/project?is_global=false[&category=x] therefore sends an all-empty values object and removes is_global=false. No test covers an Apply that empties the bar by a route other than the Clear all button, so inverting or removing `cleared` on the Apply path would still pass the suite.",
+      "impact": "A user who drilled down from the categories page and then clears the search box or removes the last category loses the 'Project-created apps only' filter and its chip without clicking Clear. The list widens to all project apps. This contradicts AC4 (Apply from the bar keeps is_global=false). The path is live: Filters.tsx runs apply from useDebouncedApply on the search value and from the filter-change effect.",
+      "recommendation": "Remove the `cleared` heuristic from apply so a hidden filter the tab declares is always kept there; let only onReset (dropHiddenFilters) and the chip's remove button drop it. Add integration tests that type then erase the search, and that deselect the last category, on /apps/project?is_global=false and assert is_global=false and the chip persist.",
+      "status": "resolved",
+      "check_notes": "HostedCatalogFilters.tsx:226 keeps hidden filters on Apply unless hiddenDropped is set by Clear all; chip removal also drops it. Integration tests for erased search and deselected last category added.",
+      "fix": {
+        "change": "Removed the cleared heuristic from HostedCatalogFilters apply(): hidden filters are always kept; only Clear all/chip drop them (a ref stops the follow-up apply after Clear from restoring is_global)",
+        "test": "hosted-filter-defaults.integration.test.tsx: erased search and deselected last category keep is_global and chip; Clear still drops it"
+      },
+      "disposition": {
+        "rationale": "recommended action accepted",
+        "source": "hitl",
+        "action": "fix-now"
+      }
+    },
+    {
+      "id": "CR-002",
+      "kind": "code",
+      "severity": "minor",
+      "triage": "advisory",
+      "file": "src/pages/applications/hosted/HostedCatalogFilters.tsx",
+      "line": 89,
+      "title": "Dead category id may flash a 422 before URL cleanup",
+      "problem": "A category id in the URL that no category has is only removed after the list loads, in an effect. The first catalog request can already carry the dead id, so the server may answer 422 INVALID_FILTER before the cleaned URL triggers a re-request.",
+      "impact": "Narrow trigger: a bookmarked or shared link naming a deleted category. The user may briefly see 'This category no longer exists.' before the list recovers. Reachability unconfirmed: the order of the catalog request and this effect, and whether the error clears on the next request, were not read.",
+      "recommendation": "Defer the catalog request until categories have loaded, or clear the catalog error when the cleaned URL re-requests.",
+      "status": "wont-fix",
+      "disposition": {
+        "rationale": "recommended action accepted",
+        "source": "hitl",
+        "action": "fix-later"
+      }
+    },
+    {
+      "id": "CR-003",
+      "kind": "code",
+      "severity": "minor",
+      "triage": "advisory",
+      "file": "src/pages/applications/hosted/HostedCatalogFilters.tsx",
+      "line": 90,
+      "title": "URL pruned against stale loaded category list",
+      "problem": "useHostedCategories only fetches on mount when the store list is empty (useHostedCategories.tsx:54), and `loaded` stays true once any fetch succeeded. The prune effect therefore judges URL category ids against a possibly old list and rewrites the URL without them.",
+      "impact": "Narrow trigger: a category created by someone else after this session's list was fetched, then a link naming it opened in the same session. The valid id is silently dropped from the URL; a reload or re-selecting it is the workaround.",
+      "recommendation": "Gate pruning on a fetch started by this mount settling, or always re-fetch on mount and prune only against that result.",
+      "status": "wont-fix",
+      "disposition": {
+        "rationale": "recommended action accepted",
+        "source": "hitl",
+        "action": "fix-later"
+      }
+    },
+    {
+      "id": "CR-004",
+      "kind": "code",
+      "severity": "minor",
+      "triage": "advisory",
+      "file": "src/pages/assistants/hooks/useAssistantFilters.ts",
+      "line": 125,
+      "title": "Saved category ids pruned against stale loaded list",
+      "problem": "The prune effect runs as soon as assistantCategoriesLoaded is true, using whatever list the store holds, and writes the result to localStorage. WorkflowsFilters.tsx:244-254 does the same and then re-queries the list. Both can run before the mount-time refetch returns. WorkflowsFilters skips pruning when onApply is set, so parent-applied lists keep sending deleted ids.",
+      "impact": "Narrow trigger: a saved filter holds the id of a category created after this tab's list was fetched. The id is permanently removed from storage and the list re-queried without it. Re-selecting the category restores it.",
+      "recommendation": "Prune only against a list fetched after this mount, for example by tracking a fresh-load token in the store.",
+      "status": "wont-fix",
+      "disposition": {
+        "rationale": "recommended action accepted",
+        "source": "hitl",
+        "action": "fix-later"
+      }
+    },
+    {
+      "id": "CR-005",
+      "kind": "code",
+      "severity": "minor",
+      "triage": "advisory",
+      "file": "src/pages/settings/administration/CategoriesManagementPage.tsx",
+      "line": 104,
+      "title": "Usage count buttons lack an accessible name",
+      "problem": "UsageCount renders an icon and a bare number; the only description is a data-tooltip-content attribute, which a screen reader does not announce. Six such buttons per row are now interactive.",
+      "impact": "Screen-reader users hear only a number and cannot tell which of the six lists a button opens. No effect on sighted users.",
+      "recommendation": "Add an aria-label such as `${tooltip}: ${count}` to the button.",
+      "status": "resolved",
+      "check_notes": "CategoriesManagementPage.tsx:109 sets aria-label naming count, list and category; page test asserts all six labels.",
+      "fix": {
+        "change": "UsageCount buttons get aria-label 'Open <count> <tooltip> in <category>'",
+        "test": "CategoriesManagementPage.integration.test.tsx: names each count button by what it opens"
+      },
+      "disposition": {
+        "rationale": "aria-label on the six count buttons, e.g. \"Open 3 project workflows in <category>\"; cheap and these buttons are new in this MR",
+        "source": "hitl",
+        "action": "fix-now"
+      }
+    },
+    {
+      "id": "CR-006",
+      "kind": "code",
+      "severity": "minor",
+      "triage": "advisory",
+      "file": "src/store/assistants.ts",
+      "line": 621,
+      "title": "Overlapping category fetches are last-write-wins",
+      "problem": "getAssistantCategories assigns assistantCategories on resolve with no sequencing. The post-mutation refresh in categories.ts and a mount-time or retry fetch in useHostedCategories can be in flight together; whichever resolves last wins.",
+      "impact": "Narrow trigger: a slow earlier fetch resolving after a create, rename or delete refresh. The deleted category reappears in the pickers until the next fetch. Reachability unconfirmed: a concurrent window was not demonstrated.",
+      "recommendation": "Keep a request counter and only apply the response of the latest call.",
+      "status": "resolved",
+      "check_notes": "assistants.ts:624-632 request sequence ignores superseded responses; unit test covers older response resolving last.",
+      "fix": {
+        "change": "getAssistantCategories applies only the response of the latest request (module request sequence)",
+        "test": "assistants.test.ts: ignores a response that resolves after a newer fetch has been applied"
+      },
+      "disposition": {
+        "rationale": "ignore a category fetch response older than the latest one (request sequence guard); otherwise a deleted category can reappear in the pickers, which is exactly EPMCDME-18547",
+        "source": "hitl",
+        "action": "fix-now"
+      }
+    },
+    {
+      "id": "CR-007",
+      "kind": "code",
+      "severity": "minor",
+      "triage": "advisory",
+      "file": "src/store/hostedApplications.ts",
+      "line": 105,
+      "title": "Any INVALID_FILTER 422 reported as deleted category",
+      "problem": "hostedErrorMessage maps any 422 whose details.code is INVALID_FILTER, or whose message merely contains that text, to 'This category no longer exists.' Nothing checks that a category filter was sent, and the backend contract (MR !5009) is unverified.",
+      "impact": "If the server uses INVALID_FILTER for another rejected filter (project, shared, status, is_global), the user sees a misleading category message. Reachability unconfirmed: no such server response was observed.",
+      "recommendation": "Return the category message only when the request carried category ids; otherwise fall through to the server message.",
+      "status": "wont-fix",
+      "disposition": {
+        "rationale": "backend also returns INVALID_FILTER with the same message for malformed filters (catalog.py), so the UI cannot tell them apart; the frontend only sends validated values",
+        "source": "hitl",
+        "action": "fix-later"
+      }
+    }
+  ],
+  "deferred": [],
+  "coverage_graded_at": "final",
+  "business_review": [
+    {
+      "kind": "spec",
+      "item": "AC1: each of the six counts is a button; clicking it opens the matching list pre-filtered to that category",
+      "status": "pass",
+      "notes": "UsageCount native button x6; per-count push asserted in page test"
+    },
+    {
+      "kind": "spec",
+      "item": "AC2: assistant and workflow counts open the project/marketplace lists with categories:[id] saved for <entity>.<scope>",
+      "status": "pass",
+      "notes": "USAGE_DESTINATIONS + openUsageList; storage asserted for workflows"
+    },
+    {
+      "kind": "spec",
+      "item": "AC3: hosted counts open /apps/project and /apps/marketplace with ?category=<id>; project also is_global=false",
+      "status": "pass",
+      "notes": "request params asserted for both tabs in the integration test"
+    },
+    {
+      "kind": "spec",
+      "item": "AC4: /apps/project?category=<id> without is_global sends none; Apply from the bar keeps is_global=false",
+      "status": "pass",
+      "notes": "Holds except when Apply empties the whole bar; see CR-001"
+    },
+    {
+      "kind": "spec",
+      "item": "AC5: count buttons keep the assistant look and keyboard behaviour; a 0 count still navigates",
+      "status": "pass",
+      "notes": "ASSISTANT_BUTTON_CLASSES, native button, zero-count test added"
+    },
+    {
+      "kind": "spec",
+      "item": "AC6: after create, rename or delete the category filters show the current list with no reload",
+      "status": "pass",
+      "notes": "refreshAssistantCategories after each mutation; failure swallowed"
+    },
+    {
+      "kind": "spec",
+      "item": "AC7: deleted id saved in filters or hosted URL is dropped once categories are loaded",
+      "status": "pass",
+      "notes": "Gated on assistantCategoriesLoaded; stale-list edge in CR-003/CR-004"
+    },
+    {
+      "kind": "spec",
+      "item": "AC8: hosted 422 INVALID_FILTER shows 'category no longer exists'",
+      "status": "pass",
+      "notes": "Mapping present; over-broad, see CR-007"
+    },
+    {
+      "kind": "spec",
+      "item": "AC9: tests cover each of the above; lint, type-check and affected tests pass",
+      "status": "pending-stage-7",
+      "notes": "Gate results are execution evidence"
+    },
+    {
+      "kind": "spec",
+      "item": "AC10: MR !2408 description updated; must not merge before MR !5009",
+      "status": "pending-stage-7",
+      "notes": "MR description is not in the diff; cannot be audited at code review"
+    }
+  ],
+  "standards_review": [
+    {
+      "kind": "commit-format",
+      "status": "pass",
+      "notes": "All 6 subjects in the range follow EPMCDME-<n>: <Capitalised summary> (non-zero ticket keys 18546 and 18547) per git-workflow.md Commit Message Format R1"
+    },
+    {
+      "kind": "code-quality",
+      "status": "na",
+      "notes": "No .ai-run/guides/standards/code-quality.md in the repo and no ref passed; absent standard, not a coverage gap"
+    },
+    {
+      "kind": "security",
+      "status": "na",
+      "notes": "No .ai-run/guides/security/security-practices.md in the repo and no ref passed; absent standard. Grep of the changed non-test source files for dangerouslySetInnerHTML, innerHTML, window.location, window.open, postMessage, eval and localStorage found nothing, so no concrete security issue was seen"
+    }
+  ],
+  "final_round": {
+    "decision": "request-changes",
+    "rationale": "All four lenses and standards ran; one confirmed major (HostedCatalogFilters apply drops hidden is_global when the bar is emptied by a route other than Clear all), plus 6 advisory (stale-list pruning, fetch race, 422 mapping, count-button a11y) and 8 dismissed as noise, 0 deferred. AC10 (MR description) is outside the diff and left unaudited; backend contract MR !5009 is unverified.",
+    "confidence": "medium",
+    "risk_flags": [
+      "public-api"
+    ]
+  }
+}

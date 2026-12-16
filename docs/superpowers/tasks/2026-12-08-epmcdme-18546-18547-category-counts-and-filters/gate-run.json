@@ -1,0 +1,86 @@
+{
+  "schema": 1,
+  "branch": "EPMCDME-18040_category-usage-count-admin-page-shows-one-count",
+  "head": "b0f7bf385b7b17462e3bb4db7d611d3cd20880e7",
+  "runner": "npm",
+  "started_at": "2026-12-08T22:49:45Z",
+  "completed_at": "2026-12-08T23:04:30Z",
+  "status": "BLOCKED",
+  "drift_detected": false,
+  "gates": [
+    {
+      "id": "lint",
+      "source": "guide",
+      "status": "FAIL",
+      "duration_ms": 49000,
+      "command": "npm run lint",
+      "exit_code": 1,
+      "notes": "Single error, in a file outside the branch diff (user-accepted out-of-scope). Auto-fix (npm run lint:fix) deliberately not run: it would edit src/pages/dataSources/components/DataSourceDetails.tsx, outside the branch diff, and the dispatch forbids leaving auto-fixer changes in the tree."
+    },
+    {
+      "id": "typecheck",
+      "source": "guide",
+      "status": "PASS",
+      "duration_ms": 27000,
+      "command": "npm run typecheck",
+      "exit_code": 0
+    },
+    {
+      "id": "unit-tests",
+      "source": "guide",
+      "status": "FAIL",
+      "duration_ms": 497000,
+      "command": "npm run test:unit:slnt",
+      "exit_code": 1,
+      "notes": "Test Files  1 failed | 1103 passed (1104); Tests  16 failed | 12029 passed | 1 skipped (12046). All 16 failures in src/authentication/keycloak-theme/login/__tests__/literals.test.ts (user-accepted out-of-scope)."
+    },
+    {
+      "id": "integration-tests",
+      "source": "guide",
+      "status": "PASS",
+      "duration_ms": 228000,
+      "command": "npm run test:integration:slnt",
+      "exit_code": 0,
+      "notes": "Test Files  96 passed (96); Tests  1315 passed | 1 skipped (1316)."
+    },
+    {
+      "id": "secrets",
+      "source": "guide",
+      "status": "PASS",
+      "duration_ms": 14000,
+      "command": "npm run secrets:check",
+      "exit_code": 0,
+      "notes": "gitleaks: scanned ~44.17 MB, 'no leaks found'."
+    },
+    {
+      "id": "license",
+      "source": "guide",
+      "status": "FAIL",
+      "duration_ms": 4000,
+      "command": "npm run license-check",
+      "exit_code": 1,
+      "notes": "Rejects @adobe/css-tools@4.5.0 (MIT) - known Windows quoting issue with the --onlyAllow argument (user-accepted out-of-scope)."
+    },
+    {
+      "id": "sonar",
+      "source": "guide",
+      "status": "SKIPPED",
+      "command": "npm run sonar-local",
+      "notes": "Guide Skip-if holds: SONAR_TOKEN is unset in the environment. Set SONAR_TOKEN (and reach the Sonar host) to run it locally; CI/Sonar will still re-run it."
+    },
+    {
+      "id": "license-headers",
+      "source": "hook",
+      "status": "PASS",
+      "duration_ms": 1000,
+      "command": "npm run license-headers:check",
+      "exit_code": 0,
+      "notes": "Checked 3114 files, 0 missing license headers. Pre-commit hook gate not listed in the guide gate list (guide documents it as automatic)."
+    }
+  ],
+  "failures": {
+    "lint": "C:\\Codemie-repo\\codemie-ui\\src\\pages\\dataSources\\components\\DataSourceDetails.tsx\n  75:1  error  `../utils/canCloneDataSource` import should occur before import of `./DataSourceForm/IndexTypeField/IndexTypeSharePoint`  import/order\n\n1 problem (1 error, 0 warnings)",
+    "unit-tests": "FAIL |unit| src/authentication/keycloak-theme/login/__tests__/literals.test.ts (16 failures, e.g. line 61: expect(text).not.toMatch(VENDOR) - received text contains 'codemie'/'EPAM AI/Run CodeMie' in a vendor-default theme file)\n Test Files  1 failed | 1103 passed (1104)\n      Tests  16 failed | 12029 passed | 1 skipped (12046)",
+    "license": "Package \"@adobe/css-tools@4.5.0\" is licensed under \"MIT\" which is not permitted by the --onlyAllow flag. Exiting."
+  }
+}

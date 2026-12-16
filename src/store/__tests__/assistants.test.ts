@@ -175,6 +175,79 @@ describe('assistantsStore', () => {
     })
   })
 
+  describe('getAssistantCategories', () => {
+    beforeEach(() => {
+      assistantsStore.assistantCategories = []
+      assistantsStore.assistantCategoriesLoaded = false
+    })
+
+    it('marks the list loaded after a successful fetch, an empty one included', async () => {
+      mockGet.mockResolvedValue({ json: async () => [] })
+
+      await assistantsStore.getAssistantCategories()
+
+      expect(assistantsStore.assistantCategories).toEqual([])
+      expect(assistantsStore.assistantCategoriesLoaded).toBe(true)
+    })
+
+    it('does not mark the list loaded when the fetch fails', async () => {
+      mockGet.mockRejectedValue(new Error('boom'))
+
+      await expect(assistantsStore.getAssistantCategories()).rejects.toThrow('boom')
+
+      expect(assistantsStore.assistantCategoriesLoaded).toBe(false)
+    })
+
+    it('ignores a response that resolves after a newer fetch has been applied', async () => {
+      let resolveOlder: (value: unknown) => void = () => {}
+      mockGet.mockReturnValueOnce(
+        new Promise((resolve) => {
+          resolveOlder = resolve
+        })
+      )
+      mockGet.mockResolvedValueOnce({ json: async () => [{ id: 'c2', name: 'Kept' }] })
+
+      const older = assistantsStore.getAssistantCategories()
+      await assistantsStore.getAssistantCategories()
+      resolveOlder({
+        json: async () => [
+          { id: 'c1', name: 'Deleted' },
+          { id: 'c2', name: 'Kept' },
+        ],
+      })
+      await older
+
+      expect(assistantsStore.assistantCategories).toEqual([{ id: 'c2', name: 'Kept' }])
+    })
+
+    it('keeps an older successful response when a newer fetch fails', async () => {
+      let resolveOlder: (value: unknown) => void = () => {}
+      mockGet.mockReturnValueOnce(
+        new Promise((resolve) => {
+          resolveOlder = resolve
+        })
+      )
+      mockGet.mockRejectedValueOnce(new Error('boom'))
+
+      const older = assistantsStore.getAssistantCategories()
+      await expect(assistantsStore.getAssistantCategories()).rejects.toThrow('boom')
+      resolveOlder({ json: async () => [{ id: 'c1', name: 'Dev' }] })
+      await older
+
+      expect(assistantsStore.assistantCategories).toEqual([{ id: 'c1', name: 'Dev' }])
+      expect(assistantsStore.assistantCategoriesLoaded).toBe(true)
+    })
+
+    it('passes its request options on to the API', async () => {
+      mockGet.mockResolvedValue({ json: async () => [{ id: 'c1', name: 'Dev' }] })
+
+      await assistantsStore.getAssistantCategories({ skipErrorHandling: true })
+
+      expect(mockGet).toHaveBeenCalledWith('v1/assistants/categories', { skipErrorHandling: true })
+      expect(assistantsStore.assistantCategories).toEqual([{ id: 'c1', name: 'Dev' }])
+    })
+  })
+
   describe('getAssistantBySlug', () => {
     it('maps nested_assistants to nestedAssistants for the slug-based Edit route', async () => {
       const nested = [{ id: 'sub-1', name: 'Sub Assistant' }]

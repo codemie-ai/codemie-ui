@@ -71,6 +71,8 @@ export interface UserMappingSaveScope {
 interface AssistantsStoreType {
   assistants: Assistant[]
   assistantCategories: AssistantCategory[]
+  /** True once a category fetch has succeeded; an empty list before that means "not loaded". */
+  assistantCategoriesLoaded: boolean
   assistantTemplates: AssistantTemplate[]
   assistantTemplatesLoading: boolean
   assistantsPagination: Pagination
@@ -141,7 +143,7 @@ interface AssistantsStoreType {
     options?: { ids?: string[]; project?: string }
   ) => Promise<Assistant[]>
   getAssistantTemplateBySlug: (slug: string) => Promise<Assistant>
-  getAssistantCategories: () => Promise<void>
+  getAssistantCategories: (options?: { skipErrorHandling?: boolean }) => Promise<void>
   validatePublishToMarketplace: (id: string) => Promise<PublishValidationResponse>
   publishAssistantToMarketplace: (
     id: string,
@@ -231,6 +233,11 @@ export function normalizeAssistant(raw: Assistant): Assistant {
 
 let assistantTemplatesAbortController: AbortController | null = null
 
+/** Latest category-list request; only its response is applied. */
+let categoriesRequestSequence = 0
+/** The newest categories request whose response was applied. */
+let categoriesAppliedRequest = 0
+
 export const assistantsStore = proxy<AssistantsStoreType>({
   assistants: [],
   pinnedAssistants: [],
@@ -261,6 +268,7 @@ export const assistantsStore = proxy<AssistantsStoreType>({
   viewMode: false,
   showNewAssistantAIPopup: true,
   assistantCategories: [],
+  assistantCategoriesLoaded: false,
 
   indexAssistants(
     scope: string,
@@ -616,11 +624,18 @@ export const assistantsStore = proxy<AssistantsStoreType>({
   },
 
   getAssistantCategories(options?: { skipErrorHandling?: boolean }) {
+    categoriesRequestSequence += 1
+    const requestId = categoriesRequestSequence
     return api
       .get('v1/assistants/categories', options)
       .then((response) => response.json())
       .then((categories) => {
+        // A response older than the one already applied must not overwrite it (a deleted category would
+        // return). A newer request that fails does not discard this one: any newer response wins.
+        if (requestId < categoriesAppliedRequest) return
+        categoriesAppliedRequest = requestId
         assistantsStore.assistantCategories = categories
+        assistantsStore.assistantCategoriesLoaded = true
       })
   },
 

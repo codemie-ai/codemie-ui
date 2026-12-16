@@ -234,6 +234,38 @@ export const setFilters = <T extends object>(entityKey: string, filters: T): voi
 }
 
 /**
+ * Removes values from one multi-value filter in each place it is kept. The URL entry is replaced
+ * in place with every other parameter left as it is, and the stored filters change in that field
+ * only. Unlike `setFilters`, nothing a link put in the URL is copied into the saved filters.
+ * @param entityKey - Entity key (e.g. 'workflows.all')
+ * @param field - Multi-value filter key (e.g. 'categories')
+ * @param values - Values to remove
+ */
+export const removeFilterValues = (entityKey: string, field: string, values: string[]): void => {
+  const userId = userStore.user?.userId
+  if (!userId || values.length === 0) return
+  const removed = new Set(values)
+
+  const params = new URLSearchParams(globalThis.location.search)
+  const urlValues = params.getAll(field)
+  if (urlValues.some((value) => removed.has(value))) {
+    params.delete(field)
+    urlValues.filter((value) => !removed.has(value)).forEach((value) => params.append(field, value))
+    replace({ query: parseSearchParams(params) })
+  }
+
+  const key = getFilterStorageKey(entityKey)
+  const stored = storage.getObject<Record<string, unknown>>(userId, key)
+  const storedValues = stored[field]
+  if (Array.isArray(storedValues) && storedValues.some((value) => removed.has(value))) {
+    storage.put(userId, key, {
+      ...stored,
+      [field]: storedValues.filter((value) => !removed.has(value)),
+    })
+  }
+}
+
+/**
  * Update URL with filters
  * @param filters - Filters object to add to URL
  */
