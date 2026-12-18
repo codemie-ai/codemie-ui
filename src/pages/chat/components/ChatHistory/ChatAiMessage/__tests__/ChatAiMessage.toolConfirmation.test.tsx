@@ -303,6 +303,13 @@ describe('ChatAiMessage nested tool confirmation', () => {
     expect(allowButtons()).toHaveLength(0)
   })
 
+  it('shows buttons on a running earlier entry paused on the user (in-place Retry)', () => {
+    mockChatsStore.currentChat.history = [[{}, {}], [{}]]
+    renderMessage(batchMessage({ inProgress: true }))
+    expect(allowButtons()).toHaveLength(2)
+    allowButtons().forEach((button) => expect(button).toBeEnabled())
+  })
+
   it('keeps the ancestors of a sent allowed step open and not Success while it runs (AC4)', () => {
     renderMessage(
       s1Message({ interrupted: false, in_progress: true, message: '' }, { inProgress: true })

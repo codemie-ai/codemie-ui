@@ -167,6 +167,244 @@ describe('chatGenerationStore.retryChatTurn', () => {
   })
 })
 
+describe('chatGenerationStore.retryChatTurn in place (EPMCDME-17960)', () => {
+  const failedItem = (overrides: Partial<ChatMessage> = {}) =>
+    createHistoryItem({ inProgress: false, status: MessageStatus.Error, ...overrides })
+  const healthyItem = () =>
+    createHistoryItem({ inProgress: false, response: 'ok', request: 'Earlier' })
+
+  const setup = (history: ChatMessage[][], overrides: Partial<Conversation> = {}) => {
+    const chat = {
+      id: 'chat-1',
+      history,
+      isWorkflow: false,
+      ...overrides,
+    } as unknown as Conversation
+    mockChatsStore.currentChat = chat
+    return chat
+  }
+
+  const spyCreate = async () => {
+    const { chatGenerationStore } = await import('@/store/chatGeneration')
+    const spy = vi
+      .spyOn(chatGenerationStore, 'createChatGeneration')
+      .mockResolvedValue(undefined as never)
+    return { chatGenerationStore, spy }
+  }
+
+  beforeEach(() => {
+    vi.clearAllMocks()
+    mockChatsStore.currentChat = null
+  })
+
+  it('adds a variant in place for a failed variant of a multi-variant turn', async () => {
+    const chat = setup([
+      [
+        healthyItem(),
+        failedItem({
+          request: 'Q',
+          requestRaw: 'Q raw',
+          fileNames: ['f.txt'],
+          assistantId: 'assistant-2',
+        }),
+      ],
+    ])
+    const { chatGenerationStore, spy } = await spyCreate()
+    const dynamicToolsConfig = { enableWebSearch: true } as never
+
+    await chatGenerationStore.retryChatTurn('chat-1', 0, {
+      messageIndex: 1,
+      skillIds: ['s1'],
+      dynamicToolsConfig,
+    })
+
+    expect(spy).toHaveBeenCalledTimes(1)
+    const call = spy.mock.calls[0][0]
+    expect(call).toMatchObject({
+      message: 'Q',
+      messageRaw: 'Q raw',
+      files: ['f.txt'],
+      assistantId: 'assistant-2',
+      skillIds: ['s1'],
+      dynamicToolsConfig,
+      historyIndex: 0,
+    })
+    expect(call).not.toHaveProperty('messageIndex')
+    expect(mockDelete).not.toHaveBeenCalled()
+    expect(mockChatsStore.getChat).not.toHaveBeenCalled()
+    expect(chat.history[0]).toHaveLength(2)
+    spy.mockRestore()
+  })
+
+  it('adds a variant in place for a failed single-variant earlier turn', async () => {
+    const chat = setup([[failedItem({ request: 'First' })], [healthyItem()]])
+    const { chatGenerationStore, spy } = await spyCreate()
+
+    await chatGenerationStore.retryChatTurn('chat-1', 0)
+
+    expect(spy).toHaveBeenCalledTimes(1)
+    expect(spy.mock.calls[0][0]).toMatchObject({
+      message: 'First',
+      historyIndex: 0,
+      keepAssistantOrder: true,
+    })
+    expect(spy.mock.calls[0][0]).not.toHaveProperty('messageIndex')
+    expect(mockDelete).not.toHaveBeenCalled()
+    expect(mockChatsStore.getChat).not.toHaveBeenCalled()
+    expect(chat.history).toHaveLength(2)
+    expect(chat.history[0]).toHaveLength(1)
+    spy.mockRestore()
+  })
+
+  it('adds a variant in place for an earlier turn sent with attachments only', async () => {
+    setup([
+      [failedItem({ request: undefined, requestRaw: undefined, fileNames: ['f.txt'] })],
+      [healthyItem()],
+    ])
+    const { chatGenerationStore, spy } = await spyCreate()
+
+    await chatGenerationStore.retryChatTurn('chat-1', 0)
+
+    expect(spy).toHaveBeenCalledTimes(1)
+    expect(spy.mock.calls[0][0]).toMatchObject({
+      message: '',
+      messageRaw: '',
+      files: ['f.txt'],
+      historyIndex: 0,
+    })
+    spy.mockRestore()
+  })
+
+  it('forwards the data source selection to the in-place generation', async () => {
+    setup([[failedItem({ request: 'First' })], [healthyItem()]])
+    const { chatGenerationStore, spy } = await spyCreate()
+    const contextOverride = [{ id: 'ds-1' }] as never
+
+    await chatGenerationStore.retryChatTurn('chat-1', 0, { contextOverride })
+
+    expect(spy.mock.calls[0][0]).toMatchObject({ contextOverride, historyIndex: 0 })
+    spy.mockRestore()
+  })
+
+  it('replays a failed form submission with its action and data model', async () => {
+    const a2uiAction = { version: 'v1', action: { name: 'submit', surfaceId: 's1' } } as never
+    const a2uiDataModel = { field: 'value' } as never
+    setup([[failedItem({ request: 'Submitted', a2uiAction, a2uiDataModel })], [healthyItem()]])
+    const { chatGenerationStore, spy } = await spyCreate()
+
+    await chatGenerationStore.retryChatTurn('chat-1', 0)
+
+    expect(spy.mock.calls[0][0]).toMatchObject({
+      message: 'Submitted',
+      a2uiAction,
+      a2uiDataModel,
+      historyIndex: 0,
+    })
+    spy.mockRestore()
+  })
+
+  it('sends no form action for a plain text turn', async () => {
+    setup([[failedItem({ request: 'First' })], [healthyItem()]])
+    const { chatGenerationStore, spy } = await spyCreate()
+
+    await chatGenerationStore.retryChatTurn('chat-1', 0)
+
+    expect(spy.mock.calls[0][0]).not.toHaveProperty('a2uiAction')
+    spy.mockRestore()
+  })
+
+  it('falls back to the first assistant of the chat when the variant has none', async () => {
+    setup([[failedItem({ assistantId: undefined }), healthyItem()]], {
+      assistantIds: ['chat-assistant'],
+    })
+    const { chatGenerationStore, spy } = await spyCreate()
+
+    await chatGenerationStore.retryChatTurn('chat-1', 0, { messageIndex: 0 })
+
+    expect(spy.mock.calls[0][0]).toMatchObject({ assistantId: 'chat-assistant' })
+    spy.mockRestore()
+  })
+
+  describe('guards', () => {
+    const multi = () => setup([[healthyItem(), failedItem()]])
+
+    it('does nothing for another chat', async () => {
+      multi()
+      const { chatGenerationStore, spy } = await spyCreate()
+      await chatGenerationStore.retryChatTurn('other', 0, { messageIndex: 1 })
+      expect(spy).not.toHaveBeenCalled()
+      spy.mockRestore()
+    })
+
+    it('does nothing while the lock is held', async () => {
+      multi()
+      const { chatGenerationStore, spy } = await spyCreate()
+      chatGenerationStore.retryingChats['chat-1'] = true
+      await chatGenerationStore.retryChatTurn('chat-1', 0, { messageIndex: 1 })
+      expect(spy).not.toHaveBeenCalled()
+      delete chatGenerationStore.retryingChats['chat-1']
+      spy.mockRestore()
+    })
+
+    it('does nothing when the group or variant is missing', async () => {
+      multi()
+      const { chatGenerationStore, spy } = await spyCreate()
+      await chatGenerationStore.retryChatTurn('chat-1', 5, { messageIndex: 0 })
+      await chatGenerationStore.retryChatTurn('chat-1', 0, { messageIndex: 7 })
+      expect(spy).not.toHaveBeenCalled()
+      spy.mockRestore()
+    })
+
+    it('does nothing when the variant is no longer failed', async () => {
+      multi()
+      const { chatGenerationStore, spy } = await spyCreate()
+      await chatGenerationStore.retryChatTurn('chat-1', 0, { messageIndex: 0 })
+      expect(spy).not.toHaveBeenCalled()
+      spy.mockRestore()
+    })
+
+    it('does nothing when the variant has neither a request nor files', async () => {
+      setup([[healthyItem(), failedItem({ request: undefined })]])
+      const { chatGenerationStore, spy } = await spyCreate()
+      await chatGenerationStore.retryChatTurn('chat-1', 0, { messageIndex: 1 })
+      expect(spy).not.toHaveBeenCalled()
+      spy.mockRestore()
+    })
+
+    it('does nothing in a workflow chat', async () => {
+      setup([[healthyItem(), failedItem()]], { isWorkflow: true })
+      const { chatGenerationStore, spy } = await spyCreate()
+      await chatGenerationStore.retryChatTurn('chat-1', 0, { messageIndex: 1 })
+      expect(spy).not.toHaveBeenCalled()
+      spy.mockRestore()
+    })
+  })
+
+  it('releases the lock after success', async () => {
+    setup([[healthyItem(), failedItem()]])
+    const { chatGenerationStore, spy } = await spyCreate()
+    await chatGenerationStore.retryChatTurn('chat-1', 0, { messageIndex: 1 })
+    expect(chatGenerationStore.retryingChats['chat-1']).toBeUndefined()
+    spy.mockRestore()
+  })
+
+  it('holds the lock during the call and releases it after a rejected generation', async () => {
+    setup([[healthyItem(), failedItem()]])
+    const { chatGenerationStore, spy } = await spyCreate()
+    spy.mockImplementation(async () => {
+      expect(chatGenerationStore.retryingChats['chat-1']).toBe(true)
+      throw new Error('boom')
+    })
+
+    await expect(
+      chatGenerationStore.retryChatTurn('chat-1', 0, { messageIndex: 1 })
+    ).rejects.toThrow('boom')
+
+    expect(chatGenerationStore.retryingChats['chat-1']).toBeUndefined()
+    spy.mockRestore()
+  })
+})
+
 describe('chatGenerationStore._handleNonStreamResponse status', () => {
   const startTime = new Date()
 

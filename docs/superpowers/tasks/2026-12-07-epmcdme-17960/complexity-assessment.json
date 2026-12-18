@@ -1,0 +1,34 @@
+{
+  "schema": 1,
+  "task": "Offer Retry on earlier failed chat turns and on failed variants within multi-variant groups in codemie-ui, with the product behaviour still undecided (EPMCDME-17960).",
+  "generated": "2026-12-07T00:00:00Z",
+  "dimensions": {
+    "component_scope":      { "score": 4, "label": "L" },
+    "requirements_clarity": { "score": 5, "label": "XL" },
+    "technical_risk":       { "score": 4, "label": "L" },
+    "file_change_estimate": { "score": 3, "label": "M" },
+    "dependencies":         { "score": 1, "label": "XS" },
+    "affected_layers":      { "score": 3, "label": "M" }
+  },
+  "total": 20,
+  "size": "M",
+  "size_legend": {
+    "XS": "6-9 — < half day — plan directly",
+    "S": "10-14 — 1 day — plan directly",
+    "M": "15-20 — 2-3 days — brainstorm first",
+    "L": "21-26 — 4-5 days — brainstorm first",
+    "XL": "27-31 — > 1 sprint — recommend splitting",
+    "XXL": "32-36 — > 1 sprint — must split"
+  },
+  "routing": "brainstorming",
+  "key_reasoning": [
+    { "dimension": "component_scope", "reason": "Touches the canRetry gate in ChatAiMessage, the isLastGroup plumbing through ChatHistory and ChatHistoryGroup, the retryChatTurn store action, and the failed-variant bubble that hides the variant switcher (ChatAiMessageActions). UI plus store layers, shared per-turn index conventions." },
+    { "dimension": "requirements_clarity", "reason": "The intended behaviour (resend in place vs append and keep the old turn; regenerate one variant only) is an explicit open product decision recorded nowhere in the repo. Architectural choice between extending retryChatTurn and reusing the createChatGeneration historyIndex path (Resend) is unmade, so rework risk is high until brainstorming settles it." },
+    { "dimension": "technical_risk", "reason": "Closest pattern is retryChatTurn (delete group plus append) and the Resend historyIndex push path; neither replaces a single variant, and no frontend call deletes one variant. Backend semantics for historyIndex on an existing group are unverifiable here. retryChatTurn silently returns on guard failure, so a loosened UI gate without a store change gives a dead button. isLastGroup (visible window) can diverge from the store's history.length - 1 guard. Existing retry tests cover only index 0 single group." }
+  ],
+  "red_flags_applied": [
+    "Clarity red flag: product decision pending (precondition) - Requirements Clarity scored XL",
+    "Technical Risk held at L, not bumped further: the backend is outside the repo and no backend ticket is linked, so the risk is flagged rather than scored as XL"
+  ],
+  "split_recommendation": null
+}

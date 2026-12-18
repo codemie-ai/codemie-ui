@@ -1,0 +1,153 @@
+{
+  "schema": "sdlc-factory/code-review-final@1",
+  "passed": true,
+  "decision": "approve",
+  "gate_decision": {
+    "gate": "code-review.final",
+    "decision": "approve",
+    "source": "hitl",
+    "rationale": "User accepted recommended actions: CR-001 fix-later; no blocking findings."
+  },
+  "gates": [
+    {
+      "gate": "code-review.final",
+      "decision": "approve",
+      "source": "hitl",
+      "rationale": "User accepted recommended actions: CR-001 fix-later; no blocking findings."
+    }
+  ],
+  "reviewed_head": "6388436ae9e256ad8fd658b40fb679d0fbf14cdf",
+  "rounds": [
+    "final"
+  ],
+  "rationale": "All required lenses (edge-case, acceptance, standards) ran; all 7 criteria and behaviours pass and standards report no blocking findings. 1 advisory (store lacks an in-progress guard the UI already enforces), 2 dismissed as noise; no deferred items.",
+  "confidence": "high",
+  "check_confidence": null,
+  "risk_flags": [],
+  "open": 0,
+  "closed": {
+    "fixed": 0,
+    "moot": 0,
+    "decided": 0,
+    "wont_fix": 0
+  },
+  "findings": [
+    {
+      "id": "CR-001",
+      "kind": "code",
+      "severity": "minor",
+      "triage": "advisory",
+      "file": "src/store/chatGeneration.ts",
+      "line": 1297,
+      "title": "retryChatTurn in-place path lacks in-progress guard",
+      "problem": "The in-place branch of retryChatTurn checks request, workflow and empty-answer state but not whether another turn of the chat is streaming; only the UI gate (ChatAiMessage.tsx:213) checks inProgress.",
+      "impact": "Needs a stale render or a non-UI caller; the sole caller gates on inProgress at ChatAiMessage.tsx:213 and the retryingChats lock covers double clicks, so the trigger is narrow. If hit, a variant is pushed into an earlier turn during a live stream.",
+      "recommendation": "Add `if (chat.history.flat().some((item) => item.inProgress)) return` before taking the retryingChats lock.",
+      "status": "wont-fix",
+      "disposition": {
+        "rationale": "recommended action accepted",
+        "source": "hitl",
+        "action": "fix-later"
+      }
+    }
+  ],
+  "deferred": [],
+  "coverage_graded_at": "final",
+  "business_review": [
+    {
+      "kind": "spec",
+      "item": "AC1: A failed earlier turn shows Retry; Retry adds a new variant at its position",
+      "status": "pass",
+      "notes": "canRetry drops last-turn checks; in-place branch passes historyIndex, no delete"
+    },
+    {
+      "kind": "spec",
+      "item": "AC2: A failed variant in a multi-variant turn shows Retry; keeps existing variants",
+      "status": "pass",
+      "notes": "store reads group[messageIndex]; in-place branch has no delete"
+    },
+    {
+      "kind": "spec",
+      "item": "AC3: Last failed single-variant turn keeps the 17345 delete-and-append behaviour",
+      "status": "pass",
+      "notes": "replacesLastTurn falls through to unchanged delete/refresh/append code"
+    },
+    {
+      "kind": "spec",
+      "item": "AC4: Retry not shown on shared page, workflow chats, no stored request, or while generating/retrying",
+      "status": "pass",
+      "notes": "each condition is in canRetry and tested"
+    },
+    {
+      "kind": "spec",
+      "item": "AC5: Failed answer in a multi-variant turn shows the version switcher; none for a single variant",
+      "status": "pass",
+      "notes": "ChatHistoryControls rendered when isEmptyAnswer && totalMessages > 1; tested"
+    },
+    {
+      "kind": "spec",
+      "item": "AC6: A Retry click never silently does nothing",
+      "status": "pass",
+      "notes": "store in-place guards mirrored in canRetry gate"
+    },
+    {
+      "kind": "spec",
+      "item": "AC7: Tests cover Retry gate, in-place path, last-turn path, and switcher on a failed variant",
+      "status": "pass",
+      "notes": "new ChatAiMessage.retry.test.tsx and in-place describe in retryTurn tests; pass/fail is Stage 7 evidence"
+    },
+    {
+      "kind": "spec",
+      "item": "Behaviour: in-place path resends skillIds, dynamicToolsConfig, request, requestRaw, fileNames, assistant id",
+      "status": "pass",
+      "notes": "chatGeneration.ts:1311-1320; asserted in multi-variant test"
+    },
+    {
+      "kind": "spec",
+      "item": "Behaviour: store receives failed variant index and chooses delete-and-append vs in place",
+      "status": "pass",
+      "notes": "options.messageIndex passed from handleRetry; replacesLastTurn computed in store"
+    },
+    {
+      "kind": "spec",
+      "item": "Behaviour: isLastGroup plumbing removed from ChatHistory, ChatHistoryGroup, ChatAiMessage",
+      "status": "pass",
+      "notes": "no remaining isLastGroup matches in src"
+    },
+    {
+      "kind": "spec",
+      "item": "Non-goal: only the switcher on a failed answer, no full toolbar",
+      "status": "pass",
+      "notes": "ChatAiMessageActions condition unchanged; tested"
+    },
+    {
+      "kind": "spec",
+      "item": "Non-goals: no backend change, no per-variant delete, Resend/Edit/A2UI untouched",
+      "status": "pass",
+      "notes": "diff touches only the listed UI and store files"
+    }
+  ],
+  "standards_review": [
+    {
+      "kind": "commit-format",
+      "status": "pass",
+      "notes": "3 commit subjects match the documented EPMCDME-<n>: <Capitalised summary> format with non-zero ticket key; branch name matches the branch pattern"
+    },
+    {
+      "kind": "code-quality",
+      "status": "na",
+      "notes": "guide .ai-run/guides/standards/code-quality.md is absent from the repo and no ref was passed; no standard to adjudicate against"
+    },
+    {
+      "kind": "security",
+      "status": "na",
+      "notes": "guide .ai-run/guides/security/security-practices.md is absent; independent scan of changed source files found no HTML sinks, eval, window.open, postMessage, storage use, console logging or credential handling"
+    }
+  ],
+  "final_round": {
+    "decision": "approve",
+    "rationale": "All required lenses (edge-case, acceptance, standards) ran; all 7 criteria and behaviours pass and standards report no blocking findings. 1 advisory (store lacks an in-progress guard the UI already enforces), 2 dismissed as noise; no deferred items.",
+    "confidence": "high",
+    "risk_flags": []
+  }
+}

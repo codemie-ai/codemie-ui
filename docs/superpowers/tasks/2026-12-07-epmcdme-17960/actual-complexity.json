@@ -1,0 +1,23 @@
+{
+  "schema": 1,
+  "generated": "2026-12-07T00:00:00Z",
+  "dimensions": {
+    "component_scope":      { "score": 3, "label": "M" },
+    "requirements_clarity": { "score": 2, "label": "S" },
+    "technical_risk":       { "score": 3, "label": "M" },
+    "file_change_estimate": { "score": 3, "label": "M" },
+    "dependencies":         { "score": 1, "label": "XS" },
+    "affected_layers":      { "score": 2, "label": "S" }
+  },
+  "total": 14,
+  "size": "S",
+  "band_range": "10-14",
+  "files_changed": 6,
+  "routing": "writing-plans",
+  "key_reasoning": [
+    { "dimension": "technical_risk", "reason": "retryChatTurn in chatGeneration store gains a second branch (add the new answer as a variant via createChatGeneration with historyIndex only) beside the existing delete-and-replace path for the last turn. It reuses the existing retryingChats guard, isEmptyAnswerTurn, and createChatGeneration. There are no security, schema or performance implications. The risk is the in-place variant semantics (messageIndex deliberately not sent) and the guard conditions." },
+    { "dimension": "file_change_estimate", "reason": "6 files in the diffstat: 4 source files (chatGeneration.ts, ChatAiMessage.tsx, ChatHistoryGroup.tsx, ChatHistory.tsx) and 2 test files (ChatAiMessage.retry.test.tsx, chatGeneration.retryTurn.test.ts). They sit in 2 directories, src/store and src/pages/chat/components/ChatHistory." }
+  ],
+  "red_flags_applied": [],
+  "split_recommendation": null
+}

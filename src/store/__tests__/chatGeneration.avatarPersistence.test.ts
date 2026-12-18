@@ -173,6 +173,32 @@ describe('updateCurrentChatAssistants', () => {
     // After reset + unshift, only a1 remains in the conversation object
     expect(chat.assistantIds).toEqual(['a1'])
   })
+
+  describe('keepAssistantOrder (in-place Retry of an older turn)', () => {
+    it('keeps the default when the assistant is already in the chat', () => {
+      const chat = makeConversation({
+        assistantIds: ['a2', 'a1'],
+        history: [[makeMsg()], [makeMsg()]],
+      })
+      chatGenerationStore.updateCurrentChatAssistants(chat, makeAssistant('a1', 'A1'), true)
+
+      expect(chat.assistantIds).toEqual(['a2', 'a1'])
+    })
+
+    it('appends a new assistant instead of making it the default', () => {
+      const chat = makeConversation({ assistantIds: ['a2'], history: [[makeMsg()], [makeMsg()]] })
+      chatGenerationStore.updateCurrentChatAssistants(chat, makeAssistant('a1', 'A1'), true)
+
+      expect(chat.assistantIds).toEqual(['a2', 'a1'])
+    })
+
+    it('does not reset the list in a one-turn chat', () => {
+      const chat = makeConversation({ assistantIds: ['a2'], history: [[makeMsg(), makeMsg()]] })
+      chatGenerationStore.updateCurrentChatAssistants(chat, makeAssistant('a1', 'A1'), true)
+
+      expect(chat.assistantIds).toEqual(['a2', 'a1'])
+    })
+  })
 })
 
 // ── Layer 2: _updateChatMetadata ──────────────────────────────────────────

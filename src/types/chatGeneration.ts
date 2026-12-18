@@ -148,4 +148,6 @@ export interface ChatGenerationOptions {
   executionId?: string
   a2uiAction?: A2uiActionEnvelope
   a2uiDataModel?: A2uiDataModel | null
+  /** The addressed assistant does not become the chat's default (an in-place Retry of an older turn) */
+  keepAssistantOrder?: boolean
 }

@@ -28,6 +28,7 @@ import { useSnapshot } from 'valtio'
 import ProcessingCompleteSvg from '@/assets/icons/processing-status.svg?react'
 import Avatar from '@/components/Avatar/Avatar'
 import Button from '@/components/Button'
+import { getAssistantMentions } from '@/components/Editor/quillModules'
 import Markdown from '@/components/markdown/Markdown'
 import Thought from '@/components/Thought/Thought'
 import TruncationBadge from '@/components/TruncationBadge'
@@ -41,6 +42,7 @@ import {
 } from '@/constants/workflows'
 import { useIsMobileLayout } from '@/hooks/useIsMobileLayout'
 import { useVueRouter } from '@/hooks/useVueRouter'
+import { canSendContextOverride } from '@/pages/chat/utils/resolveActiveAssistant'
 import { chatGenerationStore } from '@/store/chatGeneration'
 import { chatsStore } from '@/store/chats'
 import { conversationStateStore } from '@/store/conversationState'
@@ -50,6 +52,7 @@ import { emptyAnswerOptions, isEmptyAnswerTurn } from '@/utils/chatEmptyAnswer'
 import { hidesToolOutputs } from '@/utils/chatHelpers'
 import { openQuestionTarget } from '@/utils/codeminionChat'
 import { formatDateTime } from '@/utils/helpers'
+import { awaitsUser } from '@/utils/thoughtTree'
 import toaster from '@/utils/toaster'
 import { cn } from '@/utils/utils'
 import { isResumableStop, parseStopPayload } from '@/utils/workflowStopPayload'
@@ -60,6 +63,7 @@ import ChatA2uiBlock from './ChatA2uiBlock'
 import ChatAiAuthPrompt, { ChatAuthPrompt } from './ChatAiAuthPrompt'
 import ChatAiGeneratedFiles from './ChatAiGeneratedFiles'
 import ChatAiMessageActions from './ChatAiMessageActions'
+import ChatHistoryControls from '../ChatHistoryControls'
 import ThinkingLoader from './ThinkingLoader'
 import { createThoughtView } from './thoughtView'
 import { messageFeatures } from '../../../hooks/useAssistantFeatures'
@@ -71,17 +75,32 @@ interface ChatAiMessageProps {
   indexes: ChatIndexes
   message: ChatMessage
   totalMessages: number
-  isLastGroup?: boolean
   onChangeMessageIndex: (newIndex: number) => void
 }
 
 const MAX_INLINE_EDIT_HEIGHT_PX = 250
 
+// The last single-variant turn keeps its EPMCDME-17345 gate: it needs a text request. An in-place
+// Retry also takes attachments only, and waits for the chat to be idle.
+const acceptsRetry = (
+  chat: typeof chatsStore.currentChat,
+  message: ChatMessage,
+  historyIndex: number,
+  isChatRetrying: boolean
+): boolean => {
+  if (!chat || chat.isWorkflow) return false
+  const replacesLastTurn =
+    historyIndex === chat.history.length - 1 && chat.history[historyIndex]?.length === 1
+  if (replacesLastTurn) return !!message.request
+
+  const hasInput = !!message.request || !!message.fileNames?.length
+  return hasInput && !isChatRetrying && !chat.history.flat().some((item) => item.inProgress)
+}
+
 const ChatAiMessage: FC<ChatAiMessageProps> = ({
   indexes,
   message,
   totalMessages,
-  isLastGroup,
   onChangeMessageIndex,
 }) => {
   const router = useVueRouter()
@@ -95,7 +114,9 @@ const ChatAiMessage: FC<ChatAiMessageProps> = ({
     hideToolOutputs,
     selectedSkills,
     dynamicToolsConfig,
+    contextOverride,
   } = useChatContext()
+  const { toolCallChoices, retryingChats } = useSnapshot(chatGenerationStore)
   const [isRetrying, setIsRetrying] = useState(false)
   const isMountedRef = useRef(true)
   useEffect(() => {
@@ -211,21 +232,31 @@ const ChatAiMessage: FC<ChatAiMessageProps> = ({
   const markdownContent = isEmptyAnswer
     ? message.response || message.stream?.getStream() || DEFAULT_ERROR_MESSAGE
     : message.stream?.getStream() ?? message.response
+  // Another retry in this chat holds the store's lock: the last turn's button stays but is disabled
+  const isChatRetrying = !!currentChat && !!retryingChats?.[currentChat.id]
   const canRetry =
     isEmptyAnswer &&
     !isSharedPage &&
-    !!isLastGroup &&
-    !!currentChat &&
-    !currentChat.isWorkflow &&
-    !!message.request &&
-    currentChat.history[indexes.historyIndex]?.length === 1
+    acceptsRetry(currentChat, message, indexes.historyIndex, isChatRetrying)
   const handleRetry = () => {
     if (!currentChat || isRetrying) return
     setIsRetrying(true)
+    // The chat's data source selection goes with the retry as Resend scopes it, and only when the
+    // retry goes to the assistant the selection was made for
+    const chatAssistantId = currentChat.assistantIds?.[0]
+    const sendsContextOverride =
+      (message.assistantId ?? chatAssistantId) === chatAssistantId &&
+      canSendContextOverride(
+        getAssistantMentions(message.requestRaw ?? ''),
+        chatAssistantId,
+        currentChat.assistantIds
+      )
     chatGenerationStore
       .retryChatTurn(currentChat.id, indexes.historyIndex, {
+        messageIndex: indexes.messageIndex,
         skillIds: selectedSkills?.map((s) => s.value),
         dynamicToolsConfig,
+        ...(sendsContextOverride ? { contextOverride } : {}),
       })
       .catch(console.error)
       .finally(() => {
@@ -322,13 +353,15 @@ const ChatAiMessage: FC<ChatAiMessageProps> = ({
     />
   ) : null
 
-  // decideToolCall decides only the last message of the last history item
-  const { toolCallChoices } = useSnapshot(chatGenerationStore)
   const history = currentChat?.history ?? []
   const isLastHistoryItem =
     indexes.historyIndex === history.length - 1 &&
     indexes.messageIndex === (history[indexes.historyIndex]?.length ?? 0) - 1
-  const canShowDecision = !currentChat?.isWorkflow && !isSharedPage && isLastHistoryItem
+  // Decisions go on the latest entry, or on a running entry paused on the user elsewhere in the
+  // chat (an in-place Retry of an earlier turn); a stale pause on an idle older entry gets none.
+  const ownsActivePause = !!message.inProgress && awaitsUser(message)
+  const canShowDecision =
+    !currentChat?.isWorkflow && !isSharedPage && (isLastHistoryItem || ownsActivePause)
   // The chat's latest entry waits on the user while it holds the open CodeMinion question's card
   const { byChat: stateByChat } = useSnapshot(conversationStateStore)
   const openQuestion =
@@ -443,7 +476,7 @@ const ChatAiMessage: FC<ChatAiMessageProps> = ({
                     type={ButtonType.SECONDARY}
                     size={ButtonSize.SMALL}
                     className="mt-3"
-                    disabled={isRetrying}
+                    disabled={isRetrying || isChatRetrying}
                     onClick={handleRetry}
                   >
                     {RETRY_BUTTON_LABEL}
@@ -499,6 +532,17 @@ const ChatAiMessage: FC<ChatAiMessageProps> = ({
             onConfirmEditing={handleConfirmEditing}
             onStartEditing={handleStartEditing}
           />
+        )}
+
+        {/* A failed answer gets no toolbar, but its variants stay reachable: only the switcher. */}
+        {!isInProgress && !isSharedPage && !hasAuthPrompt && isEmptyAnswer && totalMessages > 1 && (
+          <div className="flex gap-4 items-center mt-1">
+            <ChatHistoryControls
+              totalMessages={totalMessages}
+              messageIndex={indexes.messageIndex}
+              onChangeMessageIndex={onChangeMessageIndex}
+            />
+          </div>
         )}
 
         <EditMessageModal

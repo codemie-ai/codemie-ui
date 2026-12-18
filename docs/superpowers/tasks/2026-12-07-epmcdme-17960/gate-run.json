@@ -1,0 +1,93 @@
+{
+  "schema": 1,
+  "branch": "EPMCDME-17960_retry-earlier-turns-and-variants",
+  "head": "6388436ae9e256ad8fd658b40fb679d0fbf14cdf",
+  "runner": "npm",
+  "started_at": "2026-12-07T21:08:07Z",
+  "completed_at": "2026-12-07T21:22:21.529Z",
+  "status": "BLOCKED",
+  "drift_detected": false,
+  "gates": [
+    {
+      "id": "lint",
+      "source": "guide",
+      "status": "FAIL",
+      "duration_ms": 39378,
+      "command": "npm run lint",
+      "exit_code": 1,
+      "notes": "1 import/order error in src/pages/dataSources/components/DataSourceDetails.tsx, a file not in the branch diff. Auto-fix (npm run lint:fix) was run and did not converge (rule flips between two orders; re-lint still failed); the file modification was reverted."
+    },
+    {
+      "id": "typecheck",
+      "source": "guide",
+      "status": "PASS",
+      "duration_ms": 20390,
+      "command": "npm run typecheck",
+      "exit_code": 0
+    },
+    {
+      "id": "unit-tests",
+      "source": "guide",
+      "status": "FAIL",
+      "duration_ms": 427703,
+      "command": "npm run test:unit:slnt",
+      "exit_code": 1,
+      "notes": "Test Files  1 failed | 1100 passed (1101); Tests  16 failed | 12008 passed | 1 skipped (12025). All failures in src/authentication/keycloak-theme/login/__tests__/literals.test.ts (vendor literal check), outside the branch diff."
+    },
+    {
+      "id": "integration-tests",
+      "source": "guide",
+      "status": "PASS",
+      "duration_ms": 185875,
+      "command": "npm run test:integration:slnt",
+      "exit_code": 0,
+      "notes": "Test Files  94 passed (94)"
+    },
+    {
+      "id": "secrets",
+      "source": "guide",
+      "status": "PASS",
+      "duration_ms": 13491,
+      "command": "npm run secrets:check",
+      "exit_code": 0,
+      "notes": "gitleaks: no leaks found"
+    },
+    {
+      "id": "license",
+      "source": "guide",
+      "status": "FAIL",
+      "duration_ms": 4411,
+      "command": "npm run license-check",
+      "exit_code": 1,
+      "notes": "Rejected MIT, which is on the allow list; likely the single-quoted --onlyAllow list is mangled by the Windows npm shell. Environment issue suspected, not a real licence violation."
+    },
+    {
+      "id": "sonar",
+      "source": "guide",
+      "status": "SKIPPED",
+      "command": "npm run sonar-local",
+      "notes": "Skip if: SONAR_TOKEN unset (it is unset). Set SONAR_TOKEN and reach the Sonar host to run locally."
+    },
+    {
+      "id": "license-headers",
+      "source": "hook",
+      "status": "PASS",
+      "duration_ms": 1323,
+      "command": "npm run license-headers:check",
+      "exit_code": 0,
+      "notes": "Checked 3107 files, 0 missing license headers"
+    },
+    {
+      "id": "lint-staged",
+      "source": "hook",
+      "status": "N/A",
+      "command": "npx lint-staged",
+      "notes": "Operates on staged files only; nothing is staged. Husky hook secrets/sonar steps are covered by the secrets and sonar gates."
+    }
+  ],
+  "failures": {
+    "lint": "\n> ai-assistant@0.0.0 lint\n> eslint . --ext .js,.jsx,.cjs,.mjs,.tsx,.ts --ignore-path .gitignore\n\n\nC:\\Codemie-repo\\codemie-ui\\src\\pages\\dataSources\\components\\DataSourceDetails.tsx\n  74:1  error  `./DataSourceStatus` import should occur before import of `../utils/canCloneDataSource`  import/order\n\n✖ 1 problem (1 error, 0 warnings)\n  1 error and 0 warnings potentially fixable with the `--fix` option.\n\n",
+    "unit-tests": "\n- Expected:\n/codemie|epam|ai\\/run/i\n\n+ Received:\n\"// Copyright 2026 EPAM Systems, Inc. (\\\"EPAM\\\")\r\n//\r\n// Licensed under the Apache License, Version 2.0 (the \\\"License\\\");\r\n// you may not use this file except in compliance with the License.\r\n// You may obtain a copy of the License at\r\n//\r\n//     http://www.apache.org/licenses/LICENSE-2.0\r\n//\r\n// Unless required by applicable law or agreed to in writing, software\r\n// distributed under the License is distributed on an \\\"AS IS\\\" BASIS,\r\n// WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.\r\n// See the License for the specific language governing permissions and\r\n// limitations under the License.\r\nimport faviconIco from '@/assets/images/favicons/favicon.ico'\r\nimport faviconSvg from '@/assets/images/favicons/favicon.svg'\r\n\r\n\r\nexport const VENDOR_DEFAULT_THEME_NAME = 'codemie'\r\nexport const VENDOR_DEFAULT_PRODUCT_NAME = 'CodeMie'\r\nexport const VENDOR_DEFAULT_TAB_TITLE = 'EPAM AI/Run CodeMie'\r\nexport const VENDOR_DEFAULT_FAVICON = faviconIco\r\nexport const VENDOR_DEFAULT_FAVICON_SVG = faviconSvg\r\n\"\n\n ❯ src/authentication/keycloak-theme/login/__tests__/literals.test.ts:61:22\n     59|       text = text.split(ALLOWED_THEME_ID.literal).join('')\n     60|     }\n     61|     expect(text).not.toMatch(VENDOR)\n       |                      ^\n     62|   })\n     63| })\n\n⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[16/32]⎯\n\n\n Test Files  1 failed | 1100 passed (1101)\n      Tests  16 failed | 12008 passed | 1 skipped (12025)\n   Start at  21:10:56\n   Duration  423.35s (environment 33%, tests 30%, import 17%, setup 13%, transform 6%)\n\nEnvironment  |unit| jsdom was created 1101 times · 372.34s total, 33% of tracked time\n             create it once per worker with pool: 'vmThreads' (keeps per-file isolation) or isolate: false (shares it across files)\n             learn more: https://vitest.dev/guide/improving-performance#test-environments\n\n",
+    "license": "npm warn exec The following package was not found and will be installed: license-checker@25.0.1\nnpm warn deprecated inflight@1.0.6: This module is not supported, and leaks memory. Do not use it. Check out lru-cache if you want a good and tested way to coalesce async requests by a key value, which is much more comprehensive and powerful.\nnpm warn deprecated glob@7.2.3: Old versions of glob are not supported, and contain widely publicized security vulnerabilities, which have been fixed in the current version. Please update. Support for old versions may be purchased (at exorbitant rates) by contacting i@izs.me\nnpm warn deprecated debuglog@1.0.1: Package no longer supported. Contact Support at https://www.npmjs.com/support for more info.\nnpm warn deprecated readdir-scoped-modules@1.1.0: This functionality has been moved to @npmcli/fs\nnpm warn deprecated osenv@0.1.5: This package is no longer supported.\nnpm warn deprecated read-package-json@2.1.2: This package is no longer supported. Please use @npmcli/package-json instead.\nnpm warn deprecated read-installed@4.0.3: This package is no longer supported.\nPackage \"@adobe/css-tools@4.5.0\" is licensed under \"MIT\" which is not permitted by the --onlyAllow flag. Exiting.\n"
+  }
+}

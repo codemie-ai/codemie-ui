@@ -23,10 +23,9 @@ import ChatUserMessage from './ChatUserMessage/ChatUserMessage'
 interface ChatHistoryGroupProps {
   group: ChatHistoryGroupType
   historyIndex: number
-  isLastGroup?: boolean
 }
 
-const ChatHistoryGroup: FC<ChatHistoryGroupProps> = ({ group, historyIndex, isLastGroup }) => {
+const ChatHistoryGroup: FC<ChatHistoryGroupProps> = ({ group, historyIndex }) => {
   const [activeMessageIndex, setActiveMessageIndex] = useState(group.length - 1)
 
   // Keep the displayed variant valid as this turn's variant list changes. On growth
@@ -62,7 +61,6 @@ const ChatHistoryGroup: FC<ChatHistoryGroupProps> = ({ group, historyIndex, isLa
       <ChatAiMessage
         message={activeMessage}
         totalMessages={group.length}
-        isLastGroup={isLastGroup}
         onChangeMessageIndex={setActiveMessageIndex}
         indexes={{
           historyIndex,

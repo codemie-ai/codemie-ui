@@ -162,7 +162,11 @@ interface ChatGenerationStoreType {
 
   createChatGeneration: (options: ChatGenerationOptions) => Promise<void>
 
-  updateCurrentChatAssistants: (chat: Conversation, assistant: Assistant) => void
+  updateCurrentChatAssistants: (
+    chat: Conversation,
+    assistant: Assistant,
+    keepAssistantOrder?: boolean
+  ) => void
 
   editChatGeneration: (
     chatId: string,
@@ -174,7 +178,10 @@ interface ChatGenerationStoreType {
   retryChatTurn: (
     chatId: string,
     historyIndex: number,
-    options?: Pick<ChatGenerationOptions, 'skillIds' | 'dynamicToolsConfig'>
+    options?: Pick<
+      ChatGenerationOptions,
+      'skillIds' | 'dynamicToolsConfig' | 'messageIndex' | 'contextOverride'
+    >
   ) => Promise<void>
 
   stopChatGeneration: (chatId: string) => void
@@ -238,7 +245,8 @@ interface ChatGenerationStoreType {
   ) => { historyIndex: number; messageIndex: number }
   _updateChatMetadata: (
     chat: Conversation,
-    assistant: Assistant
+    assistant: Assistant,
+    keepAssistantOrder?: boolean
   ) => Partial<ChatListItem> & { id: string }
   _updateChatNameIfNeeded: (
     chat: Conversation,
@@ -1181,6 +1189,42 @@ const readDecideAck = async (answer: ReadableStreamDefaultReader<string> | Respo
   )
 }
 
+// A failed answer of a chat turn that can be re-asked in place. A turn sent with attachments only
+// has no text, as ChatUserMessage.canSubmit allows.
+const canRetryInPlace = (chat: Conversation, variant: ChatMessage): boolean =>
+  (!!variant.request || !!variant.fileNames?.length) &&
+  !chat.isWorkflow &&
+  isEmptyAnswerTurn(variant, emptyAnswerOptions(chat, variant))
+
+// The request that re-asks a failed variant as one more variant of its turn. Only historyIndex is
+// sent (as Resend does): with messageIndex too, the new variant would not be added to the turn.
+const inPlaceRetryRequest = (
+  chat: Conversation,
+  variant: ChatMessage,
+  historyIndex: number,
+  options: Pick<ChatGenerationOptions, 'skillIds' | 'dynamicToolsConfig' | 'contextOverride'>
+): ChatGenerationOptions => {
+  const message = variant.request ?? ''
+  return {
+    message,
+    messageRaw: variant.requestRaw || message,
+    files: variant.fileNames ?? [],
+    assistantId: variant.assistantId ?? chat.assistantIds?.[0],
+    isWorkFlow: chat.isWorkflow,
+    skillIds: options.skillIds ?? [],
+    dynamicToolsConfig: options.dynamicToolsConfig,
+    // The caller passes the chat's data source selection only where Resend would send it
+    contextOverride: options.contextOverride,
+    // A failed form submission is replayed as the submission, as submitA2uiAction sends it
+    ...(variant.a2uiAction
+      ? { a2uiAction: variant.a2uiAction, a2uiDataModel: variant.a2uiDataModel ?? null }
+      : {}),
+    historyIndex,
+    // The older turn's assistant answers the retry but does not take over the chat's default
+    keepAssistantOrder: true,
+  }
+}
+
 /** The waiting step with this id and its entry, newest entry first */
 const findWaitingStep = (
   chat: Conversation,
@@ -1202,6 +1246,17 @@ const findWaitingStep = (
     }
   }
   return null
+}
+
+const refreshAssistantData = (chat: Conversation, assistant: Assistant): void => {
+  const existing = chat.assistantData.find((data) => data.id === assistant.id)
+  if (!existing) return
+  if (assistant.hide_tool_outputs !== undefined) {
+    existing.hideToolOutputs = assistant.hide_tool_outputs
+  }
+  // A detail that arrives after the assistant was added still tells whether it takes files
+  const supportsFiles = minionAssistantSupportsFiles(assistant)
+  if (supportsFiles !== undefined) existing.supportsFiles = supportsFiles
 }
 
 export const chatGenerationStore = proxy<ChatGenerationStoreType>({
@@ -1303,7 +1358,11 @@ export const chatGenerationStore = proxy<ChatGenerationStoreType>({
     historyIndex = indexes.historyIndex
     messageIndex = indexes.messageIndex
 
-    const chatListItemUpdate = chatGenerationStore._updateChatMetadata(chat, assistant)
+    const chatListItemUpdate = chatGenerationStore._updateChatMetadata(
+      chat,
+      assistant,
+      options.keepAssistantOrder
+    )
     chatGenerationStore._updateChatNameIfNeeded(chat, message, historyIndex, messageIndex)
 
     await chatGenerationStore._sendRequest(chat, historyIndex, messageIndex, data)
@@ -1428,7 +1487,8 @@ export const chatGenerationStore = proxy<ChatGenerationStoreType>({
 
   _updateChatMetadata(
     chat: Conversation,
-    assistant: Assistant
+    assistant: Assistant,
+    keepAssistantOrder = false
   ): Partial<ChatListItem> & { id: string } {
     if (!chat.isWorkflow) {
       assistantsStore.updateRecentAssistants(assistant)
@@ -1438,7 +1498,7 @@ export const chatGenerationStore = proxy<ChatGenerationStoreType>({
       ...(chat.assistantData ?? []).map((a): [string, string] => [a.id, a.name]),
       [assistant.id, assistant.name],
     ])
-    chatGenerationStore.updateCurrentChatAssistants(chat, assistant)
+    chatGenerationStore.updateCurrentChatAssistants(chat, assistant, keepAssistantOrder)
     const existingListItem = chatsStore.chats.find((c) => c.id === chat.id)
     const mergedAssistantIds = [
       ...new Set([...(existingListItem?.assistantIds ?? []), ...(chat.assistantIds ?? [])]),
@@ -1560,13 +1620,20 @@ export const chatGenerationStore = proxy<ChatGenerationStoreType>({
     }
   },
 
-  updateCurrentChatAssistants(chat: Conversation, assistant: Assistant): void {
-    if (chat.history.length === 1) {
+  // keepAssistantOrder: the assistant joins the chat's list without becoming its default (the
+  // first id an untagged message goes to)
+  updateCurrentChatAssistants(
+    chat: Conversation,
+    assistant: Assistant,
+    keepAssistantOrder = false
+  ): void {
+    if (chat.history.length === 1 && !keepAssistantOrder) {
       chat.assistantIds = []
       chat.assistantData = []
     }
     if (!chat.assistantIds.includes(assistant.id)) {
-      chat.assistantIds.unshift(assistant.id)
+      if (keepAssistantOrder) chat.assistantIds.push(assistant.id)
+      else chat.assistantIds.unshift(assistant.id)
       chat.assistantData.push({
         id: assistant.id,
         name: assistant.name,
@@ -1580,15 +1647,11 @@ export const chatGenerationStore = proxy<ChatGenerationStoreType>({
         supportsFiles: minionAssistantSupportsFiles(assistant),
       })
     } else {
-      chat.assistantIds = chat.assistantIds.filter((id) => id !== assistant.id)
-      chat.assistantIds.unshift(assistant.id)
-      const existing = chat.assistantData.find((data) => data.id === assistant.id)
-      if (existing && assistant.hide_tool_outputs !== undefined) {
-        existing.hideToolOutputs = assistant.hide_tool_outputs
+      if (!keepAssistantOrder) {
+        chat.assistantIds = chat.assistantIds.filter((id) => id !== assistant.id)
+        chat.assistantIds.unshift(assistant.id)
       }
-      // A detail that arrives after the assistant was added still tells whether it takes files
-      const supportsFiles = minionAssistantSupportsFiles(assistant)
-      if (existing && supportsFiles !== undefined) existing.supportsFiles = supportsFiles
+      refreshAssistantData(chat, assistant)
     }
 
     if (assistant.id && !chat.initial_assistant_id && !chat.initialAssistantId) {
@@ -1615,19 +1678,37 @@ export const chatGenerationStore = proxy<ChatGenerationStoreType>({
     chatsStore.updateChatListItem(chat)
   },
 
-  // Replaces the failed last turn with a fresh one built from the same request (EPMCDME-17345).
+  // Retries a failed answer. The last single-variant turn is replaced by a fresh one
+  // (EPMCDME-17345); any other failed answer (an earlier turn, or a variant of a multi-variant
+  // turn) gets the new answer as one more variant of its turn (EPMCDME-17960).
   async retryChatTurn(
     chatId: string,
     historyIndex: number,
-    options: Pick<ChatGenerationOptions, 'skillIds' | 'dynamicToolsConfig'> = {}
+    options: Pick<
+      ChatGenerationOptions,
+      'skillIds' | 'dynamicToolsConfig' | 'messageIndex' | 'contextOverride'
+    > = {}
   ): Promise<void> {
     const chat = chatsStore.currentChat
-    if (!chat || chat.id !== chatId || historyIndex !== chat.history.length - 1) return
+    if (chat?.id !== chatId) return
     if (chatGenerationStore.retryingChats[chatId]) return
 
     const group = chat.history[historyIndex]
-    // A group with sibling variants keeps them; only a lone failed turn is replaced.
-    if (group?.length !== 1) return
+    const replacesLastTurn = historyIndex === chat.history.length - 1 && group?.length === 1
+    if (!replacesLastTurn) {
+      const variant = group?.[options.messageIndex ?? 0]
+      if (!variant || !canRetryInPlace(chat, variant)) return
+
+      chatGenerationStore.retryingChats[chatId] = true
+      try {
+        await chatGenerationStore.createChatGeneration(
+          inPlaceRetryRequest(chat, variant, historyIndex, options)
+        )
+      } finally {
+        delete chatGenerationStore.retryingChats[chatId]
+      }
+      return
+    }
     const failed = group[0]
 
     const message = failed.request ?? ''
