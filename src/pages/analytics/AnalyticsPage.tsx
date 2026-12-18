@@ -27,11 +27,11 @@ import { FEATURE_FLAGS } from '@/constants/featureFlags'
 import { ANALYTICS_EDIT_DASHBOARD } from '@/constants/routes'
 import { useFeatureFlag } from '@/hooks/useFeatureFlags'
 import { useVueRouter } from '@/hooks/useVueRouter'
-import { userStore } from '@/store'
 import { analyticsStore } from '@/store/analytics'
+import { userStore } from '@/store/user'
 import {
-  type AnalyticsQueryParams,
   AnalyticsDashboard as AnalyticsDashboardType,
+  type AnalyticsQueryParams,
 } from '@/types/analytics'
 
 import AnalyticsDashboard from './components/AnalyticsDashboard'
@@ -112,7 +112,6 @@ const AnalyticsPage: FC = () => {
       })
       .catch(console.error)
     // Run once on mount only — deps intentionally empty.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [])
 
   // One entry per flag-gated tab, in fallback priority order. `loaded: true` marks tabs gated by

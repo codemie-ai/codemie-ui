@@ -18,7 +18,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
 
 import Thought from '@/components/Thought/Thought'
 import { ToolCallAction } from '@/types/chatGeneration'
-import { ChatMessage, Thought as ThoughtType, ThoughtAuthorType } from '@/types/entity/conversation'
+import { ChatMessage, ThoughtAuthorType, Thought as ThoughtType } from '@/types/entity/conversation'
 import { hidesToolOutputs } from '@/utils/chatHelpers'
 
 import { createThoughtView } from '../thoughtView'

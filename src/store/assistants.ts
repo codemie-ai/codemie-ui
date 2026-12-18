@@ -17,28 +17,28 @@ import { proxy, subscribe } from 'valtio'
 
 import { createSharingClient, type SharingClient } from '@/components/sharing/sharingClient'
 import {
+  ASSISTANT_INDEX_SCOPES,
+  AssistantIndexScope,
   CHATBOT_ASSISTANT_SLUG,
   FEEDBACK_ASSISTANT_SLUG,
   ONBOARDING_ASSISTANT_SLUG,
   PROMPT_ENGINEER_SLUG,
-  ASSISTANT_INDEX_SCOPES,
-  AssistantIndexScope,
 } from '@/constants/assistants'
 import { Pagination } from '@/types/common'
 import {
   Assistant,
-  AssistantTemplate,
-  AssistantToolkit,
-  AssistantContext,
   AssistantAIGeneratedFields,
-  AssistantCategory,
-  AssistantPromptVariable,
-  PublishValidationResponse,
-  SubAssistantPublishSettings,
   AssistantAIRefineFields,
   AssistantAIRefineResponse,
-  CreateAssistantDto,
+  AssistantCategory,
+  AssistantContext,
   AssistantCreateResponse,
+  AssistantPromptVariable,
+  AssistantTemplate,
+  AssistantToolkit,
+  CreateAssistantDto,
+  PublishValidationResponse,
+  SubAssistantPublishSettings,
 } from '@/types/entity/assistant'
 import { FavoriteItem } from '@/types/entity/favorites'
 import { MCPServerRequest } from '@/types/entity/mcp'

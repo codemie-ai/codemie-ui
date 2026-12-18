@@ -18,19 +18,19 @@ import { dataSourceStore } from '@/store/dataSources'
 import { DataSource } from '@/types/entity/dataSource'
 import { canEdit } from '@/utils/entity'
 import {
-  isLLMRoutingIndex,
-  isKBIndex,
-  isConfluenceIndex,
-  isJiraIndex,
-  isXrayIndex,
   isAzureDevOpsWikiIndex,
   isAzureDevOpsWorkItemIndex,
-  isSharePointIndex,
-  isXWikiIndex,
-  isGitFaqIndex,
   isCodeIndex,
-  isProviderIndex,
+  isConfluenceIndex,
+  isGitFaqIndex,
+  isJiraIndex,
+  isKBIndex,
+  isLLMRoutingIndex,
   isPlatformIndex,
+  isProviderIndex,
+  isSharePointIndex,
+  isXrayIndex,
+  isXWikiIndex,
 } from '@/utils/indexing'
 
 /**

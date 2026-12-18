@@ -15,10 +15,10 @@
 
 import { screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
-import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 import { mockRouterState } from '@/hooks/__mocks__/useVueRouter'
-import { renderPage, mockAPI } from '@/test-utils/integration'
+import { mockAPI, renderPage } from '@/test-utils/integration'
 import { ContextType } from '@/types/entity/assistant'
 import toaster from '@/utils/toaster'
 

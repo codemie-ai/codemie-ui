@@ -17,23 +17,23 @@ import { proxy } from 'valtio'
 
 import { ANALYTICS_DASHBOARDS_KEY, MAX_DASHBOARDS_LIMIT } from '@/pages/analytics/constants'
 import {
-  SummariesResponse,
-  CliSummaryResponse,
-  TabularResponse,
-  TabularMetricType,
-  AnalyticsRequestParams,
-  AnalyticsPaginatedRequestParams,
   AnalyticsDashboardItem,
-  LeaderboardSeasonsResponse,
-  LeaderboardSeason,
-  LeaderboardUserDetailQueryParams,
-  LeaderboardUserDetailResponse,
-  LeaderboardView,
-  LeaderboardProjectsResponse,
-  LeaderboardFrameworkResponse,
+  AnalyticsPaginatedRequestParams,
+  AnalyticsRequestParams,
+  CliSummaryResponse,
   HostedAppsUsageParams,
   HostedAppUsageResponse,
   HostedUsageView,
+  LeaderboardFrameworkResponse,
+  LeaderboardProjectsResponse,
+  LeaderboardSeason,
+  LeaderboardSeasonsResponse,
+  LeaderboardUserDetailQueryParams,
+  LeaderboardUserDetailResponse,
+  LeaderboardView,
+  SummariesResponse,
+  TabularMetricType,
+  TabularResponse,
 } from '@/types/analytics'
 import type { ErrorDetails, ErrorResponse } from '@/types/common'
 import api from '@/utils/api'
@@ -358,7 +358,7 @@ export const analyticsStore = proxy<Analytics>({
   async fetchProjectMemberSpending(projectName: string) {
     let merged: TabularResponse | null = null
     for (let page = 0; ; page += 1) {
-      // eslint-disable-next-line no-await-in-loop -- sequential: fetchTabularData aborts a concurrent request of the same type
+      // biome-ignore lint/performance/noAwaitInLoops: sequential: fetchTabularData aborts a concurrent request of the same type
       const result = await this.fetchTabularData(TabularMetricType.PROJECT_MEMBER_SPENDING, {
         projects: [projectName],
         page,

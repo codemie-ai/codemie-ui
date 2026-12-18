@@ -21,15 +21,15 @@ import { findCreatedSurfaceIds, findModalTriggerIds } from '@/a2ui/envelopes'
 import { A2uiErrorBoundary, A2uiFallback } from '@/a2ui/fallback'
 import {
   A2uiModalTriggerProvider,
-  A2uiSubmittedActionProvider,
   type A2uiSubmittedAction,
+  A2uiSubmittedActionProvider,
 } from '@/a2ui/surfaceContext'
 import type { A2uiDataModel } from '@/a2ui/types'
 import {
-  isSurfaceValid,
-  useA2uiSurface,
   type A2uiActionHandler,
   type A2uiSurfaceActionEvent,
+  isSurfaceValid,
+  useA2uiSurface,
 } from '@/a2ui/useA2uiSurface'
 import { buildA2uiDisplayText } from '@/a2ui/utils'
 import { chatGenerationStore } from '@/store/chatGeneration'

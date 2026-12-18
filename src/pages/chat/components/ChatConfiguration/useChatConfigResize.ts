@@ -14,12 +14,9 @@
 //
 
 import { useCallback, useEffect, useRef } from 'react'
-
-import { useIsMobileLayout } from '@/hooks/useIsMobileLayout'
-
-import { CHAT_CONFIG_DEFAULT_WIDTH } from './chatConfigWidth'
-
 import type { PanelImperativeHandle, PanelSize } from 'react-resizable-panels'
+import { useIsMobileLayout } from '@/hooks/useIsMobileLayout'
+import { CHAT_CONFIG_DEFAULT_WIDTH } from './chatConfigWidth'
 
 interface UseChatConfigResizeOptions {
   isConfigVisible: boolean

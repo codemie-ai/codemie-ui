@@ -12,8 +12,8 @@
 // See the License for the specific language governing permissions and
 // limitations under the License.
 
-import { render, screen, fireEvent, waitFor } from '@testing-library/react'
-import { describe, it, expect, vi, beforeEach } from 'vitest'
+import { act, fireEvent, render, screen, waitFor } from '@testing-library/react'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 import toaster from '@/utils/toaster'
 
@@ -69,6 +69,10 @@ describe('SharePopup', () => {
     loadSharedWith.mockResolvedValue([])
   })
 
+  afterEach(() => {
+    vi.useRealTimers()
+  })
+
   it('searches through searchUsers with the typed query', async () => {
     searchUsers.mockResolvedValue([carol])
     renderPopup()
@@ -79,9 +83,12 @@ describe('SharePopup', () => {
 
   it('does not search below the 2-character floor', async () => {
     renderPopup()
-    await type('a')
-    await new Promise((r) => {
-      setTimeout(r, 400)
+    fireEvent.click(screen.getByRole('combobox'))
+    const search = await screen.findByPlaceholderText('Search')
+    vi.useFakeTimers()
+    fireEvent.change(search, { target: { value: 'a' } })
+    act(() => {
+      vi.advanceTimersByTime(400)
     })
     expect(searchUsers).not.toHaveBeenCalled()
   })

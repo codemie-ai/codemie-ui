@@ -13,7 +13,7 @@
 // limitations under the License.
 
 import { render, screen } from '@testing-library/react'
-import { describe, it, expect, beforeEach, vi } from 'vitest'
+import { beforeEach, describe, expect, it, vi } from 'vitest'
 
 import ProjectNameCell from '../ProjectNameCell'
 

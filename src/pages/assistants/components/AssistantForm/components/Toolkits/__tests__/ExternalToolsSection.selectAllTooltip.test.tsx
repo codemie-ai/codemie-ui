@@ -16,7 +16,7 @@
 import { cleanup, render, screen } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
-import { assistantsStore } from '@/store'
+import { assistantsStore } from '@/store/assistants'
 import type { AssistantToolkit, Tool } from '@/types/entity/assistant'
 
 import ExternalToolsSection from '../ExternalToolsSection'

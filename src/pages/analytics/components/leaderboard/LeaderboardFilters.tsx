@@ -21,7 +21,7 @@ import Select from '@/components/form/Select'
 import { analyticsStore } from '@/store/analytics'
 import type { LeaderboardEntriesParams } from '@/types/analytics'
 
-import { TIER_FILTER_OPTIONS, INTENT_FILTER_OPTIONS } from './constants'
+import { INTENT_FILTER_OPTIONS, TIER_FILTER_OPTIONS } from './constants'
 
 interface LeaderboardFiltersProps {
   filters: LeaderboardEntriesParams

@@ -36,7 +36,6 @@ const HostedApplicationFavoritesPage = () => {
 
   useEffect(() => {
     hostedPaging.loadPage(0, hostedPaging.perPage)
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [JSON.stringify(filters)])
 
   return (

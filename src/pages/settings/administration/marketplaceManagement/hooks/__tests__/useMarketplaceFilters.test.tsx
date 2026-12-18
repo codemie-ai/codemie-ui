@@ -13,14 +13,14 @@
 // limitations under the License.
 //
 
-import { renderHook, act, waitFor } from '@testing-library/react'
+import { act, renderHook, waitFor } from '@testing-library/react'
 import { FC, ReactNode } from 'react'
 import { MemoryRouter } from 'react-router'
-import { describe, it, expect, beforeEach } from 'vitest'
+import { beforeEach, describe, expect, it } from 'vitest'
 
 import { marketplaceManagementStore } from '@/store/marketplaceManagement'
 
-import { useMarketplaceFilters, ALL_BUCKETS } from '../useMarketplaceFilters'
+import { ALL_BUCKETS, useMarketplaceFilters } from '../useMarketplaceFilters'
 
 const wrapperFor = (initialUrl: string): FC<{ children: ReactNode }> =>
   function Wrapper({ children }) {

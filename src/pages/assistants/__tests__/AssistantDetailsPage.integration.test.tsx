@@ -13,16 +13,16 @@
 // limitations under the License.
 //
 
-import { act, screen, waitFor, fireEvent, within } from '@testing-library/react'
+import { act, fireEvent, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
-import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 import { findRouteObject, mockRouterState } from '@/hooks/__mocks__/useVueRouter'
 import { history } from '@/hooks/appLevel/useHistoryStack'
 import { router as hashRouter, routes } from '@/router'
 import { preferencesStore } from '@/store/preferences'
 import { userSettingsStore } from '@/store/userSettings'
-import { renderPage, mockAPI } from '@/test-utils/integration'
+import { mockAPI, renderPage } from '@/test-utils/integration'
 
 type AppRoute = (typeof routes)[number]
 

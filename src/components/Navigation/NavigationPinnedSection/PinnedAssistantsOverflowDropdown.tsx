@@ -14,8 +14,8 @@
 //
 
 import {
-  FloatingPortal,
   autoUpdate,
+  FloatingPortal,
   offset,
   shift,
   useDismiss,

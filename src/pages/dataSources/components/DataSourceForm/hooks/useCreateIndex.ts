@@ -27,9 +27,8 @@ import { MASKED_VALUE } from '@/constants/settings'
 import { PROVIDER_FIELD_TYPES } from '@/pages/dataSources/constants'
 import { dataSourceStore } from '@/store/dataSources'
 import { DataSourceDetailsResponse } from '@/types/entity/dataSource'
-
-import { FormValues } from './useEditPopupForm'
 import { FULL_REINDEX } from '../DataSourceForm'
+import { FormValues } from './useEditPopupForm'
 
 interface UseIndexCreationProps {
   setError?: UseFormSetError<FormValues>
@@ -130,7 +129,7 @@ export const useIndexCreation = ({
         await confirmIndex(data)
       }
       setIsSubmitting(false)
-    } catch (error) {
+    } catch {
       setIsSubmitting(false)
     }
   }
@@ -175,7 +174,7 @@ export const useIndexCreation = ({
       } else {
         onClose?.()
       }
-    } catch (error) {
+    } catch {
       setIsSubmitting(false)
     }
   }

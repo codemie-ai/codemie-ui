@@ -14,7 +14,7 @@
 //
 
 import DOMPurify from 'dompurify'
-import React, { useRef, useState, useEffect, useCallback } from 'react'
+import React, { useCallback, useEffect, useRef, useState } from 'react'
 
 import FileSvg from '@/assets/icons/file.svg?react'
 import ViewSvg from '@/assets/icons/view.svg?react'
@@ -23,7 +23,7 @@ import CodeBlock from '@/components/CodeBlock/CodeBlock'
 import { unSanitizeMessage } from '@/components/markdown/Markdown.utils'
 import NavigationMore, { NavigationItem } from '@/components/NavigationMore/NavigationMore'
 import ZoomableImage from '@/components/ZoomableImage'
-import { ButtonType, ButtonSize } from '@/constants'
+import { ButtonSize, ButtonType } from '@/constants'
 import { useMermaidEnabled } from '@/hooks/useFeatureFlags'
 import { filesStore } from '@/store/files'
 

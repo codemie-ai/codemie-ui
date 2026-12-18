@@ -295,13 +295,12 @@ export const projectBudgetsStore = proxy<ProjectBudgetsStore>({
       const budgetsById = new Map<string, ProjectBudget>()
       for (let start = 0; start < items.length; start += BULK_CLEAR_CHUNK_SIZE) {
         const chunk = items.slice(start, start + BULK_CLEAR_CHUNK_SIZE)
-        // eslint-disable-next-line no-await-in-loop
+        // biome-ignore lint/performance/noAwaitInLoops: requests must run sequentially
         const response = await api.delete(
           MEMBER_OVERRIDES_BULK_URL,
           { items: chunk },
           { skipErrorHandling: true }
         )
-        // eslint-disable-next-line no-await-in-loop
         const data = (await response.json()) as BulkMemberOverrideResponse
         results.push(...data.results)
         data.budgets.forEach((budget) => budgetsById.set(budget.budget_id, budget))

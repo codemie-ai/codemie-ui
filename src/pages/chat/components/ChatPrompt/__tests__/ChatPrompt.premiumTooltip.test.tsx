@@ -65,8 +65,10 @@ vi.mock('@/store/chats', () => ({ chatsStore: mockChatsStore }))
 vi.mock('@/store/appInfo', () => ({ appInfoStore: mockAppInfoStore }))
 vi.mock('@/store/premiumModelTip', async (importOriginal) => importOriginal())
 vi.mock('@/store/chatGeneration', () => ({ chatGenerationStore: mockChatGenerationStore }))
-vi.mock('@/store', () => ({
+vi.mock('@/store/assistants', () => ({
   assistantsStore: { defaultAssistant: { id: 'assistant-1' } },
+}))
+vi.mock('@/store/user', () => ({
   userStore: { userData: { stt_support: false }, user: { userId: 'user-1' } },
 }))
 

@@ -14,7 +14,7 @@
 //
 
 import { render } from '@testing-library/react'
-import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 import { BLOCKED_IMAGE_BADGE_CLASS } from '@/components/BlockedImageBadge/BlockedImageBadge'
 import { CONFIG_KEYS } from '@/constants/configKeys'

@@ -15,7 +15,7 @@
 
 import { fireEvent, render, screen } from '@testing-library/react'
 import { BrowserRouter } from 'react-router'
-import { describe, it, expect, vi, beforeEach } from 'vitest'
+import { beforeEach, describe, expect, it, vi } from 'vitest'
 
 import { useIsTruncated } from '@/hooks/useIsTruncated'
 

@@ -18,9 +18,8 @@ import React from 'react'
 import SelectButton from '@/components/SelectButton/SelectButton'
 import { MCPServerDetails } from '@/types/entity/mcp'
 import { Setting } from '@/types/entity/setting'
-
-import MCPServerEnvVars from './MCPServerEnvVars'
 import IntegrationSelector from '../IntegrationSelector'
+import MCPServerEnvVars from './MCPServerEnvVars'
 
 interface MCPEnvVarsSectionProps {
   mcpServer?: MCPServerDetails

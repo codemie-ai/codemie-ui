@@ -23,12 +23,12 @@ import { ButtonType } from '@/constants'
 import { useVueRouter } from '@/hooks/useVueRouter'
 import { useIsAssistantEditable } from '@/pages/chat/hooks/useAssistantEditable'
 import {
+  isReasonWithinBounds,
   REASON_MAX_LENGTH,
   REASON_MIN_LENGTH,
-  isReasonWithinBounds,
   reasonLength,
 } from '@/pages/settings/administration/marketplaceManagement/reasonValidation'
-import { QualityValidation, Assistant } from '@/types/entity/assistant'
+import { Assistant, QualityValidation } from '@/types/entity/assistant'
 
 import QualityValidationSummary from './QualityValidationSummary'
 

@@ -13,7 +13,7 @@
 // limitations under the License.
 //
 
-import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 import { EnvConfig } from '@/types/global'
 import { getMode, hash } from '@/utils/utils'

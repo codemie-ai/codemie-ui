@@ -13,13 +13,13 @@
 // limitations under the License.
 //
 
-import { FC, useMemo, useState, useCallback } from 'react'
+import { FC, useCallback, useMemo, useState } from 'react'
 
 import DropdownButton from '@/components/DropdownButton/DropdownButton'
 import BulkActions from '@/components/Table/BulkActions'
 import BudgetAssignmentsModal from '@/pages/settings/administration/components/BudgetAssignmentsModal'
 import { userStore } from '@/store/user'
-import { BudgetAssignment, BUDGET_CATEGORY_OPTIONS } from '@/types/entity/budget'
+import { BUDGET_CATEGORY_OPTIONS, BudgetAssignment } from '@/types/entity/budget'
 import { UserListItem } from '@/types/entity/user'
 
 import AssignToProjectPopup from './bulkPopups/AssignToProjectPopup'

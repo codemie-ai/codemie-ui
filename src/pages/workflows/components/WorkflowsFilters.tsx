@@ -13,7 +13,7 @@
 // limitations under the License.
 //
 
-import React, { useEffect, useMemo, useState, useCallback, useRef } from 'react'
+import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { useSnapshot } from 'valtio'
 
 import Filters from '@/components/Filters'
@@ -26,13 +26,13 @@ import { useMcpEnabled } from '@/hooks/useFeatureFlags'
 import { useMcpServerOptions } from '@/hooks/useMcpServerOptions'
 import { useProjectOptions } from '@/hooks/useProjectOptions'
 import { useResolvedProjectOptions } from '@/hooks/useResolvedProjectOptions'
-import { useVueRouter, useVueRoute } from '@/hooks/useVueRouter'
+import { useVueRoute, useVueRouter } from '@/hooks/useVueRouter'
 import {
   INITIAL_WORKFLOWS_FILTERS,
   WORKFLOW_LIST_SCOPE,
   WorkflowListScope,
 } from '@/pages/workflows/constants'
-import { assistantsStore } from '@/store'
+import { assistantsStore } from '@/store/assistants'
 import { userStore } from '@/store/user'
 import { workflowsStore } from '@/store/workflows'
 import { FilterDefinition, FilterDefinitionType, FilterOption } from '@/types/filters'

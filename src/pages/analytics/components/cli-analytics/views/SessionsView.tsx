@@ -24,16 +24,15 @@ import { NOT_REPORTED_LABEL } from '@/constants/cliAnalytics'
 import type { AnalyticsQueryParams } from '@/types/analytics'
 import type { SessionRow } from '@/types/cliAnalytics'
 import { formatDateTime } from '@/utils/helpers'
-
-import { customColumn } from './columns'
-import CostIncompleteNotice from './CostIncompleteNotice'
-import SessionCostValue from './SessionCostValue'
-import SessionModal from './SessionModal'
 import AnalyticsWidget from '../../AnalyticsWidget'
 import { describeSessionCount, formatLines, linesTitle } from '../format'
 import { useCliAnalyticsFrameworks } from '../hooks/useCliAnalyticsFrameworks'
 import { useCliAnalyticsSessions } from '../hooks/useCliAnalyticsSessions'
 import { useSessionModal } from '../hooks/useSessionModal'
+import CostIncompleteNotice from './CostIncompleteNotice'
+import { customColumn } from './columns'
+import SessionCostValue from './SessionCostValue'
+import SessionModal from './SessionModal'
 
 const StartTimeCell: FC<{ row: SessionRow }> = ({ row }) => (
   <div className="whitespace-nowrap">{formatDateTime(row.start_time)}</div>

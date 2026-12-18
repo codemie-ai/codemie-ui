@@ -25,11 +25,11 @@ import {
   CHAT_SIDEBAR_DEFAULT_WIDTH,
   getStoredChatSidebarWidth,
   markChatSidebarReady,
-  unmarkChatSidebarReady,
-  startChatSidebarResizing,
-  stopChatSidebarResizing,
   setChatSidebarWidthCssVar,
   setStoredChatSidebarWidth,
+  startChatSidebarResizing,
+  stopChatSidebarResizing,
+  unmarkChatSidebarReady,
 } from './chatSidebarWidth'
 
 export const useChatSidebarResize = () => {
@@ -67,7 +67,6 @@ export const useChatSidebarResize = () => {
       unmarkChatSidebarReady()
       setChatSidebarWidthCssVar(CHAT_SIDEBAR_DEFAULT_WIDTH)
     }
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [])
 
   useEffect(() => {

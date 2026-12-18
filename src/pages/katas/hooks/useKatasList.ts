@@ -16,7 +16,7 @@
 import { useCallback } from 'react'
 import { useSnapshot } from 'valtio'
 
-import { useVueRouter, useVueRoute } from '@/hooks/useVueRouter'
+import { useVueRoute, useVueRouter } from '@/hooks/useVueRouter'
 import { katasStore } from '@/store/katas'
 import { KataFilters } from '@/types/entity/kata'
 

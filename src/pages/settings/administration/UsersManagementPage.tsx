@@ -13,7 +13,7 @@
 // limitations under the License.
 //
 
-import { FC, useMemo, useCallback, useEffect, useRef, useState } from 'react'
+import { FC, useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { useSnapshot } from 'valtio'
 
 import CheckSvg from '@/assets/icons/check.svg?react'

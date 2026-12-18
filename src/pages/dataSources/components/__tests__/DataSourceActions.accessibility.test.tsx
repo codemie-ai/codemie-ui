@@ -13,14 +13,14 @@
 // limitations under the License.
 //
 
-import { render, screen, fireEvent } from '@testing-library/react'
+import { fireEvent, render, screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
-import { describe, it, expect, vi, beforeEach } from 'vitest'
+import { beforeEach, describe, expect, it, vi } from 'vitest'
 
 import { INDEX_TYPES, SHAREPOINT_AUTH_TYPES } from '@/constants/dataSources'
 import { useFeatureFlag } from '@/hooks/useFeatureFlags'
-import { userStore } from '@/store'
 import { dataSourceStore } from '@/store/dataSources'
+import { userStore } from '@/store/user'
 import { dataSourceNameId } from '@/utils/ariaIds'
 
 import DataSourceActions from '../DataSourceActions'
@@ -45,7 +45,7 @@ vi.mock('valtio', async (orig) => {
   }
 })
 vi.mock('@/store/dataSources', () => ({ dataSourceStore: { updateKBIndex: vi.fn() } }))
-vi.mock('@/store', () => ({ userStore: { user: { isAdmin: false } } }))
+vi.mock('@/store/user', () => ({ userStore: { user: { isAdmin: false } } }))
 vi.mock('@/utils/utils', async (orig) => ({ ...(await orig<object>()), copyToClipboard: vi.fn() }))
 vi.mock('../DataSourceDeleteModal', () => ({ default: () => null }))
 vi.mock('../SharePointReindexAuthPopup', () => ({

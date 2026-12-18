@@ -43,7 +43,7 @@ vi.mock('@/store/appInfo', () => ({
   appInfoStore: mockAppInfoStore,
 }))
 
-vi.mock('@/store', () => ({
+vi.mock('@/store/user', () => ({
   userStore: mockUserStore,
 }))
 

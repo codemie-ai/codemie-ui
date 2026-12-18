@@ -13,5 +13,4 @@
 // limitations under the License.
 //
 
-export { default } from './PremiumModelBadge'
-export { PREMIUM_MODEL_TOOLTIP } from './PremiumModelBadge'
+export { default, PREMIUM_MODEL_TOOLTIP } from './PremiumModelBadge'

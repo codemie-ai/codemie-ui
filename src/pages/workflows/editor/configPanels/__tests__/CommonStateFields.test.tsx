@@ -16,11 +16,12 @@ import { act, fireEvent, render, screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import React, { createRef } from 'react'
 import { Controller, useForm } from 'react-hook-form'
-import { describe, it, expect, vi, beforeEach } from 'vitest'
+import { beforeEach, describe, expect, it, vi } from 'vitest'
 
 import { DEFAULT_RETRY_MAX_ATTEMPTS } from '@/utils/workflowEditor/constants'
-
+import type { CommonStateFieldsRef } from '../CommonStateFields'
 import CommonStateFields, { ResetKeysInput } from '../CommonStateFields'
+import { buildCommonStateConfig } from '../utils/formUtils'
 import {
   enableRuntimeContractChecks,
   enableWorkflowContracts,
@@ -29,9 +30,6 @@ import {
   OUTPUT_CONTRACT_PLACEHOLDER,
   OUTPUT_SCHEMA,
 } from './contractTestUtils'
-import { buildCommonStateConfig } from '../utils/formUtils'
-
-import type { CommonStateFieldsRef } from '../CommonStateFields'
 
 // Suppress module-level registerFields side-effect
 vi.mock('../../utils/visualEditorFieldRegistry', () => ({ registerFields: vi.fn() }))

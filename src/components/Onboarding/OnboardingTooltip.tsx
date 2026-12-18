@@ -14,14 +14,14 @@
 //
 
 import {
-  useFloating,
-  autoUpdate,
-  offset,
-  flip,
-  shift,
   arrow,
   autoPlacement,
+  autoUpdate,
+  flip,
+  offset,
   Placement,
+  shift,
+  useFloating,
 } from '@floating-ui/react'
 import { useCallback, useEffect, useRef, useState } from 'react'
 
@@ -90,7 +90,7 @@ export const OnboardingTooltip = ({
     // in a centered fallback position after 400 ms so the user is never permanently stuck
     const fallbackTimer = setTimeout(() => setFallbackReady(true), 400)
 
-    // eslint-disable-next-line consistent-return
+    // biome-ignore lint/nursery/noMixedReturns: the effect returns a cleanup only on some paths
     return () => {
       clearInterval(interval)
       clearTimeout(fallbackTimer)
@@ -130,7 +130,7 @@ export const OnboardingTooltip = ({
     setContainerHeight(containerEl.offsetHeight)
     const ro = new ResizeObserver(() => setContainerHeight(containerEl.offsetHeight))
     ro.observe(containerEl)
-    // eslint-disable-next-line consistent-return
+    // biome-ignore lint/nursery/noMixedReturns: the effect returns a cleanup only on some paths
     return () => ro.disconnect()
   }, [containerEl])
 

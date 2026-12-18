@@ -19,7 +19,7 @@ import { useKatasEnabled } from '@/hooks/useFeatureFlags'
 import { formatSpend } from '@/utils/currency'
 import { SPEND_QUALIFICATION_FIELDS } from '@/utils/spendQualification'
 
-import { METRIC_LABELS, CURRENCY_METRIC_KEYS } from './constants'
+import { CURRENCY_METRIC_KEYS, METRIC_LABELS } from './constants'
 import { filterSummaryMetrics } from './katasFilter'
 
 type SummaryMetricValue = number | boolean | null

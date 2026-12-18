@@ -19,7 +19,7 @@
 import { render, screen } from '@testing-library/react'
 import { describe, expect, it } from 'vitest'
 
-import { ColumnType, MetricFormat, type Metric } from '@/types/analytics'
+import { ColumnType, type Metric, MetricFormat } from '@/types/analytics'
 import { formatMetricValue } from '@/utils/analyticsFormatters'
 
 import MetricCard from '../../widgets/MetricCard'

@@ -33,10 +33,10 @@ import {
   formatUtcSessionDate,
   productionDaysWhen,
 } from '../utils'
-import { AgentsTable, AssetsTable, EvidenceList, ModalBody, Section } from './ModalParts'
 import { CategoryBadge, PayPill, Pill } from '../widgets/Badges'
 import { ModelsDonut } from '../widgets/Charts'
 import Tile from '../widgets/Tile'
+import { AgentsTable, AssetsTable, EvidenceList, ModalBody, Section } from './ModalParts'
 
 interface Props {
   uid: string

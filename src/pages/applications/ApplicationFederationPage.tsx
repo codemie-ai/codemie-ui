@@ -19,7 +19,7 @@ import {
   __federation_method_unwrapDefault as unwrapModule,
 } from 'virtual:__federation__'
 
-import { FC, useEffect, useState, useRef } from 'react'
+import { FC, useEffect, useRef, useState } from 'react'
 import { useParams } from 'react-router'
 
 import { applicationsStore } from '@/store/applications'

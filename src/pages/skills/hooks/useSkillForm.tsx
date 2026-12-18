@@ -25,9 +25,9 @@ import { AssistantToolkit } from '@/types/entity/assistant'
 import { MCPServerDetails } from '@/types/entity/mcp'
 import {
   Skill,
-  SkillCreateRequest,
   SkillBundlePreview,
   SkillCompanionFile,
+  SkillCreateRequest,
   SkillUpdateRequest,
   SkillVisibility,
 } from '@/types/entity/skill'
@@ -148,7 +148,7 @@ export const useSkillForm = (initialData?: Skill) => {
         setCompanionFilesState(files)
         setBundleFoldersState([])
         setAreCompanionFilesDirty(false)
-      } catch (error) {
+      } catch {
         if (!isActive) return
         setCompanionFilesState([])
       } finally {

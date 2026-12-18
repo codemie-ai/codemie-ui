@@ -25,7 +25,7 @@ import VersionedField, {
 import VersionHistoryDiffView from '@/components/form/VersionedField/VersionHistoryDiffView'
 import Popup from '@/components/Popup'
 import { Assistant, AssistantPromptVariable } from '@/types/entity/assistant'
-import { formatDateTime, createdBy } from '@/utils/helpers'
+import { createdBy, formatDateTime } from '@/utils/helpers'
 import { cn } from '@/utils/utils'
 
 import SystemPromptCurrentTab from './SystemPromptCurrentTab'

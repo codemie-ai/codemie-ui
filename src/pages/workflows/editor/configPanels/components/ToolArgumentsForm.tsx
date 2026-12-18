@@ -17,7 +17,7 @@ import { useEffect, useState } from 'react'
 
 import DynamicFieldsForm from '@/components/form/DynamicFieldsForm'
 import Spinner from '@/components/Spinner'
-import { assistantsStore } from '@/store'
+import { assistantsStore } from '@/store/assistants'
 import { DynamicFormFieldSchema } from '@/types/dynamicForm'
 import { AssistantToolSchemaResponse } from '@/types/entity/assistant'
 import { NodeTypes } from '@/types/workflowEditor'

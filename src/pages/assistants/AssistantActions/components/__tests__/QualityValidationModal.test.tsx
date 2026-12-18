@@ -13,8 +13,8 @@
 // limitations under the License.
 //
 
-import { render, screen, fireEvent, waitFor } from '@testing-library/react'
-import { describe, it, expect, vi, afterEach } from 'vitest'
+import { fireEvent, render, screen, waitFor } from '@testing-library/react'
+import { afterEach, describe, expect, it, vi } from 'vitest'
 
 import { AssistantType } from '@/constants/assistants'
 import { FEATURE_FLAGS } from '@/constants/featureFlags'

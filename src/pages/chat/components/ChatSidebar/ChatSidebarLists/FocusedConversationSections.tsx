@@ -17,10 +17,9 @@ import { FC } from 'react'
 
 import { ChatListDensity } from '@/store/chatViewSettings'
 import { ChatListItem as ChatListItemType } from '@/types/entity/conversation'
-
-import ChatSidebarAccordion from './ChatSidebarAccordion'
 import ChatList from '../ChatList/ChatList'
 import { ChatListItemActions, RegisterChatElement } from '../ChatList/ChatListItem'
+import ChatSidebarAccordion from './ChatSidebarAccordion'
 
 interface FocusedConversationSectionsProps {
   pinnedChats: ChatListItemType[]

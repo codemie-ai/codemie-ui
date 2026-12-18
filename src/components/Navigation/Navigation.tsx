@@ -22,9 +22,9 @@ import { ANALYTICS, APPLICATIONS, SCHEDULERS } from '@/constants/routes'
 import { useEscapeKey } from '@/hooks/useEscapeKey'
 import {
   useCoreAvailable,
-  useFeatureFlag,
   useFavoritesEnabled,
   useFavoritesPageEnabled,
+  useFeatureFlag,
   useKatasEnabled,
   usePinnedAssistantsEnabled,
   useSchedulersViewEnabled,

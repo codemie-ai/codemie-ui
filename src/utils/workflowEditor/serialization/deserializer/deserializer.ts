@@ -32,21 +32,20 @@
 import yaml from 'js-yaml'
 import isObject from 'lodash/isObject'
 
-import { NodeTypes, MetaNodeTypes } from '@/types/workflowEditor/base'
+import { MetaNodeTypes, NodeTypes } from '@/types/workflowEditor/base'
 import {
   CustomNodeConfiguration,
-  WorkflowConfiguration,
   StateConfiguration,
   StateMeta,
+  WorkflowConfiguration,
 } from '@/types/workflowEditor/configuration'
 import toaster from '@/utils/toaster'
-
-import { addIteratorStates } from './iterators'
-import { START_NODE_ID, END_NODE_ID, TRANSFORM_CUSTOM_ACTOR_ID } from '../../constants'
+import { END_NODE_ID, START_NODE_ID, TRANSFORM_CUSTOM_ACTOR_ID } from '../../constants'
 import { findEntryState, findOrphanedStates } from '../../helpers/connections'
 import { getCustomActorType } from '../../helpers/nodes/nodeTypeCheckers'
-import { generateStateID, findDirectChildren, findChildren } from '../../helpers/states'
-import { SerializedWorkflowConfig, SerializedState, SerializedMetaState } from '../types'
+import { findChildren, findDirectChildren, generateStateID } from '../../helpers/states'
+import { SerializedMetaState, SerializedState, SerializedWorkflowConfig } from '../types'
+import { addIteratorStates } from './iterators'
 
 /** Parses YAML string into SerializedWorkflowConfig */
 const parseYaml = (yamlString: string): SerializedWorkflowConfig => {

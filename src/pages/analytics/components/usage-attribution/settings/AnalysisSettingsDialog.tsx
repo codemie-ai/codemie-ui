@@ -18,17 +18,17 @@ import { FC, useEffect, useMemo, useState } from 'react'
 import Button from '@/components/Button'
 import Popup from '@/components/Popup'
 import Tabs from '@/components/Tabs/Tabs'
-import type { UaSettingValue, UaSettingsSchema } from '@/types/usageAttribution'
+import type { UaSettingsSchema, UaSettingValue } from '@/types/usageAttribution'
 import { copyToClipboard } from '@/utils/helpers'
 
 import { UA_LINK_PARAM } from '../constants'
 import SettingRow from './SettingRow'
 import {
-  OverridesMap,
   buildSettingsLink,
   changedKeys,
   cleanOverrides,
   encodedSize,
+  OverridesMap,
   pendingTier,
   sameValue,
   toYaml,
@@ -80,10 +80,9 @@ const AnalysisSettingsDialog: FC<Props> = ({
       setTab(firstChanged?.group ?? schema.groups[0]?.id ?? 'view')
     }
     // Reset only when the dialog opens.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [visible])
 
-  const valueOf = (key: string): UaSettingValue => {
+  const settingValue = (key: string): UaSettingValue => {
     if (key in draft) return draft[key]
     return schema.settings.find((s) => s.key === key)?.default as UaSettingValue
   }
@@ -162,7 +161,7 @@ const AnalysisSettingsDialog: FC<Props> = ({
             <SettingRow
               key={spec.key}
               spec={spec}
-              value={valueOf(spec.key)}
+              value={settingValue(spec.key)}
               readOnly={readOnly}
               error={errors[spec.key]}
               raw={raw[spec.key]}

@@ -156,7 +156,10 @@ describe('useA2uiSurface', () => {
     const { result } = renderHook(() => useA2uiSurface(surfaceEnvelopes(), onAction))
 
     result.current.surfaces[0].dataModel.set('/name', 'Bob')
-    await result.current.surfaces[0].dispatchAction({ event: { name: 'submit', context: {} } }, 'btn')
+    await result.current.surfaces[0].dispatchAction(
+      { event: { name: 'submit', context: {} } },
+      'btn'
+    )
 
     expect(onAction).toHaveBeenCalledTimes(1)
     expect(onAction).toHaveBeenCalledWith(

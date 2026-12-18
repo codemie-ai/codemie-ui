@@ -13,14 +13,14 @@
 // limitations under the License.
 //
 
-import { useState, useMemo, useEffect } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 
 import ChevronLeftSvg from '@/assets/icons/chevron-left.svg?react'
 import ChevronRightSvg from '@/assets/icons/chevron-right.svg?react'
 import ViewSvg from '@/assets/icons/view.svg?react'
 import Button from '@/components/Button'
 import Markdown from '@/components/markdown/Markdown'
-import { parseMarkdownIntoSteps, calculateStepProgress } from '@/utils/markdownParser'
+import { calculateStepProgress, parseMarkdownIntoSteps } from '@/utils/markdownParser'
 
 interface StepByStepNavigatorProps {
   markdownContent: string

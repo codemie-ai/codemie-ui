@@ -26,10 +26,10 @@ import { normalizeRelease } from '@/pages/releaseNotes/utils/normalizeRelease'
 import { profileSettingsStore } from '@/store/userProfileSettings'
 import { withDeadline } from '@/store/utils/deadline'
 import {
-  ModelOption,
-  LLMRouterOption,
-  SpeechConfig,
   ConfigItem,
+  LLMRouterOption,
+  ModelOption,
+  SpeechConfig,
 } from '@/types/entity/configuration'
 import api from '@/utils/api'
 import { isCoreAvailable } from '@/utils/coreAvailability'
@@ -65,6 +65,7 @@ const getStoredSidebarExpanded = () =>
   (localStorage.getItem(SIDEBAR_EXPANDED_KEY) ?? 'true') === 'true'
 
 const APP_VERSION = '0.0.1'
+
 export { DEFAULT_FILE_DATASOURCE_MAX_UPLOAD_COUNT, getFileDatasourceMaxUploadCount }
 
 export interface PasswordMinLengthState {

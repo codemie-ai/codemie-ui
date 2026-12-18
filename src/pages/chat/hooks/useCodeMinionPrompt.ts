@@ -16,7 +16,7 @@ import { useSnapshot } from 'valtio'
 
 import { conversationStateStore } from '@/store/conversationState'
 import type { Conversation } from '@/types/entity/conversation'
-import { stateInfo, type CodeMinionPromptMode } from '@/utils/codeminionChat'
+import { type CodeMinionPromptMode, stateInfo } from '@/utils/codeminionChat'
 
 import { useIsReplyRunning } from './useIsReplyRunning'
 

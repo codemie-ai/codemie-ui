@@ -13,10 +13,10 @@
 // limitations under the License.
 //
 
-import { NodeProps, NodeChange } from '@xyflow/react'
+import { NodeChange, NodeProps } from '@xyflow/react'
 
 import { WorkflowExecutionStatus } from '@/types/entity'
-import { WorkflowConfiguration, StateConfiguration } from '@/types/workflowEditor/configuration'
+import { StateConfiguration, WorkflowConfiguration } from '@/types/workflowEditor/configuration'
 import { cn } from '@/utils/utils'
 import { ConfigurationUpdate } from '@/utils/workflowEditor/actions'
 import { NodeHandlesStatus } from '@/utils/workflowEditor/helpers/executions/common'

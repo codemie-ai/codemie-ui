@@ -79,7 +79,6 @@ export function resolveBrand(
   const faviconSvg = fileKey('brand.faviconSvg', false)
 
   if (problems.length > 0 || !name || !logoLight || !logoDark) {
-    // eslint-disable-next-line no-console
     console.error(
       `Keycloak brand is incomplete or invalid, using neutral default: ${problems.join(', ')}`
     )

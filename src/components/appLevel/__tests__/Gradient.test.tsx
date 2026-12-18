@@ -14,7 +14,7 @@
 //
 
 import { act, render } from '@testing-library/react'
-import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 import { CUSTOM_THEME_KEY, DARK_THEME_KEY, LIGHT_THEME_KEY } from '@/constants'
 import { themeService } from '@/utils/themeService'

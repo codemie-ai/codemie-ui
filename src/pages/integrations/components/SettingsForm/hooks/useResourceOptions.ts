@@ -13,7 +13,7 @@
 // limitations under the License.
 //
 
-import { useState, useEffect, useMemo } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 
 import { ASSISTANT_INDEX_SCOPES } from '@/constants/assistants'
 import { useCoreAvailable } from '@/hooks/useFeatureFlags'

@@ -13,7 +13,7 @@
 // limitations under the License.
 //
 
-import { useState, useEffect } from 'react'
+import { useEffect, useState } from 'react'
 import { useSnapshot } from 'valtio'
 
 import { userStore } from '@/store/user'

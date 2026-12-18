@@ -13,9 +13,9 @@
 // limitations under the License.
 //
 
-import { render, screen, fireEvent, cleanup, waitFor } from '@testing-library/react'
+import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
 import React from 'react'
-import { describe, it, expect, vi, afterEach } from 'vitest'
+import { afterEach, describe, expect, it, vi } from 'vitest'
 
 import { WorkflowContext } from '@/pages/workflows/editor/hooks/useWorkflowContext'
 

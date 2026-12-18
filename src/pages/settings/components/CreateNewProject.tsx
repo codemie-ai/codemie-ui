@@ -15,12 +15,12 @@
 
 import { yupResolver } from '@hookform/resolvers/yup'
 import React from 'react'
-import { useForm, SubmitHandler, Controller } from 'react-hook-form'
+import { Controller, SubmitHandler, useForm } from 'react-hook-form'
 import * as Yup from 'yup'
 
 import Input from '@/components/form/Input'
 import Popup from '@/components/Popup'
-import { userStore } from '@/store'
+import { userStore } from '@/store/user'
 
 interface CreateNewProjectPopupProps {
   open: boolean

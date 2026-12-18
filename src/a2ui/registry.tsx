@@ -13,8 +13,9 @@
 // limitations under the License.
 //
 
-
+import type { ReactComponentImplementation } from './config'
 import {
+  AudioPlayerApi,
   BASIC_FUNCTIONS,
   ButtonApi,
   CATALOG_ID,
@@ -24,7 +25,6 @@ import {
   ImageApi,
   reactBasicCatalog,
   VideoApi,
-  AudioPlayerApi,
 } from './config'
 import {
   createBasicImplementation,
@@ -41,8 +41,6 @@ import {
   ImageRenderer,
   VideoRenderer,
 } from './renderers'
-
-import type { ReactComponentImplementation } from './config'
 
 // Imported here rather than by whoever mounts a surface: these are the styles the
 // components below need in order to look like anything, and a consumer should not have to

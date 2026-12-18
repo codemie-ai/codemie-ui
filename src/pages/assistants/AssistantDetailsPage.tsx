@@ -27,7 +27,8 @@ import AssistantsNavigation from '@/pages/assistants/components/AssistantsNaviga
 import ExportAssistantPopup from '@/pages/assistants/components/ExportAssistantPopup'
 import { goBackAssistants } from '@/pages/assistants/utils/goBackAssistants'
 import NewIntegrationPopup from '@/pages/integrations/components/NewIntegrationPopup'
-import { assistantsStore, chatsStore } from '@/store'
+import { assistantsStore } from '@/store/assistants'
+import { chatsStore } from '@/store/chats'
 import { Assistant } from '@/types/entity/assistant'
 import toaster from '@/utils/toaster'
 

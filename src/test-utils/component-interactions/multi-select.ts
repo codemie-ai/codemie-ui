@@ -1,4 +1,3 @@
-/* eslint-disable import/no-extraneous-dependencies */
 // Copyright 2026 EPAM Systems, Inc. ("EPAM")
 //
 // Licensed under the Apache License, Version 2.0 (the "License");
@@ -134,7 +133,6 @@ export async function findMultiSelectOption(
 /**
  * High-level helper: Opens MultiSelect, selects options, and closes dropdown
  */
-// eslint-disable-next-line sonarjs/cognitive-complexity -- acceptable complexity for test utility
 export async function selectMultiSelectOptions(
   identifier: ComponentIdentifier,
   optionLabels: string[],
@@ -146,9 +144,8 @@ export async function selectMultiSelectOptions(
   await openMultiSelectDropdown(element, userInstance)
 
   for (const label of optionLabels) {
-    // eslint-disable-next-line no-await-in-loop -- sequential clicks required for UI interaction
+    // biome-ignore lint/performance/noAwaitInLoops: sequential clicks required for UI interaction
     const option = await findMultiSelectOption(label, options)
-    // eslint-disable-next-line no-await-in-loop -- sequential clicks required for UI interaction
     await userInstance.click(option)
   }
 

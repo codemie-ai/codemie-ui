@@ -29,10 +29,10 @@ import { useIsTruncated } from '@/hooks/useIsTruncated'
 import {
   AssistantBadgeStatus,
   AssistantStatusBadge,
-  RejectionReason,
   getAssistantBadgeStatus,
+  RejectionReason,
 } from '@/pages/assistants/components/AssistantStatusBadge'
-import { userStore } from '@/store'
+import { userStore } from '@/store/user'
 import { Assistant } from '@/types/entity/assistant'
 import { formatCompactCount } from '@/utils/helpers'
 import { createdBy as getCreatedBy } from '@/utils/utils'

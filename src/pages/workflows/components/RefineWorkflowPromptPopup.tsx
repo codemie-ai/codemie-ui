@@ -74,7 +74,7 @@ const RefineWorkflowPromptPopup = ({
       textareaRef.current?.focus()
     }, 100)
 
-    // eslint-disable-next-line consistent-return
+    // biome-ignore lint/nursery/noMixedReturns: the effect returns a cleanup only on some paths
     return () => clearTimeout(focusTimeout)
   }, [isVisible])
 

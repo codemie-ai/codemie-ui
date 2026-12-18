@@ -20,7 +20,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { AssistantType } from '@/constants/assistants'
 import { TRUNCATION_TOOLTIP_PREFIX, WORKFLOW_STATUSES } from '@/constants/workflows'
 import { conversationStateStore } from '@/store/conversationState'
-import { ChatMessage, Thought as ThoughtType, ThoughtAuthorType } from '@/types/entity/conversation'
+import { ChatMessage, ThoughtAuthorType, Thought as ThoughtType } from '@/types/entity/conversation'
 import { getStopKind } from '@/utils/workflowStopPayload'
 
 import ChatAiMessage from '../ChatAiMessage'

@@ -25,10 +25,10 @@ import InputArray from '@/components/form/InputArray'
 import MultiSelect from '@/components/form/MultiSelect'
 import { WorkflowContext } from '@/pages/workflows/editor/hooks/useWorkflowContext'
 import {
+  CODE_FIELD_NAME,
+  DynamicFormFieldSchema,
   FIELD_TYPES,
   FieldType,
-  DynamicFormFieldSchema,
-  CODE_FIELD_NAME,
 } from '@/types/dynamicForm'
 import { humanize } from '@/utils/helpers'
 

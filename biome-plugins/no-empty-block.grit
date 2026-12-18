@@ -1,0 +1,4 @@
+JsBlockStatement() as $block where {
+  $block <: r"\{\s*\}",
+  register_diagnostic(span = $block, message = "Empty block statement; add code or a comment explaining why it is empty (no-empty).", severity = "error")
+}

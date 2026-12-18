@@ -22,7 +22,7 @@ import Button from '@/components/Button'
 import Spinner from '@/components/Spinner'
 import StatusBadge from '@/components/StatusBadge'
 import Table from '@/components/Table'
-import { DECIMAL_PAGINATION_OPTIONS, ButtonType } from '@/constants'
+import { ButtonType, DECIMAL_PAGINATION_OPTIONS } from '@/constants'
 import { useVueRouter } from '@/hooks/useVueRouter'
 import { WORKFLOW_STATUS_BADGE_MAPPING } from '@/pages/workflows/constants'
 import { workflowsStore } from '@/store/workflows'
@@ -77,7 +77,7 @@ const WorkflowExecutionsTable: React.FC<WorkflowExecutionsTableProps> = ({ workf
         combined: shouldCombine,
       })
       setShowExportPopup(false)
-    } catch (error) {
+    } catch {
       toaster.error('Failed to export workflow execution.')
     }
   }

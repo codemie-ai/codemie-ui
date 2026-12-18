@@ -17,8 +17,8 @@ import { FC, ReactNode, useEffect } from 'react'
 import { useSnapshot } from 'valtio'
 
 import { Layout } from '@/components/Layouts/Layout'
-import { userStore } from '@/store'
 import { appInfoStore } from '@/store/appInfo'
+import { userStore } from '@/store/user'
 import { isConfigItemEnabled } from '@/utils/settings'
 
 import { getNavigationTabs } from '../tabs'

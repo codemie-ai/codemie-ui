@@ -13,7 +13,7 @@
 // limitations under the License.
 //
 
-import { FC, useState, useEffect, useId } from 'react'
+import { FC, useEffect, useId, useState } from 'react'
 
 import AttachmentSvg from '@/assets/icons/attachment.svg?react'
 import Editor, { EditorValue } from '@/components/Editor/Editor'
@@ -23,7 +23,7 @@ import Spinner from '@/components/Spinner'
 import { WF_FILE_UPLOAD_MESSAGE } from '@/constants/chats'
 import { FormIDs } from '@/constants/formIds'
 import { EDIT_WORKFLOW, NEW_WORKFLOW } from '@/constants/routes'
-import { useFileUpload, FileMetadata, createFileMetadata } from '@/hooks/useFileUpload'
+import { createFileMetadata, FileMetadata, useFileUpload } from '@/hooks/useFileUpload'
 import { useUnsavedChanges } from '@/hooks/useUnsavedChangesWarning'
 import { useVueRouter } from '@/hooks/useVueRouter'
 import { workflowExecutionsStore } from '@/store/workflowExecutions'

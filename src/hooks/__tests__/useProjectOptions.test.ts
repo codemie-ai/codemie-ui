@@ -13,12 +13,12 @@
 // limitations under the License.
 //
 
-import { renderHook, act } from '@testing-library/react'
-import { describe, it, expect, vi, beforeEach } from 'vitest'
+import { act, renderHook } from '@testing-library/react'
+import { beforeEach, describe, expect, it, vi } from 'vitest'
 
 const mockGetProjects = vi.fn()
 
-vi.mock('@/store', () => ({
+vi.mock('@/store/user', () => ({
   userStore: {
     getProjects: (...args: unknown[]) => mockGetProjects(...args),
   },

@@ -21,8 +21,8 @@ import type {
   UaError,
   UaErrorBody,
   UaRange,
-  UaSettingValue,
   UaSettingsSchema,
+  UaSettingValue,
 } from '@/types/usageAttribution'
 import api from '@/utils/api'
 

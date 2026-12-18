@@ -18,7 +18,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest'
 
 import PluginToolkit from '../PluginToolkit'
 
-vi.mock('@/store', () => ({
+vi.mock('@/store/assistants', () => ({
   assistantsStore: { getPluginTools: vi.fn(() => Promise.resolve([])) },
 }))
 

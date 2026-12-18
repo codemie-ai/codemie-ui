@@ -14,7 +14,7 @@
 //
 
 import { renderHook } from '@testing-library/react'
-import { describe, it, expect, beforeEach, vi } from 'vitest'
+import { beforeEach, describe, expect, it, vi } from 'vitest'
 
 import { useProjectDisplayNames } from '../useProjectDisplayNames'
 
@@ -35,7 +35,7 @@ vi.mock('valtio', () => ({
   useSnapshot: <T>(store: T): T => store,
 }))
 
-vi.mock('@/store', () => ({
+vi.mock('@/store/user', () => ({
   userStore: mockUserStore,
 }))
 

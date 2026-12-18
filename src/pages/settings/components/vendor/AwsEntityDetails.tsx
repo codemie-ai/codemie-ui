@@ -18,7 +18,7 @@
  * Renders details of an AWS vendor entity including name, ID, and description
  * Uses granular loading states to show loading indicator only when fetching this specific entity
  */
-import { FC, ReactNode, useEffect, useState, useMemo } from 'react'
+import { FC, ReactNode, useEffect, useMemo, useState } from 'react'
 import { useSnapshot } from 'valtio'
 
 import vendorEntityUrl from '@/assets/images/aws/aws-entity.png'

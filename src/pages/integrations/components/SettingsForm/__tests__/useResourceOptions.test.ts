@@ -13,8 +13,8 @@
 // limitations under the License.
 //
 
-import { renderHook, act } from '@testing-library/react'
-import { vi, describe, it, expect, beforeEach } from 'vitest'
+import { act, renderHook } from '@testing-library/react'
+import { beforeEach, describe, expect, it, vi } from 'vitest'
 
 import { ASSISTANT_INDEX_SCOPES } from '@/constants/assistants'
 import { assistantsStore } from '@/store/assistants'

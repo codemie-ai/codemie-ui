@@ -21,16 +21,15 @@ import Button from '@/components/Button'
 import Input from '@/components/form/Input'
 import Select from '@/components/form/Select'
 import Textarea, { TextareaRef } from '@/components/form/Textarea'
-import { ButtonType, ButtonSize } from '@/constants'
+import { ButtonSize, ButtonType } from '@/constants'
 import { WorkflowIssue } from '@/types/entity'
 import { TransformMapping, TransformMappingType } from '@/types/workflowEditor/configuration'
 import { cleanObject } from '@/utils/helpers'
 import { cn } from '@/utils/utils'
 import { worstSeverity } from '@/utils/workflowEditor/helpers/issueSeverity'
-
-import StructuredValueField from './StructuredValueField'
 import { useWorkflowContext } from '../../hooks/useWorkflowContext'
 import { FieldElement } from '../../hooks/useWorkflowFieldIssues'
+import StructuredValueField from './StructuredValueField'
 
 interface MappingRowProps {
   mapping: TransformMapping

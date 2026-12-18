@@ -87,10 +87,10 @@ import UserBudgetsCell, {
 } from './components/UserBudgetsCell'
 import ImportUsersModal from './ImportUsersModal'
 import ProjectMembersFilters, {
-  ALL_USAGE_RANGES,
-  getInitialFilters,
-  BudgetUsageFilter,
   AccountType,
+  ALL_USAGE_RANGES,
+  BudgetUsageFilter,
+  getInitialFilters,
   isDefaultBudgetUsageFilter,
   ModelSettingsFilter,
   ProjectMembersFiltersState,
@@ -683,7 +683,6 @@ const ProjectMembersManager: FC<ProjectMembersManagerProps> = ({
       return
     }
     if (hasModelSettingsFilter) loadUsers()
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [modelOverrideEnabled])
 
   // Fetch project budgets independently for the "View analytics" link period calculation.
@@ -848,10 +847,9 @@ const ProjectMembersManager: FC<ProjectMembersManagerProps> = ({
         // Backend rebalances after every request, so changed categories must be sequential.
         for (const { budgetId, userId, payload, removeOverride } of updates) {
           if (removeOverride) {
-            // eslint-disable-next-line no-await-in-loop
+            // biome-ignore lint/performance/noAwaitInLoops: requests must run sequentially
             await projectBudgetsStore.clearMemberOverride(budgetId, userId, true)
           } else {
-            // eslint-disable-next-line no-await-in-loop
             await projectBudgetsStore.overrideMemberAllocation(budgetId, userId, payload, true)
           }
         }

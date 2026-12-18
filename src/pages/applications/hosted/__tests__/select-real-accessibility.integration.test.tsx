@@ -14,12 +14,10 @@
 
 import { render, screen } from '@testing-library/react'
 import { PrimeReactProvider } from 'primereact/api'
+import type React from 'react'
 import { expect, it, vi } from 'vitest'
-
 // Deep import intentionally bypasses the temp suite's simple shared Select stub.
 import Select from '@/components/form/Select/Select'
-
-import type React from 'react'
 
 vi.mock('@/assets/icons/chevron-down.svg?react', () => ({ default: () => <svg /> }))
 vi.mock('@/components/TooltipButton', () => ({ default: () => null }))

@@ -15,7 +15,7 @@
 
 import { proxy } from 'valtio'
 
-import { Pagination, PaginatedResponse } from '@/types/common'
+import { PaginatedResponse, Pagination } from '@/types/common'
 import {
   ActivityEvent,
   ActivityEventFilterOptions,

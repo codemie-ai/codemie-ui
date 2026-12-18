@@ -20,7 +20,7 @@ import ToolArgumentsForm from '../ToolArgumentsForm'
 
 const mockGetToolSchema = vi.fn()
 
-vi.mock('@/store', () => ({
+vi.mock('@/store/assistants', () => ({
   assistantsStore: {
     getToolSchema: (...args: unknown[]) => mockGetToolSchema(...args),
   },

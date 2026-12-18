@@ -15,22 +15,22 @@
 
 import { FilterService } from 'primereact/api'
 import {
-  MultiSelect as PrimeMultiselect,
   MultiSelectChangeEvent,
   MultiSelectPassThroughOptions,
   type MultiSelectProps as PrimeMultiSelectProps,
+  MultiSelect as PrimeMultiselect,
 } from 'primereact/multiselect'
+import type { VirtualScrollerProps } from 'primereact/virtualscroller'
 import React, {
-  useCallback,
-  useMemo,
-  useState,
   forwardRef,
-  useImperativeHandle,
+  useCallback,
   useEffect,
-  useRef,
   useId,
+  useImperativeHandle,
+  useMemo,
+  useRef,
+  useState,
 } from 'react'
-
 import ChevronDownSvg from '@/assets/icons/chevron-down.svg?react'
 import XMarkSvg from '@/assets/icons/cross.svg?react'
 import FieldAnnouncer from '@/components/form/FieldAnnouncer'
@@ -38,12 +38,9 @@ import TooltipButton from '@/components/TooltipButton'
 import { useInputWidth } from '@/hooks/useInputWidth'
 import { useIsTruncated } from '@/hooks/useIsTruncated'
 import { cn } from '@/utils/utils'
-
 import { ChipWrapper } from './ChipWrapper'
 import ptPreset from './ptPreset'
 import { useMultiSelectLogic } from './useMultiSelectLogic'
-
-import type { VirtualScrollerProps } from 'primereact/virtualscroller'
 
 FilterService.register('custom', () => true)
 
@@ -140,7 +137,6 @@ export type MultiSelectProps = {
   error?: string
   fullWidth?: boolean
   size?: MultiSelectSize | `${MultiSelectSize}`
-  // eslint-disable-next-line @typescript-eslint/no-explicit-any
   renderOption?: (option: any) => React.ReactNode // Intentionally flexible - accepts various option shapes (GuardrailSelectorOption, AssistantOption, WorkflowSelectorOption, etc.)
   optionLabel?: string
   optionValue?: string
@@ -154,7 +150,6 @@ export type MultiSelectProps = {
   emptyMessage?: string
   max?: number
   display?: 'comma' | 'chip'
-  // eslint-disable-next-line @typescript-eslint/no-explicit-any
   selectedItemTemplate?: ((option: any) => React.ReactNode) | null // Intentionally flexible - same reasoning as renderOption
   virtualScrollerOptions?: VirtualScrollerProps
   hasVirtualScroll?: boolean

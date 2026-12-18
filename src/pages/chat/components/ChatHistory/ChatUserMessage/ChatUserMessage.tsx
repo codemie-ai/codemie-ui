@@ -29,8 +29,8 @@ import { createFileMetadata, FileMetadata, useFileUpload } from '@/hooks/useFile
 import { ChatIndexes } from '@/pages/chat/components/ChatHistory/ChatHistory'
 import { useChatContext } from '@/pages/chat/hooks/useChatContext'
 import {
-  resolveActiveAssistantId,
   canSendContextOverride,
+  resolveActiveAssistantId,
 } from '@/pages/chat/utils/resolveActiveAssistant'
 import { chatGenerationStore } from '@/store/chatGeneration'
 import { chatsStore } from '@/store/chats'

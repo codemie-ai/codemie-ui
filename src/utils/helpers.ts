@@ -23,7 +23,7 @@ import { DateTime } from 'luxon'
 import { matchPath } from 'react-router'
 
 import { history } from '@/hooks/appLevel/useHistoryStack'
-import { router, findRouteObject } from '@/hooks/useVueRouter'
+import { findRouteObject, router } from '@/hooks/useVueRouter'
 import { getRouter } from '@/routerInstance'
 import { appInfoStore } from '@/store/appInfo'
 import { getDateFormat } from '@/utils/dateFormatPreference'

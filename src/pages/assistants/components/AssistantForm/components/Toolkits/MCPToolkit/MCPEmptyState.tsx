@@ -13,7 +13,7 @@
 // limitations under the License.
 //
 
-import React, { useRef, useState, useEffect } from 'react'
+import React, { useEffect, useRef, useState } from 'react'
 
 import MCPIconSvg from '@/assets/icons/mcp.svg?react'
 import TemplatesSvg from '@/assets/icons/templates.svg?react'

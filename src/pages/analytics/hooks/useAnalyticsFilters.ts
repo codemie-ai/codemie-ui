@@ -14,7 +14,7 @@
 //
 
 import isEqual from 'lodash/isEqual'
-import { useState, useCallback, useMemo, useEffect, useRef } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { useSearchParams } from 'react-router'
 import { useSnapshot } from 'valtio'
 
@@ -166,7 +166,6 @@ export const useAnalyticsFilters = () => {
     // A restored or externally changed value drives the requests at once; only the echo of
     // this hook's own write waits for the debounce.
     if (!isEqual(ownWriteRef.current, resolved)) setAppliedState(keepIfEqual(resolved))
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [user?.userId, searchStr])
 
   const filters = useMemo(() => toQueryFilters(appliedState), [appliedState])

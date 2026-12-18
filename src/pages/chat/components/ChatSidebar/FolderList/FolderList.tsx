@@ -21,21 +21,16 @@ import AvatarGroup from '@/components/Avatar/AvatarGroup'
 import NavigationMore from '@/components/NavigationMore/NavigationMore'
 import Tooltip from '@/components/Tooltip'
 import {
+  type AvatarStores,
+  type ResolvedChatAvatar,
   resolveChatAvatar,
   resolveGroupChatAvatars,
   useAvatarStores,
-  type AvatarStores,
-  type ResolvedChatAvatar,
 } from '@/pages/chat/hooks/useChatItemAvatar'
 import { ChatListDensity } from '@/store/chatViewSettings'
 import { ChatListItem as ChatListItemType } from '@/types/entity/conversation'
 import { cn } from '@/utils/utils'
-
-import DeleteFolderPopup from './DeleteFolderPopup'
-import FolderFormPopup from './FolderFormPopup'
-import { useFolderListActions } from './useFolderListActions'
 import AddChatsToFolderPopup from '../AddChatsToFolderPopup'
-import AssistantFolderDeletePopup from './AssistantFolderDeletePopup'
 import ChatList from '../ChatList/ChatList'
 import {
   ChatListItemActions,
@@ -53,6 +48,10 @@ import {
   getFolderKindFromKey,
 } from '../ChatSidebarLists/chatSidebarListsHelpers'
 import FolderTypeIcon from '../FolderTypeIcon'
+import AssistantFolderDeletePopup from './AssistantFolderDeletePopup'
+import DeleteFolderPopup from './DeleteFolderPopup'
+import FolderFormPopup from './FolderFormPopup'
+import { useFolderListActions } from './useFolderListActions'
 
 const FOLDER_TOOLTIP_MIN_LENGTH = 23
 const FOLDERS_LIST_ID = 'chat-tree-folders'

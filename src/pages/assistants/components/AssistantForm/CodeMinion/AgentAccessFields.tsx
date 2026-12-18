@@ -20,7 +20,7 @@ import ToolCallPolicyDropdown, {
   getToolCallPolicySubtitle,
   ToolCallPolicy,
 } from '@/components/ToolCallPolicyDropdown/ToolCallPolicyDropdown'
-
+import type { CodeMinionSectionValues } from './CodeMinionSection'
 import IntegrationsPicker from './IntegrationsPicker'
 import {
   OUTGOING_APPROVAL_HEADING,
@@ -29,8 +29,6 @@ import {
   OUTGOING_REQUESTS_LABEL,
 } from './outgoingApproval'
 import PublicHostGroupsPicker, { PublicHostGroupsState } from './PublicHostGroupsPicker'
-
-import type { CodeMinionSectionValues } from './CodeMinionSection'
 
 type PickerProps = ComponentProps<typeof IntegrationsPicker>
 

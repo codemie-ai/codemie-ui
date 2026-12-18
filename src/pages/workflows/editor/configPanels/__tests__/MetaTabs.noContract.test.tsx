@@ -16,7 +16,7 @@
 // AC4: conditional, switch and iterator are MetaNodeTypes and carry no contract or mode control.
 
 import { render, screen } from '@testing-library/react'
-import { describe, it, expect, vi } from 'vitest'
+import { describe, expect, it, vi } from 'vitest'
 
 import type { WorkflowConfiguration } from '@/types/workflowEditor/configuration'
 

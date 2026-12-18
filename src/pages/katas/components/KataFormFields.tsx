@@ -13,7 +13,7 @@
 // limitations under the License.
 //
 
-import { Controller, Control, FieldErrors } from 'react-hook-form'
+import { Control, Controller, FieldErrors } from 'react-hook-form'
 
 import Input from '@/components/form/Input'
 import InputArray from '@/components/form/InputArray'
@@ -24,7 +24,7 @@ import Select from '@/components/form/Select'
 import Textarea from '@/components/form/Textarea'
 import { KATA_CONSTRAINTS } from '@/constants/katas'
 
-import { levelOptions, KataFormData } from '../schema'
+import { KataFormData, levelOptions } from '../schema'
 
 interface KataFormFieldsProps {
   control: Control<KataFormData>

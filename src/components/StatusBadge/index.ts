@@ -13,6 +13,5 @@
 // limitations under the License.
 //
 
-export { default } from './StatusBadge'
-export { StatusEnum } from './StatusBadge'
 export type { StatusType } from './StatusBadge'
+export { default, StatusEnum } from './StatusBadge'

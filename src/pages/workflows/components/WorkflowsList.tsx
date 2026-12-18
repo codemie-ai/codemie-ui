@@ -13,11 +13,10 @@
 // limitations under the License.
 //
 
-import { useState, useEffect, useCallback } from 'react'
+import { useCallback, useEffect, useState } from 'react'
 import { useSnapshot } from 'valtio'
-
-import CopyLinkIcon from '@/assets/icons/copy-link.svg?react'
 import CloneIcon from '@/assets/icons/copy.svg?react'
+import CopyLinkIcon from '@/assets/icons/copy-link.svg?react'
 import DeleteIcon from '@/assets/icons/delete.svg?react'
 import IconEdit from '@/assets/icons/edit.svg?react'
 import InfoIcon from '@/assets/icons/info.svg?react'
@@ -30,7 +29,7 @@ import Spinner from '@/components/Spinner'
 import { ButtonType } from '@/constants'
 import { useMcpFilterValidation } from '@/hooks/useMcpFilterValidation'
 import { useSidebarOffsetClass } from '@/hooks/useSidebarOffsetClass'
-import { useVueRouter, useVueRoute } from '@/hooks/useVueRouter'
+import { useVueRoute, useVueRouter } from '@/hooks/useVueRouter'
 import { WORKFLOW_LIST_SCOPE } from '@/pages/workflows/constants'
 import { useFavoriteWorkflows } from '@/pages/workflows/hooks/useFavoriteWorkflows'
 import { getWorkflowLink } from '@/pages/workflows/utils/getWorkflowLink'
@@ -38,14 +37,13 @@ import { chatsStore } from '@/store/chats'
 import { userStore } from '@/store/user'
 import { workflowsStore } from '@/store/workflows'
 import { workflowNameId } from '@/utils/ariaIds'
-import { canEdit, canDelete } from '@/utils/entity'
+import { canDelete, canEdit } from '@/utils/entity'
 import { pluralize } from '@/utils/helpers'
 import toaster from '@/utils/toaster'
 import { copyToClipboard } from '@/utils/utils'
-
+import WorkflowStartExecutionPopup from '../details/popups/WorkflowStartExecutionPopup'
 import PublishWorkflowToMarketplaceModal from './PublishWorkflowToMarketplaceModal'
 import WorkflowCard, { Workflow as WorkflowCardType } from './WorkflowCard'
-import WorkflowStartExecutionPopup from '../details/popups/WorkflowStartExecutionPopup'
 
 interface WorkflowsListProps {
   scope: string

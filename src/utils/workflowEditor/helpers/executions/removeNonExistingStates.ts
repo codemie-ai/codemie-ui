@@ -38,7 +38,6 @@ export const removeNonExistingStates = (
   const getValidPreceding = (
     precedingId: string | null,
     visited = new Set<string>()
-    // eslint-disable-next-line sonarjs/cognitive-complexity
   ): string | null => {
     if (!precedingId) return null
     if (validStateIds.has(precedingId)) return precedingId

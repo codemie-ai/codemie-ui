@@ -13,9 +13,9 @@
 // limitations under the License.
 //
 
-export { navigationIntroductionFlow } from './navigationIntroduction'
-export { chatInterfaceBasicsFlow } from './chatInterfaceBasics'
 export { assistantsOverviewFlow } from './assistantsOverview'
-export { firstIntegrationFlow } from './firstIntegration'
-export { firstDataSourceFlow } from './firstDataSource'
+export { chatInterfaceBasicsFlow } from './chatInterfaceBasics'
 export { dataSourceListFlow } from './dataSourceList'
+export { firstDataSourceFlow } from './firstDataSource'
+export { firstIntegrationFlow } from './firstIntegration'
+export { navigationIntroductionFlow } from './navigationIntroduction'

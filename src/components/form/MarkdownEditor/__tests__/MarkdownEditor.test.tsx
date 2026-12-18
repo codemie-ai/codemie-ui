@@ -17,8 +17,8 @@
 // must still produce identical markup, and the code renderer must still pick
 // up the live theme via its own useTheme() call now that it's hoisted.
 
-import { render, screen, fireEvent } from '@testing-library/react'
-import { describe, it, expect, vi } from 'vitest'
+import { fireEvent, render, screen } from '@testing-library/react'
+import { describe, expect, it, vi } from 'vitest'
 
 import MarkdownEditor from '../MarkdownEditor'
 

@@ -13,7 +13,7 @@
 // limitations under the License.
 //
 
-import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 import { BLOCKED_IMAGE_BADGE_CLASS } from '@/components/BlockedImageBadge/BlockedImageBadge'
 import { markdown2html } from '@/components/markdown/Markdown.utils'

@@ -13,7 +13,7 @@
 // limitations under the License.
 
 import { useHostedFavoritesEnabled } from '@/hooks/useAssistantPreferenceFlags'
-import { useFavoriteToggle, UseFavoriteToggleResult } from '@/hooks/useFavorites'
+import { UseFavoriteToggleResult, useFavoriteToggle } from '@/hooks/useFavorites'
 import { ResourceType } from '@/types/entity/favorites'
 import type { HostedApplication } from '@/types/entity/hostedApplication'
 

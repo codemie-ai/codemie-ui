@@ -13,21 +13,21 @@
 // limitations under the License.
 //
 
-import { describe, it, expect, beforeEach } from 'vitest'
+import { beforeEach, describe, expect, it } from 'vitest'
 
 import {
-  CHAT_SIDEBAR_MIN_WIDTH,
-  CHAT_SIDEBAR_MAX_WIDTH,
   CHAT_SIDEBAR_DEFAULT_WIDTH,
-  CHAT_SIDEBAR_WIDTH_CSS_VAR,
-  CHAT_SIDEBAR_RESIZING_ATTR,
+  CHAT_SIDEBAR_MAX_WIDTH,
+  CHAT_SIDEBAR_MIN_WIDTH,
   CHAT_SIDEBAR_READY_ATTR,
+  CHAT_SIDEBAR_RESIZING_ATTR,
+  CHAT_SIDEBAR_WIDTH_CSS_VAR,
   getStoredChatSidebarWidth,
-  setStoredChatSidebarWidth,
+  markChatSidebarReady,
   setChatSidebarWidthCssVar,
+  setStoredChatSidebarWidth,
   startChatSidebarResizing,
   stopChatSidebarResizing,
-  markChatSidebarReady,
   unmarkChatSidebarReady,
 } from '../chatSidebarWidth'
 

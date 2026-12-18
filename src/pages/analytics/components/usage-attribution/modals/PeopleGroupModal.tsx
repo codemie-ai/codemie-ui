@@ -24,8 +24,6 @@ import type {
   UaResponse,
 } from '@/types/usageAttribution'
 import { copyToClipboard } from '@/utils/helpers'
-
-import { ModalBody, Section } from './ModalParts'
 import { useUaQuery } from '../hooks/useUaQuery'
 import {
   NO_COMMON_CONDITION,
@@ -35,6 +33,7 @@ import {
 import { LocalTable, UaColumn } from '../tables/UaTable'
 import { formatMoney, formatNumber } from '../utils'
 import Tile from '../widgets/Tile'
+import { ModalBody, Section } from './ModalParts'
 
 interface Props {
   groupBy: Exclude<UaPeopleGroupBy, 'none'>

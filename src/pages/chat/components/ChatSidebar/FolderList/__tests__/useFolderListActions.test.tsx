@@ -14,7 +14,7 @@
 //
 
 import { renderHook } from '@testing-library/react'
-import { describe, it, expect, vi, afterEach, beforeEach } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 import { FEATURE_FLAGS } from '@/constants/featureFlags'
 import { appInfoStore } from '@/store/appInfo'

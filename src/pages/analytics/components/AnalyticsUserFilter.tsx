@@ -13,14 +13,12 @@
 // limitations under the License.
 //
 
-import { FC, useState, useEffect, useRef, useMemo } from 'react'
-
+import type { MultiSelectChangeEvent } from 'primereact/multiselect'
+import { FC, useEffect, useMemo, useRef, useState } from 'react'
 import { Checkbox } from '@/components/form/Checkbox'
 import MultiSelect from '@/components/form/MultiSelect'
 import Hint from '@/components/Hint'
 import { userStore } from '@/store/user'
-
-import type { MultiSelectChangeEvent } from 'primereact/multiselect'
 
 type UserOption = { label: string; value: string; email?: string }
 

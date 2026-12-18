@@ -28,9 +28,9 @@ import {
 import { useGuardrailAssignmentFormContext } from './hooks/useGuardrailAssignmentFormContext'
 import { GuardrailAssignmentFormValues } from './schemas/guardrailAssignmentSchema'
 import {
+  GUARDRAIL_ENTITY_FORM_KEYS,
   getItemsPath,
   getSettingsPath,
-  GUARDRAIL_ENTITY_FORM_KEYS,
 } from './utils/guardrailAssignmentUtils'
 
 interface GuardrailAssignmentHeaderProps extends GuardrailAssignmentSettingsProps {

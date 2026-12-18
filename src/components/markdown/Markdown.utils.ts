@@ -18,9 +18,8 @@ import { marked } from 'marked'
 
 import api from '@/utils/api'
 import { resolveSandboxFileUrls } from '@/utils/sharedFileGrants'
-
-import { sanitizeHtmlWithImageAllowList } from './Markdown.sanitize'
 import { FileExtension } from '../CodeBlock/fileExtensions'
+import { sanitizeHtmlWithImageAllowList } from './Markdown.sanitize'
 
 export const TOKEN_TYPES = {
   space: 'space',

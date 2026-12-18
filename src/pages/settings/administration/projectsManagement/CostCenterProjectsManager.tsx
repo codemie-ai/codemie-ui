@@ -39,9 +39,9 @@ import { getProjectDisplayName } from '@/utils/projectDisplayName'
 import toaster from '@/utils/toaster'
 
 import AssignProjectToCostCenterPopup from './AssignProjectToCostCenterPopup'
-import { formatCurrency } from './components/spendPresentation'
 import CostCenterBudgetCards from './CostCenterBudgetCards'
 import CostCenterProjectsBulkActions from './CostCenterProjectsBulkActions'
+import { formatCurrency } from './components/spendPresentation'
 
 interface CostCenterProjectsManagerProps {
   costCenterId: string

@@ -21,9 +21,9 @@ import type { LeaderboardUserDetailQueryParams } from '@/types/analytics'
 
 import LeaderboardDimensionCard from './LeaderboardDimensionCard'
 import LeaderboardSummaryMetrics from './LeaderboardSummaryMetrics'
-import useLeaderboardUserDetail from './useLeaderboardUserDetail'
 import UserDetailHeader from './UserDetailHeader'
 import UserDimensionRadar from './UserDimensionRadar'
+import useLeaderboardUserDetail from './useLeaderboardUserDetail'
 
 interface Props {
   userId: string | null

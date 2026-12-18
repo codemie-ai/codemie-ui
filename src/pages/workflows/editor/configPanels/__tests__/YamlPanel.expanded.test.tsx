@@ -12,8 +12,8 @@
 // See the License for the specific language governing permissions and
 // limitations under the License.
 //
-import { act, render, screen, fireEvent, cleanup } from '@testing-library/react'
-import { describe, it, expect, vi, afterEach, beforeEach } from 'vitest'
+import { act, cleanup, fireEvent, render, screen } from '@testing-library/react'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 import { editorByName, fakeEditors } from '@/components/AceEditor/__tests__/fakeAce'
 import { WorkflowContext } from '@/pages/workflows/editor/hooks/useWorkflowContext'

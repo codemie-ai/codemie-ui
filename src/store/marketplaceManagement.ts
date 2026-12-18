@@ -20,13 +20,13 @@ import type {
   AuditConfigResponse,
   Bucket,
   BulkUnpublishResponse,
+  CleanupRow,
   EntityKind,
   EntityPromptResponse,
   EntityReviewDetail,
   FacetsResponse,
   MarketplaceAssistantsRow,
   OverviewResponse,
-  CleanupRow,
 } from '@/types/generated/marketplaceManagement'
 import api from '@/utils/api'
 
@@ -220,11 +220,10 @@ const pollUntilAuditFinishes = (): Promise<void> => {
         // Sequential by design: this is a poll loop, so each wait and each
         // status read must happen after the previous one. Running them
         // concurrently would spam the endpoint instead of pacing it.
-        // eslint-disable-next-line no-await-in-loop
+        // biome-ignore lint/performance/noAwaitInLoops: steps must run in order
         await new Promise((resolve) => {
           setTimeout(resolve, AUDIT_POLL_MS)
         })
-        // eslint-disable-next-line no-await-in-loop
         await marketplaceManagementStore.refreshAuditStatus()
       }
 

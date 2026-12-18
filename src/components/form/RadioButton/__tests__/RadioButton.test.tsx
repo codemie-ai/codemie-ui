@@ -15,7 +15,7 @@
 
 import { render } from '@testing-library/react'
 import { PrimeReactProvider } from 'primereact/api'
-import { describe, it, expect } from 'vitest'
+import { describe, expect, it } from 'vitest'
 
 import { primeReactPtOptions } from '@/constants/theme'
 

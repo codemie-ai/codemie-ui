@@ -15,7 +15,7 @@
 
 import { act, fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { createRef, useContext, useState } from 'react'
-import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 import { UnsavedChangesContext, UnsavedChangesProvider } from '@/hooks/useUnsavedChangesWarning'
 import WorkflowStartExecutionPopup from '@/pages/workflows/details/popups/WorkflowStartExecutionPopup'
@@ -231,6 +231,10 @@ describe('WorkflowForm - save outcome and baseline (legacy form)', () => {
     fieldValues.current = baseValues()
   })
 
+  afterEach(() => {
+    vi.useRealTimers()
+  })
+
   it("rebaselines to the saved values when onSubmit returns 'stayed'", async () => {
     const { ref } = mount()
     await settle()
@@ -300,11 +304,10 @@ describe('WorkflowForm - save outcome and baseline (legacy form)', () => {
   it('does not re-block after Save and Run when onSubmit resolves with nothing', async () => {
     const { ref } = mount({ onSubmit: vi.fn().mockResolvedValue(undefined) })
     await settle()
+    vi.useFakeTimers()
 
     await act(async () => ref.current!.save(true))
-    await new Promise((resolve) => {
-      setTimeout(resolve, 150)
-    })
+    await act(() => vi.advanceTimersByTimeAsync(150))
 
     expect(navigatingAway.current).toBe(true)
   })

@@ -14,7 +14,7 @@
 //
 
 import ace from 'ace-builds'
-import { useEffect, useRef, forwardRef, useImperativeHandle } from 'react'
+import { forwardRef, useEffect, useImperativeHandle, useRef } from 'react'
 
 import 'ace-builds/src-noconflict/mode-yaml'
 import 'ace-builds/src-noconflict/mode-json'

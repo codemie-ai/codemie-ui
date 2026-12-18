@@ -116,7 +116,6 @@ export const useWorkflowEditorExecution = ({
   }, [groupedStates, enabled])
 
   const { processedNodes, processedEdges, statesStatusMap, edgesStatusMap, handlesStatusMap } =
-    // eslint-disable-next-line sonarjs/cognitive-complexity
     useMemo(() => {
       if (!enabled) {
         return {

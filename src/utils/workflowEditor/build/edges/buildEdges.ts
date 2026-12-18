@@ -12,9 +12,9 @@
 
 import { WorkflowEdge } from '@/types/workflowEditor/base'
 import { StateConfiguration, WorkflowConfiguration } from '@/types/workflowEditor/configuration'
-import { EDGE_TYPES, DEFAULT_EDGE_STYLE, HANDLES, EDGE_Z_INDEX } from '@/utils/workflowEditor/constants'
+import { DEFAULT_EDGE_STYLE, EDGE_TYPES, EDGE_Z_INDEX, HANDLES } from '@/utils/workflowEditor/constants'
 import { findConnectedEntryState } from '@/utils/workflowEditor/helpers/connections'
-import { getStateNext, isMetaState, hasDecisionLogic, getDecisionNodeId } from '@/utils/workflowEditor/helpers/states'
+import { getDecisionNodeId, getStateNext, hasDecisionLogic, isMetaState } from '@/utils/workflowEditor/helpers/states'
 
 /**
  * Creates a base edge with default styling

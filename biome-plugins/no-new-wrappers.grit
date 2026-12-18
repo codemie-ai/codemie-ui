@@ -1,0 +1,4 @@
+`new $ctor($args)` as $expr where {
+  $ctor <: or { `String`, `Number`, `Boolean` },
+  register_diagnostic(span = $expr, message = "Do not use String, Number or Boolean as constructors; call them without new (no-new-wrappers).", severity = "error")
+}

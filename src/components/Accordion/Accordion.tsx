@@ -13,7 +13,7 @@
 // limitations under the License.
 //
 
-import { Accordion as PrimeAccordion, AccordionTab } from 'primereact/accordion'
+import { AccordionTab, Accordion as PrimeAccordion } from 'primereact/accordion'
 import { ReactNode, useEffect, useState } from 'react'
 
 import AIFieldSvg from '@/assets/icons/ai-field.svg?react'

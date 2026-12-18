@@ -59,6 +59,5 @@ export const useChatScroll = ({
 
   useEffect(() => {
     if (shouldStickToBottom.current) scrollToBottom()
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [currentChat?.history, ...layoutDeps])
 }

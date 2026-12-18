@@ -21,20 +21,20 @@ import CheckSvg from '@/assets/icons/check.svg?react'
 import DiagramSvg from '@/assets/icons/diagram.svg?react'
 import PlaySvg from '@/assets/icons/play.svg?react'
 import ThumbDownSvg from '@/assets/icons/thumb-down.svg?react'
-import ThumbUpFilledSvg from '@/assets/icons/thumb-up-filled.svg?react'
 import ThumbUpSvg from '@/assets/icons/thumb-up.svg?react'
+import ThumbUpFilledSvg from '@/assets/icons/thumb-up-filled.svg?react'
 import Button from '@/components/Button'
 import Card from '@/components/Card'
 import Tooltip from '@/components/Tooltip'
-import { KATA_FILTER_TYPE, KataFilterType, KATA_PROGRESS_STATUS_VALUES } from '@/constants/katas'
+import { KATA_FILTER_TYPE, KATA_PROGRESS_STATUS_VALUES, KataFilterType } from '@/constants/katas'
 import { katasStore } from '@/store/katas'
 import { userStore } from '@/store/user'
 import {
   AIKataListItem,
+  KataFilters as KataFiltersType,
   KataLevel,
   KataProgressStatus,
   KataStatus,
-  KataFilters as KataFiltersType,
 } from '@/types/entity/kata'
 
 import CompleteKataConfirmation from './CompleteKataConfirmation'

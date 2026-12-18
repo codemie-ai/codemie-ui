@@ -17,11 +17,11 @@ import OpenSvg from '@/assets/icons/open.svg?react'
 import Button from '@/components/Button'
 import FavoriteButton from '@/components/FavoriteButton/FavoriteButton'
 import RemoveFavoriteConfirmPopup from '@/components/FavoriteButton/RemoveFavoriteConfirmPopup'
-import NavigationMore from '@/components/NavigationMore/NavigationMore'
 import type { NavigationMenuItem } from '@/components/NavigationMore/NavigationMore'
+import NavigationMore from '@/components/NavigationMore/NavigationMore'
 import type { HostedApplication } from '@/types/entity/hostedApplication'
 
-import { hostedActions, type HostedActionKey } from './hostedAccess'
+import { type HostedActionKey, hostedActions } from './hostedAccess'
 import { useHostedFavorite } from './useHostedFavorite'
 
 interface Props {

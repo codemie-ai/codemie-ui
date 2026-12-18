@@ -16,7 +16,7 @@ import { isAgentImportFolderName } from '@/constants/chatImportSources'
 import { AVATAR_CHAT_FOLDER } from '@/constants/chats'
 import type { AssistantFolderListItem } from '@/types/chats'
 import type { ChatListItem, FolderListItem } from '@/types/entity/conversation'
-
+import type { FocusedChatGroupMap } from './chatSidebarCollectionHelpers'
 import {
   buildAggregates,
   getValidDateTimestamp,
@@ -28,15 +28,13 @@ import {
   getFolderKindFromKey,
   isWorkflowAssociatedFolder,
 } from './chatSidebarFolderHelpers'
-import { collectFocusedChats } from './focusedChatSidebarCollections'
-
-import type { FocusedChatGroupMap } from './chatSidebarCollectionHelpers'
 import type {
   ChatSidebarLocation,
   FocusedChatSidebarAggregate,
   FocusedChatSidebarViewModel,
   UnifiedChatViewSettings,
 } from './chatSidebarTypes'
+import { collectFocusedChats } from './focusedChatSidebarCollections'
 
 const buildFolderGroups = (
   sourceFolders: Map<string, ChatListItem[]>,

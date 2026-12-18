@@ -14,19 +14,15 @@
 //
 
 import { act, renderHook } from '@testing-library/react'
+import type { UIMatch } from 'react-router'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
-
 import { APP_TITLE, ROUTE_ID_TO_TITLE } from '@/constants/pageTitles'
 import * as ROUTES from '@/constants/routes'
 import { responseReadyStore } from '@/store/responseReady'
 import { getBrand } from '@/utils/brand'
-
 import { usePageTitle } from '../usePageTitle'
 
-import type { UIMatch } from 'react-router'
-
 const { mockUseMatches } = vi.hoisted(() => ({
-  // eslint-disable-next-line @typescript-eslint/no-explicit-any
   mockUseMatches: vi.fn<any>(() => [] as UIMatch[]),
 }))
 

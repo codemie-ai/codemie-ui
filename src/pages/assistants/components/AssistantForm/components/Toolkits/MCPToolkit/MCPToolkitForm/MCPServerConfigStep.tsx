@@ -13,7 +13,7 @@
 // limitations under the License.
 //
 
-import { Controller, Control, UseFormSetValue } from 'react-hook-form'
+import { Control, Controller, UseFormSetValue } from 'react-hook-form'
 
 import Button from '@/components/Button'
 import Input from '@/components/form/Input'

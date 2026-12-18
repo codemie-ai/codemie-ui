@@ -13,9 +13,9 @@
 // limitations under the License.
 //
 
-import { render, screen, act, fireEvent } from '@testing-library/react'
+import { act, fireEvent, render, screen } from '@testing-library/react'
 import { createRef } from 'react'
-import { describe, it, expect, vi, beforeEach } from 'vitest'
+import { beforeEach, describe, expect, it, vi } from 'vitest'
 
 import SettingsForm, { SettingsFormRef } from '../SettingsForm'
 
@@ -70,6 +70,8 @@ vi.mock('valtio/react', () => ({ useSnapshot: (store: unknown) => store }))
 vi.mock('@/store/user', () => ({ userStore: mockStore }))
 vi.mock('@/store/appInfo', () => ({
   appInfoStore: {
+    configs: [],
+    isConfigFetched: false,
     api: { BASE_URL: 'https://test' },
     fetchCustomerConfig: vi.fn().mockResolvedValue({}),
     toolFieldDefaults: {},

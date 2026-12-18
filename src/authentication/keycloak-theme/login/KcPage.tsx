@@ -18,14 +18,13 @@ import UserProfileFormFields from 'keycloakify/login/UserProfileFormFields'
 import { lazy, Suspense } from 'react'
 
 import { useI18n } from './i18n'
-import Template from './Template'
-
 import type { KcContext } from './KcContext'
+import Template from './Template'
 
 const Login = lazy(() => import('./pages/Login'))
 const LoginUpdatePassword = lazy(() => import('./pages/LoginUpdatePassword'))
 const LoginConfigTotp = lazy(() => import('./pages/LoginConfigTotp'))
-const Error = lazy(() => import('./pages/Error'))
+const ErrorPage = lazy(() => import('./pages/Error'))
 const LoginPageExpired = lazy(() => import('./pages/LoginPageExpired'))
 const LoginOtp = lazy(() => import('./pages/LoginOtp'))
 const LoginVerifyEmail = lazy(() => import('./pages/LoginVerifyEmail'))
@@ -72,7 +71,7 @@ export default function KcPage(props: { kcContext: KcContext }) {
             )
           case 'error.ftl':
             return (
-              <Error
+              <ErrorPage
                 kcContext={kcContext}
                 i18n={i18n}
                 Template={Template}

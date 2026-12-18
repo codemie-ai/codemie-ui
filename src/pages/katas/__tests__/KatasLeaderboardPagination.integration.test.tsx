@@ -14,9 +14,9 @@
 //
 
 import { screen, waitFor } from '@testing-library/react'
-import { describe, it, expect, beforeEach } from 'vitest'
+import { beforeEach, describe, expect, it } from 'vitest'
 
-import { renderPage, mockAPI } from '@/test-utils/integration'
+import { mockAPI, renderPage } from '@/test-utils/integration'
 
 const createLeaderboardFixture = (overrides: Record<string, unknown> = {}) => ({
   user_id: 'user-1',

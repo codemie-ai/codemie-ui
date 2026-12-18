@@ -17,8 +17,7 @@ import { Control } from 'react-hook-form'
 
 import ExpandableTextarea from '@/components/form/ExpandableTextarea/ExpandableTextarea'
 import Select from '@/components/form/Select'
-
-import FieldController from './FieldController'
+import type { CommonNodeFieldValues } from '../CommonStateFields'
 import {
   buildModeOptions,
   NODE_MODE_HINT,
@@ -26,8 +25,7 @@ import {
   NODE_RUNTIME_HINT,
   NODE_RUNTIME_SELECT_ID,
 } from '../utils/contractModes'
-
-import type { CommonNodeFieldValues } from '../CommonStateFields'
+import FieldController from './FieldController'
 
 const WORKFLOW_DEFAULT_LABEL = 'Use workflow default'
 

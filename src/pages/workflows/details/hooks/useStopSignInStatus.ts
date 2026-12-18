@@ -51,6 +51,5 @@ export const useStopSignInStatus = (
       window.removeEventListener('focus', check)
       document.removeEventListener('visibilitychange', check)
     }
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [enabled, key, onAuthenticated])
 }

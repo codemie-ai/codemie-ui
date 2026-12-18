@@ -15,11 +15,11 @@
 
 import { fireEvent, screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
-import { describe, it, expect, beforeEach, afterEach } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 
 import { mockRouterState } from '@/hooks/__mocks__/useVueRouter'
-import { renderPage, mockAPI } from '@/test-utils/integration'
-import { KataLevel, KataStatus, KataProgressStatus } from '@/types/entity/kata'
+import { mockAPI, renderPage } from '@/test-utils/integration'
+import { KataLevel, KataProgressStatus, KataStatus } from '@/types/entity/kata'
 
 const createKataFixture = (overrides: Record<string, unknown> = {}) => ({
   id: 'kata-1',

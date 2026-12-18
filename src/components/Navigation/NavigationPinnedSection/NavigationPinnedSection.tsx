@@ -18,7 +18,7 @@ import { useSnapshot } from 'valtio'
 
 import DefaultIconPng from '@/assets/images/ai-avatar.png'
 import Avatar from '@/components/Avatar/Avatar'
-import { ONBOARDING_ASSISTANT_SLUG, CHATBOT_ASSISTANT_SLUG } from '@/constants/assistants'
+import { CHATBOT_ASSISTANT_SLUG, ONBOARDING_ASSISTANT_SLUG } from '@/constants/assistants'
 import { AvatarType } from '@/constants/avatar'
 import {
   useCoreAvailable,
@@ -37,9 +37,9 @@ import OverflowButton from './OverflowButton'
 import PinnedAssistantsOverflowDropdown from './PinnedAssistantsOverflowDropdown'
 import PinnedRow from './PinnedRow'
 import {
-  computeUncollapsedSlots,
   computeCollapsedBubbles,
   computeExpandedBubbles,
+  computeUncollapsedSlots,
   normalizeName,
 } from './pinnedSectionUtils'
 import UnpinFromSidebarPopup from './UnpinFromSidebarPopup'
@@ -204,6 +204,7 @@ const NavigationPinnedSectionContent: React.FC = () => {
   // Stays mounted across the collapse/expand toggle (unlike the overflow grid/bubbles below) so
   // its label can fade via opacity like a regular NavigationLink label, instead of popping in/out.
   const renderPinnedList = () => (
+    // biome-ignore lint/a11y/noRedundantRoles: Tailwind list-none strips the implicit list role in Safari/VoiceOver
     <ul role="list" className="list-none p-0 m-0 flex flex-col gap-1.5">
       {allItems.map((item) => (
         <li key={item.id}>
@@ -272,6 +273,7 @@ const NavigationPinnedSectionContent: React.FC = () => {
           onKeyDown={handleOuterKeyDown}
         />
         <ul
+          // biome-ignore lint/a11y/noRedundantRoles: Tailwind list-none strips the implicit list role in Safari/VoiceOver
           role="list"
           className="relative z-[1] list-none p-0 m-0 grid gap-2 grid-cols-[repeat(4,24px)] pointer-events-none"
         >

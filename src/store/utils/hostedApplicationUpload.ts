@@ -13,10 +13,10 @@
 // limitations under the License.
 //
 import {
-  HostedUserError,
   type HostedApplication,
-  type HostedVersion,
   type HostedUpload,
+  HostedUserError,
+  type HostedVersion,
 } from '@/types/entity/hostedApplication'
 import api from '@/utils/api'
 import { HOSTED_UUID } from '@/utils/hostedApplicationLaunch'

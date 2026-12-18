@@ -14,7 +14,7 @@
 //
 
 import { renderHook } from '@testing-library/react'
-import { describe, it, expect, vi } from 'vitest'
+import { describe, expect, it, vi } from 'vitest'
 
 import storage from '@/utils/storage'
 
@@ -28,7 +28,7 @@ vi.mock('@/utils/storage', () => ({
     remove: vi.fn(),
   },
 }))
-vi.mock('@/store', () => ({ assistantsStore: { getAssistant: vi.fn() } }))
+vi.mock('@/store/assistants', () => ({ assistantsStore: { getAssistant: vi.fn() } }))
 vi.mock('@/store/chats', () => ({
   chatsStore: { currentChat: { id: 'real-id', history: [{ role: 'user' }] } },
 }))

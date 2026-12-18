@@ -17,9 +17,8 @@ import React, { ReactNode } from 'react'
 
 import Tabs from '@/components/Tabs'
 import { cn } from '@/utils/utils'
-
-import VersionedFieldHistoryTab, { VersionedFieldOption } from './VersionedFieldHistoryTab'
 import { Tab } from '../../Tabs/Tabs'
+import VersionedFieldHistoryTab, { VersionedFieldOption } from './VersionedFieldHistoryTab'
 
 export const VERSIONED_FIELD_TAB_ID = {
   current: 'current',

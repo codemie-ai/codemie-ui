@@ -26,8 +26,8 @@ import Input from '@/components/form/Input'
 import MultiSelect from '@/components/form/MultiSelect'
 import Textarea from '@/components/form/Textarea'
 import Popup from '@/components/Popup'
-import { ButtonType, ButtonSize } from '@/constants'
-import { MCPConfig, MCPConfigRequest, MCP_CATEGORY_OPTIONS } from '@/types/entity/mcp'
+import { ButtonSize, ButtonType } from '@/constants'
+import { MCP_CATEGORY_OPTIONS, MCPConfig, MCPConfigRequest } from '@/types/entity/mcp'
 
 import { useMCPServerModal } from './useMCPServerModal'
 

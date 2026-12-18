@@ -13,9 +13,9 @@
 // limitations under the License.
 //
 
-import { useState, useCallback } from 'react'
+import { useCallback, useState } from 'react'
 
-import { userStore } from '@/store'
+import { userStore } from '@/store/user'
 import { FilterOption } from '@/types/filters'
 import { formatProjectLabel } from '@/utils/projectDisplayName'
 

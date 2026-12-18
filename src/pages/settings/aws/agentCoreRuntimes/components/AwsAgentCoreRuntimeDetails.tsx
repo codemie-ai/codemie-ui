@@ -25,11 +25,11 @@ import { assistantsStore } from '@/store/assistants'
 import { chatsStore } from '@/store/chats'
 import { awsVendorStore } from '@/store/vendor'
 import {
+  AgentCoreEndpointStatus,
   VendorAgentCoreEndpoint,
   VendorAgentCoreRuntime,
   VendorEntityType,
   VendorOriginType,
-  AgentCoreEndpointStatus,
 } from '@/types/entity/vendor'
 import { formatDateTime } from '@/utils/helpers'
 

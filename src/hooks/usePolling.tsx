@@ -13,7 +13,7 @@
 // limitations under the License.
 //
 
-import { useRef, useCallback, useEffect, useMemo, type RefObject } from 'react'
+import { type RefObject, useCallback, useEffect, useMemo, useRef } from 'react'
 
 interface IdleBackoffOptions {
   threshold: number
@@ -201,7 +201,7 @@ export const usePolling = ({
       document.addEventListener('visibilitychange', handleVisibilityChange)
     }
 
-    // eslint-disable-next-line consistent-return
+    // biome-ignore lint/nursery/noMixedReturns: the effect returns a cleanup only on some paths
     return () => {
       stopTimer(intervalIdRef)
       pendingRefetchRef.current = false

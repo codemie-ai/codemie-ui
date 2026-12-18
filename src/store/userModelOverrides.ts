@@ -59,11 +59,10 @@ export const userModelOverridesStore = proxy<UserModelOverridesStore>({
       const limit = 100
       const allOverrides: UserModelOverride[] = []
       let skip = 0
-      // eslint-disable-next-line no-constant-condition
       while (true) {
         // Each page's skip depends on the previous page's result, so the requests cannot run
         // in parallel the way fetchAllMatchingUsers does with a known total.
-        // eslint-disable-next-line no-await-in-loop
+        // biome-ignore lint/performance/noAwaitInLoops: requests must run sequentially
         const response = await api.get(
           `v1/projects/${encodeURIComponent(projectName)}/user-model-overrides`,
           {
@@ -71,7 +70,6 @@ export const userModelOverridesStore = proxy<UserModelOverridesStore>({
             skipErrorHandling: true,
           }
         )
-        // eslint-disable-next-line no-await-in-loop
         const page = (await response.json()) as UserModelOverride[]
         allOverrides.push(...page)
         if (page.length < limit) break

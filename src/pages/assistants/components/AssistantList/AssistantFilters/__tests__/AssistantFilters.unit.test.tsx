@@ -14,9 +14,9 @@
 //
 
 import { render, screen, waitFor } from '@testing-library/react'
-import { describe, expect, it, vi, beforeEach } from 'vitest'
+import { beforeEach, describe, expect, it, vi } from 'vitest'
 
-import { FILTER_INITIAL_STATE, ASSISTANT_INDEX_SCOPES } from '@/constants/assistants'
+import { ASSISTANT_INDEX_SCOPES, FILTER_INITIAL_STATE } from '@/constants/assistants'
 import { userStore } from '@/store/user'
 
 import AssistantFilters from '../AssistantFilters'

@@ -13,15 +13,12 @@
 // limitations under the License.
 //
 
+import type { MenuItem } from 'primereact/menuitem'
 import { SplitButton } from 'primereact/splitbutton'
 import React, { useMemo, useRef } from 'react'
-
 import IconChevronDown from '@/assets/icons/chevron-down.svg?react'
 import Button from '@/components/Button/Button'
-
 import makePtDropdownButton from './ptPreset'
-
-import type { MenuItem } from 'primereact/menuitem'
 
 type DropdownItem = {
   label: string

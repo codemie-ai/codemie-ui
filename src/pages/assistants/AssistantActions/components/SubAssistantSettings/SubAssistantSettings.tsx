@@ -13,7 +13,7 @@
 // limitations under the License.
 //
 
-import React, { useMemo, useState, useEffect } from 'react'
+import React, { useEffect, useMemo, useState } from 'react'
 
 import Avatar from '@/components/Avatar/Avatar'
 import { Checkbox } from '@/components/form/Checkbox'

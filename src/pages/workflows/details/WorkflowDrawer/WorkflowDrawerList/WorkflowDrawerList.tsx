@@ -18,9 +18,8 @@ import { useMemo } from 'react'
 import { GroupedWorkflowExecutionState } from '@/types/entity'
 import { NodeTypes } from '@/types/workflowEditor'
 import { buildIterationSummariesMap } from '@/utils/workflowEditor/helpers/executions/buildIterationMaps'
-
-import WorkflowDrawerListItem from './WorkflowDrawerListItem'
 import FindingsSummary from '../WorkflowFindings/FindingsSummary'
+import WorkflowDrawerListItem from './WorkflowDrawerListItem'
 
 interface WorkflowDrawerListProps {
   states: GroupedWorkflowExecutionState[]

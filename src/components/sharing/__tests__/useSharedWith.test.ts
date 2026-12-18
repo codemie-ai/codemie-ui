@@ -14,10 +14,8 @@
 
 import { act, renderHook, waitFor } from '@testing-library/react'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
-
-import { useSharedWith } from '../useSharedWith'
-
 import type { SharingClient } from '../sharingClient'
+import { useSharedWith } from '../useSharedWith'
 
 const alice = { id: 'u-1', name: 'Alice', email: 'alice@test.com' }
 const bob = { id: 'u-2', name: 'Bob', email: 'bob@test.com' }

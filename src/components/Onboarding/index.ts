@@ -13,11 +13,11 @@
 // limitations under the License.
 //
 
-export { OnboardingProvider } from './OnboardingProvider'
-export { default as OnboardingFlowCard } from './OnboardingFlowCard'
 export type { OnboardingFlowCardProps } from './OnboardingFlowCard'
-export { OnboardingOverlay } from './OnboardingOverlay'
+export { default as OnboardingFlowCard } from './OnboardingFlowCard'
 export { OnboardingModal } from './OnboardingModal'
+export { OnboardingOverlay } from './OnboardingOverlay'
+export { OnboardingProvider } from './OnboardingProvider'
 export { OnboardingSpotlight } from './OnboardingSpotlight'
 export { OnboardingTooltip } from './OnboardingTooltip'
 export { useOnboardingActions } from './useOnboardingActions'

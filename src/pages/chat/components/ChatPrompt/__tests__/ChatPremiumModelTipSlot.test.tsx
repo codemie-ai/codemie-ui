@@ -15,7 +15,7 @@
 
 import { fireEvent, render as rtlRender, screen } from '@testing-library/react'
 import { MemoryRouter } from 'react-router'
-import { describe, expect, it, vi, beforeEach } from 'vitest'
+import { beforeEach, describe, expect, it, vi } from 'vitest'
 
 import { premiumModelTipStore } from '@/store/premiumModelTip'
 import type { ModelOption } from '@/types/entity/configuration'

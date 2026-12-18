@@ -13,7 +13,7 @@
 // limitations under the License.
 //
 
-import React, { useEffect, useMemo, useCallback, useRef } from 'react'
+import React, { useCallback, useEffect, useMemo, useRef } from 'react'
 import { Controller } from 'react-hook-form'
 
 import CrossIcon from '@/assets/icons/cross.svg?react'
@@ -29,11 +29,11 @@ import { humanize } from '@/utils/helpers'
 import {
   BASE_SCHEMA_KEY,
   CREATE_SCHEMA_KEY,
-  PROVIDER_FIELD_TYPES,
-  PROVIDER_STRINGISH_TYPES,
-  PROVIDER_SKIPPED_FIELDS,
   getProviderFieldInitialValue,
   hasProviderEnumOptions,
+  PROVIDER_FIELD_TYPES,
+  PROVIDER_SKIPPED_FIELDS,
+  PROVIDER_STRINGISH_TYPES,
 } from '../constants'
 
 const isEmptyFormValue = (value: unknown) =>

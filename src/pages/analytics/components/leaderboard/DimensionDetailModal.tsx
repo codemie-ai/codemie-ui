@@ -18,8 +18,8 @@ import { FC } from 'react'
 import Popup from '@/components/Popup'
 import { useKatasEnabled } from '@/hooks/useFeatureFlags'
 import type {
-  LeaderboardFrameworkDimension,
   LeaderboardFrameworkComponent,
+  LeaderboardFrameworkDimension,
 } from '@/types/analytics'
 
 import { resolveFrameworkDimensionIcon } from './helpers'

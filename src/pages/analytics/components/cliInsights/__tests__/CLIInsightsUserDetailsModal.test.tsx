@@ -14,8 +14,8 @@
 //
 
 import { fireEvent, render, screen, waitFor } from '@testing-library/react'
+import type { ReactNode } from 'react'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
-
 import type {
   AnalyticsQueryParams,
   Metric,
@@ -24,10 +24,7 @@ import type {
 } from '@/types/analytics'
 import { ColumnType } from '@/types/analytics'
 import api from '@/utils/api'
-
 import CLIInsightsUserDetailsModal from '../CLIInsightsUserDetailsModal'
-
-import type { ReactNode } from 'react'
 
 vi.mock('@/components/Popup', () => ({
   default: ({

@@ -14,7 +14,7 @@
 //
 
 import { render, screen } from '@testing-library/react'
-import { expect, describe, it } from 'vitest'
+import { describe, expect, it } from 'vitest'
 
 import Hint from '../Hint'
 

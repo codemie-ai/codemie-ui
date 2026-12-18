@@ -15,7 +15,7 @@
 
 import { fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { MemoryRouter, useLocation } from 'react-router'
-import { describe, expect, it, vi, beforeEach } from 'vitest'
+import { beforeEach, describe, expect, it, vi } from 'vitest'
 
 import { marketplaceManagementStore } from '@/store/marketplaceManagement'
 import { cleanupDeleteFixture } from '@/test-utils/fixtures/marketplace'

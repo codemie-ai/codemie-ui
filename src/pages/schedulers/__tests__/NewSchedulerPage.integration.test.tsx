@@ -14,7 +14,7 @@
 //
 
 import { screen, waitFor } from '@testing-library/react'
-import { describe, it, expect, beforeEach } from 'vitest'
+import { beforeEach, describe, expect, it } from 'vitest'
 
 import { mockAPI, renderPage } from '@/test-utils/integration'
 

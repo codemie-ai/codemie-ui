@@ -79,12 +79,11 @@ export const filesStore = proxy<FilesStoreType>({
         toaster.error(errorMsg)
 
         throw new Error(errorMsg)
-      } else {
-        const errorMsg = `${UPLOAD_ERROR} ${error.message || 'Unknown error'}`
-        toaster.error(errorMsg)
-
-        throw new Error(errorMsg)
       }
+      const errorMsg = `${UPLOAD_ERROR} ${error.message || 'Unknown error'}`
+      toaster.error(errorMsg)
+
+      throw new Error(errorMsg)
     }
   },
 

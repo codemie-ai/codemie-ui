@@ -19,12 +19,11 @@ import { Control, Controller, useController } from 'react-hook-form'
 import Switch from '@/components/form/Switch'
 
 import { SETUP_INTEGRATIONS_HINT, SETUP_SWITCH_HINT, SETUP_SWITCH_LABEL } from './accessCopy'
+import type { CodeMinionSectionValues } from './CodeMinionSection'
 import IntegrationsPicker from './IntegrationsPicker'
 import PublicHostGroupsPicker, { PublicHostGroupsState } from './PublicHostGroupsPicker'
-import { getSetupAccessHint, isSetupSeparate } from './setupAccessHint'
 import SetupScriptField from './SetupScriptField'
-
-import type { CodeMinionSectionValues } from './CodeMinionSection'
+import { getSetupAccessHint, isSetupSeparate } from './setupAccessHint'
 
 type PickerProps = ComponentProps<typeof IntegrationsPicker>
 

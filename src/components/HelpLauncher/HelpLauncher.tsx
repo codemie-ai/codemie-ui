@@ -13,10 +13,10 @@
 // limitations under the License.
 //
 
-import React, { useState, useRef, useCallback } from 'react'
+import React, { useCallback, useRef, useState } from 'react'
 
 import QuestionSVG from '@/assets/icons/question.svg?react'
-import { getDefaultPopupTitle, DEFAULT_POPUP_DESCRIPTION } from '@/constants/helpLinks'
+import { DEFAULT_POPUP_DESCRIPTION, getDefaultPopupTitle } from '@/constants/helpLinks'
 import type { OnboardingFlow } from '@/types/onboarding'
 import { cn } from '@/utils/utils'
 

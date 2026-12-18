@@ -16,7 +16,7 @@
 import { render, screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { useSnapshot } from 'valtio'
-import { describe, it, expect, vi, beforeEach } from 'vitest'
+import { beforeEach, describe, expect, it, vi } from 'vitest'
 
 import { WorkflowContext } from '@/pages/workflows/editor/hooks/useWorkflowContext'
 import { appInfoStore } from '@/store/appInfo'

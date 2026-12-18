@@ -13,7 +13,7 @@
 // limitations under the License.
 //
 
-import React, { useState, useId } from 'react'
+import React, { useId, useState } from 'react'
 
 import InfoSvg from '@/assets/icons/info.svg?react'
 import { cn } from '@/utils/utils'

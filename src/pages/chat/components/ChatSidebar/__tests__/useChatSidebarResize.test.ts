@@ -13,16 +13,16 @@
 // limitations under the License.
 //
 
-import { renderHook, act } from '@testing-library/react'
-import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest'
+import { act, renderHook } from '@testing-library/react'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 import { appInfoStore } from '@/store/appInfo'
 
 import {
-  CHAT_SIDEBAR_WIDTH_CSS_VAR,
-  CHAT_SIDEBAR_RESIZING_ATTR,
-  CHAT_SIDEBAR_READY_ATTR,
   CHAT_SIDEBAR_DEFAULT_WIDTH,
+  CHAT_SIDEBAR_READY_ATTR,
+  CHAT_SIDEBAR_RESIZING_ATTR,
+  CHAT_SIDEBAR_WIDTH_CSS_VAR,
 } from '../chatSidebarWidth'
 import { useChatSidebarResize } from '../useChatSidebarResize'
 

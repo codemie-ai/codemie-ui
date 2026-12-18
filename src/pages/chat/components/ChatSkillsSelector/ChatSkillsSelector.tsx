@@ -22,10 +22,9 @@ import Popup from '@/components/Popup'
 import { ButtonType } from '@/constants'
 import { MAX_SKILLS_PER_ASSISTANT } from '@/constants/skills'
 import { Skill } from '@/types/entity/skill'
-
-import SkillSelectorList from './SkillSelectorList'
 import { useChatSkillsSelector } from '../../hooks/useChatSkillsSelector'
 import { SkillOption } from '../ChatConfiguration/ChatConfigSkillsSelector'
+import SkillSelectorList from './SkillSelectorList'
 
 interface ChatSkillsSelectorProps {
   visible: boolean

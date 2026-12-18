@@ -13,10 +13,9 @@
 // limitations under the License.
 //
 
-// eslint-disable-next-line import/no-extraneous-dependencies
-import { builtinEnvironments } from 'vitest/runtime'
 
 import type { Environment } from 'vitest/runtime'
+import { builtinEnvironments } from 'vitest/runtime'
 
 // Custom Vitest environment for integration tests.
 //

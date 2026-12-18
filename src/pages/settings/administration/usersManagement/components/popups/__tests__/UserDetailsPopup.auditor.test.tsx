@@ -14,7 +14,7 @@
 //
 
 import { fireEvent, render, screen, waitFor } from '@testing-library/react'
-import { describe, it, expect, vi, beforeEach } from 'vitest'
+import { beforeEach, describe, expect, it, vi } from 'vitest'
 
 import { UserListItem } from '@/types/entity/user'
 
@@ -151,7 +151,9 @@ describe('UserDetailsPopup — auditor role (EPMCDME-10930)', () => {
     }
 
     it('is enabled when an admin views a regular user', async () => {
-      expect(await viewAs({ isAdmin: true, isMaintainer: true }, { is_admin: false })).not.toBeDisabled()
+      expect(
+        await viewAs({ isAdmin: true, isMaintainer: true }, { is_admin: false })
+      ).not.toBeDisabled()
     })
 
     it('is disabled for a maintainer target, whose admin flag cannot be cleared', async () => {
@@ -163,13 +165,17 @@ describe('UserDetailsPopup — auditor role (EPMCDME-10930)', () => {
     it('is disabled in IDP managed mode, where the Admin role comes from the identity provider', async () => {
       mockAppInfoStore.idpManagedEnabled = true
 
-      expect(await viewAs({ isAdmin: true, isMaintainer: true }, { is_admin: false })).toBeDisabled()
+      expect(
+        await viewAs({ isAdmin: true, isMaintainer: true }, { is_admin: false })
+      ).toBeDisabled()
     })
 
     it('is disabled until the app info has loaded, when the IDP mode is still unknown', async () => {
       mockAppInfoStore.isAppInfoLoaded = false
 
-      expect(await viewAs({ isAdmin: true, isMaintainer: true }, { is_admin: false })).toBeDisabled()
+      expect(
+        await viewAs({ isAdmin: true, isMaintainer: true }, { is_admin: false })
+      ).toBeDisabled()
     })
 
     it('is enabled when a maintainer, who counts as an admin, views an admin', async () => {

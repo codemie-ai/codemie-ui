@@ -6,7 +6,7 @@
 
 | Framework | Type | Config file | Test directories |
 |---|---|---|---|
-| Vitest 5 + React Testing Library 16.3 | unit | `vite.config.ts` (`test.projects`) | `src/**/__tests__/` |
+| Vitest 5 + React Testing Library 16.3 | unit (`jsdom`, `node` projects) | `vite.config.ts` (`test.projects`) | `src/**/__tests__/` |
 | Vitest 5 + React Testing Library 16.3 | integration | `vite.config.ts` (`test.projects`), `vitest-env-integration.ts` | `src/**/__tests__/` |
 | pytest 8.4.1 + pytest-playwright | API + UI E2E | `../codemie-sdk/test-harness/pyproject.toml` | `../codemie-sdk/test-harness/codemie_test_harness/tests/` |
 
@@ -15,10 +15,11 @@
 ### Unit Tests (current repo)
 
 - **Location**: `src/**/__tests__/`
-- **Pattern**: `*.test.ts`, `*.test.tsx` (excludes `*.integration.test.*`)
-- **Run command**: `npm run test:unit:slnt`
-- **Vitest project name**: `unit`
-- **Setup**: `src/setupTests.tsx` + `src/setupTests.unit.ts`
+- **Pattern**: `*.test.ts`, `*.test.tsx` → `jsdom` project; `*.node.test.ts` → `node` project (plain Node, no `window` / `document`)
+- **Run command**: `npm run test:unit:slnt` (both projects)
+- **Vitest project names**: `jsdom`, `node`
+- **Setup**: `src/setupTests.sharedModules.ts` + `src/setupTests.tsx` + `src/setupTests.unit.ts`
+- **Workers**: `isolate: false` — a worker reuses loaded modules across files; tests must leave no state behind (`testing-patterns.md` § Shared Workers)
 - **Mocking strategy**: `@/utils/api` mocked via `vi.mock`; Valtio `useSnapshot` returns store directly (no real reactivity)
 - **Example**: `src/components/Popup/__tests__/Popup.test.tsx`
 
@@ -28,7 +29,7 @@
 - **Pattern**: `*.integration.test.ts`, `*.integration.test.tsx`
 - **Run command**: `npm run test:integration:slnt`
 - **Vitest project name**: `integration`
-- **Setup**: `src/setupTests.tsx` only (real Valtio reactivity, real stores, API layer mocked via `global.fetch` stub)
+- **Setup**: `src/setupTests.tsx` + `src/setupTests.integration.ts` (real Valtio reactivity, real stores, API layer mocked via `global.fetch` stub; isolation on)
 - **Utilities**: `src/test-utils/integration.tsx` — `renderPage(path)`, `mockAPI(method, url, data)`, `navigate` spy
 - **Reactive flow**: Component → store method → fetch stub → proxy state update → re-render → DOM assert
 - **Example**: `src/authentication/local/__tests__/SignInPage.integration.test.tsx`
@@ -58,9 +59,11 @@
 - **Line coverage target**: not configured
 - **Branch coverage target**: not configured
 - **Coverage command**: `npm run test:coverage`
-- **Provider**: Istanbul (`@vitest/coverage-istanbul`)
-- **Reporters**: `text`, `lcov`
-- **Coverage excludes**: `**/__tests__/**`, `**/assets/**`, `**/*config.ts`, `**/*.cjs`, `**/main.ts`, `**/api.ts`, `**/setupTests*`
+- **Provider**: V8 (`@vitest/coverage-v8`)
+- **Scope**: `jsdom` and `node` projects only; `integration` runs in a second pass without coverage
+- **Reporters**: `text`, `lcov`, `html`
+- **Coverage includes**: `src/**/*.{ts,tsx}`, untested files reported at 0 %
+- **Coverage excludes**: Vitest defaults plus `**/*.d.ts`, `**/__tests__/**`, `**/assets/**`, `**/*config.ts`, `**/*.cjs`, `**/main.ts`, `**/api.ts`, `**/setupTests*`
 
 ## Finding what is untested
 
@@ -98,7 +101,7 @@ a coverage guarantee.
 
 ### Current repo (Vitest)
 
-- **Test file naming**: `ComponentName.test.tsx` (unit), `ComponentName.integration.test.tsx` (integration)
+- **Test file naming**: `ComponentName.test.tsx` (`jsdom`), `logic.node.test.ts` (`node`), `ComponentName.integration.test.tsx` (`integration`)
 - **Test file location**: co-located with source in `__tests__/` subdirectory
 - **Test style**: `describe` / `it` blocks with AAA (Arrange / Act / Assert)
 - **Cleanup**: `afterEach(cleanup)` required in unit tests; shared `afterEach` in `setupTests.tsx` handles registry/fetch/navigate resets for integration tests

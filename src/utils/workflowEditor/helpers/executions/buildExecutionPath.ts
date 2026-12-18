@@ -13,11 +13,10 @@
 // limitations under the License.
 //
 
+import type { Edge } from '@xyflow/react'
 import type { ExtendedWorkflowExecutionState, WorkflowExecutionStatus } from '@/types/entity'
 import type { StateConfiguration } from '@/types/workflowEditor/configuration'
 import { isDecisionState } from '@/utils/workflowEditor/helpers/states'
-
-import type { Edge } from '@xyflow/react'
 
 type BuildExecutionPathParams = {
   executionStates: ExtendedWorkflowExecutionState[]
@@ -98,7 +97,6 @@ export const buildExecutionPath = ({
     status: WorkflowExecutionStatus // Add this
     visited?: Set<string>
     isInitialCall?: boolean
-    // biome-ignore lint/complexity/noExcessiveCognitiveComplexity: 123
   }): boolean => {
     if (!isInitialCall && startId === endId) return true
 

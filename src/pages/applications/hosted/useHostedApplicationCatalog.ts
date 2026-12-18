@@ -17,17 +17,17 @@ import { useLocation, useNavigate, useSearchParams } from 'react-router'
 import { useSnapshot } from 'valtio'
 
 import {
-  hostedApplicationsStore as store,
   hostedAuthenticationGeneration,
+  hostedApplicationsStore as store,
 } from '@/store/hostedApplications'
 
 import { APPLICATION_COLLECTIONS } from '../applicationCollections'
 import {
+  type HostedCollectionId,
   hasHostedFilters,
   isHostedCollection,
   loadHostedCollection,
   readHostedCatalogSearch,
-  type HostedCollectionId,
 } from './hostedCollections'
 import { hostedRoutes } from './hostedRoutes'
 

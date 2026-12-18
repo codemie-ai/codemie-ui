@@ -19,10 +19,9 @@
 
 import { fireEvent, render, screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
+import type { ReactNode } from 'react'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
-
 import { MCPConfig, MCPServerDetails } from '@/types/entity/mcp'
-
 import MCPToolkitForm from '../MCPToolkitForm'
 import {
   addFromMarketplaceServer,
@@ -33,8 +32,6 @@ import {
   catalogEntryBothFields,
   catalogEntryNeitherField,
 } from './mcpFixtures'
-
-import type { ReactNode } from 'react'
 
 const { mockGetCachedConfig, mockGetConfig } = vi.hoisted(() => ({
   mockGetCachedConfig: vi.fn(),

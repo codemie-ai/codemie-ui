@@ -50,7 +50,6 @@ export const useModelParamsFields = ({
   useEffect(() => {
     validateField('temperature')
     validateField('effort')
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [])
 
   const resetModelParams = () => {

@@ -13,10 +13,10 @@
 // limitations under the License.
 //
 
-import { useState, useEffect } from 'react'
+import { useEffect, useState } from 'react'
 
 import { analyticsStore } from '@/store/analytics'
-import { OverviewMetricType, Metric } from '@/types/analytics'
+import { Metric, OverviewMetricType } from '@/types/analytics'
 
 /**
  * Custom hook to fetch available metrics for overview widgets

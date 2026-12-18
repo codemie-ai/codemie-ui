@@ -16,9 +16,9 @@
 import { useEffect, useState } from 'react'
 
 import {
+  buildUserDetailParams,
   UserDetailMetaResponse,
   UserDetailQueryParams,
-  buildUserDetailParams,
 } from '@/pages/analytics/components/cliInsights/helpers'
 import { AnalyticsQueryParams, SummariesResponse, TabularResponse } from '@/types/analytics'
 import api from '@/utils/api'

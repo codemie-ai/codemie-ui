@@ -143,7 +143,6 @@ const CostCenterBudgetRollupCard: FC<CostCenterBudgetRollupCardProps> = ({
 
   useEffect(() => {
     loadSummary()
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [costCenterId, refreshKey])
 
   if (error) {

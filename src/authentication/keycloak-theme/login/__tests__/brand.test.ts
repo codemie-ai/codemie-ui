@@ -83,7 +83,7 @@ describe('resolveBrand', () => {
     expect(String(error.mock.calls[0].join(' '))).toContain('brand.logo.dark')
   })
 
-  // eslint-disable-next-line no-template-curly-in-string
+  // biome-ignore lint/suspicious/noTemplateCurlyInString: literal placeholder text is intended
   it.each(['a ${x} b', 'a <b> c'])('returns incomplete for unsafe value %s', (name) => {
     spy()
     expect(resolveBrand({ ...valid, 'brand.product.name': name }).state).toBe('incomplete')

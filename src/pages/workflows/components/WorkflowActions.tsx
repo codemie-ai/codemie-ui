@@ -14,9 +14,8 @@
 //
 
 import React, { useState } from 'react'
-
-import CopyLinkIcon from '@/assets/icons/copy-link.svg?react'
 import CloneIcon from '@/assets/icons/copy.svg?react'
+import CopyLinkIcon from '@/assets/icons/copy-link.svg?react'
 import DeleteIcon from '@/assets/icons/delete.svg?react'
 import IconEdit from '@/assets/icons/edit.svg?react'
 import InfoIcon from '@/assets/icons/info.svg?react'
@@ -32,10 +31,9 @@ import { workflowNameId } from '@/utils/ariaIds'
 import { canDelete, canEdit } from '@/utils/entity'
 import toaster from '@/utils/toaster'
 import { copyToClipboard } from '@/utils/utils'
-
+import { getWorkflowLink } from '../utils/getWorkflowLink'
 import PublishWorkflowToMarketplaceModal from './PublishWorkflowToMarketplaceModal'
 import { Workflow } from './WorkflowCard'
-import { getWorkflowLink } from '../utils/getWorkflowLink'
 
 interface WorkflowActionsProps {
   workflow: Workflow

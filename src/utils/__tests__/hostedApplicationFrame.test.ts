@@ -121,7 +121,7 @@ function relay(data: unknown, from: { source?: 'child' | 'other'; origin?: strin
   const parent = { postMessage: vi.fn() }
   let listener: (event: unknown) => void = () => undefined
   // The container's fixed script, run against fakes; it is produced by createHostedFrame above.
-  // eslint-disable-next-line no-new-func
+  // biome-ignore lint/nursery/noImpliedEval: Function constructor is the test input
   new Function('document', 'addEventListener', 'parent', script)(
     { querySelector: () => child },
     (_type: string, handler: typeof listener) => {

@@ -15,7 +15,7 @@
 
 import { render, screen } from '@testing-library/react'
 import { MemoryRouter } from 'react-router'
-import { describe, it, expect, vi } from 'vitest'
+import { describe, expect, it, vi } from 'vitest'
 
 import { getBudgetCreatorDisplay } from '@/types/entity/budget'
 import api from '@/utils/api'

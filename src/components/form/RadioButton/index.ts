@@ -15,7 +15,7 @@
 
 import RadioButton from './RadioButton'
 
-export { RadioButton }
 export type { RadioButtonProps } from './RadioButton'
+export { RadioButton }
 
 export default RadioButton

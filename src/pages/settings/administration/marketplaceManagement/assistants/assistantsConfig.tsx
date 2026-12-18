@@ -25,9 +25,9 @@ import { ColumnDefinition, DefinitionTypes } from '@/types/table'
 import { formatDateTime } from '@/utils/helpers'
 
 import {
+  type AssistantActionId,
   getAssistantActions,
   toAssistantStatusBadgeStatus,
-  type AssistantActionId,
 } from '../assistantActions'
 
 // ---------------------------------------------------------------------------

@@ -14,7 +14,7 @@
 //
 
 import { renderHook } from '@testing-library/react'
-import { describe, it, expect, vi } from 'vitest'
+import { describe, expect, it, vi } from 'vitest'
 
 import { INDEX_TYPES } from '@/constants/dataSources'
 import { MASKED_VALUE } from '@/constants/settings'

@@ -14,10 +14,9 @@
 //
 
 import { WorkflowIssue } from '@/types/entity'
-import { WorkflowConfiguration, NodeType } from '@/types/workflowEditor'
-
-import { hasPathChanged } from './pathUtils'
+import { NodeType, WorkflowConfiguration } from '@/types/workflowEditor'
 import { ISSUE_FIELD_MAP, NODE_TYPE_TO_CONFIG_ARRAY } from '../../constants'
+import { hasPathChanged } from './pathUtils'
 
 /**
  * Retrieves the entity (assistant, tool, or custom_node) associated with a workflow state.

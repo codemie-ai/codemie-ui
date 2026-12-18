@@ -14,8 +14,8 @@
 //
 
 import { act, fireEvent, render, screen, within } from '@testing-library/react'
+import type { ComponentProps } from 'react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-
 import type ButtonComponent from '@/components/Button'
 import type { TableProps } from '@/components/Table/Table'
 import type NameLinkCellComponent from '@/pages/settings/administration/components/NameLinkCell'
@@ -23,10 +23,7 @@ import { projectsStore } from '@/store/projects'
 import { userStore } from '@/store/user'
 import type { Project } from '@/types/entity/project'
 import type { FilterOption } from '@/types/filters'
-
 import ProjectsManagementFull from '../ProjectsManagementFull'
-
-import type { ComponentProps } from 'react'
 
 type TestTableProps = Pick<
   TableProps<Project>,

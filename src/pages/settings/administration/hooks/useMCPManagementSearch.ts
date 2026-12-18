@@ -13,7 +13,7 @@
 // limitations under the License.
 //
 
-import { useState, useCallback } from 'react'
+import { useCallback, useState } from 'react'
 
 import { MCP_SEARCH_DEBOUNCE_MS } from '@/constants/mcp'
 import { useDebouncedApply } from '@/hooks/useDebounceApply'

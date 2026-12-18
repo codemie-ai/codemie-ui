@@ -15,7 +15,7 @@
 
 import { proxy } from 'valtio'
 
-import { MAX_RECENT_CHATS, getRecentChatStorageKey } from '@/constants/chats'
+import { getRecentChatStorageKey, MAX_RECENT_CHATS } from '@/constants/chats'
 import { RecentChat } from '@/types/chats'
 
 import { userStore } from './user'

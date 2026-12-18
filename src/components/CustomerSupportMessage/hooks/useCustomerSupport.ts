@@ -13,11 +13,11 @@
 // limitations under the License.
 //
 
-import { useMemo, useEffect } from 'react'
+import { useEffect, useMemo } from 'react'
 import { useSnapshot } from 'valtio'
 
 import { appInfoStore } from '@/store/appInfo'
-import { isConfigItemEnabled, getConfigItemSettings } from '@/utils/settings'
+import { getConfigItemSettings, isConfigItemEnabled } from '@/utils/settings'
 
 export interface CustomerSupportSettings {
   enabled: boolean

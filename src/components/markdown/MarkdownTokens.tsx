@@ -22,7 +22,7 @@ import ListToken from '@/components/markdown/tokens/ListToken'
 import MermaidDiagram from '@/components/markdown/tokens/MermaidDiagram'
 import TableBlock from '@/components/markdown/tokens/TableBlock'
 import { splitShareToken } from '@/utils/sandboxFileLink'
-
+import CodeBlock from '../CodeBlock/CodeBlock'
 import { getArtifactLink, hasSeamRenderedLink, isDisarmedLink } from './artifactLink'
 import { sanitizeHtmlWithImageAllowList } from './Markdown.sanitize'
 import {
@@ -32,7 +32,6 @@ import {
   markedOptions,
   TOKEN_TYPES,
 } from './Markdown.utils'
-import CodeBlock from '../CodeBlock/CodeBlock'
 
 const inlineTokens: MarkdownTokenType[] = [
   'escape',

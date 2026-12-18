@@ -13,5 +13,5 @@
 // limitations under the License.
 //
 
-export { default } from './SettingsForm'
 export type { SettingsFormRef } from './SettingsForm'
+export { default } from './SettingsForm'

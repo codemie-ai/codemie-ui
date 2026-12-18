@@ -20,14 +20,14 @@ import { Pagination } from '@/types/common'
 import {
   AIKata,
   AIKataListItem,
-  KataLevel,
-  KataTag,
-  KataRole,
-  LeaderboardUser,
-  KataProgressStatus,
   KataFilters,
-  KataUser,
+  KataLevel,
+  KataProgressStatus,
+  KataRole,
   KataStatus,
+  KataTag,
+  KataUser,
+  LeaderboardUser,
 } from '@/types/entity/kata'
 import api from '@/utils/api'
 

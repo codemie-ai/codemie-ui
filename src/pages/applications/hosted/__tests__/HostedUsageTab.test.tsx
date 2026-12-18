@@ -13,17 +13,14 @@
 // limitations under the License.
 
 import { fireEvent, render, screen, waitFor } from '@testing-library/react'
+import type { ReactNode } from 'react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-
 import { ABSENT_VALUE_MARKER } from '@/constants'
 import { DEFAULT_DATE_FORMAT_ID } from '@/constants/dateFormats'
 import { analyticsStore } from '@/store/analytics'
 import type { HostedAppUsageResponse } from '@/types/analytics'
 import { setDateFormat } from '@/utils/dateFormatPreference'
-
 import HostedUsageTab from '../HostedUsageTab'
-
-import type { ReactNode } from 'react'
 
 vi.mock('@/pages/analytics/components/widgets/BarChartWidget', () => ({
   default: ({

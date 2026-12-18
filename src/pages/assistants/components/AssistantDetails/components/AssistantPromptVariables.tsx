@@ -14,7 +14,7 @@
 //
 
 import unionBy from 'lodash/unionBy'
-import { useState, useEffect, useMemo } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 
 import EditSvg from '@/assets/icons/edit.svg?react'
 import RevertSvg from '@/assets/icons/revert.svg?react'

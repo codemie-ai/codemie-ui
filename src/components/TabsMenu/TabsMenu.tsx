@@ -13,10 +13,9 @@
 // limitations under the License.
 //
 
+import type { MenuItem } from 'primereact/menuitem'
 import { TabMenu, TabMenuPassThroughOptions } from 'primereact/tabmenu'
 import { classNames as cn } from 'primereact/utils'
-
-import type { MenuItem } from 'primereact/menuitem'
 
 interface CustomTabMenuProps {
   tabs: MenuItem[]

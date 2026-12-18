@@ -17,7 +17,7 @@ import { useCallback } from 'react'
 import { UseFormSetValue } from 'react-hook-form'
 import { useSnapshot } from 'valtio'
 
-import { assistantsStore } from '@/store'
+import { assistantsStore } from '@/store/assistants'
 import {
   AssistantToolkit,
   FieldRecommendation,

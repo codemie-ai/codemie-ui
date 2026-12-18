@@ -26,10 +26,9 @@ import { usePolling } from '@/hooks/usePolling'
 import { appInfoStore } from '@/store/appInfo'
 import { workflowExecutionsStore } from '@/store/workflowExecutions'
 import { cn } from '@/utils/utils'
-
-import WorkflowExecutionsList from './WorkflowExecutionsList'
 import { useExecutionGroups } from '../hooks/useExecutionGroups'
 import useExecutionsContext from '../hooks/useExecutionsContext'
+import WorkflowExecutionsList from './WorkflowExecutionsList'
 
 const WorkflowExecutions = () => {
   const { workflowId, executionId } = useExecutionsContext()

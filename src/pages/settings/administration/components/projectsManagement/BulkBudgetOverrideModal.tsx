@@ -15,18 +15,17 @@ import {
   ProjectBudgetMemberAllocation,
 } from '@/types/entity/projectBudget'
 import { UserListItem } from '@/types/entity/user'
-
-import {
-  getNonNegativeLimitErrors,
-  parseBudgetNumber,
-  SOFT_EXCEEDS_HARD_MESSAGE,
-} from './budgetNumber'
 import BudgetOverrideCategoryCard, {
   BudgetAllocationState,
   BudgetOverrideField,
   formatBudgetMoney,
 } from './BudgetOverrideCategoryCard'
 import BudgetOverrideCategoryTable from './BudgetOverrideCategoryTable'
+import {
+  getNonNegativeLimitErrors,
+  parseBudgetNumber,
+  SOFT_EXCEEDS_HARD_MESSAGE,
+} from './budgetNumber'
 
 export type BulkBudgetOverrideUpdate =
   | {
@@ -297,7 +296,6 @@ const BulkBudgetOverrideModal: FC<BulkBudgetOverrideModalProps> = ({
     setClearedMixed({})
     // Initialize only when the modal opens so external budget refreshes do not
     // discard edits already made in the bulk form.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [visible])
 
   const updateCategory = (

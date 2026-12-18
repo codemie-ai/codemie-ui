@@ -14,7 +14,7 @@
 //
 
 import { Command } from 'cmdk'
-import { useState, useEffect, useRef, RefObject } from 'react'
+import { RefObject, useEffect, useRef, useState } from 'react'
 
 import CrossSvg from '@/assets/icons/cross.svg?react'
 import SearchSvg from '@/assets/icons/search.svg?react'
@@ -26,10 +26,9 @@ import { useVueRouter } from '@/hooks/useVueRouter'
 import { chatsStore } from '@/store/chats'
 import { SearchResultItem as SearchItem } from '@/types/chats'
 import { cn } from '@/utils/utils'
-
+import { ChatSidebarListsRef } from '../ChatSidebar/ChatSidebarLists/ChatSidebarLists'
 import SearchResultItem from './SearchResultItem'
 import { useRecentChats } from './useRecentChats'
-import { ChatSidebarListsRef } from '../ChatSidebar/ChatSidebarLists/ChatSidebarLists'
 
 export const SEARCH_TRIGGER_LENGTH = 3
 

@@ -34,7 +34,7 @@ vi.mock('@/hooks/useVueRouter', () => ({
   useVueRouter: () => ({ push: vi.fn() }),
 }))
 
-vi.mock('@/store', () => ({
+vi.mock('@/store/user', () => ({
   userStore: { user: null },
 }))
 

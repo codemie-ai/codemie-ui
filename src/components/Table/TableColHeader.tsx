@@ -16,9 +16,8 @@
 import { classNames as cn } from 'primereact/utils'
 
 import { ColumnDefinition, DefinitionTypes, SortState } from '@/types/table'
-
-import SortIcon from './SortIcon'
 import { Checkbox } from '../form/Checkbox'
+import SortIcon from './SortIcon'
 
 export interface SelectionProps<T> {
   selected?: T[] | null

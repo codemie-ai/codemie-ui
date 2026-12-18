@@ -14,9 +14,8 @@
 //
 
 import { Background } from '@xyflow/react'
-
-import gradientLight from '@/assets/images/gradient-light.png'
 import gradientDark from '@/assets/images/gradient.png'
+import gradientLight from '@/assets/images/gradient-light.png'
 import GradientImage from '@/components/GradientImage'
 import { useBrandGradientTint } from '@/hooks/useBrandGradientTint'
 import { useGradientsEnabled } from '@/hooks/useGradientsEnabled'

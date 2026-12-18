@@ -25,7 +25,7 @@ import InfoBox from '@/components/form/InfoBox'
 import Popup from '@/components/Popup'
 import { useVueRouter } from '@/hooks/useVueRouter'
 import AwsDataSourceDetailsPopup from '@/pages/settings/aws/dataSources/AwsDataSourceDetailsPopup'
-import { awsVendorStore } from '@/store'
+import { awsVendorStore } from '@/store/vendor'
 import { VendorEntity, VendorEntityType, VendorOriginType } from '@/types/entity/vendor'
 
 import AwsEntityList from '../../components/vendor/AwsEntityList'

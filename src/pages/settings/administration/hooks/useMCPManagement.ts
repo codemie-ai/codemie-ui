@@ -13,7 +13,7 @@
 // limitations under the License.
 //
 
-import { useState, useEffect, useCallback, useMemo, useRef } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { useSnapshot } from 'valtio'
 
 import { MCP_DEFAULT_PAGE, MCP_DEFAULT_SORT } from '@/constants/mcp'
@@ -23,9 +23,8 @@ import { userStore } from '@/store/user'
 import { MCPConfig, MCPConfigRequest, MCPFilters } from '@/types/entity/mcp'
 import { SortState } from '@/types/table'
 import toaster from '@/utils/toaster'
-
-import { useMCPManagementSearch } from './useMCPManagementSearch'
 import { formatDeleteError } from '../utils/formatDeleteError'
+import { useMCPManagementSearch } from './useMCPManagementSearch'
 
 // Only admins and maintainers may sort by usage; everyone else never sends the param.
 const canSortByUsage = () => !!(userStore.user?.isAdmin || userStore.user?.isMaintainer)

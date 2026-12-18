@@ -14,7 +14,7 @@
 //
 
 import { render, screen, waitFor } from '@testing-library/react'
-import { describe, it, expect, vi, beforeEach } from 'vitest'
+import { beforeEach, describe, expect, it, vi } from 'vitest'
 
 import { Assistant } from '@/types/entity/assistant'
 import { Conversation } from '@/types/entity/conversation'
@@ -51,7 +51,7 @@ vi.mock('@/store/chats', () => ({
   chatsStore: mockChatsStore,
 }))
 
-vi.mock('@/store', () => ({
+vi.mock('@/store/assistants', () => ({
   assistantsStore: mockAssistantsStore,
 }))
 

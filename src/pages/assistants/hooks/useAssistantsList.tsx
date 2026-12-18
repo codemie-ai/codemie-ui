@@ -16,7 +16,7 @@
 import { useCallback, useRef, useState } from 'react'
 
 import { ASSISTANT_INDEX_SCOPES } from '@/constants/assistants'
-import { useVueRouter, useVueRoute, parseSearchParams, QueryType } from '@/hooks/useVueRouter'
+import { parseSearchParams, QueryType, useVueRoute, useVueRouter } from '@/hooks/useVueRouter'
 import { useAssistants } from '@/pages/assistants/hooks/useAssistants'
 import { getRouter } from '@/routerInstance'
 

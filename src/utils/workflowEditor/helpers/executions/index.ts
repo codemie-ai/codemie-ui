@@ -14,9 +14,9 @@
 //
 
 export { applyExecutionStates } from './applyExecutionStates'
-export { buildExecutionPath } from './buildExecutionPath'
-export { buildStatesStatusMap } from './buildStatesStatusMap'
 export { buildEdgesStatusMap } from './buildEdgesStatusMap'
+export { buildExecutionPath } from './buildExecutionPath'
 export { buildHandlesStatusMap } from './buildHandlesStatusMap'
-export { removeNonExistingStates } from './removeNonExistingStates'
+export { buildStatesStatusMap } from './buildStatesStatusMap'
 export type { StatusMap } from './common'
+export { removeNonExistingStates } from './removeNonExistingStates'

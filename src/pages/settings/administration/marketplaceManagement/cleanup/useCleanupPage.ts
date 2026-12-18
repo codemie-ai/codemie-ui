@@ -22,12 +22,10 @@ import { useTableSelection } from '@/hooks/useTableSelection'
 import { marketplaceManagementStore } from '@/store/marketplaceManagement'
 import type { CleanupRow } from '@/types/generated/marketplaceManagement'
 import toaster from '@/utils/toaster'
-
-import { computeOrderBy, FIRST_SORT_ASC, sortStateFromOrderBy } from './cleanupSortHelpers'
-import { ALL_BUCKETS, useMarketplaceFilters } from '../hooks/useMarketplaceFilters'
-
 import type { ActiveFilterKind } from '../components/ActiveFiltersStrip'
 import type { CleanupFilterState } from '../components/MarketplaceCleanupFilters'
+import { ALL_BUCKETS, useMarketplaceFilters } from '../hooks/useMarketplaceFilters'
+import { computeOrderBy, FIRST_SORT_ASC, sortStateFromOrderBy } from './cleanupSortHelpers'
 
 export function useCleanupPage() {
   // Open assistant lives in the URL, but writing it is funnelled through

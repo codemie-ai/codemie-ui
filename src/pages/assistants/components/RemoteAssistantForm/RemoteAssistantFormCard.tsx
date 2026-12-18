@@ -26,9 +26,8 @@ import Input from '@/components/form/Input'
 import Textarea from '@/components/form/Textarea'
 import { AgentCard } from '@/types/entity/assistant'
 import { cn } from '@/utils/utils'
-
-import RemoteAssistantFormAccordion from './RemoteAssistantFormAccordion'
 import DetailsItem from '../RemoteAssistantDetails/components/DetailsItem'
+import RemoteAssistantFormAccordion from './RemoteAssistantFormAccordion'
 
 interface RemoteAssistantFormCardProps {
   isChatConfig?: boolean

@@ -14,8 +14,8 @@
 //
 
 import { yupResolver } from '@hookform/resolvers/yup'
-import { forwardRef, useImperativeHandle, useEffect, useRef, useState } from 'react'
-import { useForm, Controller } from 'react-hook-form'
+import { forwardRef, useEffect, useImperativeHandle, useRef, useState } from 'react'
+import { Controller, useForm } from 'react-hook-form'
 import * as Yup from 'yup'
 
 import ExpandableTextarea from '@/components/form/ExpandableTextarea/ExpandableTextarea'
@@ -28,16 +28,15 @@ import {
   CustomNodeConfigurationValues,
   CustomNodeType,
 } from '@/types/workflowEditor/configuration'
-
+import { registerFields } from '../../utils/visualEditorFieldRegistry'
+import { isRequiredValueMissing } from '../utils/formUtils'
 import CustomNodeArgumentsForm from './CustomNodeForm/CustomNodeArgumentsForm'
 import {
-  useCustomNodeSchema,
   convertConfigToTypedValues,
+  useCustomNodeSchema,
 } from './CustomNodeForm/useCustomNodeSchema'
 import CustomNodeSelector from './CustomNodeSelector'
 import FieldController from './FieldController'
-import { registerFields } from '../../utils/visualEditorFieldRegistry'
-import { isRequiredValueMissing } from '../utils/formUtils'
 
 registerFields(['name', 'custom_node_id', 'model', 'system_prompt', /^config\./], NodeTypes.CUSTOM)
 

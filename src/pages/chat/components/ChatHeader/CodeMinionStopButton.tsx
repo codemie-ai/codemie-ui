@@ -21,7 +21,7 @@ import Button from '@/components/Button'
 import { useIsMobileLayout } from '@/hooks/useIsMobileLayout'
 import { chatGenerationStore } from '@/store/chatGeneration'
 import { conversationStateStore } from '@/store/conversationState'
-import { stopPhase, type StopPhase } from '@/store/conversationStream'
+import { type StopPhase, stopPhase } from '@/store/conversationStream'
 
 interface CodeMinionStopButtonProps {
   chatId: string

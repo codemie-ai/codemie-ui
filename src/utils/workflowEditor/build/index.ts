@@ -7,15 +7,14 @@
 
 import { WorkflowEdge, WorkflowNode } from '@/types/workflowEditor/base'
 import { WorkflowConfiguration } from '@/types/workflowEditor/configuration'
-
-import { buildEdges } from './edges'
-import { applyLayout } from './layout'
-import { buildNodes } from './nodes'
 import { saveStatesToMetaState } from '../actions/states'
 import { markBackwardsConnections } from '../helpers/connections'
 import { clearAllNodePositions } from '../helpers/nodes'
 import { hasSavedPositions } from '../helpers/nodes/positionHelpers'
 import { findSelectedNode } from '../helpers/states/manageSelection'
+import { buildEdges } from './edges'
+import { applyLayout } from './layout'
+import { buildNodes } from './nodes'
 
 const hasSavedPosition = (node: WorkflowNode, config: WorkflowConfiguration): boolean =>
   config.states?.find((state) => state.id === node.id)?._meta?.position !== undefined

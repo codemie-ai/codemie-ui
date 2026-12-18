@@ -29,7 +29,7 @@ import { AssistantPromptVariable } from '@/types/entity/assistant'
 import { humanize } from '@/utils/helpers'
 import { cn } from '@/utils/utils'
 
-import { AssistantFormContext } from '../../AssistantForm'
+import { AssistantFormContext } from '../../AssistantFormContext'
 
 interface SystemPromptCurrentTabProps {
   customPromptVariables: AssistantPromptVariable[]

@@ -14,7 +14,7 @@
 //
 
 import { render, screen } from '@testing-library/react'
-import { describe, it, expect, vi, beforeEach } from 'vitest'
+import { beforeEach, describe, expect, it, vi } from 'vitest'
 
 import { Assistant } from '@/types/entity/assistant'
 
@@ -37,7 +37,9 @@ vi.mock('@/hooks/useFeatureFlags', () => ({
 vi.mock('@/hooks/useAssistantPreferenceFlags', () => ({
   useIsAssistantPinned: () => false,
 }))
-vi.mock('@/store', () => ({ assistantsStore: { getUserReactions: vi.fn(async () => ({})) } }))
+vi.mock('@/store/assistants', () => ({
+  assistantsStore: { getUserReactions: vi.fn(async () => ({})) },
+}))
 vi.mock('@/store/favorites', () => ({ favoritesStore: {} }))
 vi.mock('@/utils/entity', () => ({ canEdit: vi.fn(() => true) }))
 vi.mock('@/components/FavoriteButton/FavoriteButton', () => ({ default: () => null }))

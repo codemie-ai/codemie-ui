@@ -13,7 +13,7 @@
 // limitations under the License.
 //
 
-import { render, screen, fireEvent, waitFor } from '@testing-library/react'
+import { fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 
 import { oauthConnectNotifiedStore } from '@/store/oauthConnectNotified'

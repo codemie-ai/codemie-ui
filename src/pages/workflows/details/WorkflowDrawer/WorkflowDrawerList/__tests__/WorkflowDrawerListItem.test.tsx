@@ -15,7 +15,7 @@
 
 import { render, screen } from '@testing-library/react'
 import userEvent, { UserEvent } from '@testing-library/user-event'
-import { describe, it, expect, vi, beforeEach } from 'vitest'
+import { beforeEach, describe, expect, it, vi } from 'vitest'
 
 import { TRUNCATION_TOOLTIP_PREFIX } from '@/constants/workflows'
 import { WorkflowExecutionStatus } from '@/types/entity/workflow'

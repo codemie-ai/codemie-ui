@@ -19,13 +19,13 @@ import React, { useCallback, useMemo, useRef } from 'react'
 import { cn } from '@/utils/utils'
 
 import {
-  trimNewlines,
+  processAdded,
   processPairedChange,
   processRemoved,
-  processAdded,
   processUnchanged,
+  trimNewlines,
 } from './diffProcessors'
-import { TextDiffViewProps, SyncedLine, WordDiffInfo } from './types'
+import { SyncedLine, TextDiffViewProps, WordDiffInfo } from './types'
 
 const TextDiffView: React.FC<TextDiffViewProps> = ({
   oldText,

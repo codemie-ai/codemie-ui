@@ -19,12 +19,12 @@ import { Controller, useForm } from 'react-hook-form'
 import * as yup from 'yup'
 
 import Button from '@/components/Button'
-import Markdown from '@/components/markdown/Markdown'
 import MdEditor from '@/components/MdEditor/MdEditor'
+import Markdown from '@/components/markdown/Markdown'
 import Spinner from '@/components/Spinner'
 import Tabs from '@/components/Tabs'
 import { Tab } from '@/components/Tabs/Tabs'
-import { ButtonType, ButtonSize } from '@/constants'
+import { ButtonSize, ButtonType } from '@/constants'
 import toaster from '@/utils/toaster'
 
 interface EditOutputFormProps {

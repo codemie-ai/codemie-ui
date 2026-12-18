@@ -16,23 +16,23 @@
 import { proxy } from 'valtio'
 
 import {
-  navigationIntroductionFlow,
-  chatInterfaceBasicsFlow,
   assistantsOverviewFlow,
-  firstIntegrationFlow,
-  firstDataSourceFlow,
+  chatInterfaceBasicsFlow,
   dataSourceListFlow,
+  firstDataSourceFlow,
+  firstIntegrationFlow,
+  navigationIntroductionFlow,
 } from '@/configs/onboarding'
 import { HelpPageId } from '@/constants/helpLinks'
-import { router, getCurrentLocation } from '@/hooks/useVueRouter'
+import { getCurrentLocation, router } from '@/hooks/useVueRouter'
 import {
-  OnboardingFlow,
-  OnboardingStep,
-  isUserVisibleStep,
-  isHighlightStep,
   isCodeExecutionStep,
+  isHighlightStep,
   isNavigationStep,
   isTechnicalStep,
+  isUserVisibleStep,
+  OnboardingFlow,
+  OnboardingStep,
 } from '@/types/onboarding'
 import storage from '@/utils/storage'
 
@@ -122,7 +122,7 @@ export const onboardingStore = proxy<OnboardingStoreType>({
       const step = allowedSteps[cursor]
 
       if (isTechnicalStep(step)) {
-        // eslint-disable-next-line no-await-in-loop
+        // biome-ignore lint/performance/noAwaitInLoops: steps must run in order
         await runTechnicalStep(step)
         cursor += 1
       } else {
@@ -171,13 +171,12 @@ export const onboardingStore = proxy<OnboardingStoreType>({
         const step = this.activeSteps[cursor]
 
         if (isTechnicalStep(step)) {
-          // eslint-disable-next-line no-await-in-loop
+          // biome-ignore lint/performance/noAwaitInLoops: steps must run in order
           await runTechnicalStep(step)
           cursor += 1
         } else {
           // Next user-visible step — apply delay then show it
           if (step.delay) {
-            // eslint-disable-next-line no-await-in-loop
             await new Promise<void>((resolve) => {
               setTimeout(resolve, step.delay)
             })
@@ -222,12 +221,11 @@ export const onboardingStore = proxy<OnboardingStoreType>({
 
         if (isNavigationStep(step)) {
           router.back()
-          // eslint-disable-next-line no-await-in-loop
+          // biome-ignore lint/performance/noAwaitInLoops: steps must run in order
           await new Promise<void>((resolve) => {
             setTimeout(resolve, 500)
           })
         } else if (isCodeExecutionStep(step) && step.onBack) {
-          // eslint-disable-next-line no-await-in-loop
           await step.onBack()
         }
       }
@@ -368,10 +366,10 @@ export const onboardingStore = proxy<OnboardingStoreType>({
 
   getUserVisibleStepNumber(): number {
     let count = 0
-    // eslint-disable-next-line no-plusplus
+    // biome-ignore lint/style/noIncrementDecrement: plain counter increment
     for (let i = 0; i <= this.currentStepIndex && i < this.activeSteps.length; i++) {
       if (isUserVisibleStep(this.activeSteps[i])) {
-        // eslint-disable-next-line no-plusplus
+        // biome-ignore lint/style/noIncrementDecrement: plain counter increment
         count++
       }
     }
@@ -412,19 +410,16 @@ function maybeRestoreEntryUrl(flow: OnboardingFlow | null, savedEntryUrl: string
 // Extracted to keep startFlow / nextStep below the cognitive-complexity limit.
 async function runTechnicalStep(step: OnboardingStep): Promise<void> {
   if (step.delay) {
-    // eslint-disable-next-line no-await-in-loop
     await new Promise<void>((resolve) => {
       setTimeout(resolve, step.delay)
     })
   }
   if (isNavigationStep(step)) {
     router.push(step.route)
-    // eslint-disable-next-line no-await-in-loop
     await new Promise<void>((resolve) => {
       setTimeout(resolve, 500)
     })
   } else if (isCodeExecutionStep(step)) {
-    // eslint-disable-next-line no-await-in-loop
     await step.execute()
   }
 }

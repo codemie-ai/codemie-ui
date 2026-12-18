@@ -14,7 +14,7 @@
 //
 
 import { render, screen } from '@testing-library/react'
-import { describe, it, expect, vi } from 'vitest'
+import { describe, expect, it, vi } from 'vitest'
 
 import type { Assistant, AssistantTemplate } from '@/types/entity/assistant'
 

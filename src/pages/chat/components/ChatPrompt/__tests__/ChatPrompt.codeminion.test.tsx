@@ -64,8 +64,10 @@ vi.mock('@/store/chatGeneration', () => ({ chatGenerationStore: mockChatGenerati
 vi.mock('@/store/sendRefusal', () => ({ sendRefusalStore: mockRefusalStore }))
 vi.mock('@/store/conversationState', () => ({ conversationStateStore: mockStateStore }))
 vi.mock('@/store/conversationStream', () => ({ conversationConnectionStore: mockConnectionStore }))
-vi.mock('@/store', () => ({
+vi.mock('@/store/assistants', () => ({
   assistantsStore: { defaultAssistant: { id: 'assistant-1' } },
+}))
+vi.mock('@/store/user', () => ({
   userStore: { userData: { stt_support: false }, user: { userId: 'user-1' } },
 }))
 type Draft = { message: string; messageRaw: string }

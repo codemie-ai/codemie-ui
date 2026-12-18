@@ -14,14 +14,14 @@
 //
 
 import {
+  forwardRef,
   memo,
   useCallback,
   useEffect,
+  useImperativeHandle,
   useMemo,
   useRef,
   useState,
-  forwardRef,
-  useImperativeHandle,
 } from 'react'
 import { Controller, SubmitHandler, useController } from 'react-hook-form'
 import { useSnapshot } from 'valtio'
@@ -37,17 +37,17 @@ import InfoWarning from '@/components/InfoWarning'
 import ProjectSelector from '@/components/ProjectSelector'
 import Spinner from '@/components/Spinner/Spinner'
 import {
+  blockedReindexingIndexTypes,
   CONTENT_PROCESSING_STRATEGY_DEFAULT,
   CONTENT_PROCESSING_STRATEGY_FAQ,
   CONTENT_PROCESSING_STRATEGY_TOOLTIP,
   GIT_CONTENT_PROCESSING_STRATEGY_OPTIONS,
-  INDEX_TYPES,
-  INDEX_TYPE_SUMMARY,
   INDEX_TYPE_CHUNK_SUMMARY,
+  INDEX_TYPE_SUMMARY,
+  INDEX_TYPES,
   IndexType,
   MODEL_REINDEX_INDEX_TYPES,
   SHAREPOINT_AUTH_TYPES,
-  blockedReindexingIndexTypes,
 } from '@/constants/dataSources'
 import { FormIDs } from '@/constants/formIds'
 import { useActiveHelpSegment } from '@/hooks/useActiveHelpSegment'
@@ -60,14 +60,13 @@ import { DataSourceDetailsResponse } from '@/types/entity/dataSource'
 import { GuardrailEntity } from '@/types/entity/guardrail'
 import { registerIndexTypeCallback } from '@/utils/onboarding'
 import { cn } from '@/utils/utils'
-
+import { compareFormData } from '../../utils/compareFormData'
+import { HealthCheckMessage } from '../HealthCheckMessage'
+import { DataSourceTypeSelector } from '../index'
 import Divider from './Divider'
 import { useIndexCreation } from './hooks/useCreateIndex'
 import { useEditPopup } from './hooks/useEditPopup'
 import { FormValues, useEditPopupForm } from './hooks/useEditPopupForm'
-import { compareFormData } from '../../utils/compareFormData'
-import { HealthCheckMessage } from '../HealthCheckMessage'
-import { DataSourceTypeSelector } from '../index'
 import IndexTypeField from './IndexTypeField'
 import EmbeddingsModelField from './IndexTypeField/shared/EmbeddingsModelField'
 

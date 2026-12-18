@@ -15,7 +15,7 @@
 
 import { render, renderHook } from '@testing-library/react'
 import { useForm } from 'react-hook-form'
-import { describe, it, expect, vi } from 'vitest'
+import { describe, expect, it, vi } from 'vitest'
 
 import { SKILL_AVAILABLE_TOOLS_DESCRIPTION } from '@/constants/skills'
 

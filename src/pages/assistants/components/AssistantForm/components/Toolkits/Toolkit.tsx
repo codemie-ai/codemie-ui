@@ -22,19 +22,18 @@ import { WorkflowContext } from '@/pages/workflows/editor/hooks/useWorkflowConte
 import { AssistantContext, AssistantToolkit, Tool } from '@/types/entity/assistant'
 import { Setting } from '@/types/entity/setting'
 import {
-  isDefaultToolContextAttached,
   getBulkSelectableTools,
+  isDefaultToolContextAttached,
   isDefaultToolName,
 } from '@/utils/defaultDatasourceTools'
 import { getCredentialType } from '@/utils/settings'
 import { highlightText } from '@/utils/textUtils'
 import { isAutoLookupEnabled } from '@/utils/toolkit'
 import { cn } from '@/utils/utils'
-
+import ToolkitIcon from '../../../ToolkitIcon'
 import { AutoCredentialsSwitch } from './AutoCredentialsSwitch'
 import { IntegrationSelectDropdown } from './IntegrationSelectDropdown'
 import IntegrationSelector from './IntegrationSelector'
-import ToolkitIcon from '../../../ToolkitIcon'
 
 export interface DefaultToolsState {
   context: AssistantContext[]

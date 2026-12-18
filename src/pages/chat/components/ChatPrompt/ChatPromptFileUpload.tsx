@@ -14,15 +14,15 @@
 //
 
 import {
-  useFloating,
+  autoUpdate,
+  FloatingPortal,
   offset,
   shift,
-  useHover,
   useDismiss,
+  useFloating,
+  useHover,
   useInteractions,
-  FloatingPortal,
   useRole,
-  autoUpdate,
 } from '@floating-ui/react'
 import { FC, useState } from 'react'
 

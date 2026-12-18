@@ -17,8 +17,8 @@ import { FC, useEffect, useState } from 'react'
 import { useSnapshot } from 'valtio'
 
 import ThumbDownSvg from '@/assets/icons/thumb-down.svg?react'
-import ThumbUpFilledSvg from '@/assets/icons/thumb-up-filled.svg?react'
 import ThumbUpSvg from '@/assets/icons/thumb-up.svg?react'
+import ThumbUpFilledSvg from '@/assets/icons/thumb-up-filled.svg?react'
 import ConfirmationModal from '@/components/ConfirmationModal'
 import { ButtonType } from '@/constants'
 import { CONFIG_LIKE_FORM_KEY } from '@/constants/common'
@@ -28,11 +28,10 @@ import { ChatMessage, MessageFeedbackMark, messageFeedbackMark } from '@/types/e
 import { isConfigItemEnabled } from '@/utils/settings'
 import toaster from '@/utils/toaster'
 import { cn } from '@/utils/utils'
-
-import MessageFeedbackPopup, { MessageFeedback } from './MessageFeedbackPopup'
-import MessageLikeFeedbackPopup, { MessageLikeFeedback } from './MessageLikeFeedbackPopup'
 import { ChatIndexes } from '../../ChatHistory'
 import ChatMessageAction from '../../ChatMessageAction'
+import MessageFeedbackPopup, { MessageFeedback } from './MessageFeedbackPopup'
+import MessageLikeFeedbackPopup, { MessageLikeFeedback } from './MessageLikeFeedbackPopup'
 
 interface MessageFeedbackActionsProps {
   message: ChatMessage

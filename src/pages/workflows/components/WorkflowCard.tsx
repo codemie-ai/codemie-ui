@@ -14,13 +14,13 @@
 //
 
 import { classNames } from 'primereact/utils'
-import { useRef, useMemo, useState } from 'react'
+import { useMemo, useRef, useState } from 'react'
 
 import ChatSvg from '@/assets/icons/chat-new-filled.svg?react'
 import PlusIcon from '@/assets/icons/plus.svg?react'
 import RunIcon from '@/assets/icons/run.svg?react'
-import CardGradientSvg from '@/assets/images/card-gradient.svg?raw' // eslint-disable-line
-import WhiteCardGradientSvg from '@/assets/images/white-card-gradient.svg?raw' // eslint-disable-line
+import CardGradientSvg from '@/assets/images/card-gradient.svg?raw'
+import WhiteCardGradientSvg from '@/assets/images/white-card-gradient.svg?raw'
 import Avatar from '@/components/Avatar/Avatar'
 import Button from '@/components/Button'
 import FavoriteButton from '@/components/FavoriteButton/FavoriteButton'
@@ -39,11 +39,10 @@ import { chatsStore } from '@/store/chats'
 import { workflowsStore } from '@/store/workflows'
 import { ResourceType } from '@/types/entity/favorites'
 import { cn } from '@/utils/utils'
-
+import WorkflowStartExecutionPopup from '../details/popups/WorkflowStartExecutionPopup'
 import WorkflowActions from './WorkflowActions'
 import WorkflowShared from './WorkflowShared'
 import { WorkflowTemplate } from './WorkflowTemplates'
-import WorkflowStartExecutionPopup from '../details/popups/WorkflowStartExecutionPopup'
 
 export interface Workflow {
   id: string

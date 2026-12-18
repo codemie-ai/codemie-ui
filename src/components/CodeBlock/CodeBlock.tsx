@@ -25,10 +25,10 @@ import toaster from '@/utils/toaster'
 
 import { cn, copyToClipboard } from '../../utils/utils'
 import Button from '../Button'
+import { unSanitizeMessage } from '../markdown/Markdown.utils'
 import CodeBlockExpandPopup from './CodeBlockExpandPopup'
 import { downloadCodeAsFile, FileExtension, getFileExtension } from './fileExtensions'
 import HtmlPreviewPopup from './HtmlPreviewPopup'
-import { unSanitizeMessage } from '../markdown/Markdown.utils'
 
 const HTML_REGEX = /^(<!DOCTYPE html>|<html>)/
 

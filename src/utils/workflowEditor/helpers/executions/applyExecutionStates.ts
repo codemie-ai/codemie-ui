@@ -13,17 +13,15 @@
 // limitations under the License.
 //
 
+import type { Edge } from '@xyflow/react'
 import type { ExtendedWorkflowExecutionState } from '@/types/entity/workflow'
 import type { WorkflowNode } from '@/types/workflowEditor'
 import type { StateConfiguration } from '@/types/workflowEditor/configuration'
-
 import { buildEdgesStatusMap } from './buildEdgesStatusMap'
 import { buildExecutionPath } from './buildExecutionPath'
 import { buildHandlesStatusMap } from './buildHandlesStatusMap'
 import { buildStatesStatusMap } from './buildStatesStatusMap'
 import { removeNonExistingStates } from './removeNonExistingStates'
-
-import type { Edge } from '@xyflow/react'
 
 type ApplyExecutionStatesParams = {
   edges: Edge[]
@@ -33,7 +31,6 @@ type ApplyExecutionStatesParams = {
   debug: { showExecutionPath: boolean }
 }
 
-// eslint-disable-next-line sonarjs/cognitive-complexity
 export function applyExecutionStates({
   edges,
   nodes,

@@ -14,7 +14,7 @@
 //
 
 import { AssistantType } from '@/constants/assistants'
-import { MessageStatus, type ChatMessage, type Conversation } from '@/types/entity/conversation'
+import { type ChatMessage, type Conversation, MessageStatus } from '@/types/entity/conversation'
 
 const isFailedStatus = (status?: string): boolean => status?.toLowerCase() === MessageStatus.Error
 

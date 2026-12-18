@@ -22,8 +22,8 @@
 
 import {
   StateConfiguration,
-  WorkflowConfiguration,
   StateMeta,
+  WorkflowConfiguration,
 } from '@/types/workflowEditor/configuration'
 import { HANDLES } from '@/utils/workflowEditor/constants'
 

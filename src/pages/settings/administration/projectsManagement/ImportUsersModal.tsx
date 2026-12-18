@@ -14,9 +14,8 @@
 //
 
 import { FC, useCallback, useMemo, useState } from 'react'
-
-import DownloadSvg from '@/assets/icons/export-to-json.svg?react'
 import ImportSvg from '@/assets/icons/export.svg?react'
+import DownloadSvg from '@/assets/icons/export-to-json.svg?react'
 import InfoSvg from '@/assets/icons/info.svg?react'
 import Button from '@/components/Button'
 import DropzoneArea from '@/components/form/DropzoneArea'

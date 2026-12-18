@@ -13,7 +13,7 @@
 // limitations under the License.
 //
 
-/* eslint-disable */
+/** biome-ignore-all lint: generated file */
 /**
  * GENERATED FILE - DO NOT EDIT.
  *

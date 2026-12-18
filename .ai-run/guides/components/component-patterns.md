@@ -112,16 +112,7 @@ Real reference: `src/pages/assistants/AssistantsListPage.tsx::AssistantsListPage
 
 ## 6. Import Order
 
-Enforced by ESLint. Violations block the linter.
-
-1. `react` (and react sub-imports)
-2. Third-party libraries (alphabetical)
-3. Valtio + store imports
-4. Component imports (`@/components/...`)
-5. Hook imports (`@/hooks/...`)
-6. Utility / constants imports
-7. Type imports
-8. Asset imports (`.svg?react`, images)
+Enforced by Biome's `organizeImports` assist: `npm run lint` fails on unsorted imports and `npm run lint:fix` sorts them. Packages come first, then `@/` aliases, then relative paths, each sorted by source.
 
 Real reference: `src/pages/assistants/AssistantsListPage.tsx::AssistantsListPage` (correct ordering in a page component)
 
@@ -131,7 +122,7 @@ Real reference: `src/pages/assistants/AssistantsListPage.tsx::AssistantsListPage
 
 | Rule | Value |
 |---|---|
-| Semicolons | None (ESLint-enforced) |
+| Semicolons | None (Prettier-enforced) |
 | Quotes | Single quotes only |
 | Indentation | 2 spaces |
 | Iteration | `for...of` preferred over `.forEach` |

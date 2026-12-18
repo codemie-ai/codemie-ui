@@ -14,7 +14,7 @@
 //
 
 import { renderHook, waitFor } from '@testing-library/react'
-import { describe, it, expect, beforeEach, vi } from 'vitest'
+import { beforeEach, describe, expect, it, vi } from 'vitest'
 
 import { ToolCallPolicy } from '@/components/ToolCallPolicyDropdown/ToolCallPolicyDropdown'
 import { Conversation } from '@/types/entity/conversation'
@@ -40,7 +40,7 @@ vi.mock('valtio', () => ({
   subscribe: vi.fn(),
 }))
 vi.mock('@/store/chats', () => ({ chatsStore: mockChatsStore }))
-vi.mock('@/store', () => ({ assistantsStore: mockAssistantsStore }))
+vi.mock('@/store/assistants', () => ({ assistantsStore: mockAssistantsStore }))
 vi.mock('@/utils/featureFlags', () => ({ isFeatureEnabled: mockIsFeatureEnabled }))
 
 const chatWith = (id: string, overrides: Partial<Conversation> = {}): Conversation =>

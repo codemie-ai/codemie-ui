@@ -21,26 +21,25 @@ import Pagination from '@/components/Pagination'
 import Table from '@/components/Table'
 import { DECIMAL_PAGINATION_OPTIONS } from '@/constants'
 import {
+  type AnalyticsQueryParams,
   ColumnType,
+  type Metric,
   MetricFormat,
   TabularMetricType,
-  type AnalyticsQueryParams,
-  type Metric,
   type TabularResponse,
 } from '@/types/analytics'
 import type { ExtendedSessionsTarget, UserRow } from '@/types/cliAnalytics'
 import { formatDateTime } from '@/utils/helpers'
-
-import { customColumn } from './columns'
-import CostIncompleteNotice from './CostIncompleteNotice'
-import ExtendedSessionsModal from './ExtendedSessionsModal'
-import { AmountCost, costLegendDetails } from './SessionCostValue'
 import AnalyticsWidget from '../../AnalyticsWidget'
-import { TopNFilter, TOP_N_OPTIONS, toTopN, type TopN } from '../../utils/topNFilter'
+import { TOP_N_OPTIONS, type TopN, TopNFilter, toTopN } from '../../utils/topNFilter'
 import DonutChartWidget from '../../widgets/DonutChartWidget'
 import { hasRowPricing } from '../costCompleteness'
 import { formatLines, formatToolSuccess, linesTitle } from '../format'
 import { useCliAnalyticsUsers } from '../hooks/useCliAnalyticsUsers'
+import CostIncompleteNotice from './CostIncompleteNotice'
+import { customColumn } from './columns'
+import ExtendedSessionsModal from './ExtendedSessionsModal'
+import { AmountCost, costLegendDetails } from './SessionCostValue'
 
 ChartJS.register(BarElement, CategoryScale, LinearScale, Tooltip, Legend)
 

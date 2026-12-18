@@ -15,7 +15,7 @@
 
 import { yupResolver } from '@hookform/resolvers/yup'
 import React, { useState } from 'react'
-import { useForm, Controller, UseFormSetError } from 'react-hook-form'
+import { Controller, UseFormSetError, useForm } from 'react-hook-form'
 import * as Yup from 'yup'
 
 import Button from '@/components/Button'

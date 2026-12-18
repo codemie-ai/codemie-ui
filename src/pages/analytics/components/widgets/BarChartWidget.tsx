@@ -14,27 +14,27 @@
 //
 
 import {
-  Chart as ChartJS,
-  CategoryScale,
-  LinearScale,
   BarElement,
+  CategoryScale,
+  type Chart as ChartInstance,
+  Chart as ChartJS,
+  ChartOptions,
+  Legend,
+  LinearScale,
   Title,
   Tooltip,
-  Legend,
-  ChartOptions,
-  type Chart as ChartInstance,
 } from 'chart.js'
 import ChartDataLabels from 'chartjs-plugin-datalabels'
 import { DateTime } from 'luxon'
 import {
   FC,
+  type KeyboardEvent,
+  ReactNode,
   useEffect,
-  useState,
+  useId,
   useMemo,
   useRef,
-  useId,
-  ReactNode,
-  type KeyboardEvent,
+  useState,
 } from 'react'
 import { Bar } from 'react-chartjs-2'
 import { useSnapshot } from 'valtio'

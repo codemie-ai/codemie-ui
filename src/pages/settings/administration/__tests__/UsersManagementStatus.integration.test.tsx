@@ -13,15 +13,13 @@
 // limitations under the License.
 //
 
-import { screen, fireEvent, waitFor, within } from '@testing-library/react'
-import { describe, it, expect, beforeEach, vi } from 'vitest'
-
-// Import order matters: see UsersManagementSpending.integration.test.tsx.
-// eslint-disable-next-line import/order
-import { mockAPI, renderPage } from '@/test-utils/integration'
+import { fireEvent, screen, waitFor, within } from '@testing-library/react'
+import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { clearSpendingCache } from '@/pages/settings/administration/usersManagement/components/UserProjectSpendingTable'
 import { userStore } from '@/store/user'
 import { getSelectedDropdownValue, selectDropdownOption } from '@/test-utils/component-interactions'
+// Import order matters: see UsersManagementSpending.integration.test.tsx.
+import { mockAPI, renderPage } from '@/test-utils/integration'
 import toaster from '@/utils/toaster'
 
 const USERS_PATH = '/settings/administration/users'

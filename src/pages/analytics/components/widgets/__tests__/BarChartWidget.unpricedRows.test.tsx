@@ -14,14 +14,11 @@
 //
 
 import { render } from '@testing-library/react'
-import { describe, it, expect, vi, beforeEach } from 'vitest'
-
-import { ColumnType, MetricFormat } from '@/types/analytics'
-import type { TabularResponse } from '@/types/analytics'
-
-import BarChartWidget from '../BarChartWidget'
-
 import type { ChartData, ChartOptions } from 'chart.js'
+import { beforeEach, describe, expect, it, vi } from 'vitest'
+import type { TabularResponse } from '@/types/analytics'
+import { ColumnType, MetricFormat } from '@/types/analytics'
+import BarChartWidget from '../BarChartWidget'
 
 // The bars are asserted through the data and options handed to Chart.js: a real canvas in jsdom
 // would hide both the drawn value and the tooltip text.
@@ -80,7 +77,7 @@ const renderChart = (rows: Record<string, unknown>[]) => {
 }
 
 const barValues = (): (number | null)[] =>
-  (chartProps.current?.data as ChartData<'bar', (number | null)[]>).datasets[0].data
+  (chartProps.current!.data as ChartData<'bar', (number | null)[]>).datasets[0].data
 
 const tooltipLabel = (dataIndex: number): string => {
   const options = chartProps.current?.options as ChartOptions<'bar'>

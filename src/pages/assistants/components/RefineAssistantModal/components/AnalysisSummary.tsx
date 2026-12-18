@@ -51,7 +51,6 @@ const AnalysisSummary: React.FC<AnalysisSummaryProps> = ({
     )
   }
 
-  // eslint-disable-next-line sonarjs/cognitive-complexity
   const buildMessage = () => {
     const parts: string[] = []
 

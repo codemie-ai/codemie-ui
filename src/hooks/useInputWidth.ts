@@ -13,7 +13,7 @@
 // limitations under the License.
 //
 
-import { useState, useEffect, useCallback, RefObject } from 'react'
+import { RefObject, useCallback, useEffect, useState } from 'react'
 
 /**
  * Custom hook to track input element width using ResizeObserver

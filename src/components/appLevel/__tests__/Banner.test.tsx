@@ -13,9 +13,9 @@
 // limitations under the License.
 //
 
-import { fireEvent, render, screen } from '@testing-library/react'
+import { act, fireEvent, render, screen } from '@testing-library/react'
 import { MemoryRouter } from 'react-router'
-import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 import { appInfoStore } from '@/store/appInfo'
 
@@ -72,6 +72,7 @@ describe('Banner', () => {
 
   afterEach(() => {
     vi.clearAllMocks()
+    vi.useRealTimers()
   })
 
   describe('basic rendering', () => {
@@ -146,16 +147,16 @@ describe('Banner', () => {
   })
 
   describe('banner properties', () => {
-    it('displays info severity banner and is sticky', async () => {
+    it('displays info severity banner and is sticky', () => {
+      vi.useFakeTimers()
       setBanner({ message: 'Sticky message' })
       const { container } = renderWithRouter()
       const message = container.querySelector('[role="alert"]')
       expect(message).toBeInTheDocument()
       expect(screen.getByText('Sticky message')).toBeInTheDocument()
 
-      // Wait a bit to ensure it doesn't auto-hide
-      await new Promise((resolve) => {
-        setTimeout(resolve, 100)
+      act(() => {
+        vi.advanceTimersByTime(10_000)
       })
       expect(screen.getByText('Sticky message')).toBeInTheDocument()
     })

@@ -19,11 +19,10 @@ import DeleteSvg from '@/assets/icons/delete.svg?react'
 import Announcement from '@/components/Announcement'
 import { MASKED_VALUE } from '@/constants/settings'
 import { useAnnouncementQueue } from '@/hooks/useAnnouncementQueue'
-
-import RecordItemBadgeView, { type RecordItemBadge } from './RecordItemBadge'
 import Button from '../../Button'
 import TooltipButton from '../../TooltipButton'
 import Input from '../Input'
+import RecordItemBadgeView, { type RecordItemBadge } from './RecordItemBadge'
 
 export type { RecordItemBadge } from './RecordItemBadge'
 

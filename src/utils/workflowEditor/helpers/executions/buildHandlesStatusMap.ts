@@ -13,12 +13,11 @@
 // limitations under the License.
 //
 
+import type { Edge } from '@xyflow/react'
 import type { WorkflowExecutionStatus } from '@/types/entity'
 import type { StateConfiguration } from '@/types/workflowEditor/configuration'
 import { isDecisionState } from '@/utils/workflowEditor/helpers/states'
-
 import type { StatusMap } from './common'
-import type { Edge } from '@xyflow/react'
 
 type BuildHandlesStatusMapParams = {
   edges: Edge[]

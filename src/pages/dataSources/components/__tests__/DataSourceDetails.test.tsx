@@ -14,7 +14,7 @@
 //
 
 import { fireEvent, render, screen, within } from '@testing-library/react'
-import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 import { ABSENT_VALUE_MARKER } from '@/constants'
 import { INDEX_TYPES, SHAREPOINT_AUTH_TYPES } from '@/constants/dataSources'

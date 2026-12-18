@@ -12,7 +12,7 @@
 // See the License for the specific language governing permissions and
 // limitations under the License.
 
-import { useState, type ReactNode } from 'react'
+import { type ReactNode, useState } from 'react'
 import { useNavigate } from 'react-router'
 import { useSnapshot } from 'valtio'
 
@@ -30,16 +30,15 @@ import UnpublishSvg from '@/assets/icons/unpublish.svg?react'
 import ConfirmationModal from '@/components/ConfirmationModal'
 import type { NavigationMenuItem } from '@/components/NavigationMore/NavigationMore'
 import { ButtonType } from '@/constants'
-import { hostedApplicationsStore as store, hostedErrorMessage } from '@/store/hostedApplications'
+import { hostedErrorMessage, hostedApplicationsStore as store } from '@/store/hostedApplications'
 import type { HostedApplication } from '@/types/entity/hostedApplication'
 import { downloadKey } from '@/utils/hostedApplicationLaunch'
-
-import { hostedActions, type HostedActionKey } from './hostedAccess'
 import HostedPublishDialog from './HostedPublishDialog'
-import { hostedRoutes } from './hostedRoutes'
 import HostedSecurityDialog, { type HostedSecurityAction } from './HostedSecurityDialog'
 import HostedSharePopup from './HostedSharePopup'
 import HostedUploadDialog from './HostedUploadDialog'
+import { type HostedActionKey, hostedActions } from './hostedAccess'
+import { hostedRoutes } from './hostedRoutes'
 
 type Dialog = 'delete' | 'share' | 'upload' | 'publish' | 'unpublish'
 type Pending = { kind: Dialog; app: HostedApplication }

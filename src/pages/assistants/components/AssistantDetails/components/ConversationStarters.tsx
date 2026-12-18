@@ -24,6 +24,7 @@ const ConversationStarters = ({ items }: ConversationStartersProps) => {
   return (
     <div className="flex flex-col gap-2">
       <h5 className="mb-1 text-xs font-bold">Conversation Starters:</h5>
+      {/* biome-ignore lint/a11y/noRedundantRoles: Tailwind list-none strips the implicit list role in Safari/VoiceOver */}
       <ul role="list" aria-label="Conversation starters" className="flex flex-col gap-2">
         {visible.map((item, index) => (
           <li

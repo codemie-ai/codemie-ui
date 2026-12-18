@@ -13,7 +13,7 @@
 // limitations under the License.
 //
 
-import { useEffect, useState, useMemo } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 import { useSnapshot } from 'valtio'
 
 import {
@@ -24,9 +24,9 @@ import {
 import { analyticsStore } from '@/store/analytics'
 import {
   type AnalyticsQueryParams,
-  SummariesResponse,
   Metric,
   OverviewMetricType,
+  SummariesResponse,
 } from '@/types/analytics'
 
 interface UseRatioWidgetDataParams {
@@ -55,7 +55,6 @@ export const useRatioWidgetData = ({
     analyticsStore.fetchSummaries(metricType, filters).then((result) => {
       setSummaries(result)
     })
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [metricType, filtersKey])
 
   const currentMetric = useMemo(() => {

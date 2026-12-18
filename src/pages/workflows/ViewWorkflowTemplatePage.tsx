@@ -20,7 +20,7 @@ import Button from '@/components/Button'
 import PageLayout from '@/components/Layouts/Layout/PageLayout'
 import Sidebar from '@/components/Sidebar'
 import Spinner from '@/components/Spinner'
-import { useVueRouter, useVueRoute } from '@/hooks/useVueRouter'
+import { useVueRoute, useVueRouter } from '@/hooks/useVueRouter'
 import { goBackWorkflows } from '@/pages/workflows/utils/goBackWorkflows'
 import { workflowsStore } from '@/store/workflows'
 

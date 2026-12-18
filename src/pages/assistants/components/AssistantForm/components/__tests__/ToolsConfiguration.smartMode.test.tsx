@@ -16,7 +16,7 @@
 import { fireEvent, render, screen } from '@testing-library/react'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
-import { assistantsStore } from '@/store'
+import { assistantsStore } from '@/store/assistants'
 import type { AssistantToolkit, Tool } from '@/types/entity/assistant'
 
 import ToolsConfiguration, { SECTION } from '../Toolkits/ToolsConfiguration'

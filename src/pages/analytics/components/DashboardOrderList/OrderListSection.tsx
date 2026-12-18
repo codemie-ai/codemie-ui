@@ -24,9 +24,8 @@ import PlusSvg from '@/assets/icons/plus.svg?react'
 import Button from '@/components/Button'
 import OrderListButton from '@/components/form/OrderList/OrderListButton'
 import { AnalyticsDashboardItem, AnalyticsSectionItem } from '@/types/analytics'
-
-import { WidgetMethods } from './OrderListWidget'
 import { UseSectionFormStateReturn } from '../DashboardSectionForm/useSectionFormState'
+import { WidgetMethods } from './OrderListWidget'
 
 export interface SectionMethods {
   onEdit: UseSectionFormStateReturn['onEditSection']

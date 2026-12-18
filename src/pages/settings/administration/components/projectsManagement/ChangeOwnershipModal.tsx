@@ -13,7 +13,7 @@
 // limitations under the License.
 //
 
-import { FC, useState, useCallback, useRef, useEffect } from 'react'
+import { FC, useCallback, useEffect, useRef, useState } from 'react'
 import { useForm } from 'react-hook-form'
 
 import MultiSelect from '@/components/form/MultiSelect'

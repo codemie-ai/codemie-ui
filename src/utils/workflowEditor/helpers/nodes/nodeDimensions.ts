@@ -22,7 +22,7 @@
 import { WorkflowNode } from '@/types/workflowEditor/base'
 
 import { LAYOUT } from '../../build/constants'
-import { DEFAULT_NODE_WIDTH, DEFAULT_NODE_HEIGHT } from '../../constants'
+import { DEFAULT_NODE_HEIGHT, DEFAULT_NODE_WIDTH } from '../../constants'
 
 /**
  * Gets the width and height for a node

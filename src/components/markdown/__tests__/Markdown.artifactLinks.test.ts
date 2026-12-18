@@ -18,7 +18,7 @@
 // deny-list. The render-time predicate in artifactLink.ts mirrors that deny-list
 // rather than widening SANITIZE_CONFIG, so these tests are what keep the two in step.
 
-import { describe, it, expect, vi } from 'vitest'
+import { describe, expect, it, vi } from 'vitest'
 
 import { sanitizeHtmlWithImageAllowList } from '@/components/markdown/Markdown.sanitize'
 import { getMarkdownTokens } from '@/components/markdown/Markdown.utils'

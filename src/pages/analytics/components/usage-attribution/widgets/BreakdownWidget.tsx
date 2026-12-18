@@ -20,9 +20,9 @@ import type { UaBreakdown, UaCategory, UaResponse } from '@/types/usageAttributi
 
 import AnalyticsWidget from '../../AnalyticsWidget'
 import { UA_CATEGORIES, UA_CATEGORY_LABELS, UA_UNCLASSIFIED } from '../constants'
-import { HBars } from './Charts'
 import { useUaQuery } from '../hooks/useUaQuery'
 import { errorText, useUaColors } from '../utils'
+import { HBars } from './Charts'
 
 interface Props {
   dimension: 'country' | 'job'

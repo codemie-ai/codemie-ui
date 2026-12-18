@@ -15,7 +15,7 @@
 
 import { render, screen } from '@testing-library/react'
 import userEvent, { UserEvent } from '@testing-library/user-event'
-import { describe, it, expect, vi, beforeEach } from 'vitest'
+import { beforeEach, describe, expect, it, vi } from 'vitest'
 
 import { Workflow, WorkflowExecution } from '@/types/entity/workflow'
 
@@ -50,10 +50,6 @@ const { mockAppInfoStore } = vi.hoisted(() => {
     },
   }
 })
-
-vi.mock('@/store', () => ({
-  default: {},
-}))
 
 vi.mock('@/store/appInfo', () => ({
   appInfoStore: mockAppInfoStore,

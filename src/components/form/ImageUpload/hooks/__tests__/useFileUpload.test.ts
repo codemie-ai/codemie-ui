@@ -14,7 +14,7 @@
 //
 
 import { act, renderHook } from '@testing-library/react'
-import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 import { filesStore } from '@/store/files'
 import { resolveIconUrl } from '@/utils/iconUrl'
@@ -31,9 +31,23 @@ vi.mock('@/store/files', () => ({
 
 const createMockImageFile = () => new File(['data'], 'icon.png', { type: 'image/png' })
 
+const MINIMUM_LOADER_DISPLAY_MS = 1000
+
+const actOnUpload = (upload: () => Promise<void>) =>
+  act(async () => {
+    const pending = upload()
+    await vi.advanceTimersByTimeAsync(MINIMUM_LOADER_DISPLAY_MS)
+    await pending
+  })
+
 describe('useFileUpload', () => {
   beforeEach(() => {
     vi.clearAllMocks()
+    vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] })
+  })
+
+  afterEach(() => {
+    vi.useRealTimers()
   })
 
   it('calls the injected uploadFile and passes its resolved URL straight to onChange', async () => {
@@ -41,7 +55,7 @@ describe('useFileUpload', () => {
     const onChange = vi.fn()
     const { result } = renderHook(() => useFileUpload({ maxSizeMB: 0.5, onChange, uploadFile }))
 
-    await act(async () => {
+    await actOnUpload(async () => {
       await result.current.handleFileUpload(createMockImageFile())
     })
 
@@ -56,7 +70,7 @@ describe('useFileUpload', () => {
       useFileUpload({ maxSizeMB: 0.5, onChange: vi.fn(), uploadFile })
     )
 
-    await act(async () => {
+    await actOnUpload(async () => {
       await result.current.handleFileUpload(createMockImageFile())
     })
 
@@ -68,7 +82,7 @@ describe('useFileUpload', () => {
     const onChange = vi.fn()
     const { result } = renderHook(() => useFileUpload({ maxSizeMB: 0.5, onChange, uploadFile }))
 
-    await act(async () => {
+    await actOnUpload(async () => {
       await result.current.handleFileUpload(createMockImageFile())
     })
 
@@ -77,7 +91,6 @@ describe('useFileUpload', () => {
   })
 
   it('gives up on an upload that never settles and frees the uploader', async () => {
-    vi.useFakeTimers()
     const uploadFile = vi.fn(() => new Promise<string>(() => {}))
     const { result } = renderHook(() =>
       useFileUpload({ maxSizeMB: 0.5, onChange: vi.fn(), uploadFile })
@@ -91,7 +104,6 @@ describe('useFileUpload', () => {
 
     expect(result.current.isUploading).toBe(false)
     expect(result.current.uploadError).toBe('The upload timed out. Try again.')
-    vi.useRealTimers()
   })
 
   it('counts a workflow icon upload as pending until it finishes', async () => {
@@ -112,7 +124,7 @@ describe('useFileUpload', () => {
     })
     expect(filesStore.pendingIconUploads).toBe(1)
 
-    await act(async () => {
+    await actOnUpload(async () => {
       finish('MTB+ZG9uZQ==')
       await pending
     })
@@ -125,7 +137,7 @@ describe('useFileUpload', () => {
       useFileUpload({ maxSizeMB: 0.5, onChange: vi.fn(), uploadFile })
     )
 
-    await act(async () => {
+    await actOnUpload(async () => {
       const first = result.current.handleFileUpload(createMockImageFile())
       const second = result.current.handleFileUpload(createMockImageFile())
       await Promise.all([first, second])
@@ -146,7 +158,7 @@ describe('useFileUpload', () => {
       })
     )
 
-    await act(async () => {
+    await actOnUpload(async () => {
       await result.current.handleFileUpload(
         new File(['x'], 'icon.svg', { type: 'application/octet-stream' })
       )
@@ -167,7 +179,7 @@ describe('useFileUpload', () => {
       })
     )
 
-    await act(async () => {
+    await actOnUpload(async () => {
       await result.current.handleFileUpload(new File(['x'], 'icon.png', { type: '' }))
     })
 
@@ -187,7 +199,7 @@ describe('useFileUpload', () => {
       })
     )
 
-    await act(async () => {
+    await actOnUpload(async () => {
       await result.current.handleFileUpload(svg)
     })
 
@@ -207,7 +219,7 @@ describe('useFileUpload', () => {
       useFileUpload({ maxSizeMB: 0.5, onChange: vi.fn(), uploadFile })
     )
 
-    await act(async () => {
+    await actOnUpload(async () => {
       await result.current.handleFileUpload(createMockImageFile())
     })
 
@@ -221,7 +233,7 @@ describe('useFileUpload', () => {
     const onChange = vi.fn()
     const { result } = renderHook(() => useFileUpload({ maxSizeMB: 0.5, onChange }))
 
-    await act(async () => {
+    await actOnUpload(async () => {
       await result.current.handleFileUpload(createMockImageFile())
     })
 
@@ -238,7 +250,7 @@ describe('useFileUpload', () => {
     const onChange = vi.fn()
     const { result } = renderHook(() => useFileUpload({ maxSizeMB: 0.5, onChange }))
 
-    await act(async () => {
+    await actOnUpload(async () => {
       await result.current.handleFileUpload(createMockImageFile())
     })
 

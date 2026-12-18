@@ -245,7 +245,7 @@ const AgentWorkspaceBrowserPopup: FC<AgentWorkspaceBrowserPopupProps> = ({
 
   const selectedContent = selectedFile?.content
   const previewKind =
-    !!selectedFilePath && !selectedFile?.is_binary && typeof selectedContent === 'string'
+    selectedFilePath && !selectedFile?.is_binary && typeof selectedContent === 'string'
       ? getPreviewKind(selectedFilePath)
       : null
 

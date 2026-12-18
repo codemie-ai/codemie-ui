@@ -16,7 +16,7 @@ equally.
 
 | Gate | Covers | Does not cover |
 |---|---|---|
-| `npm run lint` | ESLint plus the `sonarjs` plugin over `src/` | Dependencies, images, `nginx.conf` |
+| `npm run lint` | Biome lint rules and import order (`biome check .`) over the repository's JS/TS files; SonarJS rules run in SonarQube | Dependencies, images, `nginx.conf` |
 | `npm run typecheck` | `tsc --noEmit` | Run-time behaviour |
 | `npm run test:unit:slnt` / `test:integration:slnt` | Only the suites that imported | The built artifact; the API layer is stubbed |
 | `npm run secrets:check` | gitleaks over the working tree | Git history; misreports a registry failure — [`README.md`](README.md) § Exit codes that mislead |

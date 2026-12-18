@@ -13,8 +13,7 @@
 // limitations under the License.
 //
 
-/* eslint-disable import/no-extraneous-dependencies */
-import { render, type RenderResult } from '@testing-library/react'
+import { type RenderResult, render } from '@testing-library/react'
 import { createMemoryRouter, RouterProvider } from 'react-router'
 
 import { routes } from '@/router'

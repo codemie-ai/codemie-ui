@@ -45,7 +45,7 @@ vi.mock('../quillModules', () => ({
   unregisterEditorHandlers: vi.fn(),
 }))
 
-vi.mock('@/store', () => ({ assistantsStore: { getAllAssistantsOptions: vi.fn() } }))
+vi.mock('@/store/assistants', () => ({ assistantsStore: { getAllAssistantsOptions: vi.fn() } }))
 vi.mock('@/store/chats', () => ({ chatsStore: { currentChat: null } }))
 vi.mock('../Editor.scss', () => ({}))
 

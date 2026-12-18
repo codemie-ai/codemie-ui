@@ -13,7 +13,7 @@
 // limitations under the License.
 //
 
-import { useState, useCallback } from 'react'
+import { useCallback, useState } from 'react'
 
 export interface UseTableSelectionOptions<TItem> {
   totalCount: number

@@ -14,7 +14,7 @@
 //
 
 import { cleanup, render, screen } from '@testing-library/react'
-import { afterEach, describe, it, expect } from 'vitest'
+import { afterEach, describe, expect, it } from 'vitest'
 
 import ModelStatusBadge from '../components/ModelStatusBadge'
 

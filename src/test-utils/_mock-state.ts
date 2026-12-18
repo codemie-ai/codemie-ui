@@ -13,7 +13,6 @@
 // limitations under the License.
 //
 
-// eslint-disable-next-line import/no-extraneous-dependencies
 import { vi } from 'vitest'
 
 // Shared singleton imported by both setupTests.tsx (to wire the global fetch mock) and

@@ -13,19 +13,19 @@
 // limitations under the License.
 //
 
-import { useState, useEffect, useMemo } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 
 import ChatSvg from '@/assets/icons/chat-new-filled.svg?react'
 import EditSvg from '@/assets/icons/edit.svg?react'
 import PlusSvg from '@/assets/icons/plus.svg?react'
-import ThumbUpFilledSvg from '@/assets/icons/thumb-up-filled.svg?react'
 import ThumbUpSvg from '@/assets/icons/thumb-up.svg?react'
+import ThumbUpFilledSvg from '@/assets/icons/thumb-up-filled.svg?react'
 import Button from '@/components/Button'
 import FavoriteButton from '@/components/FavoriteButton/FavoriteButton'
 import RemoveFavoriteConfirmPopup from '@/components/FavoriteButton/RemoveFavoriteConfirmPopup'
 import PinAssistantButton from '@/components/PinAssistantButton/PinAssistantButton'
 import UnpinAssistantConfirmPopup from '@/components/PinAssistantButton/UnpinAssistantConfirmPopup'
-import { AssistantType, AssistantReaction } from '@/constants/assistants'
+import { AssistantReaction, AssistantType } from '@/constants/assistants'
 import { useIsAssistantPinned } from '@/hooks/useAssistantPreferenceFlags'
 import { useFavoriteToggle } from '@/hooks/useFavorites'
 import { useFavoritesEnabled, usePinnedAssistantsEnabled } from '@/hooks/useFeatureFlags'
@@ -34,7 +34,7 @@ import {
   useCanStartAssistantChat,
   useIsAssistantEditable,
 } from '@/pages/chat/hooks/useAssistantEditable'
-import { assistantsStore } from '@/store'
+import { assistantsStore } from '@/store/assistants'
 import { Assistant } from '@/types/entity/assistant'
 import { ResourceType } from '@/types/entity/favorites'
 import { canEdit } from '@/utils/entity'

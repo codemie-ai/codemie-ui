@@ -13,14 +13,14 @@
 // limitations under the License.
 //
 
-import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 import {
-  THEME_KEY,
   APPEARANCE_KEY,
+  CUSTOM_THEME_KEY,
   DARK_THEME_KEY,
   LIGHT_THEME_KEY,
-  CUSTOM_THEME_KEY,
+  THEME_KEY,
 } from '@/constants'
 import type { themeService as ThemeServiceType } from '@/utils/themeService'
 

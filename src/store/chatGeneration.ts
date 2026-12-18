@@ -22,26 +22,26 @@ import { ROLE_USER, workspaceSendRefusalText } from '@/constants'
 import { GENERATION_CANCELLED_MESSAGE } from '@/constants/chats'
 import { FEATURE_FLAGS } from '@/constants/featureFlags'
 import {
+  isChatActiveWorkflowStatus,
   WORKFLOW_STATE_EVENT_INTERRUPTED,
   WORKFLOW_STATUSES,
-  isChatActiveWorkflowStatus,
 } from '@/constants/workflows'
 import {
-  ChatRequest,
-  HistoryMessage,
   ChatGenerationOptions,
+  ChatRequest,
   DynamicToolsConfig,
+  HistoryMessage,
   ToolCallAction,
 } from '@/types/chatGeneration'
 import { Assistant } from '@/types/entity/assistant'
 import {
-  Conversation,
-  ChatMessage,
   ChatListItem,
-  StreamChunk,
-  MessageStatus,
-  Thought,
+  ChatMessage,
+  Conversation,
   type HistoryRef,
+  MessageStatus,
+  StreamChunk,
+  Thought,
 } from '@/types/entity/conversation'
 import type { FrameOrigin } from '@/types/entity/conversationStream'
 import {
@@ -1148,7 +1148,7 @@ export const peelFirstLine = async (
       text = ''
       break
     } else {
-      // eslint-disable-next-line no-await-in-loop
+      // biome-ignore lint/performance/noAwaitInLoops: stream events must be read in order
       const result = await reader.read()
       if (result.done) done = true
       else text += result.value
@@ -2639,10 +2639,9 @@ export const chatGenerationStore = proxy<ChatGenerationStoreType>({
       onAccepted?.()
     }
 
-    /* eslint-disable no-constant-condition */
     while (true) {
       try {
-        /* eslint-disable no-await-in-loop */
+        // biome-ignore lint/performance/noAwaitInLoops: stream chunks must be read in order
         const { done, value } = await reader.read()
 
         if (done) break

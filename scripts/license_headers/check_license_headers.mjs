@@ -1,6 +1,8 @@
 #!/usr/bin/env node
 
-/* eslint-disable max-classes-per-file, no-plusplus, no-continue, no-inner-declarations, consistent-return, @typescript-eslint/no-unused-vars */
+/** biome-ignore-all lint/style/noExcessiveClassesPerFile: single-file CLI script */
+/** biome-ignore-all lint/style/noIncrementDecrement: loop counters in a single-file CLI script */
+/** biome-ignore-all lint/nursery/noMixedReturns: process.exit() ends the error paths */
 
 import { spawnSync } from 'child_process'
 import fs from 'fs'
@@ -351,7 +353,7 @@ class HeaderInserter {
     this.formatter = formatter
   }
 
-  insert(text, filePath, commentStyle) {
+  insert(text, _filePath, commentStyle) {
     // Handle empty files
     if (!text.trim()) {
       return this.formatter.formatHeader(commentStyle) + '\n\n'
@@ -758,16 +760,16 @@ if (execPath && path.resolve(scriptPath) === execPath) {
 }
 
 export {
-  main,
   CommentStyleFormatter,
+  check,
+  collectSpecificFiles,
+  FileProcessor,
+  FileValidator,
+  fix,
   HeaderDetector,
   HeaderInserter,
-  FileValidator,
-  FileProcessor,
-  parseArgs,
   iterRepoFiles,
+  main,
+  parseArgs,
   walkDirectory,
-  collectSpecificFiles,
-  check,
-  fix,
 }

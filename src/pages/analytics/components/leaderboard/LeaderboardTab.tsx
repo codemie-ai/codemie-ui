@@ -22,7 +22,11 @@ import type {
 } from '@/types/analytics'
 import { OverviewMetricType, TabularMetricType } from '@/types/analytics'
 import type { SortState } from '@/types/table'
-
+import { useLeaderboardFilters } from '../../hooks/useLeaderboardFilters'
+import BarChartWidget from '../widgets/BarChartWidget'
+import DonutChartWidget from '../widgets/DonutChartWidget'
+import MetricsWidget from '../widgets/MetricsWidget'
+import TableWidget from '../widgets/TableWidget'
 import { DIMENSION_COLORS, DIMENSION_TOOLTIPS, TIER_COLORS } from './constants'
 import { renderIntentBadgeCell, renderScoreCell, renderTierBadgeCell } from './helpers'
 import LeaderboardControls from './LeaderboardControls'
@@ -34,16 +38,11 @@ import {
   COLUMN_LABELS,
   LEADERBOARD_COLUMN_ORDER,
   LEADERBOARD_TABLE_STYLES,
-  SORTABLE_COLUMNS,
   SORT_API_TO_KEY,
   SORT_KEY_TO_API,
+  SORTABLE_COLUMNS,
 } from './tableConfig'
 import { useLeaderboardSeasons } from './useLeaderboardSeasons'
-import { useLeaderboardFilters } from '../../hooks/useLeaderboardFilters'
-import BarChartWidget from '../widgets/BarChartWidget'
-import DonutChartWidget from '../widgets/DonutChartWidget'
-import MetricsWidget from '../widgets/MetricsWidget'
-import TableWidget from '../widgets/TableWidget'
 
 const DEFAULT_FILTERS: LeaderboardEntriesParams = {
   sort_by: 'total_score',

@@ -16,14 +16,14 @@
 import { proxy } from 'valtio'
 
 import {
-  VendorKnowledgeBaseEntityDetails,
-  VendorAgentVersionDetails,
-  VendorGuardrailVersionDetails,
-  VendorAlias,
   VendorAgentCoreEndpoint,
   VendorAgentCoreEndpointDetails,
+  VendorAgentVersionDetails,
+  VendorAlias,
   VendorEntity,
   VendorEntityType,
+  VendorGuardrailVersionDetails,
+  VendorKnowledgeBaseEntityDetails,
   VendorOriginType,
   VendorSetting,
   VendorVersion,

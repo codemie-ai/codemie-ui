@@ -13,19 +13,19 @@
 // limitations under the License.
 //
 
-import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 import {
-  getChangedKeys,
-  getInitialAssistantFilters,
   checkEmptyFilters,
   createEmptyFilters,
+  FilterKeys,
+  getChangedKeys,
   getFilterStorageKey,
   getFilters,
   getFiltersFromUrl,
+  getInitialAssistantFilters,
   removeFilterValues,
   updateUrlWithFilters,
-  FilterKeys,
   WORKFLOWS_FILTER_KEYS,
 } from '@/utils/filters'
 import storage from '@/utils/storage'

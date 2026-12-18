@@ -13,19 +13,16 @@
 // limitations under the License.
 
 import { act, fireEvent, render, renderHook, screen, waitFor } from '@testing-library/react'
+import type { ReactNode } from 'react'
 import { MemoryRouter } from 'react-router'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
-
 import { assistantsStore } from '@/store/assistants'
 import { navigate } from '@/test-utils/_mock-state'
 import type { HostedApplication } from '@/types/entity/hostedApplication'
-
-import { hostedActions } from '../hostedAccess'
 import HostedApplicationCard from '../HostedApplicationCard'
+import { hostedActions } from '../hostedAccess'
 import { useHostedCardActions } from '../useHostedCardActions'
 import { resetHostedCategoriesRequest } from '../useHostedCategories'
-
-import type { ReactNode } from 'react'
 
 const boundary = vi.hoisted(() => ({
   userId: 'u-1' as string | undefined,

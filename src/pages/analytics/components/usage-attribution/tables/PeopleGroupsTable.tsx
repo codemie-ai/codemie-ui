@@ -27,11 +27,10 @@ import type {
   UaResponse,
   UaTableResponse,
 } from '@/types/usageAttribution'
-
-import { UaColumn, UaTable, nextSort } from './UaTable'
 import { useUaPage, useUaQuery } from '../hooks/useUaQuery'
 import { errorText, formatMoney, formatNumber } from '../utils'
 import { Pill } from '../widgets/Badges'
+import { nextSort, UaColumn, UaTable } from './UaTable'
 
 export const UA_CONDITION_LABELS: Record<UaCondition, string> = {
   project: 'CodeMie project',

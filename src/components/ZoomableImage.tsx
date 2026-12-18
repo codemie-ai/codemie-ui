@@ -14,7 +14,7 @@
 //
 
 import { FC, ReactNode } from 'react'
-import { TransformWrapper, TransformComponent, useControls } from 'react-zoom-pan-pinch'
+import { TransformComponent, TransformWrapper, useControls } from 'react-zoom-pan-pinch'
 
 import CollapseSvg from '@/assets/icons/collapse.svg?react'
 

@@ -23,9 +23,9 @@ import React, {
   useCallback,
   useEffect,
   useImperativeHandle,
+  useMemo,
   useRef,
   useState,
-  useMemo,
 } from 'react'
 
 import { useEscapeKey } from '@/hooks/useEscapeKey'
@@ -35,10 +35,10 @@ import useWorkflowEditor from '@/hooks/useWorkflowEditor'
 import { WorkflowFormValues } from '@/pages/workflows/components/workflowSchema'
 import {
   ExtendedWorkflowExecutionState,
-  WorkflowExecutionStatus,
-  WorkflowIssue,
   isWorkflowAssistantMcpIssue,
   isWorkflowAssistantToolIssue,
+  WorkflowExecutionStatus,
+  WorkflowIssue,
 } from '@/types/entity'
 import { NodeType, WorkflowEdge, WorkflowNode } from '@/types/workflowEditor/base'
 import { cn } from '@/utils/utils'
@@ -49,20 +49,19 @@ import { serialize } from '@/utils/workflowEditor/serialization'
 
 import ConfigPanel, { ConfigPanelRef } from './ConfigPanel'
 import { PanelTabId, TAB_DATA } from './constants'
-import BackwardsEdge from './edges/BackwardsEdge'
 import EditorActions from './EditorActions'
 import EditorBackground from './EditorBackground'
 import EditorControls from './EditorControls'
+import BackwardsEdge from './edges/BackwardsEdge'
 import { WorkflowContext } from './hooks/useWorkflowContext'
 import { useWorkflowEditorExecution } from './hooks/useWorkflowEditorExecution'
 import useWorkflowFieldIssues from './hooks/useWorkflowFieldIssues'
 import useWorkflowIssues from './hooks/useWorkflowIssues'
 import { nodeTypeComponents } from './nodes'
 import { getEdgeStatusClass } from './nodes/common'
+import type { NodeFindings } from './nodes/NodeFindingsCount'
 import Sidebar from './Sidebar'
 import { isFieldSupported } from './utils/visualEditorFieldRegistry'
-
-import type { NodeFindings } from './nodes/NodeFindingsCount'
 
 const edgeTypeComponents = {
   backwards: BackwardsEdge,

@@ -14,7 +14,7 @@
 //
 
 import { act, render, waitFor } from '@testing-library/react'
-import { describe, expect, it, vi, beforeEach } from 'vitest'
+import { beforeEach, describe, expect, it, vi } from 'vitest'
 
 import { A2UI_PROTOCOL_VERSION, CATALOG_ID } from '@/a2ui/config'
 import type { A2uiEnvelope } from '@/a2ui/types'

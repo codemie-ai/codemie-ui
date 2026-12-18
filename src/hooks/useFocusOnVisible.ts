@@ -13,7 +13,7 @@
 // limitations under the License.
 //
 
-import { useEffect, RefObject } from 'react'
+import { RefObject, useEffect } from 'react'
 
 /**
  * Custom hook to automatically focus an input element when a component becomes visible

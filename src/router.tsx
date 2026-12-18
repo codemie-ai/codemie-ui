@@ -13,7 +13,7 @@
 // limitations under the License.
 //
 
-import { createBrowserRouter, Navigate, Outlet, redirect, RouteObject } from 'react-router'
+import { createBrowserRouter, Navigate, Outlet, RouteObject, redirect } from 'react-router'
 
 import SignInPage from '@/authentication/local/SignInPage'
 import SignUpPage from '@/authentication/local/SignUpPage'
@@ -54,8 +54,8 @@ import { APPS_ROOT } from '@/pages/applications/applicationsRoutes'
 import EditHostedApplicationPage from '@/pages/applications/hosted/EditHostedApplicationPage'
 import HostedApplicationDetails from '@/pages/applications/hosted/HostedApplicationDetails'
 import HostedApplicationViewer from '@/pages/applications/hosted/HostedApplicationViewer'
-import { hostedRoutes } from '@/pages/applications/hosted/hostedRoutes'
 import HostedSharePage from '@/pages/applications/hosted/HostedSharePage'
+import { hostedRoutes } from '@/pages/applications/hosted/hostedRoutes'
 import NewHostedApplicationPage from '@/pages/applications/hosted/NewHostedApplicationPage'
 import AssistantChatStartPage from '@/pages/assistants/AssistantChatStartPage'
 import AssistantDetailsPage from '@/pages/assistants/AssistantDetailsPage'
@@ -90,6 +90,7 @@ import NewUserSchedulerPage from '@/pages/schedulers/NewUserSchedulerPage'
 import SchedulerRunDetailsPage from '@/pages/schedulers/SchedulerRunDetailsPage'
 import SchedulerRunHistoryPage from '@/pages/schedulers/SchedulerRunHistoryPage'
 import SchedulersPage from '@/pages/schedulers/SchedulersPage'
+import AdministrationPage from '@/pages/settings/AdministrationPage'
 import ActivityEventsPage from '@/pages/settings/administration/ActivityEventsPage'
 import BudgetsManagementPage from '@/pages/settings/administration/BudgetsManagementPage'
 import CategoriesManagementPage from '@/pages/settings/administration/CategoriesManagementPage'
@@ -98,27 +99,26 @@ import CostCentersManagementPage from '@/pages/settings/administration/CostCente
 import CustomerConfigurationPage from '@/pages/settings/administration/CustomerConfigurationPage'
 import MarketplaceAssistantsPage from '@/pages/settings/administration/MarketplaceAssistantsPage'
 import MarketplaceCleanupPage from '@/pages/settings/administration/MarketplaceCleanupPage'
-import MarketplaceManagementLayout from '@/pages/settings/administration/marketplaceManagement/MarketplaceManagementLayout'
-import MarketplaceSettingsTab from '@/pages/settings/administration/marketplaceManagement/MarketplaceSettingsTab'
 import MarketplaceOverviewPage from '@/pages/settings/administration/MarketplaceOverviewPage'
 import MCPManagementPage from '@/pages/settings/administration/MCPManagementPage'
 import ModelsManagementPage from '@/pages/settings/administration/ModelsManagementPage'
+import MarketplaceManagementLayout from '@/pages/settings/administration/marketplaceManagement/MarketplaceManagementLayout'
+import MarketplaceSettingsTab from '@/pages/settings/administration/marketplaceManagement/MarketplaceSettingsTab'
 import ProjectDetailsPage from '@/pages/settings/administration/ProjectDetailsPage'
-import ProjectsManagementFull from '@/pages/settings/administration/projectsManagement/ProjectsManagementFull'
 import ProvidersCreatePage from '@/pages/settings/administration/ProvidersCreatePage'
 import ProvidersEditPage from '@/pages/settings/administration/ProvidersEditPage'
 import ProvidersManagementPage from '@/pages/settings/administration/ProvidersManagementPage'
 import ProvidersViewPage from '@/pages/settings/administration/ProvidersViewPage'
+import ProjectsManagementFull from '@/pages/settings/administration/projectsManagement/ProjectsManagementFull'
 import UsersManagementPage from '@/pages/settings/administration/UsersManagementPage'
-import AdministrationPage from '@/pages/settings/AdministrationPage'
 import {
+  AwsAgentCoreRuntimeDetailPage,
+  AwsAgentCoreRuntimesListPage,
+  AwsAgentCoreRuntimesSettingsPage,
   AwsAssistantsPage,
-  AwsWorkflowsPage,
   AwsDataSourcesPage,
   AwsGuardrailsPage,
-  AwsAgentCoreRuntimesSettingsPage,
-  AwsAgentCoreRuntimesListPage,
-  AwsAgentCoreRuntimeDetailPage,
+  AwsWorkflowsPage,
 } from '@/pages/settings/aws'
 import ProfilePage from '@/pages/settings/ProfilePage'
 import { SkillTab } from '@/pages/skills/components/SkillsNavigation'

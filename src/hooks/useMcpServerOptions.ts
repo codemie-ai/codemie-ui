@@ -13,7 +13,7 @@
 // limitations under the License.
 //
 
-import { useState, useCallback, useEffect, useMemo } from 'react'
+import { useCallback, useEffect, useMemo, useState } from 'react'
 
 import { mcpStore } from '@/store/mcp'
 import { FilterOption } from '@/types/filters'
@@ -69,7 +69,6 @@ export const useMcpServerOptions = (selectedIds: string[] = []) => {
       cancelled = true
     }
     // resolvedNames intentionally omitted: it only gates already-resolved ids
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [missingKey])
 
   const mcpServerOptions = useMemo(() => {

@@ -14,7 +14,7 @@
 //
 
 import { AutoComplete } from 'primereact/autocomplete'
-import React, { useState, useEffect, useRef, useImperativeHandle, ReactNode } from 'react'
+import React, { ReactNode, useEffect, useImperativeHandle, useRef, useState } from 'react'
 
 import ChevronDownSvg from '@/assets/icons/chevron-down.svg?react'
 import CrossSvg from '@/assets/icons/cross.svg?react'
@@ -22,9 +22,8 @@ import FieldAnnouncer from '@/components/form/FieldAnnouncer'
 import { useInputWidth } from '@/hooks/useInputWidth'
 import { FilterOption } from '@/types/filters'
 import { cn } from '@/utils/utils'
-
-import ptPreset from './ptPreset'
 import TooltipButton from '../../TooltipButton'
+import ptPreset from './ptPreset'
 
 export interface AutocompleteProps {
   id?: string
@@ -123,7 +122,6 @@ const Autocomplete = React.forwardRef<AutoComplete<FilterOption>, AutocompletePr
       const selectedOption = options.find((option) => option.value === value)
       setTextValue(selectedOption?.label ?? (allowNew ? value ?? '' : ''))
       // `options` is deliberately excluded — see the effect below.
-      // eslint-disable-next-line react-hooks/exhaustive-deps
     }, [value, allowNew])
 
     // Options that arrive later (a remote search, or an async options load) may
@@ -133,7 +131,6 @@ const Autocomplete = React.forwardRef<AutoComplete<FilterOption>, AutocompletePr
     useEffect(() => {
       const selectedOption = options.find((option) => option.value === value)
       if (selectedOption) setTextValue(selectedOption.label)
-      // eslint-disable-next-line react-hooks/exhaustive-deps
     }, [options])
 
     const search = (event: { query: string }) => {

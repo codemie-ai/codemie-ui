@@ -27,9 +27,9 @@ import { GuardrailAssignmentSettings } from './GuardrailAssignmentSettings'
 import { useGuardrailAssignmentFormContext } from './hooks/useGuardrailAssignmentFormContext'
 import { GuardrailAssignmentOptions } from './hooks/useGuardrailAssignmentOptions'
 import {
+  GUARDRAIL_ENTITY_FORM_KEYS,
   getItemsPath,
   getSettingsPath,
-  GUARDRAIL_ENTITY_FORM_KEYS,
 } from './utils/guardrailAssignmentUtils'
 
 interface GuardrailAssignmentTabProps {

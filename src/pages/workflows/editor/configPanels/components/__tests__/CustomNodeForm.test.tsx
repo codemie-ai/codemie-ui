@@ -16,7 +16,7 @@
 import { act, render, screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { createRef } from 'react'
-import { describe, it, expect, vi, beforeEach } from 'vitest'
+import { beforeEach, describe, expect, it, vi } from 'vitest'
 
 import { CustomNodeConfiguration, CustomNodeType } from '@/types/workflowEditor/configuration'
 
@@ -86,7 +86,7 @@ describe('CustomNodeForm — onCustomNodeIdChange', () => {
   })
 })
 
-describe('CustomNodeForm.validate � required 0 and false values', () => {
+describe('CustomNodeForm.validate — required 0 and false values', () => {
   const renderWithConfig = async (config: Record<string, unknown>) => {
     mockGetCustomNodeSchema.mockResolvedValue({
       config_schema: {

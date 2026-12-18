@@ -16,7 +16,7 @@
 import { render, screen } from '@testing-library/react'
 import React from 'react'
 import { BrowserRouter } from 'react-router'
-import { describe, it, expect, vi, beforeEach } from 'vitest'
+import { beforeEach, describe, expect, it, vi } from 'vitest'
 
 import HelpPage from '../HelpPage'
 
@@ -110,8 +110,10 @@ vi.mock('valtio', () => ({
   subscribe: vi.fn(),
 }))
 
-vi.mock('@/store', () => ({
+vi.mock('@/store/user', () => ({
   userStore: mockUserStore,
+}))
+vi.mock('@/store/assistants', () => ({
   assistantsStore: mockAssistantsStore,
 }))
 

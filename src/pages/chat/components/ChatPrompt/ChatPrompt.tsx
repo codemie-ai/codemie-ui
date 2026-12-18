@@ -29,7 +29,7 @@ import {
 import { sanitizeMessage } from '@/components/markdown/Markdown.utils'
 import { ButtonSize } from '@/constants'
 import { isImportedConversation } from '@/constants/chatImportSources'
-import { FileMetadata, createFileMetadata, useFileUpload } from '@/hooks/useFileUpload'
+import { createFileMetadata, FileMetadata, useFileUpload } from '@/hooks/useFileUpload'
 import { useTheme } from '@/hooks/useTheme'
 import ChatControls from '@/pages/chat/components/ChatControls'
 import { useAssistantFeatures } from '@/pages/chat/hooks/useAssistantFeatures'
@@ -42,15 +42,16 @@ import { useIsReplyRunning } from '@/pages/chat/hooks/useIsReplyRunning'
 import { usePremiumModelTip } from '@/pages/chat/hooks/usePremiumModelTip'
 import { useToolPermissions } from '@/pages/chat/hooks/useToolPermissions'
 import {
-  resolveActiveAssistantId,
   canSendContextOverride,
+  resolveActiveAssistantId,
 } from '@/pages/chat/utils/resolveActiveAssistant'
-import { assistantsStore, userStore } from '@/store'
 import { appInfoStore } from '@/store/appInfo'
+import { assistantsStore } from '@/store/assistants'
 import { chatGenerationStore } from '@/store/chatGeneration'
 import { chatsStore } from '@/store/chats'
 import { responseReadyStore } from '@/store/responseReady'
 import { sendRefusalStore } from '@/store/sendRefusal'
+import { userStore } from '@/store/user'
 import type { CodeMinionPromptMode } from '@/utils/codeminionChat'
 import { collectDecidableSteps } from '@/utils/thoughtTree'
 import toaster from '@/utils/toaster'

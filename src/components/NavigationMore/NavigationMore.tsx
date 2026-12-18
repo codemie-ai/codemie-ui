@@ -14,21 +14,21 @@
 //
 
 import {
-  useFloating,
-  offset,
-  flip,
-  shift,
-  autoPlacement,
-  useDismiss,
-  useInteractions,
-  useClick,
-  useMergeRefs,
-  FloatingPortal,
-  FloatingFocusManager,
   Alignment,
+  autoPlacement,
+  FloatingFocusManager,
+  FloatingPortal,
+  flip,
+  offset,
   Placement,
+  shift,
+  useClick,
+  useDismiss,
+  useFloating,
+  useInteractions,
+  useMergeRefs,
 } from '@floating-ui/react'
-import React, { memo, MouseEventHandler, useId, useRef, useState } from 'react'
+import React, { MouseEventHandler, memo, useId, useRef, useState } from 'react'
 import { Link } from 'react-router'
 
 import InfoSvg from '@/assets/icons/info.svg?react'

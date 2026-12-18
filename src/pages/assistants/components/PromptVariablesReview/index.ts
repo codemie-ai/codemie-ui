@@ -13,5 +13,5 @@
 // limitations under the License.
 //
 
-export { PromptVariablesReview } from './PromptVariablesReview'
 export type { PromptVariable } from '@/types/entity/assistant'
+export { PromptVariablesReview } from './PromptVariablesReview'

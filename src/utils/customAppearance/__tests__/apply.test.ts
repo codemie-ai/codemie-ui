@@ -13,9 +13,9 @@
 // limitations under the License.
 //
 
-import { describe, it, expect } from 'vitest'
+import { describe, expect, it } from 'vitest'
 
-import { applyOverrides, clearOverrides, CUSTOM_COLOR_VARIABLES } from '../apply'
+import { applyOverrides, CUSTOM_COLOR_VARIABLES, clearOverrides } from '../apply'
 import { runRules } from '../engine'
 import { PRESETS } from '../presets'
 

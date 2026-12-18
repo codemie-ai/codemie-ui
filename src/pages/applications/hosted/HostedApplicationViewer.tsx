@@ -22,9 +22,9 @@ import Spinner from '@/components/Spinner'
 import {
   type HostedLaunch,
   type HostedLaunchAt,
-  hostedApplicationsStore as store,
   hostedAuthenticationGeneration,
   hostedErrorMessage,
+  hostedApplicationsStore as store,
 } from '@/store/hostedApplications'
 import type { HostedApplication } from '@/types/entity/hostedApplication'
 import { createHostedFrame, type HostedFrame } from '@/utils/hostedApplicationFrame'
@@ -43,10 +43,9 @@ import {
   isHostedPath,
   openedByCodeMie,
 } from '@/utils/hostedApplicationWindows'
-
+import HostedViewerActions from './HostedViewerActions'
 import { canOpen, isManager, isSuspended } from './hostedAccess'
 import { hostedRoutes } from './hostedRoutes'
-import HostedViewerActions from './HostedViewerActions'
 import { useHostedCardActions } from './useHostedCardActions'
 import { hostedApplicationsOff, useHostedFeatureRedirect } from './useHostedFeatureRedirect'
 

@@ -13,7 +13,7 @@
 // limitations under the License.
 //
 
-import { useEffect, useState, useRef, forwardRef, useImperativeHandle } from 'react'
+import { forwardRef, useEffect, useImperativeHandle, useRef, useState } from 'react'
 
 import { useNewIntegrationPopup } from '@/hooks/useNewIntegrationPopup'
 import NewIntegrationPopup from '@/pages/integrations/components/NewIntegrationPopup'
@@ -26,9 +26,8 @@ import {
 import { extractToolkitSettings } from '@/utils/toolkit'
 import { ConfigurationUpdate } from '@/utils/workflowEditor'
 import { generateActorID, shouldReuseActorId } from '@/utils/workflowEditor/helpers/states'
-
-import CommonStateFields, { CommonStateFieldsRef } from './CommonStateFields'
 import { useWorkflowContext } from '../hooks/useWorkflowContext'
+import CommonStateFields, { CommonStateFieldsRef } from './CommonStateFields'
 import ConfigAccordion from './components/ConfigAccordion'
 import TabFooter from './components/TabFooter'
 import ToolForm, { ToolFormRef } from './components/ToolForm'

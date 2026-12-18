@@ -14,11 +14,11 @@
 //
 
 import { act, fireEvent, screen, waitFor } from '@testing-library/react'
-import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 import { favoritesStore } from '@/store/favorites'
 import { preferencesStore } from '@/store/preferences'
-import { renderPage, mockAPI } from '@/test-utils/integration'
+import { mockAPI, renderPage } from '@/test-utils/integration'
 import { requestUrl } from '@/test-utils/requestUrl'
 
 const createAssistantFixture = (overrides: Record<string, unknown> = {}) => ({

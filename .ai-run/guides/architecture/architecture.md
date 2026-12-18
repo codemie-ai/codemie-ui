@@ -177,7 +177,7 @@ and is spread into the root children array (`src/router.tsx::routes`).
 
 1. **Types** — `src/types/entity/<feature>.ts` — define request/response interfaces.
 2. **Constants** — add route IDs to `src/constants/routes.ts`; other magic values to `src/constants/<feature>.ts`.
-3. **Store** — `src/store/<feature>.ts` — export `proxy<FeatureStoreType>(…)`. Add to `src/store/index.ts`.
+3. **Store** — `src/store/<feature>.ts` — export `proxy<FeatureStoreType>(…)`. Import it from that module (`@/store/<feature>`); there is no store barrel.
 4. **Pages** — follow the feature folder convention above.
 5. **Routes** — add `const <feature>Routes: RouteObject[]` in `src/router.tsx`; spread into root children.
 6. **Navigation** — add entry to `src/components/Navigation/Navigation.tsx`.
@@ -209,7 +209,7 @@ and is spread into the root children array (`src/router.tsx::routes`).
 | Read global state via `useSnapshot(store)` | Directly read or subscribe to the mutable proxy in JSX |
 | Keep components under 300 lines; extract sub-components | Build monolithic page components |
 | Use `??` for defaults | Use `\|\|` which coerces empty strings and zero |
-| Use single quotes for strings | Use double quotes (ESLint enforces single quotes) |
+| Use single quotes for strings | Use double quotes (Prettier enforces single quotes) |
 | Store route IDs as constants in `src/constants/routes.ts` | Hardcode path strings at call sites |
 | Use feature-scoped `goBack*` utilities on create/edit pages | Call `navigate(-1)` directly — breaks on refresh |
 | Put business rules in store methods | Put domain logic in components or utils |

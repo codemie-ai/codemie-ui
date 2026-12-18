@@ -13,7 +13,7 @@
 // limitations under the License.
 //
 
-import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 import { CHAT_POLL_INTERVAL_MS, MAX_CHAT_POLL_ATTEMPTS } from '@/constants/chats'
 import {

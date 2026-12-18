@@ -14,7 +14,7 @@
 //
 
 import { act, renderHook } from '@testing-library/react'
-import { describe, it, expect, vi, type Mock } from 'vitest'
+import { describe, expect, it, type Mock, vi } from 'vitest'
 
 import { SubmitResponse, useMissingIntegrationsModal } from '../useMissingIntegrationsModal'
 

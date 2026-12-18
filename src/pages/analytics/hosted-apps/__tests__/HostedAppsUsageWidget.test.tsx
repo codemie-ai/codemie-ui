@@ -19,7 +19,7 @@ import { MemoryRouter } from 'react-router'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 import { analyticsStore } from '@/store/analytics'
-import { ColumnType, TimePeriod, type TabularResponse } from '@/types/analytics'
+import { ColumnType, type TabularResponse, TimePeriod } from '@/types/analytics'
 
 import HostedAppsUsageWidget from '../HostedAppsUsageWidget'
 

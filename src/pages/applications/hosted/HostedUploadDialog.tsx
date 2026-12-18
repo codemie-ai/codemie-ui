@@ -12,13 +12,13 @@
 // See the License for the specific language governing permissions and
 // limitations under the License.
 
-import { useId, useEffect, useRef, useState } from 'react'
+import { useEffect, useId, useRef, useState } from 'react'
 
 import Button from '@/components/Button'
 import Select from '@/components/form/Select'
 import Popup from '@/components/Popup'
 import { useUnsavedChanges } from '@/hooks/useUnsavedChangesWarning'
-import { hostedApplicationsStore as store, hostedErrorMessage } from '@/store/hostedApplications'
+import { hostedErrorMessage, hostedApplicationsStore as store } from '@/store/hostedApplications'
 import type { HostedTransferProgress as Progress } from '@/store/utils/hostedApplicationUpload'
 import type { HostedApplication, HostedVersion } from '@/types/entity/hostedApplication'
 

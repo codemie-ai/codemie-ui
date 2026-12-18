@@ -20,9 +20,9 @@
  */
 
 export { createStateAction } from './createState'
-export { updateStateConfigurationAction, type ConfigurationUpdate } from './updateState'
-export { removeStateAction } from './removeState'
 export { duplicateStateAction } from './duplicateState'
 export { makeStateIterableAction } from './makeStateIterable'
 export { makeStateNonIterableAction } from './makeStateNonIterable'
+export { removeStateAction } from './removeState'
+export { type ConfigurationUpdate, updateStateConfigurationAction } from './updateState'
 export { saveNodeMetadata, saveStatesToMetaState } from './utils'

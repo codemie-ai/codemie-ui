@@ -14,14 +14,11 @@
 //
 
 import { fireEvent, render, screen, within } from '@testing-library/react'
+import type { ReactNode } from 'react'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
-
 import { FEATURE_FLAGS } from '@/constants/featureFlags'
 import type { AnalyticsQueryParams } from '@/types/analytics'
-
 import CLIInsightsTab from '../CLIInsightsTab'
-
-import type { ReactNode } from 'react'
 
 const flags = vi.hoisted(() => ({ usageAttribution: [false, true] as [boolean, boolean] }))
 

@@ -20,9 +20,9 @@ import DataSourceStatus from './DataSourceStatus'
 import DataSourceTypeSelector from './DataSourceTypeSelector'
 
 export {
-  DataSourceStatus,
   DataSourceActions,
-  DataSourceFilters,
-  DataSourceTypeSelector,
   DataSourceDetails,
+  DataSourceFilters,
+  DataSourceStatus,
+  DataSourceTypeSelector,
 }

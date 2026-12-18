@@ -15,7 +15,7 @@
 
 import { cleanup, render, screen } from '@testing-library/react'
 import { useRef } from 'react'
-import { afterEach, describe, it, expect } from 'vitest'
+import { afterEach, describe, expect, it } from 'vitest'
 
 import { useFocusReturn } from '../useFocusReturn'
 

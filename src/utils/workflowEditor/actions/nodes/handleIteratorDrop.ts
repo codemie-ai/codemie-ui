@@ -23,7 +23,7 @@
 
 import { NodePositionChange } from '@xyflow/react'
 
-import { WorkflowNode, NodeTypes } from '@/types/workflowEditor/base'
+import { NodeTypes, WorkflowNode } from '@/types/workflowEditor/base'
 import { WorkflowConfiguration } from '@/types/workflowEditor/configuration'
 import toaster from '@/utils/toaster'
 import { isIteratorNode } from '@/utils/workflowEditor/helpers/nodes'

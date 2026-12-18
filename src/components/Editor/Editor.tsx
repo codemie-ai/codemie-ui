@@ -18,7 +18,7 @@ import { Editor as PrimeReactEditor } from 'primereact/editor'
 import { forwardRef, useEffect, useImperativeHandle, useMemo, useRef } from 'react'
 import { useSnapshot } from 'valtio'
 
-import { assistantsStore } from '@/store'
+import { assistantsStore } from '@/store/assistants'
 import { chatsStore } from '@/store/chats'
 import { cn } from '@/utils/utils'
 

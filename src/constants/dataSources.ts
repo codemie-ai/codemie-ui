@@ -13,7 +13,7 @@
 // limitations under the License.
 //
 
-import type { SchedulePreset, SchedulePresetOption, CronExample } from '@/types/entity/dataSource'
+import type { CronExample, SchedulePreset, SchedulePresetOption } from '@/types/entity/dataSource'
 
 export const INDEX_TYPE_SUMMARY = 'summary'
 export const INDEX_TYPE_CODE = 'code'

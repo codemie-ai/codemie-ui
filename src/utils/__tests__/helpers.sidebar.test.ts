@@ -13,7 +13,7 @@
 // limitations under the License.
 //
 
-import { describe, it, expect, beforeEach } from 'vitest'
+import { beforeEach, describe, expect, it } from 'vitest'
 
 import { appInfoStore } from '@/store/appInfo'
 import { getSidebarMaxWidthClass, getSidebarOffsetClass } from '@/utils/helpers'

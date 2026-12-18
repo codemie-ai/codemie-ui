@@ -14,22 +14,22 @@
 //
 
 import {
-  Chart as ChartJS,
-  CategoryScale,
-  LinearScale,
   BarElement,
+  CategoryScale,
+  Chart as ChartJS,
+  ChartOptions,
+  Legend,
+  LinearScale,
   Title,
   Tooltip,
-  Legend,
-  ChartOptions,
 } from 'chart.js'
-import { FC, useEffect, useState, useMemo, ReactNode } from 'react'
+import { FC, ReactNode, useEffect, useMemo, useState } from 'react'
 import { Bar } from 'react-chartjs-2'
 import { useSnapshot } from 'valtio'
 
 import { ABSENT_VALUE_MARKER } from '@/constants'
 import { analyticsStore } from '@/store/analytics'
-import type { TabularMetricType, TabularResponse, AnalyticsQueryParams } from '@/types/analytics'
+import type { AnalyticsQueryParams, TabularMetricType, TabularResponse } from '@/types/analytics'
 import { toSeriesPoint } from '@/utils/analyticsFormatters'
 import { generateChartColors } from '@/utils/chartColors'
 import { getTailwindColor } from '@/utils/tailwindColors'

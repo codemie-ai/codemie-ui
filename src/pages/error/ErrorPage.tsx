@@ -14,7 +14,7 @@
 //
 
 import { FC } from 'react'
-import { useRouteError, isRouteErrorResponse, useNavigate } from 'react-router'
+import { isRouteErrorResponse, useNavigate, useRouteError } from 'react-router'
 
 import NotFoundError from './components/NotFoundError'
 import RuntimeError from './components/RuntimeError'

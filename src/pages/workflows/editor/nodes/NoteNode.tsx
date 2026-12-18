@@ -13,7 +13,7 @@
 // limitations under the License.
 //
 
-import React, { useState, useRef, useEffect } from 'react'
+import React, { useEffect, useRef, useState } from 'react'
 
 import ActionDeleteSvg from '@/assets/icons/delete.svg?react'
 import Button from '@/components/Button'

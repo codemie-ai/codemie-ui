@@ -38,14 +38,13 @@ import type {
   RepositoryRow,
 } from '@/types/cliAnalytics'
 import { DefinitionTypes } from '@/types/table'
-
-import { AmountCost } from './SessionCostValue'
-import SessionsView from './SessionsView'
 import AnalyticsWidget from '../../AnalyticsWidget'
 import MetricCard, { METRIC_VALUE_CLASS_NAME } from '../../widgets/MetricCard'
 import { buildRepoMetrics, formatLines, linesTitle } from '../format'
 import { useCliAnalyticsBranches } from '../hooks/useCliAnalyticsBranches'
 import { useCliAnalyticsProjectRepositories } from '../hooks/useCliAnalyticsProjectRepositories'
+import { AmountCost } from './SessionCostValue'
+import SessionsView from './SessionsView'
 
 type SessionScope = {
   projectName?: string
@@ -453,7 +452,6 @@ const RepositoriesDrilldownModal: FC<Props> = ({ project, filters, onClose }) =>
     const current = stack[activeIndex]
     if (body && current) body.scrollTop = bodyScrollPositions.current.get(current.id) ?? 0
     // Only a level change moves the body; pagination or data updates must not reset it.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [activeIndex])
 
   const addChild = useCallback(

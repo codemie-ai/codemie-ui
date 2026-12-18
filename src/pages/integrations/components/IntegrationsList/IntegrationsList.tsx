@@ -57,8 +57,8 @@ import {
 } from '../../utils/integrationFilters'
 import IntegrationDeleteWarning from '../IntegrationDeleteWarning'
 import IntegrationRowActionsCell from '../IntegrationRowActionsCell'
-import IntegrationsFilters, { SCOPE_HINT, SCOPE_NOTICE } from './IntegrationsFilters'
 import { renderIntegrationStateCell } from '../IntegrationStateBadge/renderIntegrationStateCell'
+import IntegrationsFilters, { SCOPE_HINT, SCOPE_NOTICE } from './IntegrationsFilters'
 
 const NAME_ID_PREFIX = 'integration-name'
 

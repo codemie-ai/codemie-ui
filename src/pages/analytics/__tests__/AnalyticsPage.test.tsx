@@ -14,11 +14,10 @@
 //
 
 import { act, render, screen, waitFor } from '@testing-library/react'
-import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 import { useFeatureFlag } from '@/hooks/useFeatureFlags'
-import { userStore } from '@/store'
-import { userStore as realUserStore } from '@/store/user'
+import { userStore as realUserStore, userStore } from '@/store/user'
 import {
   AnalyticsDashboard as AnalyticsDashboardType,
   type AnalyticsQueryParams,
@@ -59,7 +58,7 @@ const { mockUserStore } = vi.hoisted(() => ({
   },
 }))
 
-vi.mock('@/store', () => ({
+vi.mock('@/store/user', () => ({
   userStore: mockUserStore,
 }))
 

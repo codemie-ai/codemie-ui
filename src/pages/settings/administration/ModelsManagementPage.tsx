@@ -25,22 +25,22 @@ import { adminModelsStore } from '@/store/adminModels'
 import { AdminModel } from '@/types/entity/adminModel'
 import { ModelStatus } from '@/types/entity/configuration'
 import { ColumnDefinition, DefinitionTypes } from '@/types/table'
-import { PROVIDER_LABELS, formatCost } from '@/utils/modelCatalog'
+import { formatCost, PROVIDER_LABELS } from '@/utils/modelCatalog'
 import { cn } from '@/utils/utils'
 
 import GlobalDefaultSelector from './components/GlobalDefaultSelector'
 import ModelNameCell from './components/ModelNameCell'
 import ModelRowActions from './components/ModelRowActions'
-import ModelsBulkActions from './components/ModelsBulkActions'
-import ModelsManagementFilters from './components/ModelsManagementFilters'
 import ModelStatusBadge from './components/ModelStatusBadge'
 import ModelStatusSelector from './components/ModelStatusSelector'
+import ModelsBulkActions from './components/ModelsBulkActions'
+import ModelsManagementFilters from './components/ModelsManagementFilters'
 import RetireModelModal from './components/RetireModelModal'
 import { useModelsSettingsDraft } from './hooks/useModelsSettingsDraft'
 import {
+  filterAdminModels,
   MODELS_FILTERS_INITIAL_STATE,
   ModelsFilters,
-  filterAdminModels,
   paginateModels,
 } from './utils/modelsFilters'
 import { isModelStatusEditable } from './utils/modelsSettingsDraft'

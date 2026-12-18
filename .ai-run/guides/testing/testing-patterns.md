@@ -1,6 +1,6 @@
 # Testing Patterns — CodeMie UI
 
-> Vitest 5 + React Testing Library. Two test projects: `unit` and `integration`.
+> Vitest 5 + React Testing Library. Three test projects: `jsdom`, `node` and `integration`.
 
 ---
 
@@ -27,15 +27,43 @@ src/pages/settings/administration/
 
 | File pattern | Project | What it runs |
 |---|---|---|
-| `*.test.tsx` | `unit` | Single-component isolation |
-| `*.integration.test.tsx` | `integration` | Component → Store → API → UI chain |
+| `*.test.ts`, `*.test.tsx` | `jsdom` | Components, hooks and stores in jsdom, in isolation |
+| `*.node.test.ts` | `node` | DOM-free logic in plain Node |
+| `*.integration.test.tsx` | `integration` | Full app via `renderPage`: Component → Store → API → UI chain |
 
-Projects config: `test.projects` in `vite.config.ts` — two projects with separate setup files.
+Projects config: `test.projects` in `vite.config.ts`.
+
+A `*.node.test.ts` must not touch `window` or `document`, at import or at runtime. If the code under
+test, or anything it imports, reads `window` when it loads, keep the test in `jsdom` as `*.test.ts`.
 
 ### Setup Files
 
-- **Unit** — loads `setupTests.tsx` + `setupTests.unit.ts` (mocks `useSnapshot` and `@/utils/api`)
-- **Integration** — loads `setupTests.tsx` only (valtio and real fetch are never mocked)
+- **jsdom** and **node** — load `setupTests.sharedModules.ts` + `setupTests.tsx` + `setupTests.unit.ts`
+  (mocks `useSnapshot`, `@/utils/api` and `@/utils/storage`)
+- **integration** — loads `setupTests.tsx` + `setupTests.integration.ts` (real Valtio and stores; only
+  `fetch` is stubbed)
+
+### Shared Workers (`isolate: false`)
+
+`jsdom` and `node` run with `isolate: false`: a worker keeps the modules it has loaded and reuses
+them for the next test file instead of importing everything again. `integration` keeps isolation on.
+
+`src/setupTests.sharedModules.ts` makes the reuse safe:
+
+- it invalidates loaded modules that depend on a `vi.mock` target, so a file never gets modules
+  bound to the mocks of the file that loaded them first;
+- after each file it resets the document (title, `head`, `body`, `<html>` and `<body>` attributes),
+  switches back to real timers, and undoes `vi.stubGlobal`, `vi.stubEnv` and clipboard stubs.
+
+Anything else carries over to the next file in the same worker. A test must not leave behind:
+
+- module-level store state changed outside a `beforeEach` reset;
+- DOM appended outside `render` (e.g. `document.body.appendChild`) without removing it;
+- globals or prototypes patched by assignment and never restored — use `vi.stubGlobal` /
+  `vi.spyOn`, or restore in `afterEach`.
+
+The file relies on Vitest internals (`globalThis.__vitest_mocker__`), checked against Vitest 5.0.2.
+After a Vitest upgrade, recheck it if tests start seeing another file's mocks.
 
 `SettingsLayout` and `useVueRouter` are mocked globally in `setupTests.tsx`; do not re-mock them in individual test files.
 
@@ -44,13 +72,23 @@ Projects config: `test.projects` in `vite.config.ts` — two projects with separ
 ## Running Tests
 
 ```bash
-npm run test:unit:slnt          # unit tests only
-npm run test:integration:slnt   # integration tests only
-npm test                   # all tests
-npm test -- --watch        # watch mode
-npm run test:coverage      # with coverage report
+npm run test:unit:slnt          # jsdom + node projects
+npm run test:integration:slnt   # integration project
+npm test                        # all projects
+npm test -- --watch             # watch mode
+npm run test:coverage           # jsdom + node with coverage, then integration without
+npx vitest run --project node   # one project
 npm test -- ProvidersManagementPage.integration  # single file
 ```
+
+- **Output**: `silent: 'passed-only'` prints console output only for failing tests. When the
+  `CLAUDECODE` or `AI_AGENT` environment variable is set, Vitest switches to its quiet `agent`
+  reporter; pass `--reporter=default` to see the usual output.
+- **Module cache**: `fsModuleCache: true` keeps compiled modules in `node_modules/.vitest-cache`, so
+  local reruns start faster. If results look stale, run `npx vitest --clearCache`.
+- **Order**: test files run shuffled (`sequence.shuffle.files`); the seed is printed at the start of
+  the run.
+- **Coverage**: v8 provider, collected for `jsdom` and `node` only; `integration` runs without it.
 
 ---
 
@@ -204,6 +242,17 @@ Assert with `expect(navigate).toHaveBeenCalledWith(path)` instead of checking th
 
 ---
 
+## Keeping Tests Fast
+
+| DON'T | DO |
+|---|---|
+| Wait with a real `setTimeout` / sleep | `vi.useFakeTimers()` and advance them, or `waitFor` on the real condition |
+| `vi.useFakeTimers({ shouldAdvanceTime: true })` with a default `userEvent` | `userEvent.setup({ advanceTimers: vi.advanceTimersByTime })` |
+| `vi.resetModules()` and re-import `@/router` in every test | Import once at module level; reset only the state the test changes |
+| Import a store from `@/store` | Import from `@/store/<name>`; the `@/store` barrel no longer exists |
+
+---
+
 ## Query Priority
 
 Prefer role-based queries — they verify element type AND visible label simultaneously.
@@ -262,7 +311,8 @@ await userEvent.click(within(row).getByTestId('actions-menu'))
 
 | Symptom | Cause | Fix |
 |---|---|---|
-| Test passes in isolation, fails in suite | Missing `afterEach(cleanup)` | Add `afterEach(cleanup)` |
+| Test passes in isolation, fails in the full run or only in some file orders | State leaked from an earlier file in the same worker (`isolate: false`) | See § Tests Failing in CI but Passing Locally, step 4 |
+| `ReferenceError: window is not defined` (or `document`) in a `*.node.test.ts` | The test or a module it imports reads `window` / `document` | Rename it to `*.test.ts` so it runs in `jsdom` |
 | Store returns `null` instead of mocked data | Wrong URL or method in `mockAPI` | Check exact URL + method in store file |
 | `v1/assistants` mock matches `v1/assistants/user` | Prefix match stops at `?`, not `/` | Use exact sub-path in `mockAPI` |
 | GET with params not matching | Params object not passed as 4th arg | `mockAPI('GET', 'url', data, { page: 0 })` |
@@ -283,15 +333,21 @@ await userEvent.click(within(row).getByTestId('actions-menu'))
 When the user reports this or pastes a CI `test:coverage` log:
 
 1. Take the failing tests from the `FAIL` lines at the end of the log.
-2. If the error is `Test timed out in 5000ms` (often followed on the retry by "Found multiple
+2. If the error is `Test timed out in …ms` (often followed on the retry by "Found multiple
    elements"), run only that file with coverage:
-   `npx vitest run --coverage --project <unit|integration> <path>`.
+   `npx vitest run --coverage --project <jsdom|node|integration> <path>`.
 3. Passes locally → it is coverage overhead in CI. Raise `CI_COVERAGE_TEST_TIMEOUT_MS` in
    `vite.config.ts`; do not rewrite the test.
-4. Fails locally, fails on every CI run, or fails on an assertion rather than a timeout → the
-   timeout is not the cause. Debug it; a common cause is a mock changed with `mockReturnValue`
+4. Fails on an assertion and passes when run alone → likely an order-dependent leak: `jsdom` and
+   `node` reuse workers across files (`isolate: false`), so an earlier file can leave state behind.
+   Reproduce with the CI order in one worker, using the seed printed at the start of the CI log:
+   `npx vitest run --project <jsdom|node> --sequence.seed=<n> --maxWorkers=1`. If it fails, bisect
+   the files that ran before it: run the failing file with half of them, then narrow down. Fix the
+   leaking file (§ Shared Workers), or extend the shared reset in `src/setupTests.sharedModules.ts`
+   when the state is something any file may touch.
+5. Fails locally on every run → debug it; a common cause is a mock changed with `mockReturnValue`
    inside a test instead of reset in `beforeEach`.
 
-The worker cap (`maxWorkers` in `vite.config.ts`), the unit-only coverage pass and the timeout
+The worker cap (`maxWorkers` in `vite.config.ts`), the jsdom + node-only coverage pass and the timeout
 are explained in `README.md` § Test workers and timeouts. Do not remove the cap to speed up a
 local run; pass `--maxWorkers` on the command line instead.

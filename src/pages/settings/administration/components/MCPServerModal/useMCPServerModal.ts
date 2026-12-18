@@ -23,7 +23,7 @@ import { MCPConfig, MCPConfigRequest } from '@/types/entity/mcp'
 import toaster from '@/utils/toaster'
 import { copyToClipboard } from '@/utils/utils'
 
-import { mcpServerSchema, MCPServerFormData } from '../mcpServerValidation'
+import { MCPServerFormData, mcpServerSchema } from '../mcpServerValidation'
 import {
   getDefaultFormValues,
   getFormValuesFromServer,
@@ -107,7 +107,7 @@ export const useMCPServerModal = ({
     try {
       const parsed = JSON.parse(serverConfig || '{}')
       setValue('serverConfig', JSON.stringify(parsed, null, 2))
-    } catch (error) {
+    } catch {
       // Invalid JSON - ignore
     }
   }

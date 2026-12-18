@@ -15,13 +15,13 @@
 
 import { render, screen, waitFor } from '@testing-library/react'
 import React from 'react'
-import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 import { AssistantType } from '@/constants/assistants'
 import { FEATURE_FLAGS } from '@/constants/featureFlags'
 import { mockRouterState } from '@/hooks/__mocks__/useVueRouter'
-import { assistantsStore } from '@/store'
 import { appInfoStore } from '@/store/appInfo'
+import { assistantsStore } from '@/store/assistants'
 
 import EditAssistantPage from '../EditAssistantPage'
 

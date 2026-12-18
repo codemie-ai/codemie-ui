@@ -16,16 +16,15 @@ import { useCallback, useEffect, useRef, useState } from 'react'
 
 import { ChatListItem } from '@/types/entity/conversation'
 
-import { FocusedChatSidebarViewModel, ChatSidebarLocation } from './chatSidebarListsHelpers'
+import { ChatSidebarLocation, FocusedChatSidebarViewModel } from './chatSidebarListsHelpers'
 import {
   expandSectionForLocation,
   FocusedNavigationSection,
   getFocusedNavigationSection,
   getFocusedView,
 } from './chatSidebarSectionsHelpers'
-import { setPersistedSidebarSection } from './useChatSidebarSectionPersistence'
-
 import type { FocusedView } from './focusedChatSidebarHelpers'
+import { setPersistedSidebarSection } from './useChatSidebarSectionPersistence'
 
 type PrimarySection = 'pinned' | 'recent' | 'workflow-runs' | 'folders'
 

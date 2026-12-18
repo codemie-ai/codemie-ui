@@ -691,7 +691,7 @@ describe('ChatPage', () => {
     })
 
     it('takes supports_files from the assistant detail when the record carries none', async () => {
-      const { assistantsStore } = await import('@/store')
+      const { assistantsStore } = await import('@/store/assistants')
       const getAssistant = vi.spyOn(assistantsStore, 'getAssistant').mockResolvedValue({
         id: 'minion-1',
         file_attachment_enabled: null,

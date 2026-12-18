@@ -13,7 +13,7 @@
 // limitations under the License.
 //
 
-import { forwardRef, useRef, useEffect } from 'react'
+import { forwardRef, useEffect, useRef } from 'react'
 
 import AIFieldSvg from '@/assets/icons/ai-field.svg?react'
 import ActionDeleteSvg from '@/assets/icons/delete-filled.svg?react'

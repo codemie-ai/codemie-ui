@@ -24,15 +24,14 @@ import type {
   UaTableResponse,
 } from '@/types/usageAttribution'
 import { cn } from '@/utils/utils'
-
-import PeopleGroupsTable from './PeopleGroupsTable'
-import { UaColumn, UaTable, nextSort } from './UaTable'
 import AnalyticsWidget from '../../AnalyticsWidget'
 import { useUaPage, useUaQuery } from '../hooks/useUaQuery'
 import { errorText, formatMoney, formatNumber } from '../utils'
 import { Pill } from '../widgets/Badges'
 import PeopleSummaryTiles from '../widgets/PeopleSummaryTiles'
 import SearchBox from '../widgets/SearchBox'
+import PeopleGroupsTable from './PeopleGroupsTable'
+import { nextSort, UaColumn, UaTable } from './UaTable'
 
 type GroupBy = Exclude<UaPeopleGroupBy, 'none'>
 

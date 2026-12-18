@@ -14,7 +14,7 @@
 //
 
 import { render } from '@testing-library/react'
-import { describe, it, expect, vi, beforeEach } from 'vitest'
+import { beforeEach, describe, expect, it, vi } from 'vitest'
 
 import { MCP_SETTINGS_TYPE_LABEL } from '@/constants/settings'
 
@@ -32,7 +32,7 @@ vi.mock('@/components/form/Select', () => ({
   },
 }))
 
-vi.mock('@/store', () => ({ userStore: { user: null } }))
+vi.mock('@/store/user', () => ({ userStore: { user: null } }))
 vi.mock('@/utils/user', () => ({ isUserProjectAdmin: () => false }))
 
 const baseProps = {

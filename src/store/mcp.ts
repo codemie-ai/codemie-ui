@@ -20,7 +20,7 @@
 
 import { proxy } from 'valtio'
 
-import { MCP_DEFAULT_PAGE, MCP_DEFAULT_PER_PAGE, MCP_DEFAULT_FILTERS } from '@/constants/mcp'
+import { MCP_DEFAULT_FILTERS, MCP_DEFAULT_PAGE, MCP_DEFAULT_PER_PAGE } from '@/constants/mcp'
 import { Pagination } from '@/types/common'
 import { MCPConfig, MCPConfigRequest, MCPFilters, MCPTestResult } from '@/types/entity/mcp'
 import { SortState } from '@/types/table'

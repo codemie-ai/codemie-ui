@@ -29,7 +29,7 @@ vi.mock('valtio', async (importOriginal) => ({
   useSnapshot: (store: unknown) => store,
 }))
 
-vi.mock('@/store', () => ({
+vi.mock('@/store/assistants', () => ({
   assistantsStore: { availableToolkits: [{ toolkit: 'any' }], getAssistantToolkits: vi.fn() },
 }))
 

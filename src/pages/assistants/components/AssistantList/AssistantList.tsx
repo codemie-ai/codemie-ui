@@ -22,13 +22,12 @@ import { ASSISTANT_TEMPLATE_DETAILS } from '@/constants/routes'
 import { useAnnouncementQueue } from '@/hooks/useAnnouncementQueue'
 import { useVueRouter } from '@/hooks/useVueRouter'
 import { useAssistants } from '@/pages/assistants/hooks/useAssistants'
-import { userStore } from '@/store'
 import { favoritesStore } from '@/store/favorites'
+import { userStore } from '@/store/user'
 import { Assistant } from '@/types/entity/assistant'
 import { pluralize } from '@/utils/helpers'
-
-import AssistantGrid from './AssistantGrid/AssistantGrid'
 import { getAssistantRoute } from '../../utils/getAssistantLink'
+import AssistantGrid from './AssistantGrid/AssistantGrid'
 
 interface AssistantsListProps {
   exportAssistant?: (assistant: Assistant) => void
@@ -99,7 +98,7 @@ const AssistantsList: React.FC<AssistantsListProps> = ({
     }
     // totalCount is left out of the deps: the store write that updates it renders before the
     // searchVersion bump, so including it would announce the same search twice.
-  }, [searchVersion]) // eslint-disable-line react-hooks/exhaustive-deps
+  }, [searchVersion])
 
   const showAssistant = (assistant) => {
     if (isTemplate) {

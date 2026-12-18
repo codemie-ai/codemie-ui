@@ -82,10 +82,7 @@ vi.mock('@/assets/icons/cross.svg?react', () => ({
 }))
 
 const mockOnHide = vi.fn()
-const getDelayedEmptyAssistants = () =>
-  new Promise<never[]>((resolve) => {
-    setTimeout(resolve, 500, [])
-  })
+const getPendingAssistants = () => new Promise<never[]>(() => {})
 
 afterEach(() => {
   cleanup()
@@ -210,7 +207,7 @@ describe('StartNewChatModal', () => {
   })
 
   it('shows skeleton rows while search is in progress', async () => {
-    vi.mocked(assistantsStore).getAllAssistantsOptions = vi.fn(getDelayedEmptyAssistants)
+    vi.mocked(assistantsStore).getAllAssistantsOptions = vi.fn(getPendingAssistants)
 
     render(<StartNewChatModal isVisible={true} onHide={mockOnHide} />)
 

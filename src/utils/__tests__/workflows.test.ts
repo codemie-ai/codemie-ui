@@ -13,7 +13,7 @@
 // limitations under the License.
 //
 
-import { describe, it, expect, vi, afterEach } from 'vitest'
+import { afterEach, describe, expect, it, vi } from 'vitest'
 
 import { ToolkitType } from '@/constants/assistants'
 import { AssistantToolkit, Tool } from '@/types/entity/assistant'

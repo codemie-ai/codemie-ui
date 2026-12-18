@@ -37,7 +37,7 @@ vi.mock('../ConversationCard', () => ({
   default: () => <section>Conversations Management</section>,
 }))
 vi.mock('../ThemeToggle', () => ({ default: () => <section>Appearance</section> }))
-vi.mock('@/store', () => ({ userStore: { user: { userId: 'u1' } } }))
+vi.mock('@/store/user', () => ({ userStore: { user: { userId: 'u1' } } }))
 vi.mock('@/utils/enterpriseEdition', () => ({ isEnterpriseEdition: () => false }))
 
 const expectedLabel = (option: (typeof DATE_FORMAT_OPTIONS)[number]) =>

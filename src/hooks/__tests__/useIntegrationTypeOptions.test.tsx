@@ -14,13 +14,13 @@
 //
 
 import { renderHook } from '@testing-library/react'
-import { describe, it, expect, beforeEach, vi } from 'vitest'
+import { beforeEach, describe, expect, it, vi } from 'vitest'
 
 import { FEATURE_FLAGS } from '@/constants/featureFlags'
 import { OAUTH_VARIANT_BY_BASE_TYPE } from '@/constants/integration'
 import { useIntegrationTypeOptions } from '@/hooks/useIntegrationTypeOptions'
-import { userStore } from '@/store'
 import { appInfoStore } from '@/store/appInfo'
+import { userStore } from '@/store/user'
 import { User } from '@/types/entity/user'
 import { IntegrationScope } from '@/utils/integrationScope'
 import {

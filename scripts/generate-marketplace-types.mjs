@@ -35,10 +35,6 @@
 // Only the marketplace-management paths and the component schemas reachable
 // from them are kept, so an unrelated backend model does not churn this file.
 
-/* eslint-disable import/no-extraneous-dependencies */
-// openapi-typescript and prettier are build-time tooling; both are correctly
-// devDependencies (same exemption vitest.workspace.ts takes).
-
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs'
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
@@ -70,7 +66,7 @@ const LICENSE = `// Copyright 2026 EPAM Systems, Inc. ("EPAM")
 //
 `
 
-const BANNER = `/* eslint-disable */
+const BANNER = `/** biome-ignore-all lint: generated file */
 /**
  * GENERATED FILE - DO NOT EDIT.
  *

@@ -82,7 +82,6 @@ const AssistantMultiSelectField: React.FC<AssistantMultiSelectFieldProps> = ({
     return () => {
       cancelled = true
     }
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [value, nameCache])
 
   const selectedOptions: AssistantOption[] = value.map((id) => ({

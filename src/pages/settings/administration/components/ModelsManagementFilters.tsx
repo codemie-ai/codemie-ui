@@ -26,9 +26,9 @@ import { FilterOption } from '@/types/filters'
 import { PROVIDER_LABELS } from '@/utils/modelCatalog'
 
 import {
+  hasActiveModelsFilters,
   MODELS_FILTERS_INITIAL_STATE,
   ModelsFilters,
-  hasActiveModelsFilters,
 } from '../utils/modelsFilters'
 
 const ALL = 'all'

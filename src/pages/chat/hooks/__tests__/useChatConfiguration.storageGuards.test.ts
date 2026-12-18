@@ -13,7 +13,7 @@
 // limitations under the License.
 //
 
-import { describe, it, expect, vi, beforeEach } from 'vitest'
+import { beforeEach, describe, expect, it, vi } from 'vitest'
 
 import storage from '@/utils/storage'
 
@@ -22,7 +22,7 @@ import { saveChatSkills, saveChatTools } from '../useChatConfiguration'
 vi.mock('@/utils/storage', () => ({
   default: { put: vi.fn(), get: vi.fn(), getObject: vi.fn(), remove: vi.fn() },
 }))
-vi.mock('@/store', () => ({ assistantsStore: {} }))
+vi.mock('@/store/assistants', () => ({ assistantsStore: {} }))
 vi.mock('@/store/chats', () => ({ chatsStore: {} }))
 vi.mock('@/store/user', () => ({ userStore: {} }))
 

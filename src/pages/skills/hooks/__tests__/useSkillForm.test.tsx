@@ -14,7 +14,7 @@
 //
 
 import { act, renderHook } from '@testing-library/react'
-import { describe, expect, it, vi, beforeEach, afterEach } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 import { useSkillForm } from '@/pages/skills/hooks/useSkillForm'
 import * as skillValidation from '@/pages/skills/validation/skillValidation'

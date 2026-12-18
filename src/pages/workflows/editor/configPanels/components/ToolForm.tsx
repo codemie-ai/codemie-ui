@@ -18,13 +18,13 @@ import isEmpty from 'lodash/isEmpty'
 import {
   forwardRef,
   useCallback,
-  useImperativeHandle,
   useEffect,
+  useImperativeHandle,
+  useMemo,
   useRef,
   useState,
-  useMemo,
 } from 'react'
-import { useForm, Controller } from 'react-hook-form'
+import { Controller, useForm } from 'react-hook-form'
 import { useSnapshot } from 'valtio'
 import * as Yup from 'yup'
 
@@ -35,7 +35,7 @@ import YamlEditor from '@/components/form/YamlEditor/YamlEditor'
 import Spinner from '@/components/Spinner'
 import { useWorkspaceScriptBridgeEnabled } from '@/hooks/useFeatureFlags'
 import { useToolStepConfig } from '@/hooks/useToolStepConfig'
-import { assistantsStore } from '@/store'
+import { assistantsStore } from '@/store/assistants'
 import { settingsStore } from '@/store/settings'
 import { AssistantToolkit } from '@/types/entity/assistant'
 import { MCPServerDetails } from '@/types/entity/mcp'
@@ -47,14 +47,13 @@ import {
   getToolkitsFromConfiguration,
   normalizeToolkitSettingsForToolForm,
 } from '@/utils/workflows'
-
+import { useWorkflowContext } from '../../hooks/useWorkflowContext'
+import { registerFields } from '../../utils/visualEditorFieldRegistry'
+import { isRequiredValueMissing } from '../utils/formUtils'
 import FieldController from './FieldController'
 import ToolArgumentsForm from './ToolArgumentsForm'
 import ToolSelector from './ToolSelector'
 import ToolStepConfigFields from './ToolStepConfigFields'
-import { useWorkflowContext } from '../../hooks/useWorkflowContext'
-import { registerFields } from '../../utils/visualEditorFieldRegistry'
-import { isRequiredValueMissing } from '../utils/formUtils'
 
 registerFields(
   [

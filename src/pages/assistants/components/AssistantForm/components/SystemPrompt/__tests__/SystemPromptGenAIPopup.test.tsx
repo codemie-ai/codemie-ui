@@ -15,7 +15,7 @@
 
 import { render, screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
-import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 import SystemPromptGenAIPopup from '../SystemPromptGenAIPopup'
 
@@ -29,7 +29,7 @@ vi.mock('@/assets/images/gradient-modal.png', () => ({ default: '' }))
 
 const mockGenerateAssistantPromptWithAI = vi.fn()
 
-vi.mock('@/store', () => ({
+vi.mock('@/store/assistants', () => ({
   assistantsStore: {
     generateAssistantPromptWithAI: (...args: unknown[]) =>
       mockGenerateAssistantPromptWithAI(...args),
@@ -48,7 +48,6 @@ vi.mock('@/store', () => ({
 const suppressUnhandledRejection = () => {
   const vitestHandlers = process.listeners('unhandledRejection')
   process.removeAllListeners('unhandledRejection')
-  // eslint-disable-next-line @typescript-eslint/no-empty-function
   process.on('unhandledRejection', () => {})
   return () => {
     process.removeAllListeners('unhandledRejection')

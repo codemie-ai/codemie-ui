@@ -13,18 +13,16 @@
 // limitations under the License.
 //
 
-import { screen, fireEvent } from '@testing-library/react'
-import { describe, it, expect, beforeEach, vi } from 'vitest'
-
+import { fireEvent, screen } from '@testing-library/react'
+import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { clearSpendingCache } from '@/pages/settings/administration/usersManagement/components/UserProjectSpendingTable'
+import { analyticsStore } from '@/store/analytics'
+import { appInfoStore } from '@/store/appInfo'
 // Import order matters: @/test-utils/integration must evaluate BEFORE @/store/analytics.
 // Entering the module graph through @/store/analytics triggers the circular chain
 // @/store/analytics → @/utils/api → @/store (barrel), which leaves the barrel's re-exported
 // userStore undefined and crashes SessionExpiredPopup (useSnapshot(undefined)) on every render.
-// eslint-disable-next-line import/order
 import { mockAPI, renderPage } from '@/test-utils/integration'
-import { clearSpendingCache } from '@/pages/settings/administration/usersManagement/components/UserProjectSpendingTable'
-import { analyticsStore } from '@/store/analytics'
-import { appInfoStore } from '@/store/appInfo'
 
 const maintainerUser = {
   user_id: 'maintainer-1',

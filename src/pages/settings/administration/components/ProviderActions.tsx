@@ -13,7 +13,7 @@
 // limitations under the License.
 //
 
-import { useState, useCallback } from 'react'
+import { useCallback, useState } from 'react'
 
 import CopySvg from '@/assets/icons/copy.svg?react'
 import DeleteSvg from '@/assets/icons/delete.svg?react'

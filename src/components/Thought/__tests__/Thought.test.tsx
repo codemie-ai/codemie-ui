@@ -15,11 +15,11 @@
 
 import { cleanup, render, screen } from '@testing-library/react'
 import userEvent, { UserEvent } from '@testing-library/user-event'
-import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 import Markdown from '@/components/markdown/Markdown'
 import ChatAiMessageActions from '@/pages/chat/components/ChatHistory/ChatAiMessage/ChatAiMessageActions'
-import { ChatMessage, Thought as ThoughtType, ThoughtAuthorType } from '@/types/entity/conversation'
+import { ChatMessage, ThoughtAuthorType, Thought as ThoughtType } from '@/types/entity/conversation'
 import { groupGatewayChildren } from '@/utils/gatewayGrouping'
 
 import Thought from '../Thought'

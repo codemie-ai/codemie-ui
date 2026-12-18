@@ -22,21 +22,21 @@ import { marketplaceManagementStore } from '@/store/marketplaceManagement'
 import { formatWithPreference, getZoneAbbreviation } from '@/utils/helpers'
 
 import {
-  REASON_CUSTOM_RENDER,
   type GateItem,
+  REASON_CUSTOM_RENDER,
   type ReasonItem,
 } from './marketplaceManagement/overview/OverviewCells'
+import {
+  DiagnosticKpi,
+  EmptyState,
+  OverviewExplainer,
+} from './marketplaceManagement/overview/OverviewSubComponents'
 import {
   CATEGORY_COLUMNS,
   GATE_COLUMNS,
   MCP_COLUMNS,
   REASON_COLUMNS,
 } from './marketplaceManagement/overview/overviewColumns'
-import {
-  DiagnosticKpi,
-  EmptyState,
-  OverviewExplainer,
-} from './marketplaceManagement/overview/OverviewSubComponents'
 import { useOverviewPage } from './marketplaceManagement/overview/useOverviewPage'
 
 // Re-exported for tests that import them directly from this module path.

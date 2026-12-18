@@ -15,7 +15,7 @@
 
 import { yupResolver } from '@hookform/resolvers/yup'
 import { useCallback, useEffect, useState } from 'react'
-import { useForm, Resolver } from 'react-hook-form'
+import { Resolver, useForm } from 'react-hook-form'
 import { useSnapshot } from 'valtio'
 import * as Yup from 'yup'
 
@@ -26,14 +26,14 @@ import {
 import { guardrailAssignmentsSchema } from '@/components/guardrails/GuardrailAssignmentPanel/schemas/guardrailAssignmentSchema'
 import { INDEX_ERROR_MSGS, INDEX_VALIDATION_REGEX_PATTERN } from '@/constants'
 import {
-  INDEX_TYPES,
-  INDEX_TYPE_CODE,
   CSV_SEPARATORS,
-  FILE_SIZE_ERR,
   DEFAULT_DOCUMENTATION_PROMPT,
-  SHAREPOINT_AUTH_TYPES,
   DEFAULT_FILE_DATASOURCE_MAX_UPLOAD_COUNT,
+  FILE_SIZE_ERR,
   getFileDatasourceMaxUploadCount,
+  INDEX_TYPE_CODE,
+  INDEX_TYPES,
+  SHAREPOINT_AUTH_TYPES,
 } from '@/constants/dataSources'
 import { useSearchParams } from '@/hooks/useSearchParams'
 import { appInfoStore } from '@/store/appInfo'
@@ -45,9 +45,9 @@ import { fileSizeValidator, googleDocLinkValidator } from '@/utils/indexing'
 import { getBrowserTimezone } from '@/utils/timezone'
 
 import {
+  hasProviderEnumOptions,
   PROVIDER_FIELD_TYPES,
   PROVIDER_STRINGISH_TYPES,
-  hasProviderEnumOptions,
 } from '../../../constants'
 import { buildCloneValues } from '../utils/buildCloneValues'
 import { mapDetailsToFormValues } from '../utils/mapDetailsToFormValues'

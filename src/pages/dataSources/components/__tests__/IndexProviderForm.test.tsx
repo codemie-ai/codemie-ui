@@ -15,8 +15,8 @@
 
 import { render } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
-import { useForm, FieldValues } from 'react-hook-form'
-import { describe, it, expect, vi } from 'vitest'
+import { FieldValues, useForm } from 'react-hook-form'
+import { describe, expect, it, vi } from 'vitest'
 
 import { DataProvider } from '@/types/entity/dataSource'
 

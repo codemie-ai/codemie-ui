@@ -17,9 +17,9 @@ import { useNavigate, useParams } from 'react-router'
 import { useSnapshot } from 'valtio'
 
 import {
-  hostedApplicationsStore as store,
-  hostedErrorMessage,
   hostedAuthenticationGeneration,
+  hostedErrorMessage,
+  hostedApplicationsStore as store,
 } from '@/store/hostedApplications'
 import type { HostedApplication, HostedVersion } from '@/types/entity/hostedApplication'
 import { downloadKey, HOSTED_UUID } from '@/utils/hostedApplicationLaunch'

@@ -13,9 +13,9 @@
 // limitations under the License.
 //
 
-import { act, render, screen, fireEvent, waitFor } from '@testing-library/react'
+import { act, fireEvent, render, screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
-import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 import Popup, { BUSY_HINT_DELAY_MS, PopupProps } from '../Popup'
 

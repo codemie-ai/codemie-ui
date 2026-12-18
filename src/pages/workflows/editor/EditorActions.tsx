@@ -27,7 +27,7 @@ import Button from '@/components/Button'
 import { ButtonType } from '@/constants'
 import { useWorkflowContractsEnabled } from '@/hooks/useFeatureFlags'
 import { appInfoStore } from '@/store/appInfo'
-import { isConfigItemEnabled, getConfigItemSettings } from '@/utils/settings'
+import { getConfigItemSettings, isConfigItemEnabled } from '@/utils/settings'
 import {
   ISSUE_SEVERITY,
   IssueSeverityConfig,

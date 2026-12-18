@@ -13,7 +13,6 @@
 // limitations under the License.
 //
 
-// eslint-disable-next-line import/no-extraneous-dependencies
 import { vi } from 'vitest'
 
 import { MOBILE_LAYOUT_MEDIA_QUERY } from '@/constants/mobileLayout'

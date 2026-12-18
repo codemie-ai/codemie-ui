@@ -158,7 +158,6 @@ const IntegrationsPicker: FC<IntegrationsPickerProps> = ({
 
         if (row.id && outOfProject.has(row.id)) {
           return (
-            // eslint-disable-next-line react/no-array-index-key -- rows have no identity of their own
             <div key={index} className="flex items-center gap-2">
               <UnavailableIntegration id={row.id} message={OUT_OF_PROJECT_MESSAGE} />
               {remove}
@@ -168,7 +167,6 @@ const IntegrationsPicker: FC<IntegrationsPickerProps> = ({
 
         if (row.id && !found) {
           return (
-            // eslint-disable-next-line react/no-array-index-key -- rows have no identity of their own
             <div key={index} className="flex items-center gap-2">
               {settingsLoaded ? (
                 <UnavailableIntegration
@@ -186,7 +184,6 @@ const IntegrationsPicker: FC<IntegrationsPickerProps> = ({
         }
 
         return (
-          // eslint-disable-next-line react/no-array-index-key -- rows have no identity of their own
           <div key={index} className="flex items-center gap-2">
             <Select
               rootClassName="w-40"

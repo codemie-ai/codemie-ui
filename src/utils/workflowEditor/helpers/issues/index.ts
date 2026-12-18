@@ -13,5 +13,5 @@
 // limitations under the License.
 //
 
-export { isPrimitive, getValueAtPath, hasPathChanged } from './pathUtils'
 export { getEntityForState, shouldResolveIssue } from './issueValidation'
+export { getValueAtPath, hasPathChanged, isPrimitive } from './pathUtils'

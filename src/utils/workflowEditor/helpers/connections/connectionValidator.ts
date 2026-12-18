@@ -22,7 +22,7 @@
 
 import { Connection } from '@xyflow/react'
 
-import { WorkflowNode, NodeTypes } from '@/types/workflowEditor/base'
+import { NodeTypes, WorkflowNode } from '@/types/workflowEditor/base'
 import { WorkflowConfiguration } from '@/types/workflowEditor/configuration'
 import toaster from '@/utils/toaster'
 import { findDirectParents } from '@/utils/workflowEditor/helpers/states'

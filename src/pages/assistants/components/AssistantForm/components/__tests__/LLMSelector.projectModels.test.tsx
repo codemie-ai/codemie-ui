@@ -20,7 +20,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 import type { ModelOption } from '@/types/entity/configuration'
 
-import { AssistantFormContext } from '../../AssistantForm'
+import { AssistantFormContext } from '../../AssistantFormContext'
 import LLMSelector from '../LLMSelector'
 
 const render = (ui: ReactElement) => rtlRender(<MemoryRouter>{ui}</MemoryRouter>)
@@ -37,10 +37,6 @@ vi.mock('valtio', () => ({
 }))
 vi.mock('@/store/appInfo', () => ({ appInfoStore: mockAppInfoStore }))
 vi.mock('@/hooks/useProjectLLMModels', () => ({ useProjectLLMModels: mockUseProjectLLMModels }))
-vi.mock('@/pages/assistants/components/AssistantForm/AssistantForm', async () => {
-  const { createContext } = await import('react')
-  return { default: () => null, AssistantFormContext: createContext({ project: '' }) }
-})
 
 const PROJECT_MODELS: ModelOption[] = [
   { label: 'Model A', value: 'model-a', isDefault: true },

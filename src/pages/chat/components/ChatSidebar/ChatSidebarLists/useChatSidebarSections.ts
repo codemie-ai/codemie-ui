@@ -13,13 +13,14 @@
 // limitations under the License.
 //
 
+import type { ForwardedRef } from 'react'
 import { useCallback, useEffect, useRef, useState } from 'react'
-
 import { DEFAULT_CHAT_FOLDER } from '@/constants/chats'
 import { ChatListItem, FolderListItem } from '@/types/entity/conversation'
-
+import type { FocusedChatSidebarViewModel } from './chatSidebarListsHelpers'
 import { ChatSidebarLocation, customFolderKey } from './chatSidebarListsHelpers'
 import { FocusedNavigationSection } from './chatSidebarSectionsHelpers'
+import type { FocusedView } from './focusedChatSidebarHelpers'
 import { useChatSidebarExpansion } from './useChatSidebarExpansion'
 import { useChatSidebarFolders } from './useChatSidebarFolders'
 import { ChatSidebarListsRef, useChatSidebarNavigation } from './useChatSidebarNavigation'
@@ -27,10 +28,6 @@ import {
   getPersistedSidebarSections,
   useResyncPersistedSidebarSections,
 } from './useChatSidebarSectionPersistence'
-
-import type { FocusedChatSidebarViewModel } from './chatSidebarListsHelpers'
-import type { FocusedView } from './focusedChatSidebarHelpers'
-import type { ForwardedRef } from 'react'
 
 export type { ChatSidebarListsRef }
 

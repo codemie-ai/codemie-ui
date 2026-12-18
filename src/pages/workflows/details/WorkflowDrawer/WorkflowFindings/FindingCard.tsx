@@ -62,7 +62,6 @@ const FindingCard = ({ finding, resolveNode, onSelectNode }: FindingCardProps) =
             if (!target || !onSelectNode) return segment.node
             return (
               <button
-                // eslint-disable-next-line react/no-array-index-key
                 key={i}
                 type="button"
                 className="underline hover:text-text-primary"

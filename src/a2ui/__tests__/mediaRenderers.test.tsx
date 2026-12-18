@@ -17,12 +17,7 @@ import { fireEvent, render, screen } from '@testing-library/react'
 import { describe, expect, it } from 'vitest'
 
 import { IconApi } from '@/a2ui/config'
-import {
-  AudioPlayerRenderer,
-  IconRenderer,
-  ImageRenderer,
-  VideoRenderer,
-} from '@/a2ui/renderers'
+import { AudioPlayerRenderer, IconRenderer, ImageRenderer, VideoRenderer } from '@/a2ui/renderers'
 
 /**
  * Media and icon renderers receive agent-authored (untrusted) props. These
@@ -54,7 +49,9 @@ describe('media renderers privacy attributes', () => {
   })
 
   it('renders video without a referrer and defers its request', () => {
-    const { container } = render(<VideoRenderer url="https://cdn.example.com/a.mp4" rest={noRest} />)
+    const { container } = render(
+      <VideoRenderer url="https://cdn.example.com/a.mp4" rest={noRest} />
+    )
     const video = container.querySelector('video')
     expect(video).not.toBeNull()
     expect(video).toHaveAttribute('referrerpolicy', 'no-referrer')

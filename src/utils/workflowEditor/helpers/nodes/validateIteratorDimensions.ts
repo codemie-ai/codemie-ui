@@ -20,7 +20,7 @@
  * Handles resizing of iterator nodes and ensures children stay within bounds.
  */
 
-import { NodeChange, NodeDimensionChange, Dimensions } from '@xyflow/react'
+import { Dimensions, NodeChange, NodeDimensionChange } from '@xyflow/react'
 
 import { WorkflowNode } from '@/types/workflowEditor/base'
 import { NODE_CHANGE_TYPE } from '@/utils/workflowEditor/constants'

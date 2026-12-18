@@ -19,7 +19,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 import type { LLMRouterOption, ModelOption } from '@/types/entity/configuration'
 import { Conversation } from '@/types/entity/conversation'
-import { setupTooltipCloseBehavior, type GlobalTooltipHandle } from '@/utils/tooltipCloseBehavior'
+import { type GlobalTooltipHandle, setupTooltipCloseBehavior } from '@/utils/tooltipCloseBehavior'
 
 import ChatPromptLlmSelector from '../ChatPromptLlmSelector'
 

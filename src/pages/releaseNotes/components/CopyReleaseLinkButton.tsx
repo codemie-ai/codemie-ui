@@ -18,7 +18,7 @@ import { FC } from 'react'
 import CopyLinkSvg from '@/assets/icons/copy-link.svg?react'
 import Button from '@/components/Button'
 import Tooltip from '@/components/Tooltip'
-import { getRootPath, copyToClipboard } from '@/utils/utils'
+import { copyToClipboard, getRootPath } from '@/utils/utils'
 
 import { VERSION_PARAM } from '../types'
 

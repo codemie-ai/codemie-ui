@@ -14,7 +14,7 @@
 //
 
 import { classNames as cn } from 'primereact/utils'
-import { useMemo, useEffect, useRef } from 'react'
+import { useEffect, useMemo, useRef } from 'react'
 import { useSnapshot } from 'valtio'
 
 import PlusIcon from '@/assets/icons/plus.svg?react'
@@ -129,7 +129,6 @@ const KatasPage = ({ category = KatasCategory.ALL_KATAS }: KatasPageProps) => {
     }
     // loadKatasList is intentionally omitted to prevent infinite loop
     // It depends on filterValues which changes on every render
-    // eslint-disable-next-line
   }, [filtersKey, activeCategory])
 
   // Cleanup: Clear URL filters when navigating away from Katas page

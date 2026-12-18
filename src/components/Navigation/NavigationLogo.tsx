@@ -54,7 +54,6 @@ const NavigationLogo: React.FC<NavigationLogoProps> = ({ isExpanded, onClick }) 
         <img
           src={src}
           onError={() => {
-            // eslint-disable-next-line no-console
             console.error(`Brand logo failed to load, using the default logo: ${src}`)
             setFailedBrandSrc(src)
           }}

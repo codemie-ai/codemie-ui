@@ -19,7 +19,7 @@ import { ENV } from '@/constants'
 import { userStore } from '@/store/user'
 import { BaseAuthFormData, RegisterPayload } from '@/types/auth'
 import api from '@/utils/api'
-import { getMode, getIsLocalAuth } from '@/utils/utils'
+import { getIsLocalAuth, getMode } from '@/utils/utils'
 import { ValidationError } from '@/utils/validationError'
 
 interface AuthStore {

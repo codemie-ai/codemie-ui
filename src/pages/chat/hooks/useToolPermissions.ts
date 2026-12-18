@@ -19,7 +19,7 @@ import { useSnapshot } from 'valtio'
 
 import { ToolCallPolicy } from '@/components/ToolCallPolicyDropdown/ToolCallPolicyDropdown'
 import { FEATURE_FLAGS } from '@/constants/featureFlags'
-import { assistantsStore } from '@/store'
+import { assistantsStore } from '@/store/assistants'
 import { chatsStore } from '@/store/chats'
 import { isFeatureEnabled } from '@/utils/featureFlags'
 
@@ -127,7 +127,6 @@ export function useToolPermissions(disabled: boolean = false): ToolPermissionsSt
     return () => {
       cancelled = true
     }
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [assistantIds.join(','), enabled])
 
   const rawConversationPolicy = currentChat?.toolCallPolicy

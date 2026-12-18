@@ -13,7 +13,7 @@
 // limitations under the License.
 //
 
-import { useState, useEffect } from 'react'
+import { useEffect, useState } from 'react'
 
 import { userSettingsStore } from '@/store/userSettings'
 import { MCPServerDetails } from '@/types/entity/mcp'

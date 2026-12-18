@@ -13,7 +13,7 @@
 // limitations under the License.
 //
 
-import { FC, useMemo, useRef, useState, useEffect } from 'react'
+import { FC, useEffect, useMemo, useRef, useState } from 'react'
 import { useSnapshot } from 'valtio'
 
 import Button from '@/components/Button'

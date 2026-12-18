@@ -12,7 +12,7 @@
 // See the License for the specific language governing permissions and
 // limitations under the License.
 
-import { hostedApplicationsStore as store, type CatalogFilters } from '@/store/hostedApplications'
+import { type CatalogFilters, hostedApplicationsStore as store } from '@/store/hostedApplications'
 import {
   HOSTED_SHARED_FILTERS,
   HOSTED_STATUS_FILTERS,

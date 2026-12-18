@@ -15,12 +15,11 @@
 
 import { render, screen } from '@testing-library/react'
 import { ReactFlowProvider } from '@xyflow/react'
-import { describe, it, expect, vi, beforeEach } from 'vitest'
+import { beforeEach, describe, expect, it, vi } from 'vitest'
 
 import { StateConfiguration } from '@/types/workflowEditor/configuration'
-
-import { CommonNodeProps } from '../common'
 import { ConditionalNode } from '../ConditionalNode'
+import { CommonNodeProps } from '../common'
 
 vi.mock('@xyflow/react', async () => {
   const actual = await vi.importActual('@xyflow/react')

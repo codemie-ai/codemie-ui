@@ -14,9 +14,8 @@
 //
 
 import uniqBy from 'lodash/uniqBy'
-import { MultiSelectChangeEvent } from 'primereact/multiselect'
-import { type MultiSelect as MultiSelectType } from 'primereact/multiselect'
-import { useState, useEffect, forwardRef, useRef, useImperativeHandle } from 'react'
+import { MultiSelectChangeEvent, type MultiSelect as MultiSelectType } from 'primereact/multiselect'
+import { forwardRef, useEffect, useImperativeHandle, useRef, useState } from 'react'
 
 import ExternalSvg from '@/assets/icons/external.svg?react'
 import Button from '@/components/Button'
@@ -97,7 +96,7 @@ const AssistantSelector = forwardRef<AssistantSelectorRef, AssistantSelectorProp
         setSelectedAssistant(assistant)
 
         setError(undefined)
-      } catch (err) {
+      } catch {
         setSelectedAssistant(undefined)
         setError('Selected assistant was not found')
       }

@@ -27,14 +27,13 @@ import { useAvatarStores } from '@/pages/chat/hooks/useChatItemAvatar'
 import { chatsStore } from '@/store/chats'
 import { ChatListDensity } from '@/store/chatViewSettings'
 import { ChatListItem } from '@/types/entity/conversation'
-
-import { FocusedChatSidebarAggregate, getFolderDisplayName } from './chatSidebarListsHelpers'
-import { resolveFocusedAggregateAvatars } from './focusedAggregateAvatars'
 import AddChatsToFolderPopup from '../AddChatsToFolderPopup'
 import AssistantFolderDeletePopup from '../FolderList/AssistantFolderDeletePopup'
 import DeleteFolderPopup from '../FolderList/DeleteFolderPopup'
 import FolderFormPopup from '../FolderList/FolderFormPopup'
 import FolderTypeIcon from '../FolderTypeIcon'
+import { FocusedChatSidebarAggregate, getFolderDisplayName } from './chatSidebarListsHelpers'
+import { resolveFocusedAggregateAvatars } from './focusedAggregateAvatars'
 
 interface FocusedAggregateRowProps {
   aggregate: FocusedChatSidebarAggregate

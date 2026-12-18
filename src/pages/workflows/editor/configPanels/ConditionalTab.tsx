@@ -14,7 +14,7 @@
 //
 
 import { yupResolver } from '@hookform/resolvers/yup'
-import { useMemo, forwardRef } from 'react'
+import { forwardRef, useMemo } from 'react'
 import { useForm } from 'react-hook-form'
 import * as Yup from 'yup'
 
@@ -28,12 +28,11 @@ import {
 } from '@/types/workflowEditor/configuration'
 import { ConfigurationUpdate } from '@/utils/workflowEditor/actions'
 import { getStateNext } from '@/utils/workflowEditor/helpers/states'
-
+import { registerFields } from '../utils/visualEditorFieldRegistry'
 import FieldController from './components/FieldController'
 import TabFooter from './components/TabFooter'
 import ValidationError from './components/ValidationError'
-import { useConditionalTabForm, ConfigTabRef } from './hooks/useConditionalTabForm'
-import { registerFields } from '../utils/visualEditorFieldRegistry'
+import { ConfigTabRef, useConditionalTabForm } from './hooks/useConditionalTabForm'
 
 registerFields(['expression'], NodeTypes.CONDITIONAL)
 registerFields([/^data\.next\.condition\.expression/], NodeTypes.CONDITIONAL)

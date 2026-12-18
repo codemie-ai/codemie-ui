@@ -13,7 +13,7 @@
 // limitations under the License.
 //
 
-import { FC, useMemo, useEffect, useState, ReactElement } from 'react'
+import { FC, ReactElement, useEffect, useMemo, useState } from 'react'
 
 import CurrencySvg from '@/assets/icons/currency.svg?react'
 import InfoIcon from '@/assets/icons/info.svg?react'
@@ -23,12 +23,12 @@ import Tooltip from '@/components/Tooltip/Tooltip'
 import TableWidget from '@/pages/analytics/components/widgets/TableWidget'
 import { analyticsStore } from '@/store/analytics'
 import {
-  TimePeriod,
   Metric,
-  TabularMetricType,
   MetricFormat,
   MetricValue,
+  TabularMetricType,
   TabularResponse,
+  TimePeriod,
 } from '@/types/analytics'
 import { formatMetricValue } from '@/utils/analyticsFormatters'
 

@@ -13,14 +13,12 @@
 // limitations under the License.
 //
 
+import type { PageProps } from 'keycloakify/login/pages/PageProps'
 import { useState } from 'react'
-
 import Button from '@/components/Button'
 import Input from '@/components/form/Input/Input'
-
 import type { I18n } from '../i18n'
 import type { KcContext } from '../KcContext'
-import type { PageProps } from 'keycloakify/login/pages/PageProps'
 
 export default function LoginResetPassword(
   props: PageProps<Extract<KcContext, { pageId: 'login-reset-password.ftl' }>, I18n>

@@ -13,16 +13,15 @@
 // limitations under the License.
 //
 
-import { useRef, type FC } from 'react'
+import { type FC, useRef } from 'react'
 
 import Popup from '@/components/Popup'
 import Spinner from '@/components/Spinner'
 import Tooltip from '@/components/Tooltip'
 import { useIsTruncated } from '@/hooks/useIsTruncated'
 import { truncateInput } from '@/utils/helpers'
-
-import SessionBody from './SessionBody'
 import { useCliAnalyticsSession } from '../hooks/useCliAnalyticsSession'
+import SessionBody from './SessionBody'
 
 interface SessionModalProps {
   traceId: string

@@ -2,7 +2,7 @@
 import { configDefaults, coverageConfigDefaults } from 'vitest/config'
 import { fileURLToPath, URL } from 'node:url'
 
-import { defineConfig, loadEnv } from 'vite'
+import { defineConfig, loadEnv, type Plugin } from 'vite'
 import react from '@vitejs/plugin-react'
 import { prismjsPlugin } from 'vite-plugin-prismjs'
 import svgr from 'vite-plugin-svgr'
@@ -12,8 +12,8 @@ import browserslistToEsbuild from 'browserslist-to-esbuild'
 
 import path from 'path'
 
-// CI runs with istanbul coverage (~3× per-test overhead). Heavy tests — a cold dynamic page
-// import in unit, React 19 event work in integration — exceed the 5 000 ms default there while
+// CI runs with v8 coverage, which slows every test. Heavy tests — a cold dynamic page
+// import in jsdom, React 19 event work in integration — exceed the 5 000 ms default there while
 // finishing in ~1 s locally. A timed-out body keeps running and leaks a second render into the
 // retry ("Found multiple elements"). If a test fails only in CI with a timeout, raise this value.
 const CI_COVERAGE_TEST_TIMEOUT_MS = 30000
@@ -22,6 +22,19 @@ const CI_COVERAGE_TEST_TIMEOUT_MS = 30000
 // loaded by dev, build, preview and keycloakify, which must keep the machine's zone.
 if (process.env.VITEST) {
   process.env.TZ = 'UTC'
+}
+
+const isVitest = Boolean(process.env.VITEST)
+
+const prismjsOnlyWhereImported = (): Plugin => {
+  const plugin = prismjsPlugin({ languages: 'all' }) as Plugin
+  const transform = plugin.transform as (code: string, id: string) => unknown
+  return {
+    ...plugin,
+    transform(code, id) {
+      return code.includes('prismjs') ? transform.call(this, code, id) : undefined
+    },
+  } as Plugin
 }
 
 // https://vitejs.dev/config/
@@ -44,36 +57,36 @@ export default defineConfig(({ mode }) => {
       },
       react({ include: /\.(jsx|tsx)$/ }),
       svgr(),
-      prismjsPlugin({
-        languages: 'all',
-      }),
-      federation({
-        name: 'codemie-ui-host',
-        remotes: {
-          // Known remote modules. Should equal to an application slug from /applications request
-          'angular-upgrade-app': '',
-        },
-      }),
-      keycloakify({
-        // 'codemie' keeps the original login look (it must match VENDOR_DEFAULT_THEME_NAME in the Keycloak
-        // theme sources), so a realm that selects it does not change. 'codemie-base' is the neutral parent
-        // theme that child themes extend.
-        themeName: ['codemie', 'codemie-base'],
-        themeVersion: '1.0.0',
-        accountThemeImplementation: 'none',
-        keycloakVersionTargets: {
-          '22-to-25': false,
-          'all-other-versions': 'keycloak-theme-codemie.jar',
-        },
-        environmentVariables: [
-          { name: 'KC_ENTRA_TENANT_ID', default: '' },
-          { name: 'KC_ENTRA_CLIENT_ID', default: '' },
-          { name: 'KC_ENTRA_CLIENT_SECRET', default: '' },
-        ],
-        startKeycloakOptions: {
-          port: 8888,
-        },
-      }),
+      prismjsOnlyWhereImported(),
+      !isVitest &&
+        federation({
+          name: 'codemie-ui-host',
+          remotes: {
+            // Known remote modules. Should equal to an application slug from /applications request
+            'angular-upgrade-app': '',
+          },
+        }),
+      !isVitest &&
+        keycloakify({
+          // 'codemie' keeps the original login look (it must match VENDOR_DEFAULT_THEME_NAME in the Keycloak
+          // theme sources), so a realm that selects it does not change. 'codemie-base' is the neutral parent
+          // theme that child themes extend.
+          themeName: ['codemie', 'codemie-base'],
+          themeVersion: '1.0.0',
+          accountThemeImplementation: 'none',
+          keycloakVersionTargets: {
+            '22-to-25': false,
+            'all-other-versions': 'keycloak-theme-codemie.jar',
+          },
+          environmentVariables: [
+            { name: 'KC_ENTRA_TENANT_ID', default: '' },
+            { name: 'KC_ENTRA_CLIENT_ID', default: '' },
+            { name: 'KC_ENTRA_CLIENT_SECRET', default: '' },
+          ],
+          startKeycloakOptions: {
+            port: 8888,
+          },
+        }),
     ],
     resolve: {
       alias: {
@@ -81,6 +94,12 @@ export default defineConfig(({ mode }) => {
         '~bootstrap-icons': path.resolve(import.meta.dirname, 'node_modules/bootstrap-icons'),
         '~fonts': path.resolve(import.meta.dirname, 'src/assets/fonts/'),
         '~images': path.resolve(import.meta.dirname, 'src/assets/images/'),
+        ...(isVitest && {
+          'virtual:__federation__': path.resolve(
+            import.meta.dirname,
+            'src/test-utils/federationStub.ts'
+          ),
+        }),
       },
     },
     base: env.VITE_SUFFIX || '/',
@@ -112,26 +131,53 @@ export default defineConfig(({ mode }) => {
       },
     },
     test: {
-      // Two test projects with separate setup files; each inherits the options below:
+      // Three test projects, named by environment; each inherits the options below:
       //
-      //   unit        — mocks Valtio + stores; fast, isolated, no real reactivity
-      //   integration — real Valtio + real stores + mocked API; tests full Component→Store→API chain
+      //   jsdom       — mocks Valtio + stores; no real reactivity; isolate: false
+      //   node        — DOM-free *.node.test.* files, jsdom project's setup, in Node; isolate: false
+      //   integration — real Valtio + stores + mocked API (Component→Store→API); isolated
       //
       // Run all:         vitest run
-      // Run unit only:   vitest run --project unit
+      // Run jsdom only:  vitest run --project jsdom
+      // Run node only:   vitest run --project node
       // Run integration: vitest run --project integration
       projects: [
         {
           test: {
-            name: 'unit',
+            name: 'jsdom',
+            isolate: false,
             environment: 'jsdom',
             include: ['**/__tests__/**/*.{test,spec}.?(c|m)[jt]s?(x)'],
             exclude: [
               ...configDefaults.exclude,
               '.claude/**',
               '**/__tests__/**/*.integration.test.*',
+              '**/__tests__/**/*.node.test.*',
             ],
-            setupFiles: ['./src/setupTests', './src/setupTests.unit'],
+            setupFiles: [
+              './src/setupTests.sharedModules',
+              './src/setupTests',
+              './src/setupTests.unit',
+            ],
+            testTimeout: CI_COVERAGE_TEST_TIMEOUT_MS,
+          },
+          server: {
+            ws: false,
+            hmr: false,
+          },
+        },
+        {
+          test: {
+            name: 'node',
+            isolate: false,
+            environment: 'node',
+            include: ['**/__tests__/**/*.node.test.?(c|m)[jt]s?(x)'],
+            exclude: [...configDefaults.exclude, '.claude/**'],
+            setupFiles: [
+              './src/setupTests.sharedModules',
+              './src/setupTests',
+              './src/setupTests.unit',
+            ],
             testTimeout: CI_COVERAGE_TEST_TIMEOUT_MS,
           },
           server: {
@@ -157,10 +203,12 @@ export default defineConfig(({ mode }) => {
       ],
       globals: true,
       retry: 1,
+      silent: 'passed-only',
       // Vitest sizes its pool from os.availableParallelism(), which in a CI container reports the
       // whole node's cores, not the pod's 2-CPU request — it spawned dozens of jsdom+coverage
       // workers that starved each other. Cap it here; `--maxWorkers` on the CLI still overrides.
       maxWorkers: 3,
+      fsModuleCache: true,
       // Vitest 5 fakes every timer API by default (requestAnimationFrame, requestIdleCallback, performance…);
       // keep the Vitest 1 set so tests that stub those globals themselves behave as before.
       fakeTimers: {
@@ -175,7 +223,8 @@ export default defineConfig(({ mode }) => {
         ],
       },
       coverage: {
-        provider: 'istanbul',
+        provider: 'v8',
+        processingConcurrency: 2,
         reporter: ['text', 'lcov', 'html'],
         // Vitest 5 dropped `coverage.all` and reports only files that tests import;
         // `include` restores reporting of untested source files (0 %) as in Vitest 1.
@@ -191,6 +240,7 @@ export default defineConfig(({ mode }) => {
           '**/api.ts',
           '**/setupTests.tsx',
           '**/setupTests.unit.ts',
+          '**/setupTests.sharedModules.ts',
           '**/setupTests.js',
         ],
       },

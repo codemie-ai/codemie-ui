@@ -17,7 +17,7 @@ import { useCallback, useEffect, useRef } from 'react'
 import { useDefaultLayout } from 'react-resizable-panels'
 import { useSnapshot } from 'valtio'
 
-import { userStore } from '@/store'
+import { userStore } from '@/store/user'
 
 const STORAGE_KEY = 'chat-prompt-height'
 const DEBOUNCE_MS = 300

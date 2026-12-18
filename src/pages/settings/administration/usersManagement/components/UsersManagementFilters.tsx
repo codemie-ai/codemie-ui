@@ -13,7 +13,7 @@
 // limitations under the License.
 //
 
-import React, { FC, useState, useCallback, useMemo } from 'react'
+import React, { FC, useCallback, useMemo, useState } from 'react'
 
 import CrossIcon from '@/assets/icons/cross.svg?react'
 import SearchIcon from '@/assets/icons/search.svg?react'

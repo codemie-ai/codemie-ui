@@ -18,10 +18,9 @@ import React from 'react'
 
 import Hint from '@/components/Hint'
 import { sanitizeHtmlId } from '@/utils/utils'
-
-import { IntegrationSelector } from './IntegrationSelector'
 import ToolkitIcon from '../../../../ToolkitIcon'
 import { type Toolkit as ToolkitItem, UserMappingSettings, UserSetting } from '../types'
+import { IntegrationSelector } from './IntegrationSelector'
 
 interface ToolkitProps {
   toolkit: ToolkitItem

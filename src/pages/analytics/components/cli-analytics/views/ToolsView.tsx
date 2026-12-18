@@ -19,7 +19,7 @@ import Select from '@/components/form/Select'
 import type { AnalyticsQueryParams, TabularResponse } from '@/types/analytics'
 import { ColumnType, TabularMetricType } from '@/types/analytics'
 
-import { TopNFilter, TOP_N_OPTIONS, toTopN, type TopN } from '../../utils/topNFilter'
+import { TOP_N_OPTIONS, type TopN, TopNFilter, toTopN } from '../../utils/topNFilter'
 import BarChartWidget from '../../widgets/BarChartWidget'
 import DonutChartWidget from '../../widgets/DonutChartWidget'
 import { useCliAnalyticsTools } from '../hooks/useCliAnalyticsTools'

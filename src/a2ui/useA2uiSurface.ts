@@ -16,6 +16,7 @@
 import { useMemo, useRef } from 'react'
 
 import { componentChecksPass } from './checks'
+import type { A2uiMessage, ReactComponentImplementation, SurfaceModel } from './config'
 import {
   A2UI_PROTOCOL_VERSION,
   DataContext,
@@ -25,12 +26,6 @@ import {
 } from './config'
 import { findUnsupportedComponentType, normalizeToCatalog, toPlainJson } from './envelopes'
 import { createA2uiCatalog } from './registry'
-
-import type {
-  A2uiMessage,
-  ReactComponentImplementation,
-  SurfaceModel,
-} from './config'
 import type { A2uiDataModel, A2uiEnvelope } from './types'
 
 const isRecord = (value: unknown): value is Record<string, unknown> =>
@@ -63,7 +58,8 @@ const componentPatternPasses = (
     // Only a scalar can be matched against a pattern: `String(value)` on an object would
     // hand the regex "[object Object]" and test THAT, which passes or fails for reasons
     // that have nothing to do with what the user typed.
-    const text = typeof resolved === 'string' || typeof resolved === 'number' ? String(resolved) : ''
+    const text =
+      typeof resolved === 'string' || typeof resolved === 'number' ? String(resolved) : ''
     // An empty field is "not filled in yet", not "wrongly formatted": emptiness is what
     // `checks`/`required` are for, and failing it here would open optional fields in error.
     if (!text) return true
@@ -76,7 +72,8 @@ const componentPatternPasses = (
 export function isSurfaceValid(surface: SurfaceModel<ReactComponentImplementation>): boolean {
   const context = new DataContext(surface, '/')
   return Array.from(surface.componentsModel.entries).every(
-    ([, component]) => componentChecksPass(context, component) && componentPatternPasses(context, component)
+    ([, component]) =>
+      componentChecksPass(context, component) && componentPatternPasses(context, component)
   )
 }
 
@@ -165,7 +162,9 @@ export function useA2uiSurface(
     processor.onSurfaceCreated((surface) => surfaces.push(surface))
 
     try {
-      processor.processMessages(normalizeToCatalog(toPlainJson(envelopes)) as unknown as A2uiMessage[])
+      processor.processMessages(
+        normalizeToCatalog(toPlainJson(envelopes)) as unknown as A2uiMessage[]
+      )
       const prefills = surfaces.flatMap((surface) => {
         const saved = prefillDataModels?.[surface.id]
         if (!saved) return []

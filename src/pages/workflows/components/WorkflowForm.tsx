@@ -14,14 +14,14 @@
 //
 
 import {
-  useState,
-  useRef,
+  Dispatch,
   forwardRef,
-  useImperativeHandle,
+  SetStateAction,
   useCallback,
   useEffect,
-  Dispatch,
-  SetStateAction,
+  useImperativeHandle,
+  useRef,
+  useState,
 } from 'react'
 import { useSnapshot } from 'valtio'
 
@@ -38,10 +38,9 @@ import { ConfigItem } from '@/types/entity/configuration'
 import { Setting } from '@/types/entity/setting'
 import toaster from '@/utils/toaster'
 import { hasUserIntegrationInYamlConfig, isVisualEditorEnabled } from '@/utils/workflows'
-
+import { compareWorkflowData } from '../utils/compareWorkflowData'
 import WorkflowFormFields, { WorkflowFormFieldsRef } from './WorkflowFormFields'
 import { baseWorkflowSchema } from './workflowSchema'
-import { compareWorkflowData } from '../utils/compareWorkflowData'
 
 /**
  * What happened to the page after a save:

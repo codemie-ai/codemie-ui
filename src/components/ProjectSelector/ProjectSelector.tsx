@@ -14,7 +14,7 @@
 //
 
 import { debounce } from 'lodash'
-import { MultiSelect as PrimeMultiselect, MultiSelectChangeEvent } from 'primereact/multiselect'
+import { MultiSelectChangeEvent, MultiSelect as PrimeMultiselect } from 'primereact/multiselect'
 import { forwardRef, useEffect, useMemo, useRef, useState } from 'react'
 import { useSnapshot } from 'valtio'
 
@@ -136,7 +136,6 @@ const ProjectSelector = forwardRef<PrimeMultiselect, ProjectSelectorProps>(
     const { user } = useSnapshot(userStore)
     useEffect(() => {
       loadProjects()
-      // eslint-disable-next-line react-hooks/exhaustive-deps
     }, [user, adminOnly])
 
     const handleChange = (e: MultiSelectChangeEvent) => {

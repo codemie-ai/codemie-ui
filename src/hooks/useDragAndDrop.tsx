@@ -13,7 +13,7 @@
 // limitations under the License.
 //
 
-import { useState, useRef } from 'react'
+import { useRef, useState } from 'react'
 
 interface UseDragAndDropProps {
   onFilesDrop: (files: File[]) => void

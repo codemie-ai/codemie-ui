@@ -19,12 +19,12 @@ import { WorkflowIssue } from '@/types/entity'
 
 import {
   GetIssueField,
-  GetToolIssue,
   GetMcpIssue,
+  GetToolIssue,
+  GoToField,
   IsIssueDirty,
   IsIssueResolved,
   MarkIssueDirty,
-  GoToField,
   RemoveArrayIssue,
 } from './useWorkflowFieldIssues'
 

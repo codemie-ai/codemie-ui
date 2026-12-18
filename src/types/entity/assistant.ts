@@ -17,10 +17,8 @@ import { AssistantType, ToolkitType } from '@/constants/assistants'
 import type { CreatedBy } from '@/types/common'
 import { DynamicFormFieldSchema } from '@/types/dynamicForm'
 import type { MarketplaceStatus } from '@/types/generated/marketplaceManagement'
-
-import { EntityGuardrailAssignment } from './guardrail'
-
 import type { CodeMinionConfig } from './codeminion'
+import { EntityGuardrailAssignment } from './guardrail'
 import type { MCPServerDetails } from './mcp'
 import type { Setting } from './setting'
 import type { Skill } from './skill'

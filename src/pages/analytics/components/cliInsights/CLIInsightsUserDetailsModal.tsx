@@ -24,20 +24,20 @@ import { getDeterministicChartColor } from '@/utils/chartColors'
 import { cn } from '@/utils/utils'
 
 import AnalyticsWidget from '../AnalyticsWidget'
-import {
-  sectionTitleClassName,
-  getWorkflowIntentCards,
-  getClassificationCards,
-  renderRepositoryCell,
-  renderBranchCell,
-  renderClientCell,
-  renderClassificationCell,
-} from './helpers'
 import DistributionBarWidget from '../widgets/DistributionBarWidget'
 import DonutChartWidget from '../widgets/DonutChartWidget'
 import MetricCard from '../widgets/MetricCard'
 import MetricsGrid from '../widgets/MetricsGrid'
 import TableWidget from '../widgets/TableWidget'
+import {
+  getClassificationCards,
+  getWorkflowIntentCards,
+  renderBranchCell,
+  renderClassificationCell,
+  renderClientCell,
+  renderRepositoryCell,
+  sectionTitleClassName,
+} from './helpers'
 
 interface Props {
   userName: string | null

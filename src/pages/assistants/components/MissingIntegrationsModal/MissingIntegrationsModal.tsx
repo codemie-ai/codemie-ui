@@ -13,7 +13,7 @@
 // limitations under the License.
 //
 
-import React, { useState, useMemo, useCallback } from 'react'
+import React, { useCallback, useMemo, useState } from 'react'
 import { useSnapshot } from 'valtio'
 
 import Avatar from '@/components/Avatar/Avatar'
@@ -24,8 +24,8 @@ import { ToolkitType } from '@/constants/assistants'
 import { AvatarType } from '@/constants/avatar'
 import IntegrationSelector from '@/pages/assistants/components/AssistantForm/components/Toolkits/IntegrationSelector'
 import ToolkitsViewList from '@/pages/assistants/components/ToolkitsViewList'
-import { userStore } from '@/store'
 import { settingsStore } from '@/store/settings'
+import { userStore } from '@/store/user'
 import { MissingIntegrationByCredentialType } from '@/types/entity/assistant'
 import { Setting } from '@/types/entity/setting'
 import { flattenMissingIntegrations } from '@/utils/assistantValidation'

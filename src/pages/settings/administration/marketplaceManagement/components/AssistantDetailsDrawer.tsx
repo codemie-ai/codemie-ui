@@ -21,8 +21,8 @@ import CrossSvg from '@/assets/icons/cross.svg?react'
 import Button from '@/components/Button'
 import Popup from '@/components/Popup'
 import Spinner from '@/components/Spinner'
-import Tabs from '@/components/Tabs/Tabs'
 import type { Tab } from '@/components/Tabs/Tabs'
+import Tabs from '@/components/Tabs/Tabs'
 import { ButtonType } from '@/constants'
 import { errorMessage, marketplaceManagementStore } from '@/store/marketplaceManagement'
 import type {
@@ -30,17 +30,15 @@ import type {
   Bucket,
   EntityReviewDetail,
 } from '@/types/generated/marketplaceManagement'
-
+import type { AssistantActionId } from '../assistantActions'
+import { getDrawerActions } from '../assistantActions'
+import type { AssessmentResult } from './AssistantAITab'
 import { AssistantAITab } from './AssistantAITab'
 import { AssistantDrawerModals } from './AssistantDrawerModals'
 import AuditResultsTab from './AuditResultsTab'
 import EntityReviewPane from './EntityReviewPane'
-import { DEFAULT_WITHDRAW_COPY, useDrawerActions } from './useDrawerActions'
-import { getDrawerActions } from '../assistantActions'
-
-import type { AssessmentResult } from './AssistantAITab'
 import type { WithdrawCopy } from './useDrawerActions'
-import type { AssistantActionId } from '../assistantActions'
+import { DEFAULT_WITHDRAW_COPY, useDrawerActions } from './useDrawerActions'
 
 type DrawerTabId = 'audit' | 'details' | 'ai'
 
@@ -115,7 +113,6 @@ const AssistantDetailsDrawer: FC<AssistantDetailsDrawerProps> = ({
     }
 
     return () => controller.abort()
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [assistantId])
 
   // Focus the results container when a new assessment lands so keyboard

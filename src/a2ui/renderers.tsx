@@ -19,8 +19,8 @@ import AlertIcon from '@/assets/icons/alert.svg?react'
 import ApplicationsIcon from '@/assets/icons/applications.svg?react'
 import ArrowLeftIcon from '@/assets/icons/arrow-left.svg?react'
 import AttachmentIcon from '@/assets/icons/attachment.svg?react'
-import ChatArrowIcon from '@/assets/icons/chat-arrow.svg?react'
 import ChatIcon from '@/assets/icons/chat.svg?react'
+import ChatArrowIcon from '@/assets/icons/chat-arrow.svg?react'
 import CheckIcon from '@/assets/icons/check.svg?react'
 import ChevronLeftIcon from '@/assets/icons/chevron-left.svg?react'
 import ChevronRightIcon from '@/assets/icons/chevron-right.svg?react'
@@ -31,8 +31,8 @@ import DeleteIcon from '@/assets/icons/delete.svg?react'
 import DownloadIcon from '@/assets/icons/download.svg?react'
 import EditIcon from '@/assets/icons/edit.svg?react'
 import ExportIcon from '@/assets/icons/export.svg?react'
-import EyeOffIcon from '@/assets/icons/eye-off.svg?react'
 import EyeIcon from '@/assets/icons/eye.svg?react'
+import EyeOffIcon from '@/assets/icons/eye-off.svg?react'
 import FolderIcon from '@/assets/icons/folder.svg?react'
 import HamburgerIcon from '@/assets/icons/hamburger.svg?react'
 import HistoryIcon from '@/assets/icons/history.svg?react'
@@ -44,8 +44,8 @@ import PinIcon from '@/assets/icons/pin.svg?react'
 import PlayIcon from '@/assets/icons/play.svg?react'
 import PlusIcon from '@/assets/icons/plus.svg?react'
 import ProtectIcon from '@/assets/icons/protect.svg?react'
-import QuestionCircleIcon from '@/assets/icons/question-circle.svg?react'
 import QuestionIcon from '@/assets/icons/question.svg?react'
+import QuestionCircleIcon from '@/assets/icons/question-circle.svg?react'
 import RefreshIcon from '@/assets/icons/refresh.svg?react'
 import SearchIcon from '@/assets/icons/search.svg?react'
 import ShareIcon from '@/assets/icons/share.svg?react'
@@ -60,8 +60,8 @@ import { ButtonType } from '@/constants'
 import { cn } from '@/utils/utils'
 
 import {
-  ariaAttributes,
   type A2uiRenderProps,
+  ariaAttributes,
   type InputRenderProps,
   type MediaRenderProps,
 } from './factory'
@@ -248,7 +248,6 @@ export const VideoRenderer: React.FC<MediaRenderProps> = ({ url }) => {
   const [failed, setFailed] = useState(false)
   if (failed) return <A2uiMediaPlaceholder label="Video" />
   return (
-    // eslint-disable-next-line jsx-a11y/media-has-caption -- agent-authored media has no caption track
     <video
       controls
       src={url}
@@ -270,7 +269,6 @@ export const AudioPlayerRenderer: React.FC<MediaRenderProps> = ({ url, rest }) =
       {failed ? (
         <A2uiMediaPlaceholder label="Audio" />
       ) : (
-        // eslint-disable-next-line jsx-a11y/media-has-caption -- agent-authored media has no caption track
         <audio
           controls
           src={url}

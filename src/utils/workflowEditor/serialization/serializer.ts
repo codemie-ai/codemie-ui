@@ -28,10 +28,9 @@
 
 import yaml from 'js-yaml'
 
-import { WorkflowConfiguration, StateConfiguration } from '@/types/workflowEditor/configuration'
-
-import { SerializedWorkflowConfig, SerializedState, SerializedMetaState } from './types'
-import { isMetaState, isConnected } from '../helpers/states'
+import { StateConfiguration, WorkflowConfiguration } from '@/types/workflowEditor/configuration'
+import { isConnected, isMetaState } from '../helpers/states'
+import { SerializedMetaState, SerializedState, SerializedWorkflowConfig } from './types'
 
 /** Strips _meta from state */
 const stripMeta = (state: StateConfiguration): SerializedState => {

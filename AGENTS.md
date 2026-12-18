@@ -72,7 +72,7 @@ from the same source tree.
 | Need | Source Guide | Source Evidence | Notes |
 |---|---|---|---|
 | Install dependencies | `.ai-run/guides/quality-gates.md` | `package.json`, `package-lock.json` | Run before trusting any other gate. |
-| Lint and format | `.ai-run/guides/quality-gates.md` | `package.json` scripts, `.eslintrc.cjs` | Load the guide for the exact command and skip policy. |
+| Lint and format | `.ai-run/guides/quality-gates.md` | `package.json` scripts, `biome.json` | Load the guide for the exact command and skip policy. |
 | Type-check | `.ai-run/guides/quality-gates.md` | `package.json` scripts, `tsconfig.json` | |
 | Tests and coverage | `.ai-run/guides/testing/testing-patterns.md` | `package.json` scripts, `vite.config.ts` (`test.projects`) | Only run or write tests when explicitly requested. |
 | Licence and secret checks | `.ai-run/guides/quality-gates.md` | `package.json` scripts, `.gitleaks.toml` | Read the output, not the exit code. |

@@ -14,9 +14,8 @@
 //
 
 import { screen } from '@testing-library/react'
-import { describe, it, expect, beforeEach, vi } from 'vitest'
+import { beforeEach, describe, expect, it, vi } from 'vitest'
 
-// eslint-disable-next-line import/order
 import { appInfoStore } from '@/store/appInfo'
 import { mockAPI, renderPage } from '@/test-utils/integration'
 

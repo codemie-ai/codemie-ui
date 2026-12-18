@@ -21,11 +21,11 @@ import type { UaSharedProjectRow, UaTableResponse } from '@/types/usageAttributi
 
 import AnalyticsWidget from '../../AnalyticsWidget'
 import { UA_BUDGET_LABELS } from '../constants'
-import { UaColumn, UaTable, nextSort } from './UaTable'
 import { useUaPage, useUaQuery } from '../hooks/useUaQuery'
 import { errorText, formatMoney, formatNumber, formatShare } from '../utils'
 import { Pill } from '../widgets/Badges'
 import SearchBox from '../widgets/SearchBox'
+import { nextSort, UaColumn, UaTable } from './UaTable'
 
 export const projectFacts = (r: UaSharedProjectRow): string =>
   [

@@ -12,9 +12,9 @@
 // See the License for the specific language governing permissions and
 // limitations under the License.
 //
-import { HEADROOM_BOOLEAN_FIELDS, HEADROOM_KEYS, HEADROOM_STRATEGIES } from './headroomYaml'
 
 import type { Ace } from 'ace-builds'
+import { HEADROOM_BOOLEAN_FIELDS, HEADROOM_KEYS, HEADROOM_STRATEGIES } from './headroomYaml'
 
 export interface HeadroomSuggestion {
   caption: string

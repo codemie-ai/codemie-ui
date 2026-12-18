@@ -15,7 +15,7 @@
 
 import { render, screen } from '@testing-library/react'
 import { BrowserRouter, UIMatch, useMatches } from 'react-router'
-import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 import { HelpPageId } from '@/constants/helpLinks'
 import { mockMobileLayout } from '@/test-utils/mobileLayout'

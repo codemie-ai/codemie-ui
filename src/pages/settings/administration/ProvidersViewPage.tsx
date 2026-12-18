@@ -13,7 +13,7 @@
 // limitations under the License.
 //
 
-import { FC, useEffect, useState, useCallback } from 'react'
+import { FC, useCallback, useEffect, useState } from 'react'
 
 import CodeBlock from '@/components/CodeBlock/CodeBlock'
 import Spinner from '@/components/Spinner'

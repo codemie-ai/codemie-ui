@@ -13,7 +13,7 @@
 // limitations under the License.
 //
 
-import { useState, useCallback } from 'react'
+import { useCallback, useState } from 'react'
 
 import { FILTER_ENTITY, getFilters, setFilters as setActiveFilters } from '@/utils/filters'
 

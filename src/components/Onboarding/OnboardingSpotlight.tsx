@@ -13,7 +13,6 @@
 // limitations under the License.
 //
 
-/* eslint-disable consistent-return */
 import { useEffect, useState } from 'react'
 
 import { ElementPosition } from '@/types/onboarding'
@@ -53,6 +52,7 @@ export const OnboardingSpotlight = ({
     window.addEventListener('resize', updatePosition)
     window.addEventListener('scroll', updatePosition, true)
 
+    // biome-ignore lint/nursery/noMixedReturns: the effect returns a cleanup only on some paths
     return () => {
       clearTimeout(t1)
       clearTimeout(t2)

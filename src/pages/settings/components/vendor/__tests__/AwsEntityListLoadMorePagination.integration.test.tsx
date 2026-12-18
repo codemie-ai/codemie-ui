@@ -19,7 +19,7 @@ import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 
 import { mockRouterState } from '@/hooks/__mocks__/useVueRouter'
 import { awsVendorStore } from '@/store/vendor'
-import { renderPage, mockAPI } from '@/test-utils/integration'
+import { mockAPI, renderPage } from '@/test-utils/integration'
 
 const SETTING_ID = 'test-setting'
 

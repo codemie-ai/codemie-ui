@@ -8,8 +8,8 @@ Run order is fastest-to-slowest.
 |---|---|---|
 | `npm run check:pre-commit` | generated marketplace types up to date, typecheck, lint | package.json::check |
 | `npm run build` | typecheck then vite build | package.json::build |
-| `npm run test:coverage` | unit project with coverage, then integration project without coverage | package.json::test |
-| `npm test` | both Vitest projects (unit, integration) | package.json::test |
+| `npm run test:coverage` | `jsdom` + `node` projects with coverage, then `integration` without coverage | package.json::test |
+| `npm test` | all Vitest projects (`jsdom`, `node`, `integration`) | package.json::test |
 | `MR pipeline` | external pre-ci-guard template; waits on ci-pipeline and compliance-report contexts defined outside this repository; no-op for targets other than main | .gitlab-ci.yml::wait-ci-init |
 
 ---
@@ -18,7 +18,8 @@ Run order is fastest-to-slowest.
 
 **Run**: `npm run lint`
 **Pass**: exit code 0
-**Fail**: non-zero exit with eslint error lines
+**Fail**: non-zero exit with Biome diagnostics (`lint/<group>/<rule>`, `assist/source/organizeImports` or `plugin`)
+**Suppress**: `// biome-ignore lint/<group>/<rule>: <reason>` on the line above; Biome ignores `eslint-disable` comments
 **Auto-fix**: npm run lint:fix
 
 ### typecheck
@@ -32,7 +33,7 @@ Run order is fastest-to-slowest.
 **Run**: `npm run test:unit:slnt`
 **Pass**: exit code 0
 **Fail**: non-zero exit with FAIL lines
-**Notes**: A suite that fails to import adds nothing to the counter; quote the Test Files line
+**Notes**: Runs the `jsdom` and `node` projects. A suite that fails to import adds nothing to the counter; quote the Test Files line. Passing tests print no console output; with `CLAUDECODE` / `AI_AGENT` set Vitest uses its quiet `agent` reporter — add `--reporter=default` for full output
 
 ### integration-tests
 
@@ -61,7 +62,7 @@ Run order is fastest-to-slowest.
 ### sonar
 
 **Run**: `npm run sonar-local`
-**Side effects**: runs the full unit coverage and integration suites, writes the coverage report, uploads analysis for the current branch
+**Side effects**: runs the `jsdom` + `node` coverage pass and the integration suite, writes the coverage report, uploads analysis for the current branch
 **Pass**: exit code 0 after the scanner's quality gate passes
 **Fail**: exit 1 on any thrown error: missing sonar-project.properties, unresolved branch, coverage run failure, scanner or quality-gate failure (issue details printed)
 **Skip if**: SONAR_TOKEN unset, or the Sonar host unreachable (exit 0 without scanning)
@@ -72,7 +73,7 @@ The Husky pre-commit hook runs these automatically on every `git commit`:
 
 | Gate | Command | Notes |
 |---|---|---|
-| Staged file lint/format | `npx lint-staged` | Runs prettier and eslint --fix on staged code files, then `tsc --noEmit` over the whole project, and adds missing licence headers under `src/` (`package.json::lint-staged`) |
+| Staged file lint/format | `npx lint-staged` | Runs prettier and `biome check --write` on staged code files, then `tsc --noEmit` over the whole project, and adds missing licence headers under `src/` (`package.json::lint-staged`) |
 | License headers | `npm run license-headers:check` | Checks all source files for license header |
 | Secret detection | `npm run secrets:check` | Scans for accidentally committed secrets |
 
@@ -93,7 +94,7 @@ The Husky pre-push hook (`.husky/pre-push`) runs `npm run sonar-local` on `git p
 ```bash
 npm run lint                   # Lint all files
 npm run typecheck              # TypeScript check
-npm run test:unit:slnt         # Unit tests
+npm run test:unit:slnt         # jsdom + node tests
 npm run test:integration:slnt  # Integration tests
 ```
 

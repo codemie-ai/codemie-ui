@@ -14,15 +14,15 @@
 //
 
 import {
-  Chart as ChartJS,
   CategoryScale,
+  Chart as ChartJS,
   Filler,
+  Legend,
   LinearScale,
   LineElement,
   PointElement,
   Title,
   Tooltip,
-  Legend,
 } from 'chart.js'
 import { type FC, useMemo } from 'react'
 import { Line } from 'react-chartjs-2'
@@ -33,10 +33,6 @@ import type { SessionDetail } from '@/types/cliAnalytics'
 import { formatMetricValue, formatTokens } from '@/utils/analyticsFormatters'
 import { formatSpend } from '@/utils/currency'
 import { formatDateTime } from '@/utils/helpers'
-
-import MetricGroups, { type MetricGroup } from './MetricGroups'
-import SessionCostValue from './SessionCostValue'
-import SessionTimeline from './SessionTimeline'
 import AnalyticsWidget from '../../AnalyticsWidget'
 import BarChartWidget from '../../widgets/BarChartWidget'
 import { METRIC_VALUE_CLASS_NAME } from '../../widgets/MetricCard'
@@ -46,6 +42,9 @@ import {
   formatDuration,
   type SessionCount,
 } from '../format'
+import MetricGroups, { type MetricGroup } from './MetricGroups'
+import SessionCostValue from './SessionCostValue'
+import SessionTimeline from './SessionTimeline'
 
 ChartJS.register(
   CategoryScale,
@@ -78,14 +77,12 @@ const growthChartOptions = {
       position: 'left' as const,
       // Cost never goes below $0; without a floor an all-$0 series is auto-scaled to -$1…$1.
       min: 0,
-      // eslint-disable-next-line @typescript-eslint/no-explicit-any
       ticks: { callback: (v: any) => formatSpend(v as number) },
     },
     y1: {
       type: 'linear' as const,
       position: 'right' as const,
       grid: { drawOnChartArea: false },
-      // eslint-disable-next-line @typescript-eslint/no-explicit-any
       ticks: { callback: (v: any) => formatTokens(v as number) },
     },
   },

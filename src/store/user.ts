@@ -21,13 +21,13 @@ import { BudgetAssignment } from '@/types/entity/budget'
 import type { HostedScope } from '@/types/entity/hostedApplication'
 import { ProjectRole, ProjectRoleBE } from '@/types/entity/project'
 import {
-  User,
-  UserData,
   GetUsersResponse,
+  User,
+  UserCreatePayload,
+  UserData,
   UserListItem,
   UserType,
   UserUpdatePayload,
-  UserCreatePayload,
 } from '@/types/entity/user'
 import api from '@/utils/api'
 import { isFeatureEnabled } from '@/utils/featureFlags'

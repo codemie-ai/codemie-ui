@@ -28,9 +28,9 @@
  * and by the green integration snapshot once the full app renders.
  */
 
-import { render, screen, waitFor, fireEvent, act } from '@testing-library/react'
+import { act, fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { useEffect, useRef, useState } from 'react'
-import { describe, it, expect, vi } from 'vitest'
+import { describe, expect, it, vi } from 'vitest'
 
 import Announcement from '@/components/Announcement/Announcement'
 import { useAnnouncementQueue } from '@/hooks/useAnnouncementQueue'

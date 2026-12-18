@@ -15,7 +15,7 @@
 
 import * as Yup from 'yup'
 
-import { jsonValidator, commandOrUrlXorValidator, streamableHttpValidator } from './validators'
+import { commandOrUrlXorValidator, jsonValidator, streamableHttpValidator } from './validators'
 
 interface FormSchemaParams {
   nameUniqueValidator: (value: string) => boolean

@@ -23,9 +23,9 @@ import OwnedIcon from '@/components/OwnedIcon'
 
 import {
   APPLICATION_COLLECTION_IDS,
+  type ApplicationCollectionId,
   applicationsRoutes,
   isApplicationCollection,
-  type ApplicationCollectionId,
 } from './applicationsRoutes'
 
 export interface ApplicationCollection {

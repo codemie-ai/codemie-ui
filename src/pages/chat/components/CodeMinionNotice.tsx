@@ -18,9 +18,9 @@ import { useSnapshot } from 'valtio'
 import { conversationStateStore } from '@/store/conversationState'
 import type { Conversation } from '@/types/entity/conversation'
 import {
+  type CodeMinionLifecycle,
   codeminionDetail,
   codeminionLifecycle,
-  type CodeMinionLifecycle,
 } from '@/utils/codeminionChat'
 import { formatDateTime } from '@/utils/helpers'
 import { cn } from '@/utils/utils'

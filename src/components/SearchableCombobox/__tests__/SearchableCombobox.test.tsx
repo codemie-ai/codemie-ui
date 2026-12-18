@@ -15,7 +15,7 @@
 
 import { fireEvent, render, screen } from '@testing-library/react'
 import React, { useState } from 'react'
-import { describe, it, expect, vi, beforeEach } from 'vitest'
+import { beforeEach, describe, expect, it, vi } from 'vitest'
 
 import SearchableCombobox, { ComboboxItem } from '../SearchableCombobox'
 

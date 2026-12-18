@@ -13,12 +13,12 @@
 // limitations under the License.
 //
 
-import { useState, useCallback } from 'react'
+import { useCallback, useState } from 'react'
 
 import { AssistantToolkit, MissingIntegrationByCredentialType } from '@/types/entity/assistant'
 import { Setting } from '@/types/entity/setting'
 
-import { buildAssistantMaps, applySettingsToToolkits } from '../utils/missingIntegrationHelpers'
+import { applySettingsToToolkits, buildAssistantMaps } from '../utils/missingIntegrationHelpers'
 
 export interface SubmitResponse {
   error?: string

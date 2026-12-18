@@ -13,7 +13,7 @@
 // limitations under the License.
 //
 
-import { useState, useRef, useCallback } from 'react'
+import { useCallback, useRef, useState } from 'react'
 
 import { usePolling } from '@/hooks/usePolling'
 import { usePopupWindow } from '@/hooks/usePopupWindow'

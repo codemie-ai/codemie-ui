@@ -47,7 +47,6 @@ export const resetBrandErrorLog = (): void => reportedKeys.clear()
 const reportInvalid = (key: string): null => {
   if (!reportedKeys.has(key)) {
     reportedKeys.add(key)
-    // eslint-disable-next-line no-console
     console.error(`BRAND config is invalid, using default branding. Failing key: ${key}`)
   }
 
@@ -82,7 +81,6 @@ export function getBrand(): BrandConfig | null {
     }
 
     const assets: BrandAssets = {}
-    // eslint-disable-next-line no-restricted-syntax
     for (const key of ASSET_KEYS) {
       const value = (rawAssets as Record<string, unknown>)[key]
       if (value !== undefined && value !== null && value !== '') {
@@ -136,7 +134,6 @@ export function getBrandLogoSrc(brand: BrandConfig | null, isDark: boolean): str
     const key = `BRAND.assets.${missing}.missing`
     if (!reportedKeys.has(key)) {
       reportedKeys.add(key)
-      // eslint-disable-next-line no-console
       console.warn(
         `BRAND config has no assets.${missing}; using the configured logo for both themes.`
       )

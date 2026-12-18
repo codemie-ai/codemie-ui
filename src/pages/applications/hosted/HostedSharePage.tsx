@@ -16,7 +16,7 @@ import { useEffect, useRef, useState } from 'react'
 import { useNavigate, useParams } from 'react-router'
 
 import Button from '@/components/Button'
-import { hostedApplicationsStore as store, hostedErrorMessage } from '@/store/hostedApplications'
+import { hostedErrorMessage, hostedApplicationsStore as store } from '@/store/hostedApplications'
 import { getIsLocalAuth } from '@/utils/utils'
 
 import HostedNotAvailable from './HostedNotAvailable'

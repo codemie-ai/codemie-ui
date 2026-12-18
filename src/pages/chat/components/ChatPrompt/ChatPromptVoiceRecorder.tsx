@@ -13,7 +13,7 @@
 // limitations under the License.
 //
 
-/* eslint-disable no-alert */
+/** biome-ignore-all lint/suspicious/noAlert: microphone errors are shown in a native dialog */
 import { OverlayPanel } from 'primereact/overlaypanel'
 import { FC, MouseEvent, useEffect, useRef, useState } from 'react'
 

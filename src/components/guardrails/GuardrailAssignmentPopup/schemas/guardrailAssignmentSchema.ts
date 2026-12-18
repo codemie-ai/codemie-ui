@@ -18,10 +18,10 @@ import * as Yup from 'yup'
 import { GuardrailMode, GuardrailSource } from '@/types/entity/guardrail'
 
 import {
-  isDuplicateConnectionItem,
+  GUARDRAIL_DUPLICATE_TEST_TYPE,
   isConnectionHeaderSettingSelected,
   isConnectionSettingSelected,
-  GUARDRAIL_DUPLICATE_TEST_TYPE,
+  isDuplicateConnectionItem,
 } from './guardrailAssignmentSchemaUtils'
 
 const headerGuardrailSettingsSchema = Yup.object({

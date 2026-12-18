@@ -15,10 +15,9 @@
 
 import { classNames } from 'primereact/utils'
 import React from 'react'
-
+import SortSvg from '@/assets/icons/sort.svg?react'
 import SortDescSvg from '@/assets/icons/sort-down.svg?react'
 import SortAscSvg from '@/assets/icons/sort-up.svg?react'
-import SortSvg from '@/assets/icons/sort.svg?react'
 import { SortState } from '@/types/table'
 
 interface SortIconProps {

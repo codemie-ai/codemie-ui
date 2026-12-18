@@ -409,11 +409,11 @@ export const useAuthCallbackListener = ({
   return { authFlows }
 }
 
+export type { AuthCallbackMessage, AuthFlowState, AuthFlowStatus }
 export {
+  AUTH_CALLBACK_ACCEPTANCE_MS,
   AUTH_CALLBACK_EVENT_TYPE,
   AUTH_CALLBACK_HINT_MESSAGE,
-  AUTH_CALLBACK_ACCEPTANCE_MS,
-  getAuthCallbackHintMs,
   getAuthCallbackAcceptanceMs,
+  getAuthCallbackHintMs,
 }
-export type { AuthFlowState, AuthFlowStatus, AuthCallbackMessage }

@@ -14,17 +14,17 @@
 //
 
 import {
-  useFloating,
+  autoUpdate,
+  FloatingPortal,
+  flip,
   offset,
   shift,
-  flip,
   size,
-  useHover,
   useDismiss,
+  useFloating,
+  useHover,
   useInteractions,
-  FloatingPortal,
   useRole,
-  autoUpdate,
 } from '@floating-ui/react'
 import { ReactNode, useState } from 'react'
 

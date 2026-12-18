@@ -13,7 +13,7 @@
 // limitations under the License.
 //
 
-import { afterEach, beforeEach, describe, expect, it, vi, type Mock } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, type Mock, vi } from 'vitest'
 
 import { Skill, SkillVisibility } from '@/types/entity/skill'
 

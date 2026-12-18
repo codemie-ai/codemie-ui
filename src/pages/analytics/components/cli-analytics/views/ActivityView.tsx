@@ -15,7 +15,7 @@
 
 import React, { type FC, useMemo } from 'react'
 
-import { ColumnType, type AnalyticsQueryParams, type TabularResponse } from '@/types/analytics'
+import { type AnalyticsQueryParams, ColumnType, type TabularResponse } from '@/types/analytics'
 
 import AnalyticsWidget from '../../AnalyticsWidget'
 import { WEEKDAYS_MON_FIRST } from '../../utils/usagePatterns'

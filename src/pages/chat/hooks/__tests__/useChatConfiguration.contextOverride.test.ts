@@ -33,7 +33,7 @@ vi.mock('@/utils/storage', () => ({
     remove: vi.fn(),
   },
 }))
-vi.mock('@/store', () => ({ assistantsStore: { getAssistant: vi.fn() } }))
+vi.mock('@/store/assistants', () => ({ assistantsStore: { getAssistant: vi.fn() } }))
 const mockChatsStore = vi.hoisted(() => ({
   currentChat: { id: 'chat-1', history: [{ role: 'user' }] as unknown[] },
 }))

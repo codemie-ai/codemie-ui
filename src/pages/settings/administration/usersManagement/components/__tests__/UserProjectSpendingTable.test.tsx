@@ -16,7 +16,7 @@
 import { render as rtlRender, screen, waitFor } from '@testing-library/react'
 import { ReactElement } from 'react'
 import { MemoryRouter } from 'react-router'
-import { describe, it, expect, vi, beforeEach } from 'vitest'
+import { beforeEach, describe, expect, it, vi } from 'vitest'
 
 import { analyticsStore } from '@/store/analytics'
 

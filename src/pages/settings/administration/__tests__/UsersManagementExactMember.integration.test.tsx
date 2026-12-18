@@ -15,9 +15,8 @@
 
 import { screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
-import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
-// eslint-disable-next-line import/order
 import { appInfoStore } from '@/store/appInfo'
 import { mockAPI, renderPage } from '@/test-utils/integration'
 
@@ -147,7 +146,6 @@ describe('UsersManagementPage — exact project member highlight', () => {
   // Hostile user_id payloads: an HTML injection and a script URL. The second is a deliberate test string.
   it.each([
     ['HTML injection', '<img src=x onerror=alert(1)>'],
-    // eslint-disable-next-line no-script-url
     ['script URL', 'javascript:alert(1)'],
   ])('renders a %s user_id as inert text and never navigates', async (_label, userId) => {
     mockAPI('GET', 'v1/admin/users', usersResponse([janeDoe, janeDough]))

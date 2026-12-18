@@ -14,8 +14,8 @@
 //
 
 export { default as AssistantTab } from './AssistantTab'
-export { default as CustomTab } from './CustomTab'
-export { default as TransformTab } from './TransformTab'
 export { default as ConditionalTab } from './ConditionalTab'
-export { default as SwitchTab } from './SwitchTab'
+export { default as CustomTab } from './CustomTab'
 export { default as IteratorTab } from './IteratorTab'
+export { default as SwitchTab } from './SwitchTab'
+export { default as TransformTab } from './TransformTab'

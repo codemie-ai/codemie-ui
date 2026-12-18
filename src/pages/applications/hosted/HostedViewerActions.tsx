@@ -16,11 +16,11 @@ import EditSvg from '@/assets/icons/edit.svg?react'
 import RefreshSvg from '@/assets/icons/refresh.svg?react'
 import ShareSvg from '@/assets/icons/share.svg?react'
 import Button from '@/components/Button'
-import NavigationMore from '@/components/NavigationMore/NavigationMore'
 import type { NavigationMenuItem } from '@/components/NavigationMore/NavigationMore'
+import NavigationMore from '@/components/NavigationMore/NavigationMore'
 import type { HostedApplication } from '@/types/entity/hostedApplication'
 
-import { hostedActions, isManager, type HostedActionKey } from './hostedAccess'
+import { type HostedActionKey, hostedActions, isManager } from './hostedAccess'
 import { hostedRoutes } from './hostedRoutes'
 
 interface Props {

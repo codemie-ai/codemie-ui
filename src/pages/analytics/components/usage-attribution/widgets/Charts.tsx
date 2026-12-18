@@ -31,10 +31,9 @@ import { useTheme } from '@/hooks/useTheme'
 import type { UaModelRow, UaPayer, UaWhoPays } from '@/types/usageAttribution'
 import { generateChartColors } from '@/utils/chartColors'
 import { getTailwindColor } from '@/utils/tailwindColors'
-
-import { Swatch } from './Badges'
 import { UA_CATEGORY_LABELS, UA_PAYER_LABELS, UA_UNCLASSIFIED } from '../constants'
 import { formatMoney, formatMoneyShort, formatPct, useUaColors } from '../utils'
+import { Swatch } from './Badges'
 
 ChartJS.register(
   ArcElement,
@@ -67,7 +66,6 @@ export const useChartTheme = () => {
       surface: getTailwindColor('--colors-surface-base-secondary', '#FFFFFF'),
     }),
     // The colours come from CSS variables that change with the theme and its appearance preset.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
     [theme, appearance]
   )
 }

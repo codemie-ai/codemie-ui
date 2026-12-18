@@ -13,8 +13,8 @@
 // limitations under the License.
 //
 
-import { renderHook, act } from '@testing-library/react'
-import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest'
+import { act, renderHook } from '@testing-library/react'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 import { usePolling } from '../usePolling'
 
@@ -510,7 +510,7 @@ describe('usePolling', () => {
 
     const gaps = [4000, 4000, 4000, 8000, 16000, 30000, 30000]
     for (let i = 0; i < gaps.length; i += 1) {
-      // eslint-disable-next-line no-await-in-loop
+      // biome-ignore lint/performance/noAwaitInLoops: test steps must run in order
       await act(async () => {
         await vi.advanceTimersByTimeAsync(gaps[i])
       })
@@ -535,7 +535,7 @@ describe('usePolling', () => {
       })
     )
     for (let i = 0; i < 5; i += 1) {
-      // eslint-disable-next-line no-await-in-loop
+      // biome-ignore lint/performance/noAwaitInLoops: test steps must run in order
       await act(async () => {
         await vi.advanceTimersByTimeAsync(4000)
       })
@@ -832,7 +832,7 @@ describe('usePolling', () => {
     )
 
     for (let i = 0; i < 3; i += 1) {
-      // eslint-disable-next-line no-await-in-loop
+      // biome-ignore lint/performance/noAwaitInLoops: test steps must run in order
       await act(async () => {
         await vi.advanceTimersByTimeAsync(4000)
       })
@@ -1180,9 +1180,8 @@ describe('usePolling', () => {
     )
 
     const gaps = [4000, 4000, 4000]
-    // eslint-disable-next-line no-restricted-syntax
     for (const gap of gaps) {
-      // eslint-disable-next-line no-await-in-loop
+      // biome-ignore lint/performance/noAwaitInLoops: test steps must run in order
       await act(async () => {
         await vi.advanceTimersByTimeAsync(gap)
       })

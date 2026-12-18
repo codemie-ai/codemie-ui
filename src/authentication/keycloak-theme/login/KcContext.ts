@@ -19,7 +19,7 @@ export type KcContext = ExtendKcContext<
   {
     properties: Record<string, string | undefined>
   },
-  // eslint-disable-next-line @typescript-eslint/ban-types
+  // biome-ignore lint/complexity/noBannedTypes: empty object type is intended
   {}
 >
 

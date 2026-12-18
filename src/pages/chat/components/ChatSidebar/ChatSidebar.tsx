@@ -13,7 +13,7 @@
 // limitations under the License.
 //
 
-import { useState, useRef, useEffect, useCallback } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 import { useSnapshot } from 'valtio'
 
 import Plus from '@/assets/icons/plus.svg?react'
@@ -27,13 +27,12 @@ import { chatViewSettingsStore } from '@/store/chatViewSettings'
 import { fetchMissingChatAvatarData } from '@/store/utils/chatAvatarData'
 import { workflowsStore } from '@/store/workflows'
 import { ChatListItem } from '@/types/entity/conversation'
-
-import ChatSidebarAssistants from './ChatSidebarAssistants'
-import ChatSidebarLists, { ChatSidebarListsRef } from './ChatSidebarLists/ChatSidebarLists'
-import ChatViewSettings from './ChatViewSettings'
 // New chat popup disabled; direct default-chat behavior restored below. Kept for quick re-enable.
 // import StartNewChatModal from './StartNewChatModal'
 import ChatSearchPanel from '../ChatSearchPanel/ChatSearchPanel'
+import ChatSidebarAssistants from './ChatSidebarAssistants'
+import ChatSidebarLists, { ChatSidebarListsRef } from './ChatSidebarLists/ChatSidebarLists'
+import ChatViewSettings from './ChatViewSettings'
 
 const ChatSidebar = () => {
   const router = useVueRouter()

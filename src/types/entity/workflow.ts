@@ -13,12 +13,11 @@
 // limitations under the License.
 //
 
+import type { CreatedBy } from '../common'
 import { NodeType } from '../workflowEditor'
 import { WorkflowConfiguration, WorkflowPoolConfig } from '../workflowEditor/configuration'
-
 import type { HeadroomOverride } from './assistant'
 import type { Thought } from './conversation'
-import type { CreatedBy } from '../common'
 
 export interface WorkflowConfigHistoryItem {
   yaml_config: string

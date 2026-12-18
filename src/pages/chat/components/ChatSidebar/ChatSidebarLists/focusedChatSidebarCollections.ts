@@ -14,15 +14,13 @@
 
 import { AVATAR_CHAT_FOLDER } from '@/constants/chats'
 import type { ChatListItem } from '@/types/entity/conversation'
-
+import type { FocusedChatGroupMap } from './chatSidebarCollectionHelpers'
 import { getAssistantIdentity, isAssistantNameFolder } from './chatSidebarCollectionHelpers'
 import {
   importGroupKey,
   isImportedChat,
   resolveImportGroupIdentity,
 } from './chatSidebarFolderHelpers'
-
-import type { FocusedChatGroupMap } from './chatSidebarCollectionHelpers'
 import type { ChatSidebarLocation, UnifiedChatViewSettings } from './chatSidebarTypes'
 
 export interface FocusedChatCollections {

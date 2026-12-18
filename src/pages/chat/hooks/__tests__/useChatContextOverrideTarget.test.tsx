@@ -43,7 +43,7 @@ vi.mock('../useChatContext', () => ({ useChatContext: () => ctx }))
 vi.mock('@/hooks/useFeatureFlags', () => ({ useFeatureFlag: () => [flags.enabled] }))
 vi.mock('valtio', () => ({ proxy: (o: any) => o, useSnapshot: (s: any) => s }))
 vi.mock('@/store/chats', () => ({ chatsStore: chats }))
-vi.mock('@/store', () => ({ assistantsStore: assistants }))
+vi.mock('@/store/assistants', () => ({ assistantsStore: assistants }))
 vi.mock('@/store/dataSources', () => ({ dataSourceStore: dataSources }))
 vi.mock('@/utils/toaster', () => ({ default: toast }))
 

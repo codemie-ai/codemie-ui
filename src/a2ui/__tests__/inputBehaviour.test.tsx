@@ -50,7 +50,12 @@ const build = (components: unknown[], dataModel?: Record<string, unknown>) => {
     { version: A2UI_PROTOCOL_VERSION, createSurface: { surfaceId: 's1', catalogId: CATALOG_ID } },
     { version: A2UI_PROTOCOL_VERSION, updateComponents: { surfaceId: 's1', components } },
     ...(dataModel
-      ? [{ version: A2UI_PROTOCOL_VERSION, updateDataModel: { surfaceId: 's1', path: '/', value: dataModel } }]
+      ? [
+          {
+            version: A2UI_PROTOCOL_VERSION,
+            updateDataModel: { surfaceId: 's1', path: '/', value: dataModel },
+          },
+        ]
       : []),
   ] as unknown as A2uiEnvelope[]
   processor.processMessages(normalizeToCatalog(envelopes) as never)
@@ -65,7 +70,13 @@ describe('a number field', () => {
     const surface = build(
       [
         { id: 'root', component: 'Column', children: ['qty'] },
-        { id: 'qty', component: 'TextField', label: 'Quantity', variant: 'number', value: { path: '/qty' } },
+        {
+          id: 'qty',
+          component: 'TextField',
+          label: 'Quantity',
+          variant: 'number',
+          value: { path: '/qty' },
+        },
       ],
       { qty: '' }
     )

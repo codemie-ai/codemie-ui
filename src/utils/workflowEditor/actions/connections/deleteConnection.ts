@@ -27,9 +27,9 @@ import { ActionResult } from '@/utils/workflowEditor/actions'
 import { START_NODE_ID } from '@/utils/workflowEditor/constants'
 import { updateBothDecisionNodes } from '@/utils/workflowEditor/helpers/decisions'
 import {
-  isMetaState,
   isDecisionState,
   isIteratorParent,
+  isMetaState,
 } from '@/utils/workflowEditor/helpers/states'
 
 import { makeStateNonIterableAction } from '../states/makeStateNonIterable'

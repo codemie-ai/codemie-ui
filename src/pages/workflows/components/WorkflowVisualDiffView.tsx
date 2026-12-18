@@ -30,8 +30,8 @@ import type { VisualDiffCanvasGraph } from '@/utils/workflowEditor/prepareVisual
 import DiffCanvasControls from '../editor/DiffCanvasControls'
 import EditorBackground from '../editor/EditorBackground'
 import { nodeTypeComponents } from '../editor/nodes'
-import { getDiffColor } from '../editor/nodes/diffChromeContext'
 import { DiffNodeWrapper } from '../editor/nodes/DiffNodeWrapper'
+import { getDiffColor } from '../editor/nodes/diffChromeContext'
 
 const diffNodeTypes = Object.fromEntries(
   Object.entries(nodeTypeComponents).map(([type, Comp]) => {

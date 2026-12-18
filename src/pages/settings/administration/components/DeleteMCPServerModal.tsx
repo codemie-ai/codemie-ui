@@ -13,7 +13,7 @@
 // limitations under the License.
 //
 
-import { FC, useState, useCallback, useRef } from 'react'
+import { FC, useCallback, useRef, useState } from 'react'
 
 import DeleteSvg from '@/assets/icons/delete.svg?react'
 import ConfirmationModal from '@/components/ConfirmationModal'

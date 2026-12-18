@@ -13,7 +13,7 @@
 // limitations under the License.
 //
 
-import { FC, useState, useMemo, useCallback, useEffect } from 'react'
+import { FC, useCallback, useEffect, useMemo, useState } from 'react'
 
 import Button from '@/components/Button'
 import ConfirmationModal from '@/components/ConfirmationModal'

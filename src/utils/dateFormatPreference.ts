@@ -16,8 +16,8 @@
 import { DATE_FORMAT_KEY } from '@/constants'
 import {
   DATE_FORMAT_OPTIONS,
-  DEFAULT_DATE_FORMAT_ID,
   type DateFormatOption,
+  DEFAULT_DATE_FORMAT_ID,
 } from '@/constants/dateFormats'
 
 const findOption = (id: string | null | undefined): DateFormatOption | undefined =>

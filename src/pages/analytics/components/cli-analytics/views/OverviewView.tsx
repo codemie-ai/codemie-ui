@@ -18,18 +18,14 @@ import { type FC, useCallback, useMemo, useRef, useState } from 'react'
 import Select from '@/components/form/Select'
 import { UNATTRIBUTED_LABEL } from '@/constants/cliAnalytics'
 import {
+  type AnalyticsQueryParams,
   ColumnType,
   TabularMetricType,
-  type AnalyticsQueryParams,
   type TabularResponse,
 } from '@/types/analytics'
 import type { ExtendedSessionsTarget, RepositoryRow } from '@/types/cliAnalytics'
-
-import ExtendedSessionsModal from './ExtendedSessionsModal'
-import RepositoriesTable from './RepositoriesTable'
-import { aggregateCostOverride } from './SessionCostValue'
 import AnalyticsWidget from '../../AnalyticsWidget'
-import { TopNFilter, TOP_N_OPTIONS, toTopN, type TopN } from '../../utils/topNFilter'
+import { TOP_N_OPTIONS, type TopN, TopNFilter, toTopN } from '../../utils/topNFilter'
 import BarChartWidget from '../../widgets/BarChartWidget'
 import DonutChartWidget from '../../widgets/DonutChartWidget'
 import MetricCard from '../../widgets/MetricCard'
@@ -38,6 +34,9 @@ import { useCliAnalyticsApiSpend } from '../hooks/useCliAnalyticsApiSpend'
 import { useCliAnalyticsOverview } from '../hooks/useCliAnalyticsOverview'
 import { useCliAnalyticsRepositories } from '../hooks/useCliAnalyticsRepositories'
 import { buildOverviewSummaryGroups, type OverviewMetricGroup } from '../overviewMetrics'
+import ExtendedSessionsModal from './ExtendedSessionsModal'
+import RepositoriesTable from './RepositoriesTable'
+import { aggregateCostOverride } from './SessionCostValue'
 
 interface OverviewViewProps {
   filters: AnalyticsQueryParams

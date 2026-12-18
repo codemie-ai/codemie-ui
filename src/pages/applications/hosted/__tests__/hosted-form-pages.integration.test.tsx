@@ -14,7 +14,7 @@
 
 import './reviewRegressionSetup'
 import { fireEvent, render, screen, waitFor } from '@testing-library/react'
-import { MemoryRouter, Route, Routes, type InitialEntry } from 'react-router'
+import { type InitialEntry, MemoryRouter, Route, Routes } from 'react-router'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
 import { userStore } from '@/store/user'

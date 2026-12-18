@@ -13,18 +13,16 @@
 // limitations under the License.
 //
 
-// Import order matters: @/test-utils/integration must evaluate BEFORE @/store/* imports.
-// eslint-disable-next-line import/order
-import { mockAPI } from '@/test-utils/integration'
-import { act, fireEvent, render, screen, waitFor } from '@testing-library/react'
+import { fireEvent, render, screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { MemoryRouter } from 'react-router'
-import { describe, it, expect, vi } from 'vitest'
-
+import { describe, expect, it, vi } from 'vitest'
 import ProjectDetailsPage from '@/pages/settings/administration/ProjectDetailsPage'
 import { appInfoStore } from '@/store/appInfo'
 import { projectsStore } from '@/store/projects'
 import { userStore } from '@/store/user'
+// Import order matters: @/test-utils/integration must evaluate BEFORE @/store/* imports.
+import { mockAPI } from '@/test-utils/integration'
 
 // The global useVueRouter mock has empty params/name; give the page its Members route.
 vi.mock('@/hooks/useVueRouter', async (importOriginal) => {
@@ -154,11 +152,7 @@ describe('ProjectDetailsPage Members - page size survives member actions (EPMCDM
     // The list refetch lands first; wait for the follow-up background project refresh to
     // finish too, since that is the step that used to swap the table for the spinner.
     await waitFor(() => expect(projectRequests().length).toBeGreaterThan(projectRequestsBefore))
-    await act(async () => {
-      await new Promise<void>((resolve) => {
-        setTimeout(resolve, 200)
-      })
-    })
+    await screen.findByText('24 project members')
 
     expect(screen.queryByText('Member 3')).not.toBeInTheDocument()
     expect(await screen.findByText('Member 21')).toBeInTheDocument()

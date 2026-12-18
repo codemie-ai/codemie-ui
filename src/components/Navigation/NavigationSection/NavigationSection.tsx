@@ -28,6 +28,7 @@ interface NavigationSectionProps {
 const NavigationSection: FC<NavigationSectionProps> = ({ items, className, isBottomSection }) => {
   return (
     <nav className={cn(className)}>
+      {/* biome-ignore lint/a11y/noRedundantRoles: Tailwind list-none strips the implicit list role in Safari/VoiceOver */}
       <ul role="list" className="list-none p-0 m-0 flex flex-col gap-2">
         {items.map((item) => (
           <li key={item.label}>

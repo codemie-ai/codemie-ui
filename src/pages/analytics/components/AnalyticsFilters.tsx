@@ -13,9 +13,9 @@
 // limitations under the License.
 //
 
-import { FC, useState, useEffect, useCallback, useMemo, useRef } from 'react'
+import type { DropdownChangeEvent } from 'primereact/dropdown'
+import { FC, useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { useSnapshot } from 'valtio'
-
 import CrossIcon from '@/assets/icons/cross.svg?react'
 import Button from '@/components/Button'
 import FilterAccordionItem from '@/components/FilterAccordionItem'
@@ -26,12 +26,10 @@ import { useAbortController } from '@/hooks/useAbortController'
 import { useDebouncedApply } from '@/hooks/useDebounceApply'
 import { userStore } from '@/store/user'
 import type { AnalyticsQueryParams } from '@/types/analytics'
-
-import AnalyticsUserFilter from './AnalyticsUserFilter'
 import { DEFAULT_FILTERS, MIN_USER_SEARCH_LENGTH, TIME_PERIOD_OPTIONS } from '../constants'
 
 import type { FilterChangeOptions } from '../hooks/useAnalyticsFilters'
-import type { DropdownChangeEvent } from 'primereact/dropdown'
+import AnalyticsUserFilter from './AnalyticsUserFilter'
 
 interface AnalyticsFiltersProps {
   filters: AnalyticsQueryParams

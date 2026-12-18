@@ -19,7 +19,7 @@ import { describe, expect, it } from 'vitest'
 import { TOOLKITS } from '@/constants/assistants'
 import { AssistantContext, AssistantToolkit, ContextType } from '@/types/entity/assistant'
 
-import { getGitConfigurationHint, GitDatasourceHint } from '../GitDatasourceHint'
+import { GitDatasourceHint, getGitConfigurationHint } from '../GitDatasourceHint'
 
 const toolkit = (
   name: string,

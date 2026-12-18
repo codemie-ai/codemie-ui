@@ -13,7 +13,7 @@
 // limitations under the License.
 //
 
-import { useMemo, useState, useEffect } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 
 import RefreshIcon from '@/assets/icons/refresh.svg?react'
 import Button from '@/components/Button'
@@ -22,7 +22,7 @@ import InfoBox from '@/components/form/InfoBox/InfoBox'
 import InfoWarning from '@/components/InfoWarning/InfoWarning'
 import Spinner from '@/components/Spinner'
 import { ButtonType, InfoWarningType } from '@/constants'
-import { assistantsStore } from '@/store'
+import { assistantsStore } from '@/store/assistants'
 import { AssistantToolkit, Tool } from '@/types/entity/assistant'
 import { Setting } from '@/types/entity/setting'
 import { getCredentialType } from '@/utils/settings'

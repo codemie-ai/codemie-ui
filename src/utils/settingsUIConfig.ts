@@ -26,8 +26,8 @@ import { MCP_SETTINGS_TYPE, PLUGIN_CREDENTIAL_TYPE } from '@/constants/settings'
 import { appInfoStore } from '@/store/appInfo'
 import {
   CredentialAccessType,
-  CredentialComponentType,
   CredentialComponentPosition,
+  CredentialComponentType,
   CredentialRoleRestriction,
   CredentialUIMap,
 } from '@/types/settingsUI'

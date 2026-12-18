@@ -31,8 +31,8 @@ const { mockUserStore } = await vi.hoisted(async () => {
   }
 })
 
-vi.mock('@/store', async (importOriginal) => {
-  const actual = await importOriginal<typeof import('@/store')>()
+vi.mock('@/store/user', async (importOriginal) => {
+  const actual = await importOriginal<typeof import('@/store/user')>()
   return {
     ...actual,
     userStore: mockUserStore,

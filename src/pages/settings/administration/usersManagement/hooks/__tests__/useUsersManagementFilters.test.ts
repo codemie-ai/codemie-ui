@@ -22,7 +22,7 @@ import {
   useUsersManagementFilters,
 } from '@/pages/settings/administration/usersManagement/hooks/useUsersManagementFilters'
 import { userStore } from '@/store/user'
-import { FILTER_ENTITY, checkEmptyFilters, getFilters, setFilters } from '@/utils/filters'
+import { checkEmptyFilters, FILTER_ENTITY, getFilters, setFilters } from '@/utils/filters'
 import storage from '@/utils/storage'
 
 describe('useUsersManagementFilters — is_active', () => {

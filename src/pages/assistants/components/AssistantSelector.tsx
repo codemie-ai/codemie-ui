@@ -14,7 +14,7 @@
 //
 
 import { type MultiSelect as TMultiSelect } from 'primereact/multiselect'
-import React, { useState, useEffect, forwardRef, useContext, useRef, useCallback } from 'react'
+import React, { forwardRef, useCallback, useContext, useEffect, useRef, useState } from 'react'
 import { useSnapshot } from 'valtio'
 
 import Announcement from '@/components/Announcement/Announcement'
@@ -25,12 +25,12 @@ import { ASSISTANT_INDEX_SCOPES, AssistantIndexScope } from '@/constants/assista
 import { AvatarType } from '@/constants/avatar'
 import { useAnnouncementQueue } from '@/hooks/useAnnouncementQueue'
 import { useIsTruncated } from '@/hooks/useIsTruncated'
-import { usePaginatedOptions, LoadListParams, LoadListResult } from '@/hooks/usePaginatedOptions'
-import { assistantsStore } from '@/store'
+import { LoadListParams, LoadListResult, usePaginatedOptions } from '@/hooks/usePaginatedOptions'
+import { assistantsStore } from '@/store/assistants'
 import { pluralize } from '@/utils/helpers'
 import { cn } from '@/utils/utils'
 
-import { AssistantFormContext } from './AssistantForm/AssistantForm'
+import { AssistantFormContext } from './AssistantForm/AssistantFormContext'
 
 export interface AssistantOption {
   id: string

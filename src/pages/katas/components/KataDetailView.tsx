@@ -14,7 +14,7 @@
 //
 
 import { useEffect, useState } from 'react'
-import { useParams, useNavigate } from 'react-router'
+import { useNavigate, useParams } from 'react-router'
 import { useSnapshot } from 'valtio'
 
 import ArchiveSvg from '@/assets/icons/archive.svg?react'
@@ -26,8 +26,8 @@ import LockSvg from '@/assets/icons/node-control-lock.svg?react'
 import MinimizeSvg from '@/assets/icons/node-control-minus.svg?react'
 import PlaySvg from '@/assets/icons/play.svg?react'
 import PublishSvg from '@/assets/icons/publish.svg?react'
-import ThumbUpFilledSvg from '@/assets/icons/thumb-up-filled.svg?react'
 import ThumbUpSvg from '@/assets/icons/thumb-up.svg?react'
+import ThumbUpFilledSvg from '@/assets/icons/thumb-up-filled.svg?react'
 import UnpublishSvg from '@/assets/icons/unpublish.svg?react'
 import Button from '@/components/Button'
 import DetailsProperty from '@/components/details/DetailsProperty'

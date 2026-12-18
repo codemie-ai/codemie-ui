@@ -14,7 +14,7 @@
 //
 
 import { userSettingsStore } from '@/store/userSettings'
-import { MCPServerDetails, MCPServerConfig } from '@/types/entity/mcp'
+import { MCPServerConfig, MCPServerDetails } from '@/types/entity/mcp'
 import { InlineMcpSettings } from '@/types/entity/setting'
 import toaster from '@/utils/toaster'
 

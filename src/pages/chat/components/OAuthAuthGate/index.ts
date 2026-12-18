@@ -14,5 +14,5 @@
 //
 
 export { default as OAuthAuthGateRow } from './OAuthAuthGateRow'
+export type { OAuthPromptConfig, OAuthPromptProvider } from './oauthProviderConfig'
 export { OAUTH_PROMPT_CONFIG } from './oauthProviderConfig'
-export type { OAuthPromptProvider, OAuthPromptConfig } from './oauthProviderConfig'

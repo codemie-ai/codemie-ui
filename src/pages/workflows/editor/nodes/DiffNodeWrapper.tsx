@@ -13,20 +13,17 @@
 // limitations under the License.
 //
 
+import type { NodeProps } from '@xyflow/react'
 import { useUpdateNodeInternals } from '@xyflow/react'
 import React, { useLayoutEffect, useMemo } from 'react'
-
 import { cn } from '@/utils/utils'
 import type { DiffStatus } from '@/utils/workflowEditor/diffWorkflowGraphs'
-
 import {
   DIFF_BADGE_LABEL,
   DIFF_BG_CLASS,
   NODE_RENDER_MODE,
   NodeRenderContext,
 } from './diffChromeContext'
-
-import type { NodeProps } from '@xyflow/react'
 
 export interface DiffNodeWrapperData {
   diffStatus?: DiffStatus

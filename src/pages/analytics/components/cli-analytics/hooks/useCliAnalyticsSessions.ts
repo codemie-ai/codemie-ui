@@ -19,9 +19,8 @@ import { useSnapshot } from 'valtio'
 import { cliAnalyticsStore } from '@/store/cliAnalytics'
 import type { AnalyticsQueryParams } from '@/types/analytics'
 import type { SessionRow } from '@/types/cliAnalytics'
-
+import { type CostState, getCostState, hasRowPricing } from '../costCompleteness'
 import { buildCliAnalyticsParams } from './params'
-import { getCostState, hasRowPricing, type CostState } from '../costCompleteness'
 
 export interface UseCliAnalyticsSessionsResult {
   legacyCostState?: CostState

@@ -201,7 +201,6 @@ const ActivityEventsPage: FC = () => {
   useEffect(() => {
     if (!isMaintainer) return
     loadEvents(0, perPage)
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [
     isMaintainer,
     domain.join(','),
@@ -224,7 +223,6 @@ const ActivityEventsPage: FC = () => {
     )
     if (validEventTypes.length !== eventType.length) setEventType(validEventTypes)
     if (validEntityTypes.length !== entityType.length) setEntityType(validEntityTypes)
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [domain, filterOptions])
 
   const domainOptions = useMemo(

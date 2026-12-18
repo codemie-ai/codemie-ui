@@ -18,15 +18,14 @@ import { CUSTOM_THEME_KEY, DARK_THEME_KEY, LIGHT_THEME_KEY, THEME_KEY } from '@/
 import {
   applyOverrides,
   clearOverrides,
-  PRESETS,
   DEFAULT_PRESET,
   getBuiltinPreset,
+  PRESETS,
   runRules,
 } from './customAppearance'
-import { getStoredPreset, persistPreset, validateImportedPreset } from './customAppearance/storage'
-
 import type { BuiltinPreset, Preset, UserPreset } from './customAppearance/presets'
 import type { PresetValues } from './customAppearance/schema'
+import { getStoredPreset, persistPreset, validateImportedPreset } from './customAppearance/storage'
 
 export type { PresetValues as CustomAppearance } from './customAppearance/schema'
 

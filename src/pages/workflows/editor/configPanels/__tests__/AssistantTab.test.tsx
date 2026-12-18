@@ -15,8 +15,8 @@
 
 import { cleanup, fireEvent, render, screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
-import { forwardRef, useImperativeHandle, createRef } from 'react'
-import { describe, it, expect, vi, beforeEach } from 'vitest'
+import { createRef, forwardRef, useImperativeHandle } from 'react'
+import { beforeEach, describe, expect, it, vi } from 'vitest'
 
 import type { WorkflowConfiguration } from '@/types/workflowEditor/configuration'
 

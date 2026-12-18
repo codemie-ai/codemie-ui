@@ -17,8 +17,8 @@ import {
   generatePath,
   matchRoutes,
   NonIndexRouteObject,
-  resolvePath,
   RouteObject,
+  resolvePath,
   useLocation,
   useParams,
 } from 'react-router'

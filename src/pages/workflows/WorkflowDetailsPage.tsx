@@ -14,7 +14,7 @@
 //
 
 import { useCallback, useEffect, useMemo, useState } from 'react'
-import { Panel, Group } from 'react-resizable-panels'
+import { Group, Panel } from 'react-resizable-panels'
 import { useSnapshot } from 'valtio'
 
 import PageLayout from '@/components/Layouts/Layout'
@@ -22,17 +22,22 @@ import ResizableSeparator from '@/components/ResizableSeparator/ResizableSeparat
 import { useEscapeKey } from '@/hooks/useEscapeKey'
 import { useVueRouter } from '@/hooks/useVueRouter'
 import { goBackFromWorkflowExecutions } from '@/pages/workflows/utils/goBackWorkflows'
-import { userStore } from '@/store'
+import { userStore } from '@/store/user'
 import { workflowExecutionsStore } from '@/store/workflowExecutions'
 import { AssistantStateConfiguration } from '@/types/workflowEditor/configuration'
 import { getStopKind, parseStopPayload } from '@/utils/workflowStopPayload'
-
+import {
+  aggregateFindings,
+  findingsForRecord,
+} from '../../utils/workflowEditor/helpers/executions/aggregateFindings'
+import { extendExecutionStates } from '../../utils/workflowEditor/helpers/executions/extendExecutionStates'
+import { groupIterationStates } from '../../utils/workflowEditor/helpers/executions/groupIterationStates'
 import AssistantNodePanel from './details/AssistantNodePanel'
 import WorkflowExecutionConfiguration from './details/configuration/WorkflowExecutionConfiguration'
 import useExecutionResume from './details/hooks/useExecutionResume'
-import { ExecutionContext, ExecutionContextValue } from './details/hooks/useExecutionsContext'
 import { useExecutionSelection } from './details/hooks/useExecutionSelection'
 import { useExecutionStates } from './details/hooks/useExecutionStates'
+import { ExecutionContext, ExecutionContextValue } from './details/hooks/useExecutionsContext'
 import { useStopSignInStatus } from './details/hooks/useStopSignInStatus'
 import { useWorkflowData } from './details/hooks/useWorkflowData'
 import useWorkflowExecutionEditor from './details/hooks/useWorkflowExecutionEditor'
@@ -43,12 +48,6 @@ import WorkflowExecutionEditor from './details/WorkflowExecutionEditor'
 import WorkflowExecutionHeader from './details/WorkflowExecutionHeader'
 import WorkflowExecutions from './details/WorkflowExecutions/WorkflowExecutions'
 import WorkflowResumeBanner from './details/WorkflowResumeBanner'
-import {
-  aggregateFindings,
-  findingsForRecord,
-} from '../../utils/workflowEditor/helpers/executions/aggregateFindings'
-import { extendExecutionStates } from '../../utils/workflowEditor/helpers/executions/extendExecutionStates'
-import { groupIterationStates } from '../../utils/workflowEditor/helpers/executions/groupIterationStates'
 
 const WorkflowDetailsPage = () => {
   const route = useVueRouter()
@@ -70,7 +69,7 @@ const WorkflowDetailsPage = () => {
   // The backend refuses Resume to anyone but the run owner, so only the owner sees the banner.
   const creator = execution?.created_by
   const isRunOwner =
-    !!creator?.id && !!user?.userId
+    creator?.id && user?.userId
       ? creator.id === user.userId
       : !!creator?.username && !!user?.username && creator.username === user.username
 

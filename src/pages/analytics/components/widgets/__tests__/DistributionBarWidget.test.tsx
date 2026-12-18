@@ -14,10 +14,9 @@
 //
 
 import { render, screen } from '@testing-library/react'
-import { describe, it, expect } from 'vitest'
-
-import { ColumnType, MetricFormat } from '@/types/analytics'
+import { describe, expect, it } from 'vitest'
 import type { TabularResponse } from '@/types/analytics'
+import { ColumnType, MetricFormat } from '@/types/analytics'
 
 import DistributionBarWidget from '../DistributionBarWidget'
 

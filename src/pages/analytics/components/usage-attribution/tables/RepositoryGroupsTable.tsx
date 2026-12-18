@@ -18,12 +18,11 @@ import { FC, useState } from 'react'
 import Select from '@/components/form/Select'
 import type { SortState } from '@/types/table'
 import type { UaGroupRow, UaTableResponse } from '@/types/usageAttribution'
-
-import { UaColumn, UaTable, nextSort } from './UaTable'
 import AnalyticsWidget from '../../AnalyticsWidget'
 import { useUaPage, useUaQuery } from '../hooks/useUaQuery'
 import { errorText, formatMoney, formatNumber, formatShare } from '../utils'
 import SearchBox from '../widgets/SearchBox'
+import { nextSort, UaColumn, UaTable } from './UaTable'
 
 interface Props {
   params: Record<string, string | number>

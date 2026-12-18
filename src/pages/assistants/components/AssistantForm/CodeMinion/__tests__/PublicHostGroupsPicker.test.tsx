@@ -19,15 +19,13 @@ import { useForm } from 'react-hook-form'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 import type { PublicHostGroup } from '@/types/entity/codeminion'
-
+import type { CodeMinionSectionValues } from '../CodeMinionSection'
+import PublicHostGroupsPicker, { splitPhaseValue } from '../PublicHostGroupsPicker'
 import {
   PUBLIC_HOSTS_EMPTY,
   PUBLIC_HOSTS_ERROR_LINE,
   PUBLIC_HOSTS_UNAVAILABLE,
 } from '../publicHostGroups'
-import PublicHostGroupsPicker, { splitPhaseValue } from '../PublicHostGroupsPicker'
-
-import type { CodeMinionSectionValues } from '../CodeMinionSection'
 
 // The real select is a PrimeReact overlay; the stand-in exposes the value and options it gets.
 vi.mock('@/components/form/MultiSelect', () => ({

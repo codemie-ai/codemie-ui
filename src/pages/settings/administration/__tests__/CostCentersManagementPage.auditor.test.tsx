@@ -15,7 +15,7 @@
 
 import { render, screen } from '@testing-library/react'
 import { MemoryRouter } from 'react-router'
-import { describe, it, expect, vi, beforeEach } from 'vitest'
+import { beforeEach, describe, expect, it, vi } from 'vitest'
 
 import { costCentersStore } from '@/store/costCenters'
 import { userStore } from '@/store/user'

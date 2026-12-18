@@ -15,14 +15,12 @@
 
 import DOMPurify from 'dompurify'
 import { kcSanitize } from 'keycloakify/lib/kcSanitize'
-
+import type { PageProps } from 'keycloakify/login/pages/PageProps'
 import Button from '@/components/Button'
-
 import type { I18n } from '../i18n'
 import type { KcContext } from '../KcContext'
-import type { PageProps } from 'keycloakify/login/pages/PageProps'
 
-export default function Error(
+export default function ErrorPage(
   props: Readonly<PageProps<Extract<KcContext, { pageId: 'error.ftl' }>, I18n>>
 ) {
   const { kcContext, i18n, Template } = props

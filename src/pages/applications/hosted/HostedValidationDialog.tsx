@@ -12,18 +12,18 @@
 // See the License for the specific language governing permissions and
 // limitations under the License.
 
-import { useId, useEffect, useRef, useState } from 'react'
+import { useEffect, useId, useRef, useState } from 'react'
 
 import Button from '@/components/Button'
 import Select from '@/components/form/Select'
 import Popup from '@/components/Popup'
 import Spinner from '@/components/Spinner'
 import StatusBadge from '@/components/StatusBadge'
-import { hostedApplicationsStore as store, hostedErrorMessage } from '@/store/hostedApplications'
+import { hostedErrorMessage, hostedApplicationsStore as store } from '@/store/hostedApplications'
 import {
   HostedUserError,
-  type HostedVersion,
   type HostedValidationReport,
+  type HostedVersion,
 } from '@/types/entity/hostedApplication'
 
 import { formatBytes, hostedVersionStatus } from './hostedVersionStatus'

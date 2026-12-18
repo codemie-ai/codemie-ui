@@ -17,7 +17,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
 
 import { A2UI_PROTOCOL_VERSION, CATALOG_ID } from '@/a2ui/config'
 import type { A2uiEnvelope } from '@/a2ui/types'
-import type { Conversation, ChatMessage, ChatListItem } from '@/types/entity/conversation'
+import type { ChatListItem, ChatMessage, Conversation } from '@/types/entity/conversation'
 
 const mockStream = vi.fn()
 const mockPost = vi.fn()

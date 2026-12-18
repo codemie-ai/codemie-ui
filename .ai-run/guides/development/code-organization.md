@@ -196,8 +196,8 @@ new Date(value).toLocaleDateString('en-US', { … })
 
 | Rule | Setting |
 |------|---------|
-| Quotes | **Single quotes** (ESLint enforced — `"string"` will lint-fail) |
-| Semicolons | **None** (ESLint enforced) |
+| Quotes | **Single quotes** (Prettier enforced — `"string"` is rewritten) |
+| Semicolons | **None** (Prettier enforced) |
 | Indentation | 2 spaces |
 | Line endings | LF (Unix) |
 

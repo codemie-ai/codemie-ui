@@ -14,14 +14,11 @@
 //
 
 import { render, screen } from '@testing-library/react'
+import type { ReactNode } from 'react'
 import { afterEach, describe, expect, it, vi } from 'vitest'
-
 import type { AnalyticsQueryParams } from '@/types/analytics'
-
 import { useCliAnalyticsActivity } from '../hooks/useCliAnalyticsActivity'
 import ActivityView from '../views/ActivityView'
-
-import type { ReactNode } from 'react'
 
 vi.mock('../hooks/useCliAnalyticsActivity', () => ({
   useCliAnalyticsActivity: vi.fn(() => ({

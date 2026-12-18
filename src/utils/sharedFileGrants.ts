@@ -26,8 +26,8 @@
 
 import {
   isSafeFileId,
-  sandboxFileRegExp,
   SANDBOX_FILE_PREFIX,
+  sandboxFileRegExp,
   splitShareToken,
 } from './sandboxFileLink'
 

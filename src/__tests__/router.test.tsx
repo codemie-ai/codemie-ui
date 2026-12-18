@@ -14,7 +14,7 @@
 //
 
 import { matchRoutes } from 'react-router'
-import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 import { FEATURE_FLAGS } from '@/constants/featureFlags'
 import { WOKRFLOW_EXECUTIONS } from '@/constants/routes'
@@ -29,7 +29,6 @@ vi.mock('@/store/appInfo', () => ({
 }))
 
 beforeEach(() => {
-  vi.resetModules()
   mockAppInfoStore.configs = []
   mockAppInfoStore.isConfigFetched = false
 })
@@ -74,22 +73,6 @@ describe('router', () => {
     )
   }, 120000)
 
-  it('still registers dataSourceRoutes when no retrieval flag is enabled', async () => {
-    mockAppInfoStore.configs = []
-    mockAppInfoStore.isConfigFetched = true
-    const { routes } = await import('@/router')
-    const ids = routes.find((r) => r.id === 'root')!.children!.map((r) => r.id)
-    expect(ids).toEqual(expect.arrayContaining(['data-sources', 'create-data-source']))
-  }, 120000)
-
-  it('registers dataSourceRoutes when one retrieval flag is enabled', async () => {
-    mockAppInfoStore.configs = [{ id: 'features:datasources', settings: { enabled: true } }]
-    mockAppInfoStore.isConfigFetched = true
-    const { routes } = await import('@/router')
-    const ids = routes.find((r) => r.id === 'root')!.children!.map((r) => r.id)
-    expect(ids).toEqual(expect.arrayContaining(['data-sources', 'create-data-source']))
-  }, 120000)
-
   it('guards the new CodeMinion route with features:codeminions', async () => {
     // Integration tests bypass FeatureGuard globally, so the route wiring is pinned here
     const { routes } = await import('@/router')
@@ -118,4 +101,25 @@ describe('router', () => {
       )
     expect(findPath(routes, '/settings/administration/codeminions')).toBeUndefined()
   }, 120000)
+
+  describe('once the customer config is fetched', () => {
+    beforeEach(() => vi.resetModules())
+    afterEach(() => vi.resetModules())
+
+    it('still registers dataSourceRoutes when no retrieval flag is enabled', async () => {
+      mockAppInfoStore.configs = []
+      mockAppInfoStore.isConfigFetched = true
+      const { routes } = await import('@/router')
+      const ids = routes.find((r) => r.id === 'root')!.children!.map((r) => r.id)
+      expect(ids).toEqual(expect.arrayContaining(['data-sources', 'create-data-source']))
+    }, 120000)
+
+    it('registers dataSourceRoutes when one retrieval flag is enabled', async () => {
+      mockAppInfoStore.configs = [{ id: 'features:datasources', settings: { enabled: true } }]
+      mockAppInfoStore.isConfigFetched = true
+      const { routes } = await import('@/router')
+      const ids = routes.find((r) => r.id === 'root')!.children!.map((r) => r.id)
+      expect(ids).toEqual(expect.arrayContaining(['data-sources', 'create-data-source']))
+    }, 120000)
+  })
 })

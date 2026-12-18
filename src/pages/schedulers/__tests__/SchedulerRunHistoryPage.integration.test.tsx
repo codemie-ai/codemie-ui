@@ -13,12 +13,12 @@
 // limitations under the License.
 //
 
-import { screen, waitFor, act } from '@testing-library/react'
+import { act, screen, waitFor } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 
 import { schedulerRunsStore } from '@/store/schedulerRuns'
 import { schedulersStore } from '@/store/schedulers'
-import { renderPage, mockAPI } from '@/test-utils/integration'
+import { mockAPI, renderPage } from '@/test-utils/integration'
 
 const mockRunsResponse = {
   items: [

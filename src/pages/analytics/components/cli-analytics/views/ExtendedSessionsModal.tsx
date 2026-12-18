@@ -13,15 +13,13 @@
 // limitations under the License.
 //
 
+import type { FC, ReactNode } from 'react'
 import Popup from '@/components/Popup'
 import type { ExtendedSessionsTarget } from '@/types/cliAnalytics'
-
-import { AmountCost } from './SessionCostValue'
-import SessionsView from './SessionsView'
 import AnalyticsWidget from '../../AnalyticsWidget'
 import MetricCard, { METRIC_VALUE_CLASS_NAME } from '../../widgets/MetricCard'
-
-import type { FC, ReactNode } from 'react'
+import { AmountCost } from './SessionCostValue'
+import SessionsView from './SessionsView'
 
 interface ExtendedSessionsModalProps {
   target: ExtendedSessionsTarget

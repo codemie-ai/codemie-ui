@@ -14,7 +14,7 @@
 //
 
 import { render } from '@testing-library/react'
-import { describe, it, expect, vi } from 'vitest'
+import { describe, expect, it, vi } from 'vitest'
 
 import { WORKFLOW_OUTPUT_FORMATS } from '@/constants/workflows'
 import { Thought as ThoughtType } from '@/types/entity/conversation'

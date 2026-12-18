@@ -13,6 +13,7 @@
 // limitations under the License.
 
 export { getValidDateTimestamp } from './chatSidebarCollectionHelpers'
+export type { ImportGroupIdentity } from './chatSidebarFolderHelpers'
 export {
   assistantFolderKey,
   classifyFolderListItemName,
@@ -26,8 +27,6 @@ export {
   resolveImportGroupIdentity,
   sidebarFolderKeyFromName,
 } from './chatSidebarFolderHelpers'
-export type { ImportGroupIdentity } from './chatSidebarFolderHelpers'
-export { buildFocusedChatSidebarViewModel } from './focusedChatSidebarViewModel'
 export type {
   ChatSidebarAggregate,
   ChatSidebarLocation,
@@ -37,4 +36,5 @@ export type {
   FolderKind,
   UnifiedChatSidebarViewModel,
 } from './chatSidebarTypes'
+export { buildFocusedChatSidebarViewModel } from './focusedChatSidebarViewModel'
 export { buildUnifiedChatSidebarViewModel } from './unifiedChatSidebarViewModel'

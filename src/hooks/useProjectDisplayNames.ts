@@ -15,8 +15,8 @@
 import { useEffect, useMemo } from 'react'
 import { useSnapshot } from 'valtio'
 
-import { userStore } from '@/store'
 import { projectDisplayNamesStore } from '@/store/projectDisplayNames'
+import { userStore } from '@/store/user'
 
 /**
  * Builds a lookup of technical project name -> human display name.

@@ -13,9 +13,9 @@
 // limitations under the License.
 //
 
-import { render, screen, fireEvent, waitFor } from '@testing-library/react'
+import { fireEvent, render, screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
-import { describe, it, expect, vi, beforeEach } from 'vitest'
+import { beforeEach, describe, expect, it, vi } from 'vitest'
 
 import NavigationProfile from '../NavigationProfile'
 
@@ -100,7 +100,7 @@ const { MOCK_EXIT_TO_HIDE_DELAY_MS } = vi.hoisted(() => ({ MOCK_EXIT_TO_HIDE_DEL
 // OverlayPanel mock with open/close support and imperative handle.
 // Starts closed (visible=false). Calls onShow/onHide when visibility changes.
 vi.mock('primereact/overlaypanel', () => {
-  // eslint-disable-next-line @typescript-eslint/no-var-requires, global-require
+  // biome-ignore lint/style/noCommonJs lint/nursery/useTopLevelRequire: module is required lazily inside the mock
   const { forwardRef, useState, useImperativeHandle, useRef, useEffect } = require('react')
 
   const OverlayPanel = forwardRef(

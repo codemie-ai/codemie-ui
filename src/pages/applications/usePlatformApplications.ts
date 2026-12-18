@@ -17,7 +17,7 @@ import { useSnapshot } from 'valtio'
 
 import { useVueRouter } from '@/hooks/useVueRouter'
 import { applicationsStore } from '@/store/applications'
-import { AppType, type Application } from '@/types/entity/application'
+import { type Application, AppType } from '@/types/entity/application'
 import toaster from '@/utils/toaster'
 
 const PLATFORM_ROUTES: Partial<Record<AppType, string>> = {

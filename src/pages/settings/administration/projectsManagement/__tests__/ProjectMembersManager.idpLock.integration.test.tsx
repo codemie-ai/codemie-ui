@@ -14,12 +14,11 @@
 //
 
 // Import order matters: @/test-utils/integration must evaluate BEFORE @/store/* imports.
-// eslint-disable-next-line import/order
 import '@/test-utils/integration'
 import { render, screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { MemoryRouter } from 'react-router'
-import { describe, it, expect, vi, beforeEach } from 'vitest'
+import { beforeEach, describe, expect, it, vi } from 'vitest'
 
 import ProjectMembersManager from '@/pages/settings/administration/projectsManagement/ProjectMembersManager'
 import { appInfoStore } from '@/store/appInfo'

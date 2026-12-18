@@ -92,7 +92,6 @@ const UsageAttributionTab: FC<Props> = ({ filters }) => {
       } from a shared link${droppedNote}. Nothing is applied until you click Apply; Cancel discards them.`,
     })
     // Only once per link.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [overrides.ready, overrides.linkDraft])
 
   const closeDialog = () => {

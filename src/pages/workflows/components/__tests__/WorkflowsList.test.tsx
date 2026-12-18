@@ -13,8 +13,8 @@
 // limitations under the License.
 //
 
-import { render, screen, fireEvent } from '@testing-library/react'
-import { describe, expect, it, vi, beforeEach } from 'vitest'
+import { fireEvent, render, screen } from '@testing-library/react'
+import { beforeEach, describe, expect, it, vi } from 'vitest'
 
 import WorkflowsList from '../WorkflowsList'
 

@@ -13,12 +13,12 @@
 // limitations under the License.
 //
 
-import React, { useState, useEffect } from 'react'
+import React, { useEffect, useState } from 'react'
 
 import ChatBubblesSVG from '@/assets/icons/chat.svg?react'
 import ChevronRightSVG from '@/assets/icons/chevron-right.svg?react'
 import QuestionCircleSVG from '@/assets/icons/question-circle.svg?react'
-import { ONBOARDING_ASSISTANT_SLUG, FEEDBACK_ASSISTANT_SLUG } from '@/constants/assistants'
+import { FEEDBACK_ASSISTANT_SLUG, ONBOARDING_ASSISTANT_SLUG } from '@/constants/assistants'
 import { appInfoStore } from '@/store/appInfo'
 import { assistantsStore } from '@/store/assistants'
 import { isConfigItemEnabled } from '@/utils/settings'

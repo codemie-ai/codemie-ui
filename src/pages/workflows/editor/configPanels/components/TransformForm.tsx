@@ -15,7 +15,7 @@
 
 import { yupResolver } from '@hookform/resolvers/yup'
 import { forwardRef, useImperativeHandle } from 'react'
-import { useForm, Controller } from 'react-hook-form'
+import { Controller, useForm } from 'react-hook-form'
 
 import Input from '@/components/form/Input'
 import Select from '@/components/form/Select'
@@ -24,17 +24,16 @@ import TooltipButton from '@/components/TooltipButton'
 import { NodeTypes } from '@/types/workflowEditor/base'
 import {
   TransformConfig,
-  TransformInputSource,
   TransformErrorStrategy,
+  TransformInputSource,
   TransformMapping,
   TransformMappingType,
 } from '@/types/workflowEditor/configuration'
-import { InvalidJsonDraft, INVALID_JSON_MESSAGE } from '@/utils/workflowEditor/structuredValue'
-
+import { INVALID_JSON_MESSAGE, InvalidJsonDraft } from '@/utils/workflowEditor/structuredValue'
+import { registerFields } from '../../utils/visualEditorFieldRegistry'
 import FieldController from './FieldController'
 import MappingBuilder from './MappingBuilder'
 import { validationSchema } from './transformFormSchemas'
-import { registerFields } from '../../utils/visualEditorFieldRegistry'
 
 registerFields(
   [

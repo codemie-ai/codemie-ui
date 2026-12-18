@@ -18,32 +18,30 @@ import { type FC, useMemo, useState } from 'react'
 import Select from '@/components/form/Select'
 import Table from '@/components/Table'
 import {
+  type AnalyticsQueryParams,
   ColumnType,
+  type Metric,
   MetricFormat,
   TabularMetricType,
-  type AnalyticsQueryParams,
-  type Metric,
   type TabularResponse,
 } from '@/types/analytics'
 import type { SessionRow } from '@/types/cliAnalytics'
 import { DefinitionTypes } from '@/types/table'
 import { generateChartColors } from '@/utils/chartColors'
 import { formatSpend } from '@/utils/currency'
-
-import CostIncompleteNotice from './CostIncompleteNotice'
-import SessionCostValue, { aggregateCostOverride, costLegendDetails } from './SessionCostValue'
-import SessionModal from './SessionModal'
 import AnalyticsWidget from '../../AnalyticsWidget'
-import { TopNFilter, TOP_N_OPTIONS, toTopN, type TopN } from '../../utils/topNFilter'
+import { TOP_N_OPTIONS, type TopN, TopNFilter, toTopN } from '../../utils/topNFilter'
 import BarChartWidget from '../../widgets/BarChartWidget'
 import ChartLegend from '../../widgets/ChartLegend'
 import DonutChartWidget from '../../widgets/DonutChartWidget'
 import MetricCard from '../../widgets/MetricCard'
+import type { CostState } from '../costCompleteness'
 import { useCliAnalyticsCost } from '../hooks/useCliAnalyticsCost'
 import { useCliAnalyticsSessions } from '../hooks/useCliAnalyticsSessions'
 import { useSessionModal } from '../hooks/useSessionModal'
-
-import type { CostState } from '../costCompleteness'
+import CostIncompleteNotice from './CostIncompleteNotice'
+import SessionCostValue, { aggregateCostOverride, costLegendDetails } from './SessionCostValue'
+import SessionModal from './SessionModal'
 
 interface CostViewProps {
   filters: AnalyticsQueryParams

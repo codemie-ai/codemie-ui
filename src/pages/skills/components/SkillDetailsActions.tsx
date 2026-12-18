@@ -33,7 +33,7 @@ import PublishToMarketplaceModal from '@/pages/skills/components/PublishToMarket
 import { skillsStore } from '@/store/skills'
 import { Skill, SkillVisibility } from '@/types/entity/skill'
 import { canDelete as canDeleteEntity, canEdit as canEditEntity } from '@/utils/entity'
-import { getRootPath, copyToClipboard } from '@/utils/utils'
+import { copyToClipboard, getRootPath } from '@/utils/utils'
 
 interface SkillDetailsActionsProps {
   skill: Skill

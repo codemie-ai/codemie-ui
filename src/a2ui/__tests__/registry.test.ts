@@ -15,7 +15,7 @@
 
 import { describe, expect, it } from 'vitest'
 
-import { SUPPORTED_COMPONENTS , CATALOG_ID } from '@/a2ui/config'
+import { CATALOG_ID, SUPPORTED_COMPONENTS } from '@/a2ui/config'
 import { A2UI_COMPONENTS, createA2uiCatalog } from '@/a2ui/registry'
 
 // The 18 components of the A2UI v0.9 Basic Catalog — the contract with the backend.

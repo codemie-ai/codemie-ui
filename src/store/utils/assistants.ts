@@ -18,8 +18,8 @@ import { Assistant, CreateAssistantDto } from '@/types/entity/assistant'
 import {
   CodeMinionAgent,
   CodeMinionConfig,
-  CodeMinionPublicHosts,
   CodeMinionPlugin,
+  CodeMinionPublicHosts,
   CodeMinionRepository,
 } from '@/types/entity/codeminion'
 import { withoutDefaultTools } from '@/utils/defaultDatasourceTools'

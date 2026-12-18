@@ -20,9 +20,9 @@ import {
   useWorkflowContractsEnabled,
 } from '@/hooks/useFeatureFlags'
 import {
-  WorkflowIssue,
-  isWorkflowAssistantToolIssue,
   isWorkflowAssistantMcpIssue,
+  isWorkflowAssistantToolIssue,
+  WorkflowIssue,
 } from '@/types/entity'
 import { StateConfiguration } from '@/types/workflowEditor'
 import { NodeType, NodeTypes } from '@/types/workflowEditor/base'
@@ -41,7 +41,7 @@ import { getCustomActorType } from '@/utils/workflowEditor/helpers/nodes/nodeTyp
 
 import { CUSTOM_NODE_TYPES_USING_TASK } from '../configPanels/components/CustomNodeSelector'
 import { hasRuntimeContractCheck } from '../configPanels/utils/contractModes'
-import { isFieldSupported, isAdvancedConfigField } from '../utils/visualEditorFieldRegistry'
+import { isAdvancedConfigField, isFieldSupported } from '../utils/visualEditorFieldRegistry'
 
 const getStateById = (
   stateId: string,

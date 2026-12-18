@@ -13,8 +13,8 @@
 // limitations under the License.
 //
 
-import { render, screen, fireEvent, waitFor, within } from '@testing-library/react'
-import { describe, it, expect, vi, beforeEach } from 'vitest'
+import { fireEvent, render, screen, waitFor, within } from '@testing-library/react'
+import { beforeEach, describe, expect, it, vi } from 'vitest'
 
 import { assistantsStore } from '@/store/assistants'
 import { chatsStore } from '@/store/chats'

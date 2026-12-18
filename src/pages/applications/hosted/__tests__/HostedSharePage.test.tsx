@@ -15,9 +15,8 @@
 import { fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { StrictMode } from 'react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-
-import { hostedRoutes } from '../hostedRoutes'
 import HostedSharePage from '../HostedSharePage'
+import { hostedRoutes } from '../hostedRoutes'
 
 const TOKEN = 'secret-token-value-123'
 const APP_ID = 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa'

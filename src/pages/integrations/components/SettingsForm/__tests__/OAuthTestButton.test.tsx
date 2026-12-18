@@ -15,7 +15,7 @@
 
 import { render, screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
-import { describe, it, expect, vi, beforeEach } from 'vitest'
+import { beforeEach, describe, expect, it, vi } from 'vitest'
 
 import { OAuthProvider, OAuthStatus } from '@/types/entity/dataSource'
 import toaster from '@/utils/toaster'

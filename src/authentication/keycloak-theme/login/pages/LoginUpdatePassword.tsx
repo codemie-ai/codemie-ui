@@ -13,17 +13,14 @@
 // limitations under the License.
 //
 
+import type { PageProps } from 'keycloakify/login/pages/PageProps'
 import { useState } from 'react'
-
 import Input from '@/components/form/Input/Input'
-
 import FormActionButtons from '../../../components/FormActionButtons'
 import LogoutSessionsCheckbox from '../../../components/LogoutSessionsCheckbox'
 import PasswordToggleButton from '../../../components/PasswordToggleButton'
-
 import type { I18n } from '../i18n'
 import type { KcContext } from '../KcContext'
-import type { PageProps } from 'keycloakify/login/pages/PageProps'
 
 export default function LoginUpdatePassword(
   props: PageProps<Extract<KcContext, { pageId: 'login-update-password.ftl' }>, I18n>

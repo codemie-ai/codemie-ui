@@ -13,13 +13,12 @@
 // limitations under the License.
 //
 
-/* eslint-disable import/no-extraneous-dependencies */
 import { cleanup } from '@testing-library/react'
 import { type ReactNode } from 'react'
-import { vi, afterEach, beforeEach } from 'vitest'
+import { afterEach, beforeEach, vi } from 'vitest'
 import '@testing-library/jest-dom'
 
-import { requestRegistry, navigate as navigateMock } from './test-utils/_mock-state'
+import { navigate as navigateMock, requestRegistry } from './test-utils/_mock-state'
 
 // ─── Console filtering for cleaner test output ───────────────────────────────
 
@@ -83,7 +82,7 @@ Intl.NumberFormat = PatchedNumberFormat
 // Number#toLocaleString does not go through the Intl.NumberFormat global, so it is patched too.
 // Intentional: test-only, and the only way to change its default locale.
 const originalNumberToLocaleString = Number.prototype.toLocaleString
-// eslint-disable-next-line no-extend-native
+// biome-ignore lint/nursery/noExtendNative: test polyfill
 Number.prototype.toLocaleString = function (
   this: number,
   locales?: string | string[],
@@ -139,26 +138,29 @@ global.IntersectionObserver = vi.fn(function () {
   }
 }) as unknown as typeof IntersectionObserver
 
-Element.prototype.scrollTo = vi.fn() as unknown as Element['scrollTo']
-Element.prototype.scrollIntoView = vi.fn()
+if (typeof Element !== 'undefined') {
+  Element.prototype.scrollTo = vi.fn() as unknown as Element['scrollTo']
+  Element.prototype.scrollIntoView = vi.fn()
+}
 
 // JSDOM doesn't implement URL.createObjectURL — needed for file-saver (saveAs) in download flows
 global.URL.createObjectURL = vi.fn()
 global.URL.revokeObjectURL = vi.fn()
 
-Object.defineProperty(window, 'matchMedia', {
-  writable: true,
-  value: vi.fn().mockImplementation((query: string) => ({
-    matches: false,
-    media: query,
-    onchange: null,
-    addListener: vi.fn(), // deprecated
-    removeListener: vi.fn(), // deprecated
-    addEventListener: vi.fn(),
-    removeEventListener: vi.fn(),
-    dispatchEvent: vi.fn(),
-  })),
-})
+if (typeof window !== 'undefined')
+  Object.defineProperty(window, 'matchMedia', {
+    writable: true,
+    value: vi.fn().mockImplementation((query: string) => ({
+      matches: false,
+      media: query,
+      onchange: null,
+      addListener: vi.fn(), // deprecated
+      removeListener: vi.fn(), // deprecated
+      addEventListener: vi.fn(),
+      removeEventListener: vi.fn(),
+      dispatchEvent: vi.fn(),
+    })),
+  })
 
 // file-saver creates a blob URL anchor and calls click() — JSDOM can't navigate non-hash URLs
 vi.mock('file-saver', () => ({ saveAs: vi.fn() }))
@@ -399,21 +401,4 @@ afterEach(async () => {
   navigateMock.mockClear()
   fetchMock.mockClear()
   cleanup()
-
-  // Reset appInfoStore to prevent config cache pollution between tests
-  // Only reset for real stores, not mocked ones (which may have test-specific configs)
-  try {
-    const { appInfoStore } = await import('./store/appInfo')
-    // Check if this is a real valtio proxy, not a mock object
-    if (
-      appInfoStore &&
-      typeof appInfoStore === 'object' &&
-      typeof appInfoStore.fetchCustomerConfig === 'function'
-    ) {
-      appInfoStore.configs = []
-      appInfoStore.isConfigFetched = false
-    }
-  } catch {
-    // Store or dependencies are mocked, skip reset
-  }
 })

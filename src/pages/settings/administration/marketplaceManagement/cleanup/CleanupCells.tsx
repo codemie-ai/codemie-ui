@@ -20,11 +20,10 @@ import NavigationMore from '@/components/NavigationMore/NavigationMore'
 import TooltipButton from '@/components/TooltipButton/TooltipButton'
 import { marketplaceManagementStore } from '@/store/marketplaceManagement'
 import type { AuditConfigResponse, CleanupRow } from '@/types/generated/marketplaceManagement'
-
-import { getBucketTooltip, getTierTooltip } from './cleanupColumns'
 import BucketChip from '../components/BucketChip'
 import { verdictKindLabel } from '../components/ReasonChip'
 import TierChip from '../components/TierChip'
+import { getBucketTooltip, getTierTooltip } from './cleanupColumns'
 
 const CleanupLikesCell = ({ item }: { item: CleanupRow }) => (
   <span className="text-xs font-medium tabular-nums">{item.unique_likes_count ?? '—'}</span>

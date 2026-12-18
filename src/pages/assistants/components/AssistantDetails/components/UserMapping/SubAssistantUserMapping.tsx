@@ -13,7 +13,7 @@
 // limitations under the License.
 //
 
-import React, { useState, useCallback } from 'react'
+import React, { useCallback, useState } from 'react'
 
 import Avatar from '@/components/Avatar/Avatar'
 import Button from '@/components/Button'

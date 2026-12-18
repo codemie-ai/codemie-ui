@@ -16,9 +16,9 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
 
 import { appInfoStore } from '@/store/appInfo'
 import {
-  hostedApplicationsStore as store,
   hostedAuthenticationGeneration,
   hostedErrorMessage,
+  hostedApplicationsStore as store,
 } from '@/store/hostedApplications'
 import { hostedUploadLimits } from '@/store/utils/hostedApplicationUpload'
 import { HostedUserError } from '@/types/entity/hostedApplication'

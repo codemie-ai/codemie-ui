@@ -16,13 +16,13 @@
 import * as Yup from 'yup'
 
 import {
-  TransformInputSource,
   TransformErrorStrategy,
+  TransformInputSource,
   TransformMappingType,
 } from '@/types/workflowEditor/configuration'
 import {
-  InvalidJsonDraft,
   INVALID_JSON_MESSAGE,
+  InvalidJsonDraft,
   SCALAR_JSON_MESSAGE,
 } from '@/utils/workflowEditor/structuredValue'
 

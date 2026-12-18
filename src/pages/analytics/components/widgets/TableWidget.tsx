@@ -13,7 +13,7 @@
 // limitations under the License.
 //
 
-import { FC, useCallback, useEffect, useRef, useState, ReactElement, ReactNode } from 'react'
+import { FC, ReactElement, ReactNode, useCallback, useEffect, useRef, useState } from 'react'
 import { useSnapshot } from 'valtio'
 
 import Pagination from '@/components/Pagination'
@@ -21,7 +21,7 @@ import Table from '@/components/Table'
 import { ABSENT_VALUE_MARKER } from '@/constants'
 import { analyticsStore } from '@/store/analytics'
 import type { AnalyticsPaginatedRequestParams, TabularResponse } from '@/types/analytics'
-import { TabularMetricType, ColumnType, MetricFormat } from '@/types/analytics'
+import { ColumnType, MetricFormat, TabularMetricType } from '@/types/analytics'
 import type { ColumnDefinition, SortState } from '@/types/table'
 import { DefinitionTypes } from '@/types/table'
 import { formatMetricValue } from '@/utils/analyticsFormatters'
@@ -176,14 +176,12 @@ const TableWidget: FC<TableWidgetProps> = ({
   const columnDefinitions: ColumnDefinition[] = filteredColumns.map((col) => {
     let type: DefinitionTypes
     if (
-      col.format === MetricFormat.PERCENTAGE &&
-      col.id === 'total' &&
-      metricType === TabularMetricType.KEY_SPENDING
+      (col.format === MetricFormat.PERCENTAGE &&
+        col.id === 'total' &&
+        metricType === TabularMetricType.KEY_SPENDING) ||
+      customRenderColumnsProp?.[col.id] ||
+      (onRowClick && col.id === 'project')
     ) {
-      type = DefinitionTypes.Custom
-    } else if (customRenderColumnsProp?.[col.id]) {
-      type = DefinitionTypes.Custom
-    } else if (onRowClick && col.id === 'project') {
       type = DefinitionTypes.Custom
     } else {
       type = mapColumnType(col.type)

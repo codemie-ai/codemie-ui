@@ -49,14 +49,13 @@ import { sortToolkitsByOrder } from '@/utils/assistants'
 import { getActiveDefaultToolkits } from '@/utils/defaultDatasourceTools'
 import { isOwner, isProjectMember } from '@/utils/entity'
 import { isNumberValue } from '@/utils/helpers'
-import { getSharedValue, getToolkitFromMcpServers, getRootPath } from '@/utils/utils'
-
+import { getRootPath, getSharedValue, getToolkitFromMcpServers } from '@/utils/utils'
+import { getAssistantLink } from '../../../utils/getAssistantLink'
 import { CodeMinionSidebarSections } from './CodeMinionDetails'
 import RequestHedgingDetails from './RequestHedgingDetails'
 import SidebarSharedWith from './sidebar_details/SidebarSharedWith'
 import SidebarSubassistants from './sidebar_details/SidebarSubassistants'
 import SidebarTags from './sidebar_details/SidebarTags'
-import { getAssistantLink } from '../../../utils/getAssistantLink'
 
 const SOURCE_ICONS = {
   [ContextType.CODE]: <CodeSvg />,

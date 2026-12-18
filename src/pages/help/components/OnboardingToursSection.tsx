@@ -45,6 +45,7 @@ const OnboardingToursSection: FC = () => {
       </div>
 
       <ul // NOSONAR: Tailwind preflight sets list-style:none on ul, which strips the implicit list role in Safari/VoiceOver
+        // biome-ignore lint/a11y/noRedundantRoles: Tailwind list-none strips the implicit list role in Safari/VoiceOver
         role="list"
         className="grid sm:grid-cols-2 gap-3"
       >

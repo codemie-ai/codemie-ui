@@ -13,7 +13,7 @@
 // limitations under the License.
 //
 
-import { useState, useCallback, useMemo, FC } from 'react'
+import { FC, useCallback, useMemo, useState } from 'react'
 import { useSnapshot } from 'valtio'
 
 import CopySvg from '@/assets/icons/copy.svg?react'
@@ -30,26 +30,25 @@ import { INDEX_TYPES, SHAREPOINT_AUTH_TYPES } from '@/constants/dataSources'
 import { FEATURE_FLAGS } from '@/constants/featureFlags'
 import { useFeatureFlag } from '@/hooks/useFeatureFlags'
 import { useVueRouter } from '@/hooks/useVueRouter'
-import { userStore } from '@/store'
 import { dataSourceStore } from '@/store/dataSources'
+import { userStore } from '@/store/user'
 import { DataSource } from '@/types/entity/dataSource'
 import { dataSourceNameId } from '@/utils/ariaIds'
 import { canDelete, canEdit } from '@/utils/entity'
 import { copyToClipboard } from '@/utils/helpers'
-
-import DataSourceDeleteModal from './DataSourceDeleteModal'
-import SharePointReindexAuthPopup from './SharePointReindexAuthPopup'
 import { canCloneDataSource, hasCreatableProject } from '../utils/canCloneDataSource'
 import {
+  canForceReindex,
   canFullReindex,
   canIncrementalReindex,
   canResumeIndexing,
-  canForceReindex,
   isSharePointMicrosoftAuth,
   performFullReindex,
   performIncrementalReindex,
   performResumeIndexing,
 } from '../utils/dataSourceUtils'
+import DataSourceDeleteModal from './DataSourceDeleteModal'
+import SharePointReindexAuthPopup from './SharePointReindexAuthPopup'
 
 interface Props {
   item: DataSource

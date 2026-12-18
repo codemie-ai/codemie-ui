@@ -13,11 +13,10 @@
 // limitations under the License.
 //
 
+import { cleanup, render } from '@testing-library/react'
 import { readFileSync } from 'fs'
 import { resolve } from 'path'
-
-import { render, cleanup } from '@testing-library/react'
-import { describe, it, expect, beforeEach, beforeAll, afterEach } from 'vitest'
+import { afterEach, beforeAll, beforeEach, describe, expect, it } from 'vitest'
 
 import CodeBlock from '../CodeBlock'
 

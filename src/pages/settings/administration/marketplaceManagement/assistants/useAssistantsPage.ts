@@ -22,19 +22,17 @@ import type { AssistantRow } from '@/store/marketplaceManagement'
 import { marketplaceManagementStore } from '@/store/marketplaceManagement'
 import type { Pagination } from '@/types/common'
 import toaster from '@/utils/toaster'
-
+import type { AssistantsFilters } from '../hooks/useAssistantsFilters'
 import { useAssistantsFilters } from '../hooks/useAssistantsFilters'
 import { isReasonWithinBounds } from '../reasonValidation'
 import {
+  type ActivePopup,
   makeActionsRenderer,
   makeNameRenderer,
   renderCategories,
   renderSubmittedAt,
   renderSubmittedBy,
-  type ActivePopup,
 } from './assistantsConfig'
-
-import type { AssistantsFilters } from '../hooks/useAssistantsFilters'
 
 export function useAssistantsPage() {
   const { assistants } = useSnapshot(marketplaceManagementStore)
@@ -178,7 +176,6 @@ export function useAssistantsPage() {
 
   useEffect(() => {
     loadPage('PENDING')
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [])
 
   const refresh = useCallback(() => {

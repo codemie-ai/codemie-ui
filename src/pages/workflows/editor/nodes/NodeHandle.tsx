@@ -14,10 +14,10 @@
 //
 
 import {
-  Handle as ReactFlowHandle,
-  useNodeConnections,
   HandleProps,
   HandleType,
+  Handle as ReactFlowHandle,
+  useNodeConnections,
 } from '@xyflow/react'
 
 import { WorkflowExecutionStatus } from '@/types/entity'

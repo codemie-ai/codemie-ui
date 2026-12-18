@@ -13,7 +13,7 @@
 // limitations under the License.
 //
 
-import { useState, useEffect } from 'react'
+import { useEffect, useState } from 'react'
 
 import DetailsSidebarSection from '@/components/details/DetailsSidebar/components/DetailsSidebarSection'
 import { guardrailStore } from '@/store/guardrail'

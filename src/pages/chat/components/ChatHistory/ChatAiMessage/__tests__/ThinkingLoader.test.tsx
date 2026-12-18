@@ -13,11 +13,10 @@
 // limitations under the License.
 //
 
+import { render } from '@testing-library/react'
 import { readFileSync } from 'fs'
 import { resolve } from 'path'
-
-import { render } from '@testing-library/react'
-import { describe, it, expect, beforeAll } from 'vitest'
+import { beforeAll, describe, expect, it } from 'vitest'
 
 import ThinkingLoader from '../ThinkingLoader'
 

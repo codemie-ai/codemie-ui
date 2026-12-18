@@ -13,7 +13,7 @@
 // limitations under the License.
 //
 
-import { FC, ReactNode, useMemo, useCallback, useEffect, useState } from 'react'
+import { FC, ReactNode, useCallback, useEffect, useMemo, useState } from 'react'
 import { useSnapshot } from 'valtio'
 
 import ApplicationsSvg from '@/assets/icons/applications.svg?react'
@@ -31,7 +31,7 @@ import ConfirmationModal from '@/components/ConfirmationModal'
 import InfoWarning from '@/components/InfoWarning'
 import NavigationMore from '@/components/NavigationMore/NavigationMore'
 import Table from '@/components/Table'
-import { ButtonSize, DECIMAL_PAGINATION_OPTIONS, ButtonType, InfoWarningType } from '@/constants'
+import { ButtonSize, ButtonType, DECIMAL_PAGINATION_OPTIONS, InfoWarningType } from '@/constants'
 import { ASSISTANT_INDEX_SCOPES } from '@/constants/assistants'
 import { FEATURE_FLAGS } from '@/constants/featureFlags'
 import {

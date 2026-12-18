@@ -13,10 +13,10 @@
 // limitations under the License.
 //
 
-import { useState, useEffect } from 'react'
+import { useEffect, useState } from 'react'
 
 import { analyticsStore } from '@/store/analytics'
-import { TabularMetricType, ColumnDefinition, ColumnType } from '@/types/analytics'
+import { ColumnDefinition, ColumnType, TabularMetricType } from '@/types/analytics'
 
 /**
  * Custom hook to fetch column schema for a given metric type

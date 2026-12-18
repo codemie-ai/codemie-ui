@@ -15,7 +15,7 @@
 
 import { fireEvent, render, screen } from '@testing-library/react'
 import React from 'react'
-import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 import { PREMIUM_MODEL_TOOLTIP } from '@/components/PremiumModelBadge'
 import type { LLMRouterOption, ModelOption } from '@/types/entity/configuration'
@@ -742,7 +742,7 @@ describe('ChatPromptLlmSelector — routers', () => {
 
   // a before b in document order
   const isBefore = (a: Element, b: Element) =>
-    // eslint-disable-next-line no-bitwise -- compareDocumentPosition returns a bitmask by spec
+    // biome-ignore lint/suspicious/noBitwiseOperators: compareDocumentPosition returns a bitmask by spec
     !!(a.compareDocumentPosition(b) & Node.DOCUMENT_POSITION_FOLLOWING)
 
   beforeEach(() => {

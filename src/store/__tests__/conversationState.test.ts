@@ -20,8 +20,8 @@ import { chatsStore } from '@/store/chats'
 import { conversationEventsStore } from '@/store/conversationEvents'
 import { conversationStateStore } from '@/store/conversationState'
 import {
-  conversationConnectionStore,
   type ConversationStreamClient,
+  conversationConnectionStore,
 } from '@/store/conversationStream'
 import type { Conversation } from '@/types/entity/conversation'
 import type { ConversationState } from '@/types/entity/conversationStream'

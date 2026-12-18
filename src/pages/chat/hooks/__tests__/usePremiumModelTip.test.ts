@@ -14,9 +14,9 @@
 //
 
 import { act, renderHook } from '@testing-library/react'
-import { describe, it, expect, beforeEach, vi } from 'vitest'
+import { beforeEach, describe, expect, it, vi } from 'vitest'
 
-import { premiumModelTipStore, PENDING_CHAT_KEY } from '@/store/premiumModelTip'
+import { PENDING_CHAT_KEY, premiumModelTipStore } from '@/store/premiumModelTip'
 import type { LLMRouterOption, ModelOption } from '@/types/entity/configuration'
 import { Conversation } from '@/types/entity/conversation'
 

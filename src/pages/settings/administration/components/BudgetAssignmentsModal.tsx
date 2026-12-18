@@ -48,7 +48,6 @@ const BudgetAssignmentsModal: FC<BudgetAssignmentsModalProps> = ({
     }
     // intentionally omitting initialAssignments — we only want to reset when the modal opens,
     // not every time the parent re-renders (which would create a new [] reference each time)
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [visible])
 
   const handleSubmit = async () => {

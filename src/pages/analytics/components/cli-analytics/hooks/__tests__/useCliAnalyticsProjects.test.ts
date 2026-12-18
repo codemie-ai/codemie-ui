@@ -17,8 +17,8 @@ import { act, renderHook, waitFor } from '@testing-library/react'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
 import { cliAnalyticsStore } from '@/store/cliAnalytics'
-import { TimePeriod } from '@/types/analytics'
 import type { AnalyticsQueryParams } from '@/types/analytics'
+import { TimePeriod } from '@/types/analytics'
 
 import { useCliAnalyticsProjects } from '../useCliAnalyticsProjects'
 

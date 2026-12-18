@@ -20,11 +20,10 @@ import Button from '@/components/Button'
 import Popup from '@/components/Popup'
 import WorkflowExecutionStateControls from '@/pages/workflows/details/states/WorkflowExecutionStateControls'
 import { WorkflowExecutionState } from '@/types/entity'
-
+import useExecutionsContext from '../../hooks/useExecutionsContext'
 import CallHistoryActions from './CallHistoryActions'
 import WorkflowExecutionTransitionsPopup from './WorkflowExecutionTransitionsPopup'
 import WorkflowStateCallHistory from './WorkflowStateCallHistory'
-import useExecutionsContext from '../../hooks/useExecutionsContext'
 
 export type WorkflowDrawerPopupId = 'transition' | 'call-history'
 

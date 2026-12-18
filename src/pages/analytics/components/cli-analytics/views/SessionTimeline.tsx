@@ -21,10 +21,9 @@ import { formatMetricValue } from '@/utils/analyticsFormatters'
 import { adjustLightness, getStatusColors } from '@/utils/chartColors'
 import { formatSpend } from '@/utils/currency'
 import { cn } from '@/utils/utils'
-
-import SessionCostValue from './SessionCostValue'
 import { formatDuration } from '../format'
 import { SESSION_STAT_LABEL_CLASS, SESSION_STAT_VALUE_CLASS } from '../sessionTypography'
+import SessionCostValue from './SessionCostValue'
 
 const generateNonSessionChartColors = (count: number): string[] => {
   if (count === 0) {

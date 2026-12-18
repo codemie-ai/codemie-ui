@@ -13,7 +13,6 @@
 // limitations under the License.
 //
 
-/* eslint-disable no-continue */
 import * as yaml from 'js-yaml'
 import isEqual from 'lodash/isEqual'
 
@@ -77,7 +76,7 @@ const hasWorkflowChanges = (current: any) => {
 
       hasYamlContent = hasStates || hasAssistants || hasConfig || hasUserAddedNodes
     }
-  } catch (error) {
+  } catch {
     hasYamlContent = false
   }
 

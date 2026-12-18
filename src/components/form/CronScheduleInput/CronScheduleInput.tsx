@@ -13,7 +13,7 @@
 // limitations under the License.
 //
 
-import React, { useState, useEffect, forwardRef } from 'react'
+import React, { forwardRef, useEffect, useState } from 'react'
 
 import ExternalSvg from '@/assets/icons/external.svg?react'
 import Autocomplete from '@/components/form/Autocomplete'
@@ -22,16 +22,16 @@ import Input from '@/components/form/Input'
 import Select from '@/components/form/Select'
 import Link from '@/components/Link'
 import {
-  SCHEDULE_PRESETS,
-  SCHEDULE_PRESET_OPTIONS,
-  CRON_PRESETS,
   CRON_HELP_TEXT,
-  CRON_PLACEHOLDER,
   CRON_HELP_URL,
+  CRON_PLACEHOLDER,
+  CRON_PRESETS,
   CRON_TRIGGER_TIME_WARNING,
   REINDEX_TYPE_OPTIONS,
   REINDEX_TYPES,
   ReindexType,
+  SCHEDULE_PRESET_OPTIONS,
+  SCHEDULE_PRESETS,
 } from '@/constants/dataSources'
 import { getIANATimezoneOptions } from '@/utils/timezone'
 import { cn } from '@/utils/utils'

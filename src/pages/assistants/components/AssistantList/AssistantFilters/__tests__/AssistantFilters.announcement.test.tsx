@@ -13,8 +13,8 @@
 // limitations under the License.
 //
 
-import { render, screen, waitFor, fireEvent } from '@testing-library/react'
-import { describe, it, expect, vi } from 'vitest'
+import { fireEvent, render, screen, waitFor } from '@testing-library/react'
+import { describe, expect, it, vi } from 'vitest'
 
 import type { AssistantFilters as AssistantFiltersType } from '@/pages/assistants/hooks/useAssistantFilters'
 

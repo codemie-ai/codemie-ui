@@ -19,9 +19,9 @@ import {
   LegacyRelease,
   RawRelease,
   Release,
+  SECTION_ORDER,
   Section,
   SectionCode,
-  SECTION_ORDER,
 } from '../types'
 
 const createEmptySections = (): Section[] =>

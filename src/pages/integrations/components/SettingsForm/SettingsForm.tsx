@@ -17,8 +17,8 @@ import { yupResolver } from '@hookform/resolvers/yup'
 import orderBy from 'lodash/orderBy'
 import { AutoComplete } from 'primereact/autocomplete'
 import { MultiSelect as PrimeMultiselect } from 'primereact/multiselect'
-import { forwardRef, useImperativeHandle, useState, useEffect, useMemo, useRef } from 'react'
-import { useForm, Controller, useWatch } from 'react-hook-form'
+import { forwardRef, useEffect, useImperativeHandle, useMemo, useRef, useState } from 'react'
+import { Controller, useForm, useWatch } from 'react-hook-form'
 import { useSnapshot } from 'valtio'
 import * as Yup from 'yup'
 
@@ -62,29 +62,29 @@ import {
 import { ASSISTANT_IDS_KEY } from '@/utils/msTeamsSettings'
 import { registerCredentialTypeCallback } from '@/utils/onboarding'
 import {
-  getConfigItem,
-  getAvailableCredentialsTypes,
-  getCredentialUIMapping,
-  getTypeScopeBinding,
-  getOriginalCredentialType,
   convertCredsToKeyValue,
-  SETTING_TYPE_USER,
-  getCredentialMessage,
-  getTestableCredentialTypes,
-  getSettingsFieldsSectionTitle,
-  SETTING_TYPE_PROJECT,
   generateDefaultAlias,
+  getAvailableCredentialsTypes,
+  getConfigItem,
+  getCredentialMessage,
+  getCredentialUIMapping,
+  getOriginalCredentialType,
+  getSettingsFieldsSectionTitle,
+  getTestableCredentialTypes,
+  getTypeScopeBinding,
+  SETTING_TYPE_PROJECT,
+  SETTING_TYPE_USER,
   slugifyType,
 } from '@/utils/settings'
 import toaster from '@/utils/toaster'
 import { canUseProjectScope, isUserProjectAdmin } from '@/utils/user'
 
 import OAuthTestAction from '../OAuthTestAction'
+import SettingFormMessage from '../SettingFormMessage/SettingFormMessage'
+import TestIntegration from '../TestIntegration'
 import CredentialFields from './CredentialFields'
 import GoogleOAuthField from './GoogleOAuthField'
 import ScopeField from './ScopeField'
-import SettingFormMessage from '../SettingFormMessage/SettingFormMessage'
-import TestIntegration from '../TestIntegration'
 import SharePointOAuthField from './SharePointOAuthField'
 
 export interface SettingsFormRef {
@@ -796,7 +796,6 @@ const SettingsForm = forwardRef<SettingsFormRef, SettingsFormProps>((props, ref)
       handleCredentialTypeChange(CREDENTIAL_TYPES[0])
     }
     // handleCredentialTypeChange intentionally uses current form state.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [CREDENTIAL_TYPES, credentialType, customerConfig, editing, showScope])
 
   // A type handed in from outside (?credentialType= on the New Integration route) is reconciled
@@ -809,7 +808,6 @@ const SettingsForm = forwardRef<SettingsFormRef, SettingsFormProps>((props, ref)
     if (canSwitchTo(binding)) pickCredentialType(type)
     else setCredentialType('')
     // Runs on mount only: later types arrive through pickCredentialType.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [])
 
   // The tour picks a type as the person would, against the form's current state.

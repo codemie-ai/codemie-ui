@@ -15,7 +15,7 @@
 
 import debounce from 'lodash/debounce'
 import React, { useCallback } from 'react'
-import { Controller, Control, useWatch } from 'react-hook-form'
+import { Control, Controller, useWatch } from 'react-hook-form'
 
 import Textarea from '@/components/form/Textarea'
 import InfoWarning from '@/components/InfoWarning'
@@ -25,7 +25,7 @@ import { InfoWarningType } from '@/constants'
 import { MCP_CONFIG_SAMPLE } from '@/constants/assistants'
 import { cn } from '@/utils/utils'
 
-import { McpConfigMode, MCPFormValues } from './formTypes'
+import { MCPFormValues, McpConfigMode } from './formTypes'
 import { formatJson } from './validators'
 
 const JSON_CONFIG_PLACEHOLDER = `{

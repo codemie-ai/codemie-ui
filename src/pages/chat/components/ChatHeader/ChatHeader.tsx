@@ -32,14 +32,13 @@ import { chatsStore } from '@/store/chats'
 import { ChatMetrics } from '@/types/entity/conversation'
 import { formatMoneySpent } from '@/utils/currency'
 import { cn } from '@/utils/utils'
-
+import { useChatContext } from '../../hooks/useChatContext'
 import ChatHeaderBrowseFilesButton from './ChatHeaderBrowseFilesButton'
 import ChatHeaderClearButton from './ChatHeaderClearButton'
 import ChatHeaderDownloadConversationButton from './ChatHeaderDownloadConversationButton/ChatHeaderDownloadConversationButton'
 import ChatHeaderShareButton from './ChatHeaderShareButton/ChatHeaderShareButton'
 import CodeMinionStatusBadge from './CodeMinionStatusBadge'
 import CodeMinionStopButton from './CodeMinionStopButton'
-import { useChatContext } from '../../hooks/useChatContext'
 
 const ChatHeader: FC = () => {
   const router = useVueRouter()

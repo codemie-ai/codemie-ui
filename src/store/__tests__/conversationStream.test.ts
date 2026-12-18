@@ -16,14 +16,14 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 import {
+  type ConversationEventHandlers,
+  type ConversationStreamClient,
   conversationEventsStore,
   createConversationStreamClient,
   decisionStepState,
   isLive,
   sendEnded,
   stopPhase,
-  type ConversationEventHandlers,
-  type ConversationStreamClient,
 } from '@/store/conversationStream'
 import { ToolCallAction } from '@/types/chatGeneration'
 import type { ChatMessage, Conversation } from '@/types/entity/conversation'
@@ -937,7 +937,7 @@ describe('conversationEventsStore resync and 503', () => {
       await vi.advanceTimersByTimeAsync(1)
 
       expect(failure).toEqual({ error: expect.any(Error) })
-      expect((failure?.error as { status?: number }).status).toBeUndefined()
+      expect((failure!.error as { status?: number }).status).toBeUndefined()
       expect(signals[0].aborted).toBe(true)
     })
 

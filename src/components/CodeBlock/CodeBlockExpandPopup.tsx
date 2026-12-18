@@ -23,9 +23,9 @@ import toaster from '@/utils/toaster'
 
 import { copyToClipboard } from '../../utils/utils'
 import Button from '../Button'
+import { unSanitizeMessage } from '../markdown/Markdown.utils'
 import CodeBlock from './CodeBlock'
 import { downloadCodeAsFile, FileExtension } from './fileExtensions'
-import { unSanitizeMessage } from '../markdown/Markdown.utils'
 
 interface CodeBlockExpandPopupProps {
   isVisible: boolean

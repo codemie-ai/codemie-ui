@@ -23,10 +23,9 @@ import Button from '@/components/Button'
 import Input from '@/components/form/Input'
 import { AvatarType } from '@/constants/avatar'
 import { resolveChatAvatar, useAvatarStores } from '@/pages/chat/hooks/useChatItemAvatar'
-
+import FolderTypeIcon from '../FolderTypeIcon'
 import { FocusedChatSidebarAggregate, getFolderDisplayName } from './chatSidebarListsHelpers'
 import { resolveFocusedAggregateAvatars } from './focusedAggregateAvatars'
-import FolderTypeIcon from '../FolderTypeIcon'
 
 interface FocusedViewHeaderProps {
   aggregate: FocusedChatSidebarAggregate

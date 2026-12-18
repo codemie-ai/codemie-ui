@@ -13,7 +13,7 @@
 // limitations under the License.
 //
 
-import { beforeEach, describe, it, expect, vi } from 'vitest'
+import { beforeEach, describe, expect, it, vi } from 'vitest'
 
 const flags = vi.hoisted(() => ({ budget: true, enterprise: false }))
 

@@ -15,15 +15,12 @@
 
 import { ClassValue, clsx } from 'clsx'
 import jsYaml from 'js-yaml'
-import QuillImageDropAndPaste from 'quill-image-drop-and-paste'
 import { twMerge } from 'tailwind-merge'
 
 import { TOOLKITS } from '@/constants/assistants'
 import { appInfoStore } from '@/store/appInfo'
 import { MCPServerDetails } from '@/types/entity/mcp'
 import toaster from '@/utils/toaster'
-
-const FILE_KIND = 'file'
 
 export const displayValue = (value: string | null | undefined, fallback = '-'): string =>
   value && value !== 'NULL' ? value : fallback
@@ -35,27 +32,6 @@ export const SHARED = {
 }
 
 const SYSTEM_CREATED_BY = 'System'
-
-/**
- * Patches Quill's image paste handler to only process clipboard data that contains files.
- * This prevents Quill from intercepting text paste events while still allowing image pastes.
- */
-export function monkeyPatchQuill(): void {
-  const originalHandlePaste = QuillImageDropAndPaste.prototype.handlePaste
-
-  QuillImageDropAndPaste.prototype.handlePaste = function (e: ClipboardEvent) {
-    try {
-      if (!e.clipboardData?.items) return
-
-      const items = Array.from(e.clipboardData?.items || [])
-      const onlyFiles = items.every((item) => item.kind === FILE_KIND)
-      if (onlyFiles) originalHandlePaste.call(this, e)
-    } catch (err) {
-      console.error('Error in patched QuillImageDropAndPaste.handlePaste:', err)
-      originalHandlePaste.call(this, e)
-    }
-  }
-}
 
 /** Returns the current environment mode */
 export function getMode(): string {
@@ -73,10 +49,10 @@ export function getIsLocalAuth(): boolean {
 }
 
 export const hash = (str: string, seed = 0): number => {
-  /* eslint-disable no-bitwise */
+  // biome-ignore-start lint/suspicious/noBitwiseOperators: cyrb53 hash is defined in bitwise operations
   let h1 = 0xdeadbeef ^ seed
   let h2 = 0x41c6ce57 ^ seed
-  // eslint-disable-next-line no-plusplus
+  // biome-ignore lint/style/noIncrementDecrement: plain counter increment
   for (let i = 0, ch; i < str.length; i++) {
     ch = str.charCodeAt(i)
     h1 = Math.imul(h1 ^ ch, 2654435761)
@@ -88,6 +64,7 @@ export const hash = (str: string, seed = 0): number => {
   h2 ^= Math.imul(h1 ^ (h1 >>> 13), 3266489909)
 
   return 4294967296 * (2097151 & h2) + (h1 >>> 0)
+  // biome-ignore-end lint/suspicious/noBitwiseOperators: cyrb53
 }
 
 export function removeTextFormattingOnCopy(): void {

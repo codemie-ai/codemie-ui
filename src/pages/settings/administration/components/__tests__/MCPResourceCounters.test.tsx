@@ -14,7 +14,7 @@
 //
 import { render, screen, within } from '@testing-library/react'
 import { MemoryRouter } from 'react-router'
-import { describe, it, expect, vi } from 'vitest'
+import { describe, expect, it, vi } from 'vitest'
 
 import { MCP_COUNT_VISIBILITY_NOTE } from '@/constants/mcp'
 import { MCPConfig } from '@/types/entity/mcp'

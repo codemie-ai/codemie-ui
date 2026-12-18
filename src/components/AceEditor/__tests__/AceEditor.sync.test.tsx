@@ -15,7 +15,7 @@
 
 import { act, render } from '@testing-library/react'
 import { useState } from 'react'
-import { describe, it, expect, vi, beforeEach } from 'vitest'
+import { beforeEach, describe, expect, it, vi } from 'vitest'
 
 import AceEditor from '../AceEditor'
 import { editorByName, fakeEditors } from './fakeAce'

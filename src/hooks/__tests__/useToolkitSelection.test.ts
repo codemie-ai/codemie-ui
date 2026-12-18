@@ -13,8 +13,8 @@
 // limitations under the License.
 //
 
-import { renderHook, act } from '@testing-library/react'
-import { describe, it, expect, vi, beforeEach, type Mock } from 'vitest'
+import { act, renderHook } from '@testing-library/react'
+import { beforeEach, describe, expect, it, type Mock, vi } from 'vitest'
 
 import type { AssistantToolkit, Tool } from '@/types/entity/assistant'
 

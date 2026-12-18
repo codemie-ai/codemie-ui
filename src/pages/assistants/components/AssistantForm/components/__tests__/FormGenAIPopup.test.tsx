@@ -15,7 +15,7 @@
 
 import { render, screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
-import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 import { AssistantAIGeneratedFields } from '@/types/entity/assistant'
 
@@ -32,7 +32,7 @@ vi.mock('@/assets/images/gradient-modal.png', () => ({ default: '' }))
 const mockGenerateAssistantWithAI = vi.fn()
 const mockSetShowNewAssistantAIPopup = vi.fn()
 
-vi.mock('@/store', () => ({
+vi.mock('@/store/assistants', () => ({
   assistantsStore: {
     generateAssistantWithAI: (...args: unknown[]) => mockGenerateAssistantWithAI(...args),
     setShowNewAssistantAIPopup: (...args: unknown[]) => mockSetShowNewAssistantAIPopup(...args),
@@ -54,7 +54,6 @@ vi.mock('@/store', () => ({
 const suppressUnhandledRejection = () => {
   const vitestHandlers = process.listeners('unhandledRejection')
   process.removeAllListeners('unhandledRejection')
-  // eslint-disable-next-line @typescript-eslint/no-empty-function
   process.on('unhandledRejection', () => {})
   return () => {
     process.removeAllListeners('unhandledRejection')
@@ -95,7 +94,7 @@ const renderPopup = (overrides: RenderProps = {}) => {
 }
 
 const typePromptAndClickGenerate = async (promptText = PROMPT_TEXT) => {
-  const user = userEvent.setup()
+  const user = userEvent.setup({ advanceTimers: vi.advanceTimersByTime })
   const textarea = screen.getByRole('textbox', { name: 'What should your assistant do?' })
   await user.type(textarea, promptText)
   const generateButton = screen.getByRole('button', { name: /Generate with AI/i })
@@ -232,7 +231,7 @@ describe('FormGenAIPopup', () => {
       const props = renderPopup()
 
       // Act — start generate (spinner appears, buttons hidden)
-      const user = userEvent.setup()
+      const user = userEvent.setup({ advanceTimers: vi.advanceTimersByTime })
       const textarea = screen.getByRole('textbox', { name: 'What should your assistant do?' })
       await user.type(textarea, PROMPT_TEXT)
       await user.click(screen.getByRole('button', { name: /Generate with AI/i }))
@@ -286,7 +285,7 @@ describe('FormGenAIPopup', () => {
   describe('accessibility — validation error announcement', () => {
     it('announces "Prompt is required" via role="alert" and links the textarea to it', async () => {
       renderPopup()
-      const user = userEvent.setup()
+      const user = userEvent.setup({ advanceTimers: vi.advanceTimersByTime })
 
       await user.click(screen.getByRole('button', { name: /Generate with AI/i }))
 

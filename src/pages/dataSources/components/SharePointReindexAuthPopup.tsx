@@ -230,7 +230,6 @@ const SharePointReindexAuthPopup: FC<Props> = ({ item, visible, onHide, onSucces
   useEffect(() => {
     if (visible) startAuth()
     // startAuth is intentionally excluded: we only want to trigger on popup open, not on every item change
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [visible])
 
   return (

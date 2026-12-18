@@ -13,9 +13,9 @@
 // limitations under the License.
 //
 
-import { renderHook, act } from '@testing-library/react'
+import { act, renderHook } from '@testing-library/react'
 import { useSnapshot } from 'valtio'
-import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 import { mcpStore } from '@/store/mcp'
 import { userStore } from '@/store/user'

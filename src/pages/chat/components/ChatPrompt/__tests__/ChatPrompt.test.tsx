@@ -60,8 +60,10 @@ vi.mock('valtio', () => ({
 
 vi.mock('@/store/chats', () => ({ chatsStore: mockChatsStore }))
 vi.mock('@/store/chatGeneration', () => ({ chatGenerationStore: mockChatGenerationStore }))
-vi.mock('@/store', () => ({
+vi.mock('@/store/assistants', () => ({
   assistantsStore: { defaultAssistant: { id: 'assistant-1' } },
+}))
+vi.mock('@/store/user', () => ({
   userStore: mockUserStore,
 }))
 

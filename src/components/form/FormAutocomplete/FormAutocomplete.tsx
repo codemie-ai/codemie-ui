@@ -13,7 +13,7 @@
 // limitations under the License.
 //
 
-import { Controller, Control, FieldPath, FieldValues } from 'react-hook-form'
+import { Control, Controller, FieldPath, FieldValues } from 'react-hook-form'
 
 import Autocomplete from '../Autocomplete'
 import { AutocompleteProps } from '../Autocomplete/Autocomplete'

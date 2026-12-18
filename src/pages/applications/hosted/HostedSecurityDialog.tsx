@@ -17,7 +17,7 @@ import { useEffect, useId, useRef, useState } from 'react'
 import Button from '@/components/Button'
 import Textarea from '@/components/form/Textarea'
 import Popup from '@/components/Popup'
-import { hostedApplicationsStore as store, hostedErrorMessage } from '@/store/hostedApplications'
+import { hostedErrorMessage, hostedApplicationsStore as store } from '@/store/hostedApplications'
 import type { HostedApplication } from '@/types/entity/hostedApplication'
 
 export type HostedSecurityAction = 'suspend' | 'reinstate'

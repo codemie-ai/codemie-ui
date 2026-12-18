@@ -22,8 +22,8 @@ import {
   formatDuration,
   formatLines,
   formatToolSuccess,
-  linesTitle,
   LINES_NOT_REPORTED_TITLE,
+  linesTitle,
   truncateModelName,
 } from '../format'
 

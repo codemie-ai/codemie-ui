@@ -13,8 +13,8 @@
 // limitations under the License.
 //
 
-import { render, act } from '@testing-library/react'
-import { describe, it, expect, vi, beforeEach } from 'vitest'
+import { act, render } from '@testing-library/react'
+import { beforeEach, describe, expect, it, vi } from 'vitest'
 
 import SettingsForm from '../SettingsForm'
 
@@ -57,6 +57,8 @@ vi.mock('@/store/user', () => ({
 }))
 vi.mock('@/store/appInfo', () => ({
   appInfoStore: {
+    configs: [],
+    isConfigFetched: false,
     api: { BASE_URL: 'https://test' },
     fetchCustomerConfig: vi.fn().mockResolvedValue({}),
     toolFieldDefaults: {},

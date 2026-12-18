@@ -13,17 +13,17 @@
 // limitations under the License.
 //
 
-import { useEffect, useState, useRef, forwardRef, useImperativeHandle } from 'react'
+import { forwardRef, useEffect, useImperativeHandle, useRef, useState } from 'react'
 
 import { ActorTypes } from '@/types/workflowEditor/base'
 import {
   CustomNodeConfiguration,
+  CustomNodeType,
+  TransformConfig,
+  TransformErrorStrategy,
+  TransformInputSource,
   TransformStateConfiguration,
   WorkflowConfiguration,
-  TransformConfig,
-  TransformInputSource,
-  TransformErrorStrategy,
-  CustomNodeType,
 } from '@/types/workflowEditor/configuration'
 import { cleanObject } from '@/utils/helpers'
 import { ConfigurationUpdate } from '@/utils/workflowEditor'

@@ -18,9 +18,8 @@ import { resolve } from 'node:path'
 import { render, screen, waitFor } from '@testing-library/react'
 import { MemoryRouter, useNavigate } from 'react-router'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
-
-import { APPLICATION_COLLECTIONS } from '@/pages/applications/applicationCollections'
 import ApplicationsPage from '@/pages/applications/ApplicationsPage'
+import { APPLICATION_COLLECTIONS } from '@/pages/applications/applicationCollections'
 
 vi.mock('valtio', async (importOriginal) => ({
   ...(await importOriginal<typeof import('valtio')>()),

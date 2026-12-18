@@ -13,14 +13,13 @@
 // limitations under the License.
 //
 
-import React, { useState, useEffect, useRef } from 'react'
+import React, { useEffect, useRef, useState } from 'react'
 
 import Button from '@/components/Button'
-import { ButtonType, ButtonSize } from '@/constants'
+import { ButtonSize, ButtonType } from '@/constants'
 import { TransformMapping, TransformMappingType } from '@/types/workflowEditor/configuration'
-
-import MappingRow from './MappingRow'
 import { useWorkflowContext } from '../../hooks/useWorkflowContext'
+import MappingRow from './MappingRow'
 
 interface MappingBuilderProps {
   value: TransformMapping[]

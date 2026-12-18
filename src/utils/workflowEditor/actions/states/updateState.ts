@@ -19,22 +19,22 @@
  */
 
 import {
-  WorkflowConfiguration,
-  StateConfiguration,
-  AssistantStateConfiguration,
   AssistantConfiguration,
-  ToolConfiguration,
+  AssistantStateConfiguration,
   CustomNodeConfiguration,
-  StateMeta,
-  ToolStateConfiguration,
   CustomNodeStateConfiguration,
+  StateConfiguration,
+  StateMeta,
+  ToolConfiguration,
+  ToolStateConfiguration,
+  WorkflowConfiguration,
 } from '@/types/workflowEditor/configuration'
 import {
-  isIterator,
+  findDirectParents,
   isDecisionState,
+  isIterator,
   isNoteState,
   updateStateNext,
-  findDirectParents,
 } from '@/utils/workflowEditor/helpers/states'
 
 import type { ActionResult } from '../index'

@@ -16,13 +16,15 @@
 import { useEffect } from 'react'
 
 import { HTTP_STATUS } from '@/constants'
-import { assistantsStore, chatsStore, userStore } from '@/store'
 import { appInfoStore } from '@/store/appInfo'
 import { applicationsStore } from '@/store/applications'
+import { assistantsStore } from '@/store/assistants'
+import { chatsStore } from '@/store/chats'
 import { favoritesStore } from '@/store/favorites'
 import { hostedApplicationsStore, hostedAuthenticationGeneration } from '@/store/hostedApplications'
 import { preferencesStore } from '@/store/preferences'
 import { skillsStore } from '@/store/skills'
+import { userStore } from '@/store/user'
 import { profileSettingsStore } from '@/store/userProfileSettings'
 import { isCoreAvailable } from '@/utils/coreAvailability'
 

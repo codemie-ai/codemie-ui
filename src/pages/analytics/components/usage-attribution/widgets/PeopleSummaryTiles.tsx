@@ -16,10 +16,9 @@
 import { FC } from 'react'
 
 import type { UaPeopleSummary, UaResponse } from '@/types/usageAttribution'
-
-import Tile from './Tile'
 import { useUaQuery } from '../hooks/useUaQuery'
 import { errorText, formatMoney, formatNumber, formatPct, productionDaysWhen } from '../utils'
+import Tile from './Tile'
 
 interface Props {
   params: Record<string, string | number>

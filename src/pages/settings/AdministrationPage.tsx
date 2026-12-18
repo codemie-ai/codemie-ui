@@ -17,7 +17,7 @@ import { FC } from 'react'
 import { Outlet } from 'react-router'
 import { useSnapshot } from 'valtio'
 
-import { userStore } from '@/store'
+import { userStore } from '@/store/user'
 
 import AdminToolsCard from './components/AdminToolsCard'
 import SettingsLayout from './components/SettingsLayout'

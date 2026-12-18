@@ -28,7 +28,7 @@ import {
   WORKFLOWS_TEMPLATES,
 } from '@/constants/routes'
 import { useFavoritesEnabled } from '@/hooks/useFeatureFlags'
-import { useVueRouter, useVueRoute } from '@/hooks/useVueRouter'
+import { useVueRoute, useVueRouter } from '@/hooks/useVueRouter'
 
 const WORKFLOWS_FAVORITES = 'workflows-favorites'
 

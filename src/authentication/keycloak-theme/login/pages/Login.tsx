@@ -13,20 +13,18 @@
 // limitations under the License.
 //
 
-import { useState, type FormEvent } from 'react'
-
+import type { PageProps } from 'keycloakify/login/pages/PageProps'
+import { type FormEvent, useState } from 'react'
 import ChevronDownSvg from '@/assets/icons/chevron-down.svg?react'
 import ChevronUpSvg from '@/assets/icons/chevron-up.svg?react'
 import Button from '@/components/Button'
 import Input from '@/components/form/Input/Input'
-
 import PasswordToggleButton from '../../../components/PasswordToggleButton'
 import { resolveBrand } from '../brand'
-import { VENDOR_DEFAULT_PRODUCT_NAME } from '../vendorDefault'
 
 import type { I18n } from '../i18n'
 import type { KcContext } from '../KcContext'
-import type { PageProps } from 'keycloakify/login/pages/PageProps'
+import { VENDOR_DEFAULT_PRODUCT_NAME } from '../vendorDefault'
 
 /** Matches any character outside printable ASCII (0x21–0x7E): spaces, control chars, non-ASCII */
 const PASSWORD_CHAR_FILTER = /[^\x21-\x7E]/g

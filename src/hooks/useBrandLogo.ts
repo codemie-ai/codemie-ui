@@ -35,7 +35,6 @@ export const useBrandLogo = (isDark: boolean): BrandLogo => {
 
   const onError = () => {
     if (!brandSrc) return
-    // eslint-disable-next-line no-console
     console.error(`Brand logo failed to load, using the default logo: ${brandSrc}`)
     setFailedSrc(brandSrc)
   }

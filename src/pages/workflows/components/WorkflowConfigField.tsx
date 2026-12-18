@@ -18,7 +18,7 @@ import { useSnapshot } from 'valtio'
 
 import AceEditor from '@/components/AceEditor/AceEditor'
 import { appInfoStore } from '@/store/appInfo'
-import { isConfigItemEnabled, getConfigItemSettings } from '@/utils/settings'
+import { getConfigItemSettings, isConfigItemEnabled } from '@/utils/settings'
 import { cn } from '@/utils/utils'
 
 import WorkflowYamlHeaderActions from './WorkflowYamlHeaderActions'

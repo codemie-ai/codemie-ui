@@ -29,7 +29,7 @@ import SkillDetailsActions from '@/pages/skills/components/SkillDetailsActions'
 import { getVisibilityLabel } from '@/pages/skills/utils/skillUtils'
 import { AssistantToolkit } from '@/types/entity/assistant'
 import { Skill } from '@/types/entity/skill'
-import { copyToClipboard, getToolkitFromMcpServers, getRootPath } from '@/utils/utils'
+import { copyToClipboard, getRootPath, getToolkitFromMcpServers } from '@/utils/utils'
 
 interface SkillDetailsProps {
   skill: Skill

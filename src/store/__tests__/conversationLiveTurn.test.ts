@@ -103,7 +103,7 @@ const script = (steps: Step[]) => {
   return {
     read: vi.fn(async () => {
       while (typeof queue[0] === 'function') {
-        // eslint-disable-next-line no-await-in-loop
+        // biome-ignore lint/performance/noAwaitInLoops: test steps must run in order
         await (queue.shift() as () => Promise<void>)()
       }
       const value = queue.shift() as string | undefined

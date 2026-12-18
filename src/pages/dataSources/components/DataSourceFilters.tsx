@@ -13,27 +13,27 @@
 // limitations under the License.
 //
 
-import React, { useEffect, useMemo, useState, useCallback } from 'react'
+import React, { useCallback, useEffect, useMemo, useState } from 'react'
 import { useSnapshot } from 'valtio'
 
 import Filters from '@/components/Filters'
 import UserFilter from '@/components/UserFilter'
 import {
-  INDEX_TYPES,
+  FILTER_INITIAL_STATE,
+  INDEX_STATUSES,
+  INDEX_TYPE_CHUNK_SUMMARY,
   INDEX_TYPE_CODE,
   INDEX_TYPE_SUMMARY,
-  INDEX_TYPE_CHUNK_SUMMARY,
-  INDEX_STATUSES,
-  FILTER_INITIAL_STATE,
+  INDEX_TYPES,
 } from '@/constants/dataSources'
 import { useDebouncedApply } from '@/hooks/useDebounceApply'
 import { useProjectOptions } from '@/hooks/useProjectOptions'
 import { useResolvedProjectOptions } from '@/hooks/useResolvedProjectOptions'
 import { UseTableFiltersReturn } from '@/hooks/useTableFilters'
-import { userStore } from '@/store'
+import { userStore } from '@/store/user'
 import { FilterDefinition, FilterDefinitionType } from '@/types/filters'
-import { setFilters, FILTER_ENTITY, getFilters, checkEmptyFilters } from '@/utils/filters'
-import { humanize, createdBy } from '@/utils/helpers'
+import { checkEmptyFilters, FILTER_ENTITY, getFilters, setFilters } from '@/utils/filters'
+import { createdBy, humanize } from '@/utils/helpers'
 import { getFullIndexType } from '@/utils/indexing'
 
 type FilterValues = {

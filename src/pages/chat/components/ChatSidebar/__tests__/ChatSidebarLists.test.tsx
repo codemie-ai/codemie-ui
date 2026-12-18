@@ -14,13 +14,10 @@
 //
 
 import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-
-import { ChatOrganizeMode, chatViewSettingsStore } from '@/store/chatViewSettings'
-
-import ChatSidebarLists from '../ChatSidebarLists/ChatSidebarLists'
-
 import type { ReactNode } from 'react'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { ChatOrganizeMode, chatViewSettingsStore } from '@/store/chatViewSettings'
+import ChatSidebarLists from '../ChatSidebarLists/ChatSidebarLists'
 
 const mockChatsStore = vi.hoisted(() => ({
   chats: [] as Record<string, unknown>[],

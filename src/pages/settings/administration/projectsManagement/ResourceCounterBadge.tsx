@@ -13,7 +13,7 @@
 // limitations under the License.
 //
 
-import { type FC, type ComponentType, type SVGProps } from 'react'
+import { type ComponentType, type FC, type SVGProps } from 'react'
 import { Link } from 'react-router'
 
 import { cn } from '@/utils/utils'

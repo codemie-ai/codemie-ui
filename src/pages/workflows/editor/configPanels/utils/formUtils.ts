@@ -79,7 +79,6 @@ const normalizeBooleanField = (value: boolean | undefined) => {
   if (value === false) {
     return false
   }
-  // eslint-disable-next-line consistent-return
   return undefined
 }
 

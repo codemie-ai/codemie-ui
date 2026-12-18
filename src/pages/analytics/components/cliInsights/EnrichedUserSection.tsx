@@ -16,7 +16,7 @@ import { FC, useMemo, useState } from 'react'
 
 import Select from '@/components/form/Select'
 import SelectButton, { type SelectButtonOption } from '@/components/SelectButton/SelectButton'
-import { TabularMetricType, type AnalyticsQueryParams } from '@/types/analytics'
+import { type AnalyticsQueryParams, TabularMetricType } from '@/types/analytics'
 
 import BarChartWidget from '../widgets/BarChartWidget'
 import DonutChartWidget from '../widgets/DonutChartWidget'

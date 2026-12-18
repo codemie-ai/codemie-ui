@@ -14,7 +14,7 @@
 //
 import { render, screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
-import { describe, it, expect, vi } from 'vitest'
+import { describe, expect, it, vi } from 'vitest'
 
 import { activityEventsStore } from '@/store/activityEvents'
 import { ActivityEventFilterOptions } from '@/types/entity/activityEvent'

@@ -23,7 +23,7 @@ import Textarea, { TextareaRef } from '@/components/form/Textarea'
 import Popup from '@/components/Popup'
 import Spinner from '@/components/Spinner'
 import { ButtonType } from '@/constants'
-import { assistantsStore } from '@/store'
+import { assistantsStore } from '@/store/assistants'
 
 const validationSchema = Yup.object({
   prompt: Yup.string().trim(),

@@ -45,9 +45,9 @@ import MarketplaceCleanupFilters from './marketplaceManagement/components/Market
 import { verdictKindLabel } from './marketplaceManagement/components/ReasonChip'
 import TableLoadErrorBanner from './marketplaceManagement/components/TableLoadErrorBanner'
 
+export { getColumnTooltips } from './marketplaceManagement/cleanup/cleanupColumns'
 // Re-exported for tests that import them directly from this module path.
 export { COL_TO_BACKEND, computeOrderBy } from './marketplaceManagement/cleanup/cleanupSortHelpers'
-export { getColumnTooltips } from './marketplaceManagement/cleanup/cleanupColumns'
 
 const MarketplaceCleanupPage: FC = () => {
   const {
@@ -115,7 +115,6 @@ const MarketplaceCleanupPage: FC = () => {
       open: makeCleanupOpenRenderer(setSelectedAssistantId, setRowPendingUnpublish),
     }),
     // snap.auditConfig drives the tier chip tooltip content.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
     [snap.auditConfig, setSelectedAssistantId, setRowPendingUnpublish]
   )
 

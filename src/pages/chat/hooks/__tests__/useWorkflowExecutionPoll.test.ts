@@ -398,7 +398,7 @@ describe('useWorkflowExecutionPoll', () => {
 
     const gaps = [4000, 4000, 4000, 8000]
     for (const gap of gaps) {
-      // eslint-disable-next-line no-await-in-loop
+      // biome-ignore lint/performance/noAwaitInLoops: test steps must run in order
       await act(async () => {
         await vi.advanceTimersByTimeAsync(gap)
       })
@@ -433,7 +433,7 @@ describe('useWorkflowExecutionPoll', () => {
 
     renderHook(() => useWorkflowExecutionPoll('chat-1'))
     for (let i = 0; i < 4; i += 1) {
-      // eslint-disable-next-line no-await-in-loop
+      // biome-ignore lint/performance/noAwaitInLoops: test steps must run in order
       await act(async () => {
         await vi.advanceTimersByTimeAsync(4000)
       })

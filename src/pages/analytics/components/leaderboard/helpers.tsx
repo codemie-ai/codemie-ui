@@ -17,7 +17,7 @@ import { FC } from 'react'
 
 import type { LeaderboardFrameworkDimension } from '@/types/analytics'
 
-import { TIER_COLORS, DIMENSION_COLORS, INTENT_DISPLAY, ICON_MAP } from './constants'
+import { DIMENSION_COLORS, ICON_MAP, INTENT_DISPLAY, TIER_COLORS } from './constants'
 
 export const resolveFrameworkDimensionIcon = (dim: LeaderboardFrameworkDimension): string => {
   if (!dim.icon) return ''

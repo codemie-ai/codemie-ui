@@ -20,7 +20,7 @@ import PageLayout from '@/components/Layouts/Layout'
 import Sidebar from '@/components/Sidebar'
 import { useVueRouter } from '@/hooks/useVueRouter'
 import { goBackAssistants } from '@/pages/assistants/utils/goBackAssistants'
-import { assistantsStore } from '@/store'
+import { assistantsStore } from '@/store/assistants'
 import toaster from '@/utils/toaster'
 
 import AssistantsNavigation from './components/AssistantsNavigation'

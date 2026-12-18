@@ -22,13 +22,12 @@ import DonutChartWidget from '@/pages/analytics/components/widgets/DonutChartWid
 import MetricsWidget from '@/pages/analytics/components/widgets/MetricsWidget'
 import StackedBarChartWidget from '@/pages/analytics/components/widgets/StackedBarChartWidget'
 import TableWidget from '@/pages/analytics/components/widgets/TableWidget'
-import { OverviewMetricType, TabularMetricType } from '@/types/analytics'
 import type { AnalyticsQueryParams } from '@/types/analytics'
-
+import { OverviewMetricType, TabularMetricType } from '@/types/analytics'
+import HostedAppsUsageWidget from '../hosted-apps/HostedAppsUsageWidget'
 import HeadroomAnalyticsSection from './HeadroomAnalyticsSection'
 import RoutingAnalyticsSection from './RoutingAnalyticsSection'
-import HostedAppsUsageWidget from '../hosted-apps/HostedAppsUsageWidget'
-import { TopNFilter, TOP_N_OPTIONS, toTopN, toPerPage, type TopN } from './utils/topNFilter'
+import { TOP_N_OPTIONS, type TopN, TopNFilter, toPerPage, toTopN } from './utils/topNFilter'
 
 interface InsightsTabProps {
   filters: AnalyticsQueryParams

@@ -13,7 +13,7 @@
 // limitations under the License.
 //
 
-import { UseFormTrigger, UseFormGetValues, FieldValues, Path } from 'react-hook-form'
+import { FieldValues, Path, UseFormGetValues, UseFormTrigger } from 'react-hook-form'
 
 type GuardrailAssignmentItem = {
   guardrail_id: string

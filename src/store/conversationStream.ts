@@ -23,8 +23,8 @@ import type {
   ConversationEvent,
   ConversationFrame,
   ConversationState,
-  ConversationStopPhase,
   ConversationStateItem,
+  ConversationStopPhase,
   PendingDecision,
 } from '@/types/entity/conversationStream'
 import api from '@/utils/api'
@@ -779,12 +779,11 @@ export const conversationEventsStore = {
     while (!signal.aborted && isCurrent(listener)) {
       try {
         // Sequential by design: each connection resumes after the previous one's last id
-        // eslint-disable-next-line no-await-in-loop
+        // biome-ignore lint/performance/noAwaitInLoops: stream events must be read in order
         const response = await client.events(listener.chat.id, listener.lastEventId, signal)
         // The stream opened: the next resync or 503 waits from the base again
         reopens.delete(listener.chat.id)
         setConnected(listener, true)
-        // eslint-disable-next-line no-await-in-loop
         await readSse(response.body!, {
           onRetry: (ms) => {
             listener.retryMs = ms
@@ -795,13 +794,11 @@ export const conversationEventsStore = {
         setConnected(listener, false)
         backoff = listener.retryMs
         // The server closed the stream (its lifetime, a shutdown): reconnect after `retry`
-        // eslint-disable-next-line no-await-in-loop
         await sleep(listener.retryMs, signal)
       } catch (error) {
         if (isAbort(error, signal)) return
         setConnected(listener, false)
         if (conversationEventsStore._endsOn(listener, error)) return
-        // eslint-disable-next-line no-await-in-loop
         await sleep(Math.max(backoff, listener.retryMs), signal)
         backoff = Math.min(backoff * 2, BACKOFF_MAX_MS)
       }

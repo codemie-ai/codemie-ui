@@ -52,20 +52,20 @@ import { useIsMobileLayout } from '@/hooks/useIsMobileLayout'
 import { useUnsavedChanges } from '@/hooks/useUnsavedChangesWarning'
 import MissingIntegrationsModal from '@/pages/assistants/components/MissingIntegrationsModal'
 import {
-  useMissingIntegrationsModal,
   SubmitResponse,
+  useMissingIntegrationsModal,
 } from '@/pages/assistants/hooks/useMissingIntegrationsModal'
 import { buildEffortRule } from '@/pages/assistants/utils/effortConstraints'
 import { buildTemperatureRule } from '@/pages/assistants/utils/temperatureConstraints'
 import {
-  AssistantFeatures,
   getAssistantFeatures,
   useCodeMinionsEnabled,
   withCodeMinionsFlag,
 } from '@/pages/chat/hooks/useAssistantFeatures'
-import { assistantsStore, userStore } from '@/store'
+import { assistantsStore } from '@/store/assistants'
 import { providersStore } from '@/store/providers'
 import { settingsStore } from '@/store/settings'
+import { userStore } from '@/store/user'
 import {
   CodeMinionFormValue,
   mergeCodeminion,
@@ -73,13 +73,13 @@ import {
 } from '@/store/utils/assistants'
 import {
   Assistant,
+  AssistantAIFieldMarkers,
   AssistantAIGeneratedFields,
   AssistantAIRefineFields,
-  AssistantAIFieldMarkers,
-  AssistantToolkit,
-  HeadroomConfig as HeadroomConfigType,
   AssistantContext,
+  AssistantToolkit,
   ContextType,
+  HeadroomConfig as HeadroomConfigType,
 } from '@/types/entity/assistant'
 import { CodeMinionConfig } from '@/types/entity/codeminion'
 import { GuardrailEntity } from '@/types/entity/guardrail'
@@ -94,6 +94,7 @@ import { cn } from '@/utils/utils'
 import { compareFormData } from '../../utils/compareFormData'
 import { resolveInitialLlmModelType } from '../../utils/resolveInitialLlmModelType'
 import AssistantSelector from '../AssistantSelector'
+import RefineAssistantModal from '../RefineAssistantModal/RefineAssistantModal'
 import { AssistantFormContext } from './AssistantFormContext'
 import CodeMinionSection, {
   MAX_CODEMINION_PLUGINS,
@@ -110,8 +111,6 @@ import {
   PUBLIC_HOSTS_SETUP_MAX_MESSAGE,
   PUBLIC_HOSTS_WORK_MAX_MESSAGE,
 } from './CodeMinion/publicHostGroups'
-import LLMSelector from './components/LLMSelector'
-import RefineAssistantModal from '../RefineAssistantModal/RefineAssistantModal'
 import { AssistantSetupSection } from './components/AssistantSetup'
 import ModelSelectorField from './components/AssistantSetup/ModelSelectorField'
 import SystemInstructionsField from './components/AssistantSetup/SystemInstructionsField'
@@ -120,12 +119,14 @@ import ContextSelector from './components/ContextSelector'
 import HeadroomConfigField, { DEFAULT_HEADROOM_CONFIG } from './components/HeadroomConfig'
 import HedgingConfigField from './components/HedgingConfig'
 import InteractiveFeaturesAccordion from './components/InteractiveFeaturesAccordion'
+import LLMSelector from './components/LLMSelector'
 import RefineWithAIPromptPopup from './components/RefineWithAIPromptPopup'
-import { getGitConfigurationHint, GitDatasourceHint } from './components/Toolkits/GitDatasourceHint'
+import { GitDatasourceHint, getGitConfigurationHint } from './components/Toolkits/GitDatasourceHint'
 import ToolsConfiguration from './components/Toolkits/ToolsConfiguration'
 import ToolOutputVisibilitySection from './components/ToolOutputVisibilitySection'
 import { TOOL_PERMISSIONS_LABEL } from './constants'
 import { useRefineAIRecommendations } from './hooks/useRefineAIRecommendations'
+import { getSectionVisibility } from './sectionVisibility'
 
 export const MAX_CATEGORIES = 3
 const PROMPT_VARIABLE_RE = /\{\{(.*?)\}\}/g
@@ -403,28 +404,6 @@ const formSchema = Yup.object()
   })
   .shape(guardrailAssignmentsSchema)
 
-/** Which form sections an assistant type shows; every section of the form reads this one map. */
-export const getSectionVisibility = (features: AssistantFeatures) => ({
-  /** Slug, conversation starters and the Extra configuration accordion */
-  assistantFields: features.assistantConfig,
-  /** The model next to the CodeMinion's agent instead of inside Extra configuration */
-  modelInline: features.codeminionConfig,
-  interactiveFeatures: features.assistantConfig,
-  context: features.assistantConfig,
-  // Chat-side keys turn these off for other types (AgentCore) too; the form hides them only here
-  imageGeneration: features.assistantConfig,
-  fileAttachments: features.assistantConfig,
-  skills: features.assistantConfig,
-  tools: features.assistantConfig,
-  hedging: features.assistantConfig,
-  codeminion: features.codeminionConfig,
-  aiGeneration: features.aiGeneration,
-})
-
-export type SectionVisibility = ReturnType<typeof getSectionVisibility>
-
-export { AssistantFormContext }
-
 export type AssistantFormSchema = Yup.InferType<typeof formSchema>
 
 /** What the form submits: the form values with `codeminion` as the config to store */
@@ -506,7 +485,6 @@ const AssistantForm = forwardRef<AssistantFormRef, AssistantFormProps>(
     useEffect(() => {
       // Load catalog once so built-in subagents can be shown in the dropdown
       getBuiltinSubagentsCatalog?.()
-      // eslint-disable-next-line react-hooks/exhaustive-deps
     }, [])
 
     // Mirror of the backend slugify (codemie.core.utils.slugify) so UI and server agree.
@@ -537,7 +515,6 @@ const AssistantForm = forwardRef<AssistantFormRef, AssistantFormProps>(
       clearErrors,
     } = useForm<AssistantFormSchema>({
       mode: 'all',
-      // eslint-disable-next-line @typescript-eslint/no-explicit-any
       resolver: yupResolver(formSchema) as any,
       // The resolver hands this to the schema as its context (`$codeminion`)
       context: resolverContext.current,
@@ -844,7 +821,6 @@ const AssistantForm = forwardRef<AssistantFormRef, AssistantFormProps>(
     const renderToolsHeaderExtra = () => (
       // role="none" removes implicit div semantics; onClick/onKeyDown only stop
       // propagation to the parent accordion item, not for user interaction.
-      // eslint-disable-next-line jsx-a11y/no-static-element-interactions
       <div
         role="none"
         onClick={(e) => e.stopPropagation()}

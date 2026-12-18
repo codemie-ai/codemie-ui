@@ -14,7 +14,7 @@
 //
 
 import { classNames as cn } from 'primereact/utils'
-import React, { KeyboardEvent, memo, MouseEvent, useCallback, useMemo } from 'react'
+import React, { KeyboardEvent, MouseEvent, memo, useCallback, useMemo } from 'react'
 
 import Spinner from '@/components/Spinner'
 import { useIsMobileLayout } from '@/hooks/useIsMobileLayout'
@@ -26,13 +26,12 @@ import {
   TableItem,
   TableVariant,
 } from '@/types/table'
-
+import Pagination, { PaginationProps } from '../Pagination/Pagination'
 import EmptyList from './EmptyList'
 import TableCardList from './TableCardList'
 import TableCell from './TableCell'
 import TableColHeader, { SelectionProps, SortProps } from './TableColHeader'
 import { propsAreEqual } from './utils'
-import Pagination, { PaginationProps } from '../Pagination/Pagination'
 
 const NESTED_CLASSES = [
   '!mt-0 !mb-0 table-fixed',

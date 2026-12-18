@@ -13,12 +13,10 @@
 // limitations under the License.
 //
 
+import type { FC, ReactNode } from 'react'
 import type { Metric } from '@/types/analytics'
 import { cn } from '@/utils/utils'
-
 import MetricCard from '../../widgets/MetricCard'
-
-import type { FC, ReactNode } from 'react'
 
 export interface MetricGroup {
   id: string

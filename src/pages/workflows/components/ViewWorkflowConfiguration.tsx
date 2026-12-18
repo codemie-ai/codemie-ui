@@ -15,9 +15,8 @@
 
 import React, { useMemo } from 'react'
 import { useSnapshot } from 'valtio'
-
-import DetailsGradientLightSvg from '@/assets/images/details-gradient-light.svg?raw' // eslint-disable-line import/no-unresolved
-import DetailsGradientSvg from '@/assets/images/details-gradient.svg?raw' // eslint-disable-line import/no-unresolved
+import DetailsGradientSvg from '@/assets/images/details-gradient.svg?raw'
+import DetailsGradientLightSvg from '@/assets/images/details-gradient-light.svg?raw'
 import CodeBlock from '@/components/CodeBlock'
 import InputCopy from '@/components/form/InputCopy'
 import GuardrailAssignmentsDetails from '@/components/guardrails/GuardrailAssignmentsDetails/GuardrailAssignmentsDetails'

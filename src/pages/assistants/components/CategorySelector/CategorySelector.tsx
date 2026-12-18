@@ -13,12 +13,12 @@
 // limitations under the License.
 //
 
-import React, { useState, useEffect, useRef } from 'react'
+import React, { useEffect, useRef, useState } from 'react'
 import { useSnapshot } from 'valtio'
 
 import MultiSelect from '@/components/form/MultiSelect'
 import { useIsTruncated } from '@/hooks/useIsTruncated'
-import { assistantsStore } from '@/store'
+import { assistantsStore } from '@/store/assistants'
 
 interface Category {
   id: string

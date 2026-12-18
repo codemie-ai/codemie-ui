@@ -14,7 +14,7 @@
 //
 
 import { DropdownChangeEvent } from 'primereact/dropdown'
-import React, { useState, useEffect, useMemo, useCallback, useId } from 'react'
+import React, { useCallback, useEffect, useId, useMemo, useState } from 'react'
 
 import ChevronLeftSvg from '@/assets/icons/chevron-left.svg?react'
 import ChevronRightSvg from '@/assets/icons/chevron-right.svg?react'

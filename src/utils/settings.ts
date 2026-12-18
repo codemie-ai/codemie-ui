@@ -16,14 +16,14 @@
 import { USER_TYPE_EXTERNAL } from '@/constants'
 import { getBaseTypeForOAuthVariant, resolveOAuthVariant } from '@/constants/integration'
 import { CREDENTIAL_DEFAULTS } from '@/constants/settings'
-import { userStore } from '@/store'
+import { userStore } from '@/store/user'
 import { SettingCredentialValue } from '@/types/entity'
 import { ConfigItem } from '@/types/entity/configuration'
 import {
-  CredentialUIMap,
   CredentialAccessType,
-  GetCredentialsMappingParams,
   CredentialRoleRestriction,
+  CredentialUIMap,
+  GetCredentialsMappingParams,
 } from '@/types/settingsUI'
 import { isEnterpriseEdition } from '@/utils/enterpriseEdition'
 import { capitalize, formatDateWithPattern } from '@/utils/helpers'

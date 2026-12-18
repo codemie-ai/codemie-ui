@@ -1,0 +1,11 @@
+or {
+  `import $_ from $src`,
+  `import $src`,
+  `export { $_ } from $src`,
+  `export type { $_ } from $src`,
+  `export * from $src`,
+  `import($src)`
+} where {
+  $src <: r"['\"][.@][^'\"]*\.[jt]sx?['\"]",
+  register_diagnostic(span = $src, message = "Omit the .js/.jsx/.ts/.tsx extension in import paths (import/extensions: never).", severity = "error")
+}

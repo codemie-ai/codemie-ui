@@ -175,7 +175,7 @@ const ProjectBudgetModal: FC<ProjectBudgetModalProps> = ({
       autoNameRef.current = autoName
       setValue('name', autoName, { shouldValidate: false, shouldDirty: false })
     }
-  }, [categoryValue, projectName, visible]) // eslint-disable-line react-hooks/exhaustive-deps
+  }, [categoryValue, projectName, visible])
 
   const categoryOptions = BUDGET_CATEGORY_OPTIONS.map((opt) => ({
     ...opt,

@@ -1,0 +1,416 @@
+{
+  "$schema": "./node_modules/@biomejs/biome/configuration_schema.json",
+  "vcs": {
+    "enabled": true,
+    "clientKind": "git",
+    "useIgnoreFile": true
+  },
+  "files": {
+    "includes": [
+      "**/*.{js,jsx,cjs,mjs,ts,tsx}",
+      "!**/*.config.js",
+      "!**/*.config.ts",
+      "!**/assets/**",
+      "!**/*.e2e.js",
+      "!**/*.e2e.ts"
+    ]
+  },
+  "formatter": {
+    "enabled": false
+  },
+  "assist": {
+    "enabled": true,
+    "actions": {
+      "source": {
+        "organizeImports": "on"
+      }
+    }
+  },
+  "plugins": [
+    "./biome-plugins/no-import-ts-extension.grit",
+    "./biome-plugins/no-empty-block.grit",
+    "./biome-plugins/no-labels.grit",
+    "./biome-plugins/no-new-wrappers.grit"
+  ],
+  "linter": {
+    "enabled": true,
+    "rules": {
+      "preset": "none",
+      "a11y": {
+        "noRedundantRoles": "error"
+      },
+      "complexity": {
+        "noAdjacentSpacesInRegex": "error",
+        "noArguments": "error",
+        "noBannedTypes": "error",
+        "noCommaOperator": "error",
+        "noExcessiveCognitiveComplexity": "off",
+        "noExtraBooleanCast": "error",
+        "noUselessCatch": "error",
+        "noUselessConstructor": "error",
+        "noUselessEscapeInRegex": "error",
+        "noUselessLabel": "error",
+        "noUselessLoneBlockStatements": "error",
+        "noUselessRename": "error",
+        "noUselessReturn": "error",
+        "noUselessStringConcat": "error",
+        "noUselessTernary": "error",
+        "noUselessThisAlias": "error",
+        "noUselessTypeConstraint": "error",
+        "noUselessUndefinedInitialization": "error",
+        "noVoid": "error",
+        "useLiteralKeys": "error",
+        "useNumericLiterals": "error",
+        "useRegexLiterals": "error"
+      },
+      "correctness": {
+        "noChildrenProp": "error",
+        "noConstantCondition": "warn",
+        "noConstructorReturn": "error",
+        "noEmptyCharacterClassInRegex": "error",
+        "noEmptyPattern": "error",
+        "noInnerDeclarations": "error",
+        "noNonoctalDecimalEscape": "error",
+        "noPrecisionLoss": "error",
+        "noRenderReturnValue": "error",
+        "noSelfAssign": "error",
+        "noSwitchDeclarations": "error",
+        "noUndeclaredDependencies": {
+          "level": "error",
+          "options": {
+            "devDependencies": false,
+            "optionalDependencies": false
+          }
+        },
+        "noUnsafeFinally": "error",
+        "noUnsafeOptionalChaining": "error",
+        "noUnusedInstantiation": "error",
+        "noUnusedLabels": "error",
+        "noUnusedVariables": {
+          "level": "warn",
+          "options": {
+            "ignoreRestSiblings": false,
+            "ignoreUsingDeclarations": false
+          }
+        },
+        "useHookAtTopLevel": "error",
+        "useImportExtensions": "off",
+        "useIsNan": "error",
+        "useJsxKeyInIterable": "error",
+        "useParseIntRadix": "error",
+        "useValidForDirection": "error",
+        "useValidTypeof": "error",
+        "useYield": "error",
+        "noUnusedImports": "warn",
+        "noUnusedFunctionParameters": "warn"
+      },
+      "nursery": {
+        "noAmd": "error",
+        "noArgumentsCallerOrCallee": "error",
+        "noBufferConstructor": "error",
+        "noDuplicateExports": "error",
+        "noDynamicRequire": "error",
+        "noExtendNative": "error",
+        "noImpliedEval": "error",
+        "noJsRestrictedProperties": {
+          "level": "error",
+          "options": {
+            "entries": [
+              {
+                "object": "arguments",
+                "property": "callee",
+                "message": "arguments.callee is deprecated"
+              },
+              {
+                "object": "global",
+                "property": "isFinite",
+                "message": "Please use Number.isFinite instead"
+              },
+              {
+                "object": "self",
+                "property": "isFinite",
+                "message": "Please use Number.isFinite instead"
+              },
+              {
+                "object": "window",
+                "property": "isFinite",
+                "message": "Please use Number.isFinite instead"
+              },
+              {
+                "object": "global",
+                "property": "isNaN",
+                "message": "Please use Number.isNaN instead"
+              },
+              {
+                "object": "self",
+                "property": "isNaN",
+                "message": "Please use Number.isNaN instead"
+              },
+              {
+                "object": "window",
+                "property": "isNaN",
+                "message": "Please use Number.isNaN instead"
+              },
+              {
+                "property": "__defineGetter__",
+                "message": "Please use Object.defineProperty instead."
+              },
+              {
+                "property": "__defineSetter__",
+                "message": "Please use Object.defineProperty instead."
+              },
+              {
+                "object": "Math",
+                "property": "pow",
+                "message": "Use the exponentiation operator (**) instead."
+              }
+            ]
+          }
+        },
+        "noMixedReturns": "error",
+        "noMutableExports": "error",
+        "noNewRequire": "error",
+        "noObjectConstructor": "error",
+        "noOctal": "error",
+        "noPromiseExecutorReturn": "error",
+        "noReactDirectStateMutation": "error",
+        "noSelfImport": "error",
+        "noTripleSlashReference": "error",
+        "noUselessBind": "error",
+        "noUselessReExportAll": "error",
+        "useCapitalizedConstructors": "off",
+        "useConsistentUnicodeBom": {
+          "level": "error",
+          "options": {
+            "bom": "never"
+          }
+        },
+        "useTopLevelRequire": "error",
+        "noPathConcat": "error",
+        "noDuplicateIfBranches": "error",
+        "noNegatedComparison": "error"
+      },
+      "performance": {
+        "noAwaitInLoops": "error",
+        "noDelete": "off"
+      },
+      "security": {
+        "noBlankTarget": "error",
+        "noDangerouslySetInnerHtmlWithChildren": "error",
+        "noGlobalEval": "error",
+        "noScriptUrl": "error"
+      },
+      "style": {
+        "noCommonJs": "error",
+        "noExcessiveClassesPerFile": "error",
+        "noIncrementDecrement": "error",
+        "noMultiAssign": "error",
+        "noMultilineString": "error",
+        "noNamespace": "error",
+        "noNestedTernary": "error",
+        "noRestrictedGlobals": {
+          "level": "error",
+          "options": {
+            "deniedGlobals": {
+              "defaultStatus": "Use window.defaultStatus explicitly (confusing browser global).",
+              "status": "Use window.status explicitly (confusing browser global).",
+              "scroll": "Use window.scroll explicitly (confusing browser global).",
+              "outerHeight": "Use window.outerHeight explicitly (confusing browser global).",
+              "screenX": "Use window.screenX explicitly (confusing browser global).",
+              "opener": "Use window.opener explicitly (confusing browser global).",
+              "onfocus": "Use window.onfocus explicitly (confusing browser global).",
+              "pageYOffset": "Use window.pageYOffset explicitly (confusing browser global).",
+              "addEventListener": "Use window.addEventListener explicitly (confusing browser global).",
+              "defaultstatus": "Use window.defaultstatus explicitly (confusing browser global).",
+              "history": "Use window.history explicitly (confusing browser global).",
+              "frames": "Use window.frames explicitly (confusing browser global).",
+              "screenY": "Use window.screenY explicitly (confusing browser global).",
+              "focus": "Use window.focus explicitly (confusing browser global).",
+              "outerWidth": "Use window.outerWidth explicitly (confusing browser global).",
+              "opera": "Use window.opera explicitly (confusing browser global).",
+              "external": "Use window.external explicitly (confusing browser global).",
+              "innerHeight": "Use window.innerHeight explicitly (confusing browser global).",
+              "closed": "Use window.closed explicitly (confusing browser global).",
+              "isFinite": "Use Number.isFinite instead https://github.com/airbnb/javascript#standard-library--isfinite",
+              "frameElement": "Use window.frameElement explicitly (confusing browser global).",
+              "scrollY": "Use window.scrollY explicitly (confusing browser global).",
+              "self": "Use window.self explicitly (confusing browser global).",
+              "onblur": "Use window.onblur explicitly (confusing browser global).",
+              "find": "Use window.find explicitly (confusing browser global).",
+              "parent": "Use window.parent explicitly (confusing browser global).",
+              "top": "Use window.top explicitly (confusing browser global).",
+              "moveBy": "Use window.moveBy explicitly (confusing browser global).",
+              "menubar": "Use window.menubar explicitly (confusing browser global).",
+              "length": "Use window.length explicitly (confusing browser global).",
+              "onerror": "Use window.onerror explicitly (confusing browser global).",
+              "onresize": "Use window.onresize explicitly (confusing browser global).",
+              "removeEventListener": "Use window.removeEventListener explicitly (confusing browser global).",
+              "onload": "Use window.onload explicitly (confusing browser global).",
+              "scrollTo": "Use window.scrollTo explicitly (confusing browser global).",
+              "moveTo": "Use window.moveTo explicitly (confusing browser global).",
+              "scrollX": "Use window.scrollX explicitly (confusing browser global).",
+              "name": "Use window.name explicitly (confusing browser global).",
+              "toolbar": "Use window.toolbar explicitly (confusing browser global).",
+              "innerWidth": "Use window.innerWidth explicitly (confusing browser global).",
+              "location": "Use window.location explicitly (confusing browser global).",
+              "locationbar": "Use window.locationbar explicitly (confusing browser global).",
+              "scrollBy": "Use window.scrollBy explicitly (confusing browser global).",
+              "resizeTo": "Use window.resizeTo explicitly (confusing browser global).",
+              "stop": "Use window.stop explicitly (confusing browser global).",
+              "scrollbars": "Use window.scrollbars explicitly (confusing browser global).",
+              "blur": "Use window.blur explicitly (confusing browser global).",
+              "screenTop": "Use window.screenTop explicitly (confusing browser global).",
+              "confirm": "Use window.confirm explicitly (confusing browser global).",
+              "screen": "Use window.screen explicitly (confusing browser global).",
+              "screenLeft": "Use window.screenLeft explicitly (confusing browser global).",
+              "event": "Use window.event explicitly (confusing browser global).",
+              "onunload": "Use window.onunload explicitly (confusing browser global).",
+              "pageXOffset": "Use window.pageXOffset explicitly (confusing browser global).",
+              "resizeBy": "Use window.resizeBy explicitly (confusing browser global).",
+              "statusbar": "Use window.statusbar explicitly (confusing browser global).",
+              "isNaN": "Use Number.isNaN instead https://github.com/airbnb/javascript#standard-library--isnan",
+              "close": "Use window.close explicitly (confusing browser global).",
+              "open": "Use window.open explicitly (confusing browser global).",
+              "print": "Use window.print explicitly (confusing browser global)."
+            }
+          }
+        },
+        "noUselessElse": "error",
+        "noYodaExpression": "error",
+        "useArrayLiterals": "error",
+        "useAsConstAssertion": "error",
+        "useCollapsedElseIf": "error",
+        "useConsistentBuiltinInstantiation": "off",
+        "useConsistentObjectDefinitions": "error",
+        "useConst": "error",
+        "useDefaultParameterLast": "error",
+        "useDefaultSwitchClause": "error",
+        "useDestructuring": {
+          "level": "error",
+          "options": {
+            "variableDeclarator": {
+              "array": false,
+              "object": true
+            },
+            "assignmentExpression": {
+              "array": true,
+              "object": false
+            }
+          }
+        },
+        "useExponentiationOperator": "error",
+        "useGroupedAccessorPairs": "error",
+        "useImportsFirst": "error",
+        "useObjectSpread": "error",
+        "useShorthandAssign": "error",
+        "useSingleVarDeclarator": "error",
+        "useSpreadOverApply": "error",
+        "useSymbolDescription": "error",
+        "useThrowOnlyError": "error",
+        "useVarsOnTop": "error",
+        "useCollapsedIf": "error"
+      },
+      "suspicious": {
+        "noAlert": "warn",
+        "noAssignInExpressions": "error",
+        "noAsyncPromiseExecutor": "error",
+        "noBitwiseOperators": "error",
+        "noCatchAssign": "error",
+        "noClassAssign": "error",
+        "noCommentText": "error",
+        "noCompareNegZero": "error",
+        "noConfusingLabels": "error",
+        "noControlCharactersInRegex": "error",
+        "noDebugger": "error",
+        "noDoubleEquals": {
+          "level": "error",
+          "options": {
+            "ignoreNull": true
+          }
+        },
+        "noDuplicateCase": "error",
+        "noDuplicateElseIf": "error",
+        "noDuplicateEnumValues": "error",
+        "noDuplicateJsxProps": "error",
+        "noEmptyBlockStatements": "off",
+        "noExtraNonNullAssertion": "error",
+        "noFallthroughSwitchClause": "error",
+        "noGlobalAssign": "error",
+        "noIrregularWhitespace": "error",
+        "noLabelVar": "error",
+        "noLoopFunc": "error",
+        "noMisleadingCharacterClass": "error",
+        "noMisleadingInstantiator": "error",
+        "noNonNullAssertedOptionalChain": "error",
+        "noOctalEscape": "error",
+        "noProto": "error",
+        "noPrototypeBuiltins": "error",
+        "noReactStringRefs": "error",
+        "noReturnAssign": "error",
+        "noSelfCompare": "error",
+        "noShadowRestrictedNames": "error",
+        "noSparseArray": "error",
+        "noTemplateCurlyInString": "error",
+        "noTsIgnore": "error",
+        "noUnknownAttribute": "error",
+        "noUnsafeDeclarationMerging": "error",
+        "noUnusedExpressions": "error",
+        "noUselessRegexBackrefs": "error",
+        "noVar": "error",
+        "noWith": "error",
+        "useDefaultSwitchClauseLast": "error",
+        "useGuardForIn": "error",
+        "useIterableCallbackReturn": {
+          "level": "error",
+          "options": {
+            "checkForEach": false,
+            "allowImplicit": true
+          }
+        },
+        "useStrictMode": "off",
+        "noRedundantUseStrict": "error",
+        "noForIn": "error",
+        "noUselessEscapeInString": "error"
+      }
+    }
+  },
+  "overrides": [
+    {
+      "includes": [
+        "**/__tests__/**",
+        "**/__mocks__/**",
+        "**/*.test.{ts,tsx,js}",
+        "**/*.spec.*",
+        "**/setupTests*.{ts,tsx}",
+        "vitest-env-*.ts",
+        "src/test-utils/**",
+        "scripts/**",
+        "mock-server/**"
+      ],
+      "linter": {
+        "rules": {
+          "correctness": {
+            "noUndeclaredDependencies": {
+              "level": "error",
+              "options": {
+                "devDependencies": true
+              }
+            }
+          }
+        }
+      }
+    },
+    {
+      "includes": [
+        "mock-server/**"
+      ],
+      "linter": {
+        "rules": {
+          "style": {
+            "noCommonJs": "off"
+          }
+        }
+      }
+    }
+  ]
+}

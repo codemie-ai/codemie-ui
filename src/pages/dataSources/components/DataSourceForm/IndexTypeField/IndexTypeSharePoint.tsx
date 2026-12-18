@@ -23,15 +23,14 @@ import { useFeatureFlag } from '@/hooks/useFeatureFlags'
 import { useTheme } from '@/hooks/useTheme'
 import { OAuthStatus } from '@/types/entity/dataSource'
 import { getProductName } from '@/utils/brand'
-
+import SharePointDeviceCodeInstructions from '../../SharePointDeviceCodeInstructions'
 import { FormValues } from '../hooks/useEditPopupForm'
 import { useSharePointOAuth } from '../hooks/useSharePointOAuth'
+import SharePointContentTypesSection from './SharePointContentTypesSection'
+import SharePointMicrosoftSignIn from './SharePointMicrosoftSignIn'
 import EmbeddingsModelField from './shared/EmbeddingsModelField'
 import IntegrationSection from './shared/IntegrationSection'
 import { useIntegrationManager } from './shared/useIntegrationManager'
-import SharePointContentTypesSection from './SharePointContentTypesSection'
-import SharePointMicrosoftSignIn from './SharePointMicrosoftSignIn'
-import SharePointDeviceCodeInstructions from '../../SharePointDeviceCodeInstructions'
 
 interface SettingOption {
   id: string

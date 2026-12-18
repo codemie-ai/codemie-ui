@@ -14,11 +14,11 @@
 //
 
 import {
-  Chart as ChartJS,
   ArcElement,
+  Chart as ChartJS,
+  ChartOptions,
   Tooltip as ChartTooltip,
   Legend,
-  ChartOptions,
 } from 'chart.js'
 import ChartDataLabels from 'chartjs-plugin-datalabels'
 import { FC, useMemo } from 'react'

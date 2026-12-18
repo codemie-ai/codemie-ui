@@ -14,8 +14,8 @@
 //
 
 import { render } from '@testing-library/react'
-import { forwardRef, createRef, useImperativeHandle } from 'react'
-import { describe, it, expect, vi, beforeEach } from 'vitest'
+import { createRef, forwardRef, useImperativeHandle } from 'react'
+import { beforeEach, describe, expect, it, vi } from 'vitest'
 
 import type { WorkflowConfiguration } from '@/types/workflowEditor/configuration'
 

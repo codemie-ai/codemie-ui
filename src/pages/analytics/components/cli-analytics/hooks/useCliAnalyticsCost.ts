@@ -21,7 +21,7 @@ import type {
   CostByUserRow,
 } from '@/types/cliAnalytics'
 
-import { getKpiCostState, type CostState } from '../costCompleteness'
+import { type CostState, getKpiCostState } from '../costCompleteness'
 import { useCliAnalyticsSlice } from './useCliAnalyticsSlice'
 
 export interface UseCliAnalyticsCostResult {

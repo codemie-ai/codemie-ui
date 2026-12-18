@@ -21,21 +21,21 @@
  * Special handling for iterators: their children are allowed to overlap.
  */
 
-import { NodeChange, applyNodeChanges } from '@xyflow/react'
+import { applyNodeChanges, NodeChange } from '@xyflow/react'
 
-import { WorkflowNode, NodeTypes } from '@/types/workflowEditor/base'
+import { NodeTypes, WorkflowNode } from '@/types/workflowEditor/base'
 import {
-  NODE_CHANGE_TYPE,
-  DEFAULT_NODE_WIDTH,
-  DEFAULT_NODE_HEIGHT,
-  ITERATOR_NODE_DEFAULT_WIDTH,
-  ITERATOR_NODE_DEFAULT_HEIGHT,
-  CONDITIONAL_NODE_DEFAULT_WIDTH,
   CONDITIONAL_NODE_DEFAULT_HEIGHT,
-  SWITCH_NODE_DEFAULT_WIDTH,
-  SWITCH_NODE_DEFAULT_HEIGHT,
-  NOTE_NODE_DEFAULT_WIDTH,
+  CONDITIONAL_NODE_DEFAULT_WIDTH,
+  DEFAULT_NODE_HEIGHT,
+  DEFAULT_NODE_WIDTH,
+  ITERATOR_NODE_DEFAULT_HEIGHT,
+  ITERATOR_NODE_DEFAULT_WIDTH,
+  NODE_CHANGE_TYPE,
   NOTE_NODE_DEFAULT_HEIGHT,
+  NOTE_NODE_DEFAULT_WIDTH,
+  SWITCH_NODE_DEFAULT_HEIGHT,
+  SWITCH_NODE_DEFAULT_WIDTH,
 } from '@/utils/workflowEditor/constants'
 
 import { isIteratorNodeById } from './nodeTypeCheckers'

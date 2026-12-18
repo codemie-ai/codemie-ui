@@ -13,7 +13,7 @@
 // limitations under the License.
 //
 
-import { useEffect, useState, useRef } from 'react'
+import { useEffect, useRef, useState } from 'react'
 
 import Button from '@/components/Button'
 import ConfirmationModal from '@/components/ConfirmationModal'
@@ -26,10 +26,9 @@ import { useVueRouter } from '@/hooks/useVueRouter'
 import { navigateBack } from '@/utils/helpers'
 import { IntegrationScopeValue } from '@/utils/integrationScope'
 import toaster from '@/utils/toaster'
-
+import { getErrorMessage } from '../utils/getErrorMessage'
 import EditIntegrationActions from './EditIntegrationActions'
 import SettingsForm, { SettingsFormRef } from './SettingsForm/SettingsForm'
-import { getErrorMessage } from '../utils/getErrorMessage'
 
 export interface EditableSetting {
   id: string
@@ -163,7 +162,6 @@ const EditSettingPageBase = ({
     }
 
     load()
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [query.project_name, query.credential_type, query.alias, fetchSetting, backRoute, projectName])
 
   return (

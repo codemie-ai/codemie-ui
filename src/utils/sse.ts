@@ -67,8 +67,8 @@ export const readSse = async (
   }
 
   // Sequential by design: each chunk continues the previous one's partial line
-  /* eslint-disable no-await-in-loop, no-constant-condition */
   while (true) {
+    // biome-ignore lint/performance/noAwaitInLoops: each chunk continues the previous one's partial line
     const { done, value } = await reader.read()
     if (done) break
     buffer += value
@@ -76,5 +76,4 @@ export const readSse = async (
     buffer = lines.pop() ?? ''
     lines.forEach(line)
   }
-  /* eslint-enable no-await-in-loop, no-constant-condition */
 }

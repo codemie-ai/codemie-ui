@@ -18,7 +18,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest'
 
 import MCPToolsSelectionStep from '../MCPToolkitForm/MCPToolsSelectionStep'
 
-vi.mock('@/store', () => ({
+vi.mock('@/store/assistants', () => ({
   assistantsStore: {
     getMcpTools: vi.fn(() =>
       Promise.resolve([

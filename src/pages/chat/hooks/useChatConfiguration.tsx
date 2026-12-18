@@ -16,7 +16,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { useSnapshot } from 'valtio'
 
-import { assistantsStore } from '@/store'
+import { assistantsStore } from '@/store/assistants'
 import { chatsStore } from '@/store/chats'
 import { userStore } from '@/store/user'
 import { DynamicToolsConfig } from '@/types/chatGeneration'

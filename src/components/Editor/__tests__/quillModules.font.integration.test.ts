@@ -16,7 +16,7 @@
 import { readFileSync } from 'fs'
 import { resolve } from 'path'
 
-import { describe, it, expect, beforeAll } from 'vitest'
+import { beforeAll, describe, expect, it } from 'vitest'
 
 describe('quillModules mention container font class', () => {
   let source: string

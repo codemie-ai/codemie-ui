@@ -14,14 +14,11 @@
 //
 
 import { render, screen } from '@testing-library/react'
-import { describe, it, expect, vi, beforeEach } from 'vitest'
-
-import { ColumnType, MetricFormat, TabularMetricType } from '@/types/analytics'
-import type { TabularResponse } from '@/types/analytics'
-
-import StackedBarChartWidget from '../StackedBarChartWidget'
-
 import type { ChartData, ChartOptions } from 'chart.js'
+import { beforeEach, describe, expect, it, vi } from 'vitest'
+import type { TabularResponse } from '@/types/analytics'
+import { ColumnType, MetricFormat, TabularMetricType } from '@/types/analytics'
+import StackedBarChartWidget from '../StackedBarChartWidget'
 
 vi.hoisted(() => vi.resetModules())
 

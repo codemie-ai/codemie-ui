@@ -21,6 +21,6 @@
 
 export {
   handleIteratorDropAction,
-  type IteratorParentChange,
   type IteratorDropResult,
+  type IteratorParentChange,
 } from './handleIteratorDrop'

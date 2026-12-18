@@ -20,12 +20,12 @@ import CloseSvg from '@/assets/icons/cross.svg?react'
 import ModalAnnouncerHost from '@/components/appLevel/ToasterAnnouncer/ModalAnnouncerHost'
 import CustomButton from '@/components/Button'
 import { ButtonType } from '@/constants'
-import { useFocusTrap, FOCUSABLE_SELECTOR } from '@/hooks/useFocusTrap'
+import { FOCUSABLE_SELECTOR, useFocusTrap } from '@/hooks/useFocusTrap'
 import { cn } from '@/utils/utils'
 
 import { useMagicBackground } from './useMagicBackground'
 import { usePopupBusy } from './usePopupBusy'
-import { useTopmostDialog, isPrimeReactSentinel } from './useTopmostDialog'
+import { isPrimeReactSentinel, useTopmostDialog } from './useTopmostDialog'
 
 export { BUSY_HINT_DELAY_MS } from './usePopupBusy'
 

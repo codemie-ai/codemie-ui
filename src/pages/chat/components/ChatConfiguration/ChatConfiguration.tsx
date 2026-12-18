@@ -13,7 +13,7 @@
 // limitations under the License.
 //
 
-import { FC, useRef, useEffect } from 'react'
+import { FC, useEffect, useRef } from 'react'
 import { useSnapshot } from 'valtio'
 
 import CrossSvg from '@/assets/icons/cross.svg?react'

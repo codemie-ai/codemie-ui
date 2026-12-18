@@ -20,10 +20,10 @@ import type { AnalyticsQueryParams } from '@/types/analytics'
 import type { ExtendedSessionsTarget, ProjectScope, RepositoryRow } from '@/types/cliAnalytics'
 
 import { buildRepoMetrics } from '../format'
+import { useCliAnalyticsProjectRepositories } from '../hooks/useCliAnalyticsProjectRepositories'
 import ExtendedSessionsModal from './ExtendedSessionsModal'
 import RepositoriesTable from './RepositoriesTable'
 import RepositoryBranchesList from './RepositoryBranchesList'
-import { useCliAnalyticsProjectRepositories } from '../hooks/useCliAnalyticsProjectRepositories'
 
 interface ProjectRepositoriesListProps {
   filters: AnalyticsQueryParams

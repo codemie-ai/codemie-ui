@@ -16,17 +16,15 @@
 import AssistantSelector from './AssistantSelector'
 import { CategorySelector } from './CategorySelector'
 import FormSection from './FormSection/FormSection'
+import type { InlineCredential } from './InlineCredentialsContent'
 import { InlineCredentialsContent } from './InlineCredentialsContent'
 import { PromptVariablesReview } from './PromptVariablesReview'
 
-import type { InlineCredential } from './InlineCredentialsContent'
-
+export type { InlineCredential }
 export {
   AssistantSelector,
   CategorySelector,
+  FormSection,
   InlineCredentialsContent,
   PromptVariablesReview,
-  FormSection,
 }
-
-export type { InlineCredential }

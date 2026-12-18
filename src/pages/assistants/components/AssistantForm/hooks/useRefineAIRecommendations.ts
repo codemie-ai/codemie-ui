@@ -17,7 +17,7 @@ import { useCallback } from 'react'
 import { UseFormSetValue } from 'react-hook-form'
 import { useSnapshot } from 'valtio'
 
-import { assistantsStore } from '@/store'
+import { assistantsStore } from '@/store/assistants'
 import {
   AssistantAIFieldMarkers,
   AssistantAIRefineFields,
@@ -32,7 +32,6 @@ interface UseRefineAIRecommendationsProps {
   toolkits: AssistantToolkit[]
   setToolkits: (toolkits: AssistantToolkit[]) => void
   context: AssistantContext[]
-  // eslint-disable-next-line @typescript-eslint/no-explicit-any
   setValue: UseFormSetValue<any>
   setAiGeneratedFieldMarkers: (
     markers: AssistantAIFieldMarkers | ((prev: AssistantAIFieldMarkers) => AssistantAIFieldMarkers)

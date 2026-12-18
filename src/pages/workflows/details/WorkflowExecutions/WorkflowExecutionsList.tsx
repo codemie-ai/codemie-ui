@@ -13,15 +13,14 @@
 // limitations under the License.
 //
 
-import { useState, useCallback, FC, memo } from 'react'
+import { FC, memo, useCallback, useState } from 'react'
 
 import ConfirmationModal from '@/components/ConfirmationModal'
 import { useVueRouter } from '@/hooks/useVueRouter'
 import { workflowExecutionsStore } from '@/store/workflowExecutions'
 import { ExtendedWorkflowExecution } from '@/types/entity/workflow'
-
-import WorkflowExecutionsListItem from './WorkflowExecutionsListItem'
 import useExecutionsContext from '../hooks/useExecutionsContext'
+import WorkflowExecutionsListItem from './WorkflowExecutionsListItem'
 
 interface WorkflowExecutionsListProps {
   title: string

@@ -15,7 +15,7 @@
 
 import { act, fireEvent, render, screen } from '@testing-library/react'
 import { useSnapshot } from 'valtio'
-import { describe, it, expect, vi, beforeEach } from 'vitest'
+import { beforeEach, describe, expect, it, vi } from 'vitest'
 
 import { save as saveCodeMinions } from '@/store/codeminionsAdmin'
 import { projectDisplayNamesStore } from '@/store/projectDisplayNames'

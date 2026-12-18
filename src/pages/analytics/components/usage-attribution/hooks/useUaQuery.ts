@@ -54,7 +54,6 @@ export const useUaBaseParams = (filters: AnalyticsQueryParams): Record<string, s
   return useMemo(
     () => toUaParams(filters, encodedOverrides, refreshNonce, pollNonce),
     // Only the period and dates matter on this tab: project and user filters are never sent.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
     [
       filters.time_period,
       filters.start_date,
@@ -154,7 +153,6 @@ export const useUaQuery = <T>(
     }
     return stop
     // `params` is compared by value through paramsKey.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [key, path, paramsKey])
 
   // Before the effect has started the request of a new period, nothing of the previous one is shown.

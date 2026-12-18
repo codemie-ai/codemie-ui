@@ -6,12 +6,12 @@
  */
 
 import { WorkflowNode } from '@/types/workflowEditor/base'
-import { WorkflowConfiguration, StateConfiguration } from '@/types/workflowEditor/configuration'
+import { StateConfiguration, WorkflowConfiguration } from '@/types/workflowEditor/configuration'
 import {
-  ITERATOR_NODE_DEFAULT_WIDTH,
+  DEFAULT_NODE_WIDTH, 
   ITERATOR_NODE_DEFAULT_HEIGHT,
-  NODE_Z_INDEX,
-  DEFAULT_NODE_WIDTH
+  ITERATOR_NODE_DEFAULT_WIDTH,
+  NODE_Z_INDEX
 } from '@/utils/workflowEditor/constants'
 import { translateToRelative } from '@/utils/workflowEditor/helpers/nodes'
 

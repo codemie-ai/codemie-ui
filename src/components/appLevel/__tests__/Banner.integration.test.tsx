@@ -86,7 +86,7 @@ describe('Banner reactivity', () => {
     )
     // asserted, not branched on: a silent skip would make this regression test vacuous
     expect(outgoing).toBeTruthy()
-    ;(outgoing?.querySelector('button[aria-label="Close"]') as HTMLButtonElement).click()
+    ;(outgoing!.querySelector('button[aria-label="Close"]') as HTMLButtonElement).click()
 
     await waitFor(() =>
       expect(localStorage.getItem(`bannerShown-${hash('First notice')}`)).toBe('true')

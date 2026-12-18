@@ -14,7 +14,7 @@
 //
 
 import { yupResolver } from '@hookform/resolvers/yup'
-import { useRef, forwardRef, useImperativeHandle } from 'react'
+import { forwardRef, useImperativeHandle, useRef } from 'react'
 import { Controller, useForm } from 'react-hook-form'
 
 import WorkflowSelector from '@/pages/workflows/components/WorkflowSelector'
@@ -25,14 +25,13 @@ import {
   WorkflowConfiguration,
 } from '@/types/workflowEditor/configuration'
 import { ConfigurationUpdate } from '@/utils/workflowEditor'
-
+import { registerFields } from '../utils/visualEditorFieldRegistry'
 import CommonStateFields, { CommonStateFieldsRef } from './CommonStateFields'
 import ConfigAccordion from './components/ConfigAccordion'
 import TabFooter from './components/TabFooter'
 import ValidationError from './components/ValidationError'
-import { subWorkflowFormSchema, SubWorkflowFormValues } from './subWorkflowFormSchema'
+import { SubWorkflowFormValues, subWorkflowFormSchema } from './subWorkflowFormSchema'
 import { buildCommonStateConfig } from './utils/formUtils'
-import { registerFields } from '../utils/visualEditorFieldRegistry'
 
 registerFields(['workflow_id'], NodeTypes.SUB_WORKFLOW, 'resource_validation')
 

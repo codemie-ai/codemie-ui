@@ -15,7 +15,7 @@
 
 import { describe, expect, it } from 'vitest'
 
-import { MessageStatus, type ChatBackend, type ChatMessage } from '@/types/entity/conversation'
+import { type ChatBackend, type ChatMessage, MessageStatus } from '@/types/entity/conversation'
 
 import { emptyAnswerOptions, isAgentEmptyAnswer, isEmptyAnswerTurn } from '../chatEmptyAnswer'
 import { transformChatBEtoFE } from '../chatHelpers'

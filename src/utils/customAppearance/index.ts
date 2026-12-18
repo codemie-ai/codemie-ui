@@ -13,10 +13,10 @@
 // limitations under the License.
 //
 
+export { applyOverrides, CUSTOM_COLOR_VARIABLES, clearOverrides } from './apply'
 export { runRules } from './engine'
-export { applyOverrides, clearOverrides, CUSTOM_COLOR_VARIABLES } from './apply'
-export { DEFAULT_PRESET, PRESETS, getBuiltinPreset } from './presets'
-export type { BuiltinPreset, UserPreset, Preset } from './presets'
+export type { BuiltinPreset, Preset, UserPreset } from './presets'
+export { DEFAULT_PRESET, getBuiltinPreset, PRESETS } from './presets'
 export { RULES } from './rules'
 export type {
   AppearanceColors,

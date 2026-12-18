@@ -62,7 +62,7 @@ const AssistantChatStartPage: React.FC = () => {
     return () => {
       cancelled = true
     }
-  }, [slug, prompt]) // eslint-disable-line react-hooks/exhaustive-deps
+  }, [slug, prompt])
 
   return (
     <div className="flex items-center justify-center w-full h-full">

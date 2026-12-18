@@ -84,7 +84,7 @@ const SkillInstructionsGenAIPopup = ({
 
       handleHide()
       onGenerated(result.instructions)
-    } catch (error) {
+    } catch {
       setIsLoading(false)
     }
   }

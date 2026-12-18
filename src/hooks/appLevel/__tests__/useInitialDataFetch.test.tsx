@@ -37,13 +37,15 @@ const boundary = vi.hoisted(() => {
   }
 })
 
-vi.mock('@/store', () => ({
+vi.mock('@/store/user', () => ({
   userStore: {
     get user() {
       return boundary.user
     },
     loadUser: boundary.loadUser,
   },
+}))
+vi.mock('@/store/assistants', () => ({
   assistantsStore: {
     fetchPinnedAssistants: boundary.resolved(),
     loadShowNewAssistantAIPopup: vi.fn(),
@@ -51,6 +53,8 @@ vi.mock('@/store', () => ({
     getDefaultAssistant: vi.fn(),
     getHelpAssistants: vi.fn(),
   },
+}))
+vi.mock('@/store/chats', () => ({
   chatsStore: {
     getFolders: boundary.resolved(),
     getAssistantFolders: boundary.resolved(),

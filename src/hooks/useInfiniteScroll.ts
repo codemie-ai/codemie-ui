@@ -64,7 +64,6 @@ export const useInfiniteScroll = ({
 
     observer.observe(sentinelRef.current)
 
-    // eslint-disable-next-line consistent-return
     return () => {
       observer.disconnect()
     }

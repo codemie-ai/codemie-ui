@@ -13,7 +13,7 @@
 // limitations under the License.
 //
 
-import { SUPPORTED_COMPONENTS , A2UI_PROTOCOL_VERSION, basicCatalog, CATALOG_ID } from './config'
+import { A2UI_PROTOCOL_VERSION, basicCatalog, CATALOG_ID, SUPPORTED_COMPONENTS } from './config'
 
 /**
  * Renderer capability manifest — the frontend side of the BE↔FE contract
@@ -59,14 +59,12 @@ function catalogProperties(): Record<string, string[]> {
 /** FNV-1a 32-bit — tiny, dependency-free, deterministic across runs/platforms. */
 function fnv1aHex(input: string): string {
   let hash = 0x811c9dc5
-  /* eslint-disable no-plusplus, no-bitwise -- FNV-1a is defined in terms of xor
-     and unsigned 32-bit wraparound; expressing it any other way would change the
-     hash the BE/FE contract test compares. */
+  // biome-ignore-start lint/style/noIncrementDecrement lint/suspicious/noBitwiseOperators: FNV-1a is defined in terms of xor and unsigned 32-bit wraparound; any other form would change the hash the BE/FE contract test compares
   for (let index = 0; index < input.length; index++) {
     hash ^= input.charCodeAt(index)
     hash = Math.imul(hash, 0x01000193) >>> 0
   }
-  /* eslint-enable no-plusplus, no-bitwise */
+  // biome-ignore-end lint/style/noIncrementDecrement lint/suspicious/noBitwiseOperators: FNV-1a
   return hash.toString(16).padStart(8, '0')
 }
 

@@ -13,8 +13,8 @@
 // limitations under the License.
 //
 
-import { screen, fireEvent } from '@testing-library/react'
-import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest'
+import { fireEvent, screen } from '@testing-library/react'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 import { appInfoStore } from '@/store/appInfo'
 import { requestRegistry } from '@/test-utils/_mock-state'

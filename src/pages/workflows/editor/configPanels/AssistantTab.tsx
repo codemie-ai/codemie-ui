@@ -15,7 +15,7 @@
 
 import { yupResolver } from '@hookform/resolvers/yup'
 import isEqual from 'lodash/isEqual'
-import { useEffect, useState, useRef, forwardRef, useImperativeHandle } from 'react'
+import { forwardRef, useEffect, useImperativeHandle, useRef, useState } from 'react'
 import { useForm } from 'react-hook-form'
 import * as Yup from 'yup'
 
@@ -42,18 +42,17 @@ import { ConfigurationUpdate } from '@/utils/workflowEditor'
 import { buildHeadroom } from '@/utils/workflowEditor/headroom/headroomYaml'
 import { generateActorID, shouldReuseActorId } from '@/utils/workflowEditor/helpers/states'
 import { getToolsFromToolkits } from '@/utils/workflows'
-
+import { useWorkflowContext } from '../hooks/useWorkflowContext'
+import { registerFields } from '../utils/visualEditorFieldRegistry'
 import CommonStateFields, { CommonStateFieldsRef } from './CommonStateFields'
 import AssistantSelector, { AssistantSelectorRef } from './components/AssistantSelector'
 import ConfigAccordion from './components/ConfigAccordion'
+import FieldController from './components/FieldController'
 import TabFooter from './components/TabFooter'
 import ValidationError from './components/ValidationError'
 import VirtualAssistantForm, { VirtualAssistantFormRef } from './components/VirtualAssistantForm'
-import { buildCommonStateConfig } from './utils/formUtils'
-import { registerFields } from '../utils/visualEditorFieldRegistry'
-import FieldController from './components/FieldController'
 import HeadroomPanel from './HeadroomPanel'
-import { useWorkflowContext } from '../hooks/useWorkflowContext'
+import { buildCommonStateConfig } from './utils/formUtils'
 
 registerFields(['limit_tool_output_tokens'], NodeTypes.ASSISTANT)
 registerFields(['assistant_id'], NodeTypes.ASSISTANT, 'resource_validation')

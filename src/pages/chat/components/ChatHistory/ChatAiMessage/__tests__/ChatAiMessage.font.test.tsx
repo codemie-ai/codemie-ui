@@ -13,11 +13,10 @@
 // limitations under the License.
 //
 
+import { fireEvent, render } from '@testing-library/react'
 import { readFileSync } from 'fs'
 import { resolve } from 'path'
-
-import { render, fireEvent } from '@testing-library/react'
-import { describe, it, expect, beforeAll, vi } from 'vitest'
+import { beforeAll, describe, expect, it, vi } from 'vitest'
 
 import type { ChatMessage } from '@/types/entity/conversation'
 

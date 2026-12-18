@@ -14,9 +14,8 @@
 //
 
 import { FC } from 'react'
-
-import GradientDark from '@/assets/images/gradient-light.png'
 import GradientLight from '@/assets/images/gradient.png'
+import GradientDark from '@/assets/images/gradient-light.png'
 import GradientImage from '@/components/GradientImage'
 import { useBrandGradientTint } from '@/hooks/useBrandGradientTint'
 import { getSidebarMaxWidthClass } from '@/utils/helpers'

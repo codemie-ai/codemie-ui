@@ -43,7 +43,7 @@ vi.mock('../../../hooks/useChatContext', () => ({ useChatContext: () => ctx }))
 vi.mock('@/hooks/useFeatureFlags', () => ({ useFeatureFlag: () => [flags.enabled] }))
 vi.mock('valtio', () => ({ proxy: (o: any) => o, useSnapshot: (s: any) => s }))
 vi.mock('@/store/chats', () => ({ chatsStore: chats }))
-vi.mock('@/store', () => ({ assistantsStore: assistants }))
+vi.mock('@/store/assistants', () => ({ assistantsStore: assistants }))
 vi.mock('@/store/dataSources', () => ({ dataSourceStore: { getDataSourceOptions: vi.fn() } }))
 vi.mock('@/pages/assistants/components/AssistantForm/components/ContextSelector', () => ({
   default: (props: any) => {

@@ -13,7 +13,7 @@
 // limitations under the License.
 //
 
-import React, { useState, useEffect, useRef } from 'react'
+import React, { useEffect, useRef, useState } from 'react'
 
 import Button from '@/components/Button/Button'
 import MultiSelect, { MultiSelectOptionType } from '@/components/form/MultiSelect/MultiSelect'

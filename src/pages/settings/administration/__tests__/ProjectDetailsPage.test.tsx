@@ -14,7 +14,7 @@
 //
 
 import { act, render, screen, waitFor } from '@testing-library/react'
-import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 import { FEATURE_FLAGS } from '@/constants/featureFlags'
 import ProjectDetailsPage from '@/pages/settings/administration/ProjectDetailsPage'

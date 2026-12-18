@@ -14,14 +14,11 @@
 //
 
 import { cleanup, render, screen } from '@testing-library/react'
+import type { ReactNode } from 'react'
 import { afterEach, describe, expect, it, vi } from 'vitest'
-
 import { ChatListDensity } from '@/store/chatViewSettings'
 import { ChatListItem } from '@/types/entity/conversation'
-
 import FocusedConversationSections from '../ChatSidebarLists/FocusedConversationSections'
-
-import type { ReactNode } from 'react'
 
 vi.mock('../ChatSidebarLists/ChatSidebarAccordion', () => ({
   default: ({

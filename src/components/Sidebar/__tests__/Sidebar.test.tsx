@@ -14,7 +14,7 @@
 //
 
 import { cleanup, fireEvent, render, screen } from '@testing-library/react'
-import { afterEach, beforeEach, describe, it, expect } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 
 import { appInfoStore } from '@/store/appInfo'
 import { mockMobileLayout } from '@/test-utils/mobileLayout'

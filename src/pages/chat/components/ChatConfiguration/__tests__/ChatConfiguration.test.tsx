@@ -13,8 +13,8 @@
 // limitations under the License.
 //
 
-import { render, screen, act, fireEvent } from '@testing-library/react'
-import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest'
+import { act, fireEvent, render, screen } from '@testing-library/react'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 import { mockMobileLayout } from '@/test-utils/mobileLayout'
 import { Assistant } from '@/types/entity/assistant'
@@ -100,8 +100,10 @@ vi.mock('@/store/chats', () => ({
   chatsStore: mockChatsStore,
 }))
 
-vi.mock('@/store', () => ({
+vi.mock('@/store/assistants', () => ({
   assistantsStore: mockAssistantsStore,
+}))
+vi.mock('@/store/user', () => ({
   userStore: mockUserStore,
 }))
 
@@ -117,19 +119,13 @@ vi.mock('@/hooks/useFeatureFlags', () => ({
   useFeatureFlag: vi.fn(() => [false, true]),
 }))
 
-vi.mock('@/pages/assistants/components/AssistantForm/AssistantForm', async () => {
-  const { createContext } = await import('react')
-  return {
-    default: ({ assistant }: any) => (
-      <div data-testid="assistant-form">
-        <div data-testid="form-assistant-name">{assistant?.name}</div>
-      </div>
-    ),
-    // LLMSelector reads the enclosing form's project via this context; outside a form
-    // (as here) it falls back to the same default the real module exports.
-    AssistantFormContext: createContext({ project: '' }),
-  }
-})
+vi.mock('@/pages/assistants/components/AssistantForm/AssistantForm', () => ({
+  default: ({ assistant }: any) => (
+    <div data-testid="assistant-form">
+      <div data-testid="form-assistant-name">{assistant?.name}</div>
+    </div>
+  ),
+}))
 
 const mockShowNewIntegrationPopup = vi.fn()
 

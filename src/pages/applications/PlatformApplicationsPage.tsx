@@ -14,9 +14,8 @@
 
 import PageLayout from '@/components/Layouts/Layout'
 import Spinner from '@/components/Spinner'
-
-import { APPLICATION_COLLECTIONS } from './applicationCollections'
 import ApplicationsSidebar from './ApplicationsSidebar'
+import { APPLICATION_COLLECTIONS } from './applicationCollections'
 import ApplicationGrid from './components/ApplicationGrid'
 import { usePlatformApplications } from './usePlatformApplications'
 

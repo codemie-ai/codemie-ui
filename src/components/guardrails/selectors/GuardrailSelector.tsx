@@ -14,7 +14,7 @@
 //
 
 import { type MultiSelect as TMultiSelect } from 'primereact/multiselect'
-import { useState, useEffect, forwardRef, useRef, useMemo, ReactNode } from 'react'
+import { forwardRef, ReactNode, useEffect, useMemo, useRef, useState } from 'react'
 
 import InfoBox from '@/components/form/InfoBox'
 import MultiSelect from '@/components/form/MultiSelect'

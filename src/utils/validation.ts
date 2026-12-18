@@ -16,10 +16,10 @@
 import * as Yup from 'yup'
 
 import {
-  VALIDATION_PATTERNS,
+  passwordMinLengthMessage,
   VALIDATION_CONSTRAINTS,
   VALIDATION_MESSAGES,
-  passwordMinLengthMessage,
+  VALIDATION_PATTERNS,
 } from '@/constants/validation'
 import { PasswordValidationResult } from '@/types/auth'
 

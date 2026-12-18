@@ -22,6 +22,9 @@ import { UA_CATEGORY_LABELS, UA_REASON_LABELS } from '../constants'
 import { useUaQuery } from '../hooks/useUaQuery'
 import { LocalTable, UaColumn } from '../tables/UaTable'
 import { formatMoney, formatNumber } from '../utils'
+import { CategoryBadge, PayPill } from '../widgets/Badges'
+import { ModelsDonut } from '../widgets/Charts'
+import Tile from '../widgets/Tile'
 import {
   AgentsTable,
   CategoryDistribution,
@@ -30,9 +33,6 @@ import {
   Section,
   ShowingNote,
 } from './ModalParts'
-import { CategoryBadge, PayPill } from '../widgets/Badges'
-import { ModelsDonut } from '../widgets/Charts'
-import Tile from '../widgets/Tile'
 
 interface Props {
   groupId: string

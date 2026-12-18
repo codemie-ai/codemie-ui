@@ -66,6 +66,7 @@ const HelpItem: FC<HelpItemType> = ({
               <img
                 src={iconFailed ? DefaultIconPng : iconUrl}
                 alt=""
+                // biome-ignore lint/a11y/noRedundantRoles: tests and the icon fallback rely on the explicit presentation role
                 role="presentation"
                 onError={() => setIconFailed(true)}
               />
@@ -74,6 +75,7 @@ const HelpItem: FC<HelpItemType> = ({
               (Icon ? (
                 <Icon aria-hidden="true" />
               ) : (
+                // biome-ignore lint/a11y/noRedundantRoles: tests and the icon fallback rely on the explicit presentation role
                 <img src={DefaultIconPng} alt="" role="presentation" />
               ))}
           </div>

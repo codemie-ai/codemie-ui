@@ -18,10 +18,9 @@ import { FC, ReactNode } from 'react'
 import { ABSENT_VALUE_MARKER } from '@/constants'
 import type { RowCostPricing } from '@/types/cliAnalytics'
 import { formatSpend } from '@/utils/currency'
-
-import { CostDetailsIcon } from './CostIncompleteNotice'
 import { METRIC_VALUE_CLASS_NAME } from '../../widgets/MetricCard'
-import { getRowCostState, type CostState } from '../costCompleteness'
+import { type CostState, getRowCostState } from '../costCompleteness'
+import { CostDetailsIcon } from './CostIncompleteNotice'
 
 interface SessionCostValueProps {
   value: number | null | undefined

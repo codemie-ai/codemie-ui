@@ -18,7 +18,7 @@
 // the one downloadFileStream actually builds, otherwise the type assertion is vacuous.
 
 import { saveAs } from 'file-saver'
-import { describe, it, expect, vi, beforeEach } from 'vitest'
+import { beforeEach, describe, expect, it, vi } from 'vitest'
 
 import api from '@/utils/api'
 

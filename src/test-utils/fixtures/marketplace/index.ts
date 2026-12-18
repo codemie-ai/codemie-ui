@@ -24,24 +24,24 @@
 
 import type {
   CleanupResponse,
+  CleanupRow,
   EntityPromptResponse,
   EntityReviewDetail,
   FacetsResponse,
   OverviewResponse,
   PendingResponse,
-  CleanupRow,
 } from '@/types/generated/marketplaceManagement'
 
 import cleanupDeleteJson from './cleanup-delete.json'
 import cleanupDuplicateJson from './cleanup-duplicate.json'
 import cleanupVerifiedJson from './cleanup-verified.json'
-import entityDetailSimilarJson from './entity-detail-similar.json'
 import entityDetailJson from './entity-detail.json'
+import entityDetailSimilarJson from './entity-detail-similar.json'
 import entityPromptJson from './entity-prompt.json'
 import facetsJson from './facets.json'
 import overviewJson from './overview.json'
-import pendingSeededJson from './pending-seeded.json'
 import pendingJson from './pending.json'
+import pendingSeededJson from './pending-seeded.json'
 
 /** GET /overview */
 export const overviewFixture = overviewJson as unknown as OverviewResponse

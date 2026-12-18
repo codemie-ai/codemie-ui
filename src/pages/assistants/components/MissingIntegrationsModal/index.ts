@@ -13,8 +13,8 @@
 // limitations under the License.
 //
 
-export { default } from './MissingIntegrationsModal'
 export type {
   MissingIntegrationsModalProps,
   MissingIntegrationsState,
 } from './MissingIntegrationsModal'
+export { default } from './MissingIntegrationsModal'

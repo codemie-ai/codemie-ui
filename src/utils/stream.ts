@@ -109,11 +109,11 @@ export const streamChunkToObject = (chunk: string): StreamChunkResult => {
   let incompleteChunk: string | null = null
 
   const parseChunks = (stringChunkArray: string[]): void => {
-    // eslint-disable-next-line array-callback-return,consistent-return
+    // biome-ignore lint/suspicious/useIterableCallbackReturn lint/nursery/noMixedReturns: returning true stops some() early; other chunks fall through
     stringChunkArray.some((chunkString, index) => {
       try {
         chunkObjects.push(JSON.parse(chunkString))
-      } catch (e) {
+      } catch {
         // If we can't parse the last object it means the string is not parseable
         // So set incompleteChunk, so it can be cached and processed later
         if (index === stringChunkArray.length - 1) {

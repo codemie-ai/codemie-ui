@@ -22,8 +22,8 @@ import { useSubWorkflowEnabled } from '@/hooks/useFeatureFlags'
 import { matchesMobileLayout } from '@/hooks/useIsMobileLayout'
 import { useDnD } from '@/hooks/useReactFlowDnD'
 import {
-  NodeType,
   NodeTemplateCategory,
+  NodeType,
   NodeTypes,
   nodeTemplates,
 } from '@/types/workflowEditor/base'

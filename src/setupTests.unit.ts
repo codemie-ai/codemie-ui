@@ -13,7 +13,6 @@
 // limitations under the License.
 //
 
-/* eslint-disable import/no-extraneous-dependencies */
 // Unit-test-specific mocks loaded on top of setupTests.tsx.
 // Integration tests do NOT load this file — they use real Valtio reactivity
 // and real stores, with only the API layer mocked.

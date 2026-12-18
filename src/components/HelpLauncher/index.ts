@@ -13,8 +13,8 @@
 // limitations under the License.
 //
 
+export type { HelpLauncherProps } from './HelpLauncher'
 export { default } from './HelpLauncher'
 export { default as HelpPanel } from './HelpPanel'
+export type { HelpLink, HelpPopupProps } from './HelpPopup'
 export { default as HelpPopup } from './HelpPopup'
-export type { HelpLauncherProps } from './HelpLauncher'
-export type { HelpPopupProps, HelpLink } from './HelpPopup'

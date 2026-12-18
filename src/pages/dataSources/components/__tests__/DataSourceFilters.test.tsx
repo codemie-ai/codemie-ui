@@ -14,7 +14,7 @@
 //
 
 import { act, render } from '@testing-library/react'
-import { describe, it, expect, vi, afterEach } from 'vitest'
+import { afterEach, describe, expect, it, vi } from 'vitest'
 
 import DataSourceFilters from '../DataSourceFilters'
 
@@ -44,7 +44,7 @@ vi.mock('valtio', () => ({
   subscribe: vi.fn(),
 }))
 
-vi.mock('@/store', () => ({
+vi.mock('@/store/user', () => ({
   userStore: { loadIndexUsers: vi.fn().mockResolvedValue([]), user: null },
 }))
 

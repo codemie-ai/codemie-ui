@@ -16,7 +16,7 @@
 import { render, screen } from '@testing-library/react'
 import userEvent, { UserEvent } from '@testing-library/user-event'
 import { BrowserRouter } from 'react-router'
-import { describe, it, expect, vi, beforeEach } from 'vitest'
+import { beforeEach, describe, expect, it, vi } from 'vitest'
 
 import { WORKFLOW_STATUSES } from '@/constants/workflows'
 import { WorkflowExecution, WorkflowExecutionStatus } from '@/types/entity/workflow'

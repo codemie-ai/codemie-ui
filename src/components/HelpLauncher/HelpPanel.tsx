@@ -16,10 +16,9 @@
 import { useMemo } from 'react'
 import { useMatches } from 'react-router'
 import { useSnapshot } from 'valtio'
-
-import HelpLauncher from '@/components/HelpLauncher'
 import type { HelpLink } from '@/components/HelpLauncher'
-import { HelpPageId, HELP_TOOLTIP_TEXT, ROUTE_ID_TO_PAGE_ID } from '@/constants/helpLinks'
+import HelpLauncher from '@/components/HelpLauncher'
+import { HELP_TOOLTIP_TEXT, HelpPageId, ROUTE_ID_TO_PAGE_ID } from '@/constants/helpLinks'
 import { appInfoStore } from '@/store/appInfo'
 import { helpStore } from '@/store/help'
 import { onboardingStore } from '@/store/onboarding'

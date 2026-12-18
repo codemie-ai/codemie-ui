@@ -14,7 +14,7 @@
 //
 
 import { act, render } from '@testing-library/react'
-import { describe, it, expect, vi, afterEach, beforeEach } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 import { SkillsFilters } from '@/types/entity/skill'
 

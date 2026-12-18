@@ -165,7 +165,6 @@ const NavigationProfile: FC<NavigationProfileProps> = ({ isExpanded }) => {
         // trap and un-hide #app here so Tab can't escape into a hidden subtree
         // during the exit animation. Also cancels onShow's timeout so a rapid
         // open/close can't re-hide #app after this runs.
-        // eslint-disable-next-line @typescript-eslint/no-explicit-any
         transitionOptions={
           {
             onExit: () => {

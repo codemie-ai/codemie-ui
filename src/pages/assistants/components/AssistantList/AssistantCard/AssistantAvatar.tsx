@@ -14,4 +14,4 @@
 //
 
 // Renamed to the generic Avatar component. Re-exported for backwards compatibility.
-export { default, type AvatarProps as AssistantAvatarProps } from '@/components/Avatar/Avatar'
+export { type AvatarProps as AssistantAvatarProps, default } from '@/components/Avatar/Avatar'

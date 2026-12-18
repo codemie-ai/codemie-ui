@@ -14,7 +14,7 @@
 //
 
 import { act, renderHook } from '@testing-library/react'
-import { afterEach, beforeEach, describe, expect, it, vi, type MockInstance } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, type MockInstance, vi } from 'vitest'
 
 import { WORKFLOW_STATUSES } from '@/constants/workflows'
 import { workflowExecutionsStore } from '@/store/workflowExecutions'

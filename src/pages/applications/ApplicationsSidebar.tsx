@@ -23,8 +23,8 @@ import { hostedApplicationsStore as store } from '@/store/hostedApplications'
 import { APPLICATION_COLLECTIONS } from './applicationCollections'
 import {
   APPLICATION_COLLECTION_IDS,
-  applicationsRoutes,
   type ApplicationCollectionId,
+  applicationsRoutes,
 } from './applicationsRoutes'
 
 interface Props {

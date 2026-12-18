@@ -21,8 +21,8 @@ import ChatSvg from '@/assets/icons/chat-new-filled.svg?react'
 import CopySvg from '@/assets/icons/copy.svg?react'
 import PlusSvg from '@/assets/icons/plus.svg?react'
 import ThumbDownSvg from '@/assets/icons/thumb-down.svg?react'
-import ThumbUpFilledSvg from '@/assets/icons/thumb-up-filled.svg?react'
 import ThumbUpSvg from '@/assets/icons/thumb-up.svg?react'
+import ThumbUpFilledSvg from '@/assets/icons/thumb-up-filled.svg?react'
 import Avatar from '@/components/Avatar/Avatar'
 import Button from '@/components/Button'
 import Card from '@/components/Card'
@@ -43,8 +43,8 @@ import {
 } from '@/hooks/useFeatureFlags'
 import { useVueRouter } from '@/hooks/useVueRouter'
 import {
-  AssistantStatusBadge,
   AssistantBadgeStatus,
+  AssistantStatusBadge,
   getAssistantBadgeStatus,
 } from '@/pages/assistants/components/AssistantStatusBadge'
 import { useCanStartAssistantChat } from '@/pages/chat/hooks/useAssistantEditable'
@@ -53,7 +53,7 @@ import { chatsStore } from '@/store/chats'
 import { favoritesStore } from '@/store/favorites'
 import { Assistant } from '@/types/entity/assistant'
 import { ResourceType } from '@/types/entity/favorites'
-import { formatCompactCount, createdBy } from '@/utils/helpers'
+import { createdBy, formatCompactCount } from '@/utils/helpers'
 
 import StatusLabel from './StatusLabel'
 

@@ -14,29 +14,29 @@
 //
 
 import {
-  NodeChange,
-  EdgeChange,
-  applyNodeChanges,
   applyEdgeChanges,
+  applyNodeChanges,
   Connection,
+  EdgeChange,
+  NodeChange,
 } from '@xyflow/react'
 
-import { WorkflowNode, WorkflowEdge, NodeType } from '@/types/workflowEditor/base'
+import { NodeType, WorkflowEdge, WorkflowNode } from '@/types/workflowEditor/base'
 import { WorkflowConfiguration } from '@/types/workflowEditor/configuration'
 
-import { actions, type IteratorParentChange, type ConfigurationUpdate } from './actions'
+import { actions, type ConfigurationUpdate, type IteratorParentChange } from './actions'
 import buildGraph, { applyLayout } from './build'
 import { buildEdges } from './build/edges'
 import { buildNodes } from './build/nodes'
-import { NODE_CHANGE_TYPE, EDGE_CHANGE_TYPE } from './constants'
+import { EDGE_CHANGE_TYPE, NODE_CHANGE_TYPE } from './constants'
 import { markBackwardsConnections } from './helpers/connections'
 import {
-  translateToRelative,
-  translateToAbsolute,
-  sortNodesByParentChild,
-  validateIteratorDimensions,
   adjustOverlappingNodes,
   isIteratorNodeById,
+  sortNodesByParentChild,
+  translateToAbsolute,
+  translateToRelative,
+  validateIteratorDimensions,
 } from './helpers/nodes'
 import { clearSelection } from './helpers/states'
 import { deserialize, serialize } from './serialization'

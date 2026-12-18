@@ -13,10 +13,9 @@
 // limitations under the License.
 
 import { render, screen } from '@testing-library/react'
-import { describe, it, expect, vi } from 'vitest'
-
-import { TabularMetricType } from '@/types/analytics'
+import { describe, expect, it, vi } from 'vitest'
 import type { TabularResponse } from '@/types/analytics'
+import { TabularMetricType } from '@/types/analytics'
 
 import DonutChartWidget from '../DonutChartWidget'
 

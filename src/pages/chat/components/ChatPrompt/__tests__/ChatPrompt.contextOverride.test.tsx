@@ -53,8 +53,10 @@ vi.mock('valtio', () => ({
 }))
 vi.mock('@/store/chats', () => ({ chatsStore: chats }))
 vi.mock('@/store/chatGeneration', () => ({ chatGenerationStore: chatGen }))
-vi.mock('@/store', () => ({
+vi.mock('@/store/assistants', () => ({
   assistantsStore: { defaultAssistant: { id: 'a1' } },
+}))
+vi.mock('@/store/user', () => ({
   userStore: { userData: { stt_support: false }, user: { userId: 'u1' } },
 }))
 vi.mock('../../../hooks/useChatPromptDraft', () => ({ useChatPromptDraft: () => draft }))

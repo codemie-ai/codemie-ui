@@ -35,7 +35,7 @@ vi.mock('../hooks/useChatContext', () => ({ useChatContext: () => holder.value }
 vi.mock('@/hooks/useFeatureFlags', () => ({ useFeatureFlag: () => [true] }))
 vi.mock('valtio', () => ({ proxy: (o: any) => o, useSnapshot: (s: any) => s }))
 vi.mock('@/store/chats', () => ({ chatsStore: chats }))
-vi.mock('@/store', () => ({ assistantsStore: assistants }))
+vi.mock('@/store/assistants', () => ({ assistantsStore: assistants }))
 vi.mock('@/store/dataSources', () => ({ dataSourceStore: dataSources }))
 vi.mock('@/utils/indexing', () => ({ getContextTypeLabel: () => 'code' }))
 vi.mock('@/utils/toaster', () => ({ default: { info: vi.fn() } }))

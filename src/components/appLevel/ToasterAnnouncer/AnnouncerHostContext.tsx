@@ -13,7 +13,7 @@
 // limitations under the License.
 //
 
-import { FC, ReactNode, createContext, useCallback, useContext, useMemo, useState } from 'react'
+import { createContext, FC, ReactNode, useCallback, useContext, useMemo, useState } from 'react'
 
 /**
  * Registry of live-region hosts, ordered by the time each one was mounted.

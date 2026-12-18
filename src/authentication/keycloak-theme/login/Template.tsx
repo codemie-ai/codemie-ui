@@ -13,16 +13,13 @@
 // limitations under the License.
 //
 
-import { useState, type ReactNode } from 'react'
-
+import type { TemplateProps } from 'keycloakify/login/TemplateProps'
+import { type ReactNode, useState } from 'react'
 import StandaloneLayout from '@/components/Layouts/StandaloneLayout'
 import { useTheme } from '@/hooks/useTheme'
-
 import { resolveBrand } from './brand'
-
 import type { I18n } from './i18n'
 import type { KcContext } from './KcContext'
-import type { TemplateProps } from 'keycloakify/login/TemplateProps'
 
 export default function Template(props: TemplateProps<KcContext, I18n>) {
   const { kcContext, displayMessage = true, children } = props
@@ -42,7 +39,6 @@ export default function Template(props: TemplateProps<KcContext, I18n>) {
       <img
         src={logoSrc!}
         onError={() => {
-          // eslint-disable-next-line no-console
           console.error(`Brand logo failed to load, rendering no logo: ${logoSrc}`)
           setFailedLogoSrc(logoSrc)
         }}

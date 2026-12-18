@@ -21,14 +21,13 @@ import Button from '@/components/Button'
 import Input from '@/components/form/Input'
 import { settingsStore } from '@/store/settings'
 import { CodeMinionFormValue } from '@/store/utils/assistants'
-
+import AgentAccessFields from './AgentAccessFields'
 import {
   AGENT_ACCESS_DESCRIPTION,
   AGENT_ACCESS_TITLE,
   SETUP_ACCESS_DESCRIPTION,
   SETUP_ACCESS_TITLE,
 } from './accessCopy'
-import AgentAccessFields from './AgentAccessFields'
 import { usableIn } from './IntegrationsPicker'
 import RepositoryRows from './RepositoryRows'
 import SetupAccessFields from './SetupAccessFields'

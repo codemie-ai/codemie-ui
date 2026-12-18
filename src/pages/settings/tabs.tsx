@@ -21,11 +21,11 @@ import { SettingsTab } from '@/constants'
 import { MARKETPLACE_MANAGEMENT_PATH } from '@/constants/routes'
 import { isEnterpriseEdition } from '@/utils/enterpriseEdition'
 import {
-  isCostCentersEnabled,
-  isMcpEnabled,
   isBudgetManagementEnabled,
-  isTeamsEnabled,
+  isCostCentersEnabled,
   isMarketplaceManagementEnabled,
+  isMcpEnabled,
+  isTeamsEnabled,
 } from '@/utils/featureFlags'
 
 // Enterprise-only admin items. Users management is intentionally NOT part of this list —

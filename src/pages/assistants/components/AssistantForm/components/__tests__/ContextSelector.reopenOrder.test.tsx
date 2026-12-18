@@ -34,11 +34,11 @@ vi.mock('primereact/multiselect', async (importOriginal) => {
   return { ...original, MultiSelect: Spy }
 })
 
-vi.mock('../../AssistantForm', () => ({
+vi.mock('../../AssistantFormContext', () => ({
   AssistantFormContext: createContext({ project: undefined }),
 }))
 vi.mock('@/store/dataSources', () => ({ dataSourceStore: { getDataSourceOptions } }))
-vi.mock('@/store', () => ({ assistantsStore: { getAssistantContext: vi.fn() } }))
+vi.mock('@/store/assistants', () => ({ assistantsStore: { getAssistantContext: vi.fn() } }))
 vi.mock('@/hooks/useFeatureFlags', () => ({ useFeatureFlag: () => [true] }))
 vi.mock('@/pages/dataSources/components/DataSourceForm/EditIndexPopup', () => ({
   default: () => null,

@@ -18,8 +18,8 @@ import { proxy } from 'valtio'
 import { AssistantListResponse } from '@/types/entity/assistant'
 import {
   DataProvider,
-  DatasetResponse,
   DataSourceDetailsResponse,
+  DatasetResponse,
   JiraFieldOption,
   SharePointDeviceCodeInitiateResponse,
   SharePointDeviceCodePollResponse,

@@ -15,9 +15,9 @@
 
 import { screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
-import { afterEach, beforeEach, describe, it, expect, vi } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
-import { navigate, renderPage, mockAPI } from '@/test-utils/integration'
+import { mockAPI, navigate, renderPage } from '@/test-utils/integration'
 import toaster from '@/utils/toaster'
 
 const TEST_EMAIL = 'test@example.com'

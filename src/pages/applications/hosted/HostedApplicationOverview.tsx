@@ -26,9 +26,8 @@ import type { SharedWithUser } from '@/types/entity/sharing'
 import { isProjectMember } from '@/utils/entity'
 import { formatDateTime } from '@/utils/helpers'
 import { getSharedValue } from '@/utils/utils'
-
-import { canOpen, canShare, isCreator, isManager, isSuspended } from './hostedAccess'
 import HostedApplicationCover from './HostedApplicationCover'
+import { canOpen, canShare, isCreator, isManager, isSuspended } from './hostedAccess'
 import { hostedRoutes } from './hostedRoutes'
 
 interface Props {

@@ -13,12 +13,12 @@
 // limitations under the License.
 //
 
-import { render, screen, fireEvent, waitFor } from '@testing-library/react'
+import { act, fireEvent, render, screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
-import { describe, it, expect, vi, beforeEach, beforeAll } from 'vitest'
+import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
 
 import { UnsavedChangesProvider } from '@/hooks/useUnsavedChangesWarning'
-import { Assistant, AgentCard } from '@/types/entity/assistant'
+import { AgentCard, Assistant } from '@/types/entity/assistant'
 
 import RemoteAssistantForm from '../RemoteAssistantForm'
 
@@ -51,14 +51,9 @@ vi.mock('@/utils/toaster', () => ({
   },
 }))
 
-vi.mock('@/store', () => ({
+vi.mock('@/store/assistants', () => ({
   assistantsStore: {
     getRemoteAssistant: (...args: any[]) => mockGetRemoteAssistant(...args),
-  },
-  // ProjectSelector (rendered by this form) uses useProjectDisplayNames,
-  // which reads userStore from this barrel.
-  userStore: {
-    user: null,
   },
 }))
 
@@ -114,6 +109,10 @@ describe('RemoteAssistantForm', () => {
     vi.clearAllMocks()
     mockIndexSettings.mockResolvedValue({})
     mockGetRemoteAssistant.mockResolvedValue(mockAgentCard)
+  })
+
+  afterEach(() => {
+    vi.useRealTimers()
   })
 
   describe('Rendering - Create Mode', () => {
@@ -445,6 +444,7 @@ describe('RemoteAssistantForm', () => {
   })
 
   it('does not fetch on Enter in edit mode', async () => {
+    vi.useFakeTimers()
     renderWithProvider(
       <RemoteAssistantForm assistant={mockAssistant} isEditing onSubmit={mockOnSubmit} />
     )
@@ -452,10 +452,7 @@ describe('RemoteAssistantForm', () => {
     const urlInput = screen.getByPlaceholderText('e.g., example.com or localhost:8080')
     fireEvent.keyDown(urlInput, { key: 'Enter', code: 'Enter' })
 
-    // Wait a bit to ensure no call was made
-    await new Promise((resolve) => {
-      setTimeout(resolve, 100)
-    })
+    await act(() => vi.advanceTimersByTimeAsync(100))
     expect(mockGetRemoteAssistant).not.toHaveBeenCalled()
   })
 

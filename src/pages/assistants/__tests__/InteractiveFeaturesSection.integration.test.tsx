@@ -15,11 +15,11 @@
 
 import { screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
-import { describe, it, expect, beforeEach, vi } from 'vitest'
+import { beforeEach, describe, expect, it, vi } from 'vitest'
 
 import { SUPPORTED_COMPONENTS } from '@/a2ui/config'
 import { mockRouterState } from '@/hooks/__mocks__/useVueRouter'
-import { renderPage, mockAPI } from '@/test-utils/integration'
+import { mockAPI, renderPage } from '@/test-utils/integration'
 
 const INTERACTIVE_FLAG = { id: 'features:interactiveElements', settings: { enabled: true } }
 

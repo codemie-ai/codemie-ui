@@ -15,12 +15,12 @@
 
 import { render } from '@testing-library/react'
 import {
-  forwardRef,
-  useImperativeHandle,
   type ComponentProps,
   type ComponentPropsWithoutRef,
+  forwardRef,
+  useImperativeHandle,
 } from 'react'
-import { describe, it, expect, vi, beforeEach } from 'vitest'
+import { beforeEach, describe, expect, it, vi } from 'vitest'
 
 import type { WorkflowConfiguration } from '@/types/workflowEditor/configuration'
 

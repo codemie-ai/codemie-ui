@@ -19,7 +19,6 @@ import type { UaResponse, UaSettingsSchema, UaStatus } from '@/types/usageAttrib
 
 import AnalyticsWidget from '../../AnalyticsWidget'
 import { UA_CATEGORY_LABELS, UA_FAMILY_LABELS, UA_REASON_LABELS } from '../constants'
-import { Card, GROUP_SIGNALS, IDENTIFIED, RECORDED, STEPS, SettingsCard } from './HowItWorksParts'
 import { useUaQuery } from '../hooks/useUaQuery'
 import { LocalTable, UaColumn } from '../tables/UaTable'
 import {
@@ -32,6 +31,7 @@ import {
 } from '../utils'
 import { CategoryBadge, Pill } from '../widgets/Badges'
 import Tile from '../widgets/Tile'
+import { Card, GROUP_SIGNALS, IDENTIFIED, RECORDED, SettingsCard, STEPS } from './HowItWorksParts'
 
 interface Props {
   params: Record<string, string | number>

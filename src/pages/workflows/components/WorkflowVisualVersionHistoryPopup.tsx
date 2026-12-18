@@ -17,14 +17,13 @@ import React, { type ReactNode, useMemo } from 'react'
 
 import { WorkflowConfigHistoryItem } from '@/types/entity/workflow'
 import {
-  type VisualDiffCanvasFailureReason,
   prepareVisualDiffCanvas,
+  type VisualDiffCanvasFailureReason,
 } from '@/utils/workflowEditor/prepareVisualDiffCanvas'
-
+import DiffLegend from '../editor/nodes/DiffLegend'
 import { useWorkflowVersionHistorySelection } from './useWorkflowVersionHistorySelection'
 import WorkflowHistoryPopupShell from './WorkflowHistoryPopupShell'
 import WorkflowVisualDiffView from './WorkflowVisualDiffView'
-import DiffLegend from '../editor/nodes/DiffLegend'
 
 export interface WorkflowVisualVersionHistoryPopupProps {
   visible: boolean

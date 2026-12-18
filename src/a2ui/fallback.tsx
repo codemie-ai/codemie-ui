@@ -23,11 +23,7 @@ import { Component, ErrorInfo, ReactNode } from 'react'
  * controls and no network activity.
  */
 export const A2uiFallback: React.FC<{ componentType?: string }> = ({ componentType }) => (
-  <div
-    data-testid="a2ui-fallback"
-    className="text-sm text-text-tertiary italic py-1"
-    role="note"
-  >
+  <div data-testid="a2ui-fallback" className="text-sm text-text-tertiary italic py-1" role="note">
     {componentType
       ? `This interactive element ("${componentType}") is not supported and cannot be displayed.`
       : 'This interactive element could not be displayed.'}
@@ -108,7 +104,6 @@ export class A2uiErrorBoundary extends Component<Props, State> {
   }
 
   componentDidCatch(error: Error, info: ErrorInfo) {
-    // eslint-disable-next-line no-console
     console.error('[A2UI] failed to render surface', error, info)
   }
 
@@ -132,4 +127,3 @@ export class A2uiErrorBoundary extends Component<Props, State> {
     return this.props.children
   }
 }
-

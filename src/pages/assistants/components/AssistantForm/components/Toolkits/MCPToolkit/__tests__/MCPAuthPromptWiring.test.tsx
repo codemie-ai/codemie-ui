@@ -15,14 +15,11 @@
 
 import { render, screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
+import type { MouseEvent, ReactNode } from 'react'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
-
 import type { MCPAuthGateServer } from '@/types/entity/mcpAuth'
-
 import MCPToolsSelectionStep from '../MCPToolkitForm/MCPToolsSelectionStep'
 import MCPToolkitTest, { MCPToolkitTestProvider, MCPToolkitTestTrigger } from '../MCPToolkitTest'
-
-import type { MouseEvent, ReactNode } from 'react'
 
 const {
   mockInitiate,
@@ -66,7 +63,7 @@ vi.mock('valtio', () => ({
   useSnapshot: (store: unknown) => store,
 }))
 
-vi.mock('@/store', () => ({
+vi.mock('@/store/assistants', () => ({
   assistantsStore: {
     getMcpTools: (...args: unknown[]) => mockGetMcpTools(...args),
     testMCP: (...args: unknown[]) => mockTestMCP(...args),

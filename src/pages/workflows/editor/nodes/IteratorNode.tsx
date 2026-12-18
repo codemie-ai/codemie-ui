@@ -20,8 +20,8 @@ import RefreshSvg from '@/assets/icons/refresh.svg?react'
 import NodeIteratorBorderSvg from '@/assets/images/node-iterator-border.svg?react'
 import { cn } from '@/utils/utils'
 import {
-  ITERATOR_NODE_DEFAULT_WIDTH,
   ITERATOR_NODE_DEFAULT_HEIGHT,
+  ITERATOR_NODE_DEFAULT_WIDTH,
 } from '@/utils/workflowEditor/constants'
 
 import { CommonNodeProps, NODE_OUTLINE_CLASS } from './common'

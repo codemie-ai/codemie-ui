@@ -18,10 +18,9 @@ import { FC } from 'react'
 import { useVueRouter } from '@/hooks/useVueRouter'
 import AwsEntitySettingsTable from '@/pages/settings/components/vendor/AwsEntitySettingsTable'
 import { VendorEntityType, VendorOriginType } from '@/types/entity/vendor'
-
-import AwsAssistantDetails from './AwsAssistantDetails'
 import SettingsLayout from '../../components/SettingsLayout'
 import AwsEntityList from '../../components/vendor/AwsEntityList'
+import AwsAssistantDetails from './AwsAssistantDetails'
 
 const AwsAssistantsPage: FC = () => {
   const router = useVueRouter()

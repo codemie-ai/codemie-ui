@@ -29,16 +29,16 @@ import { DataSourceDetailsResponse } from '@/types/entity/dataSource'
 import { canEdit } from '@/utils/entity'
 import { navigateBack } from '@/utils/helpers'
 import {
-  isLLMRoutingIndex,
-  isKBIndex,
-  isConfluenceIndex,
-  isXWikiIndex,
-  isJiraIndex,
-  isXrayIndex,
-  isAzureDevOpsWikiIndex,
-  isSharePointIndex,
-  isProviderIndex,
   getFullIndexType,
+  isAzureDevOpsWikiIndex,
+  isConfluenceIndex,
+  isJiraIndex,
+  isKBIndex,
+  isLLMRoutingIndex,
+  isProviderIndex,
+  isSharePointIndex,
+  isXrayIndex,
+  isXWikiIndex,
 } from '@/utils/indexing'
 
 import DataSourceForm, { DataSourceFormRef } from './components/DataSourceForm/DataSourceForm'

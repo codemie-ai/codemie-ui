@@ -17,28 +17,27 @@ import { Link, useSearchParams } from 'react-router'
 
 import Button from '@/components/Button'
 import PageLayout from '@/components/Layouts/Layout'
-import { useSharedWith } from '@/components/sharing'
 import Spinner from '@/components/Spinner'
+import { useSharedWith } from '@/components/sharing'
 import { hostedApplicationsStore as store } from '@/store/hostedApplications'
 import { userStore } from '@/store/user'
 import type { HostedApplication } from '@/types/entity/hostedApplication'
 import { formatDateTime } from '@/utils/helpers'
 
 import ApplicationsSidebar from '../ApplicationsSidebar'
-import { canShare, hostedActions, isCreator, isManager, isSuspended } from './hostedAccess'
+import type { HostedEditState } from './EditHostedApplicationPage'
 import HostedApplicationOverview from './HostedApplicationOverview'
 import HostedApplicationTabs from './HostedApplicationTabs'
 import HostedDetailsActions from './HostedDetailsActions'
 import HostedDetailsDialogs from './HostedDetailsDialogs'
 import HostedNotAvailable from './HostedNotAvailable'
-import { hostedRoutes } from './hostedRoutes'
 import HostedUsageTab from './HostedUsageTab'
 import HostedUsesLabel from './HostedUsesLabel'
 import HostedVersionList from './HostedVersionList'
+import { canShare, hostedActions, isCreator, isManager, isSuspended } from './hostedAccess'
+import { hostedRoutes } from './hostedRoutes'
 import { useHostedApplicationDetails } from './useHostedApplicationDetails'
 import { useHostedCardActions } from './useHostedCardActions'
-
-import type { HostedEditState } from './EditHostedApplicationPage'
 
 // The edit page returns here, through history, after a save or a cancel.
 const EDIT_FROM_DETAILS: HostedEditState = { from: 'details' }

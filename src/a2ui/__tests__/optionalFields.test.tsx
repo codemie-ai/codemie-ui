@@ -29,20 +29,20 @@ import { isSurfaceValid, useA2uiSurface } from '@/a2ui/useA2uiSurface'
  */
 const ENVELOPES = [
   {
-    'version': 'v0.9.1',
-    'createSurface': {
-      'catalogId': 'https://a2ui.org/specification/v0_9/catalogs/basic/catalog.json',
-      'surfaceId': '68c90fb4-01ad-49ee-b7c9-09642882c907'
-    }
+    version: 'v0.9.1',
+    createSurface: {
+      catalogId: 'https://a2ui.org/specification/v0_9/catalogs/basic/catalog.json',
+      surfaceId: '68c90fb4-01ad-49ee-b7c9-09642882c907',
+    },
   },
   {
-    'version': 'v0.9.1',
-    'updateComponents': {
-      'surfaceId': '68c90fb4-01ad-49ee-b7c9-09642882c907',
-      'components': [
+    version: 'v0.9.1',
+    updateComponents: {
+      surfaceId: '68c90fb4-01ad-49ee-b7c9-09642882c907',
+      components: [
         {
-          'id': 'root',
-          'children': [
+          id: 'root',
+          children: [
             'title',
             'to_field',
             'subject_field',
@@ -50,163 +50,163 @@ const ENVELOPES = [
             'cc_field',
             'bcc_field',
             'attachments_note',
-            'send_button'
+            'send_button',
           ],
-          'component': 'Column'
+          component: 'Column',
         },
         {
-          'id': 'title',
-          'text': 'Форма для отправки электронного письма',
-          'component': 'Text'
+          id: 'title',
+          text: 'Форма для отправки электронного письма',
+          component: 'Text',
         },
         {
-          'id': 'to_field',
-          'label': 'Кому (e-mail, через запятую если несколько)',
-          'value': {
-            'path': '/to'
+          id: 'to_field',
+          label: 'Кому (e-mail, через запятую если несколько)',
+          value: {
+            path: '/to',
           },
-          'checks': [
+          checks: [
             {
-              'message': "Поле 'Кому' обязательно для заполнения",
-              'condition': {
-                'args': {
-                  'value': {
-                    'path': '/to'
-                  }
+              message: "Поле 'Кому' обязательно для заполнения",
+              condition: {
+                args: {
+                  value: {
+                    path: '/to',
+                  },
                 },
-                'call': 'required'
-              }
+                call: 'required',
+              },
             },
             {
-              'message': 'Введите корректные email адреса через запятую',
-              'condition': {
-                'args': {
-                  'value': {
-                    'path': '/to'
+              message: 'Введите корректные email адреса через запятую',
+              condition: {
+                args: {
+                  value: {
+                    path: '/to',
                   },
-                  'pattern': '^([\\w\\.-]+@[\\w\\.-]+\\.[a-zA-Z]{2,}(,\\s*)?)+$'
+                  pattern: '^([\\w\\.-]+@[\\w\\.-]+\\.[a-zA-Z]{2,}(,\\s*)?)+$',
                 },
-                'call': 'regex'
-              }
-            }
+                call: 'regex',
+              },
+            },
           ],
-          'variant': 'shortText',
-          'component': 'TextField'
+          variant: 'shortText',
+          component: 'TextField',
         },
         {
-          'id': 'cc_field',
-          'label': 'Копия (CC, не обязательно, e-mail через запятую)',
-          'value': {
-            'path': '/cc'
+          id: 'cc_field',
+          label: 'Копия (CC, не обязательно, e-mail через запятую)',
+          value: {
+            path: '/cc',
           },
-          'checks': [
+          checks: [
             {
-              'message': 'Введите корректные email адреса через запятую или оставьте пустым',
-              'condition': {
-                'args': {
-                  'value': {
-                    'path': '/cc'
+              message: 'Введите корректные email адреса через запятую или оставьте пустым',
+              condition: {
+                args: {
+                  value: {
+                    path: '/cc',
                   },
-                  'pattern': '^$|([\\w\\.-]+@[\\w\\.-]+\\.[a-zA-Z]{2,}(,\\s*)?)+$'
+                  pattern: '^$|([\\w\\.-]+@[\\w\\.-]+\\.[a-zA-Z]{2,}(,\\s*)?)+$',
                 },
-                'call': 'regex'
-              }
-            }
+                call: 'regex',
+              },
+            },
           ],
-          'variant': 'shortText',
-          'component': 'TextField'
+          variant: 'shortText',
+          component: 'TextField',
         },
         {
-          'id': 'bcc_field',
-          'label': 'Скрытая копия (BCC, не обязательно, e-mail через запятую)',
-          'value': {
-            'path': '/bcc'
+          id: 'bcc_field',
+          label: 'Скрытая копия (BCC, не обязательно, e-mail через запятую)',
+          value: {
+            path: '/bcc',
           },
-          'checks': [
+          checks: [
             {
-              'message': 'Введите корректные email адреса через запятую или оставьте пустым',
-              'condition': {
-                'args': {
-                  'value': {
-                    'path': '/bcc'
+              message: 'Введите корректные email адреса через запятую или оставьте пустым',
+              condition: {
+                args: {
+                  value: {
+                    path: '/bcc',
                   },
-                  'pattern': '^$|([\\w\\.-]+@[\\w\\.-]+\\.[a-zA-Z]{2,}(,\\s*)?)+$'
+                  pattern: '^$|([\\w\\.-]+@[\\w\\.-]+\\.[a-zA-Z]{2,}(,\\s*)?)+$',
                 },
-                'call': 'regex'
-              }
-            }
+                call: 'regex',
+              },
+            },
           ],
-          'variant': 'shortText',
-          'component': 'TextField'
+          variant: 'shortText',
+          component: 'TextField',
         },
         {
-          'id': 'subject_field',
-          'label': 'Тема письма',
-          'value': {
-            'path': '/subject'
+          id: 'subject_field',
+          label: 'Тема письма',
+          value: {
+            path: '/subject',
           },
-          'checks': [
+          checks: [
             {
-              'message': "Поле 'Тема' обязательно для заполнения",
-              'condition': {
-                'args': {
-                  'value': {
-                    'path': '/subject'
-                  }
+              message: "Поле 'Тема' обязательно для заполнения",
+              condition: {
+                args: {
+                  value: {
+                    path: '/subject',
+                  },
                 },
-                'call': 'required'
-              }
-            }
+                call: 'required',
+              },
+            },
           ],
-          'variant': 'shortText',
-          'component': 'TextField'
+          variant: 'shortText',
+          component: 'TextField',
         },
         {
-          'id': 'body_field',
-          'label': 'Текст письма',
-          'value': {
-            'path': '/body'
+          id: 'body_field',
+          label: 'Текст письма',
+          value: {
+            path: '/body',
           },
-          'checks': [
+          checks: [
             {
-              'message': "Поле 'Текст письма' обязательно для заполнения",
-              'condition': {
-                'args': {
-                  'value': {
-                    'path': '/body'
-                  }
+              message: "Поле 'Текст письма' обязательно для заполнения",
+              condition: {
+                args: {
+                  value: {
+                    path: '/body',
+                  },
                 },
-                'call': 'required'
-              }
-            }
+                call: 'required',
+              },
+            },
           ],
-          'variant': 'longText',
-          'component': 'TextField'
+          variant: 'longText',
+          component: 'TextField',
         },
         {
-          'id': 'attachments_note',
-          'text': 'ℹ️ Вложения не поддерживаются в этой версии формы. Если нужны вложения, напишите в тексте письма.',
-          'component': 'Text'
+          id: 'attachments_note',
+          text: 'ℹ️ Вложения не поддерживаются в этой версии формы. Если нужны вложения, напишите в тексте письма.',
+          component: 'Text',
         },
         {
-          'id': 'send_button',
-          'child': 'send_label',
-          'action': {
-            'event': {
-              'name': 'submit'
-            }
+          id: 'send_button',
+          child: 'send_label',
+          action: {
+            event: {
+              name: 'submit',
+            },
           },
-          'variant': 'primary',
-          'component': 'Button'
+          variant: 'primary',
+          component: 'Button',
         },
         {
-          'id': 'send_label',
-          'text': 'Отправить письмо',
-          'component': 'Text'
-        }
-      ]
-    }
-  }
+          id: 'send_label',
+          text: 'Отправить письмо',
+          component: 'Text',
+        },
+      ],
+    },
+  },
 ] as unknown as A2uiEnvelope[]
 
 const Probe = () => {
@@ -216,9 +216,12 @@ const Probe = () => {
   const [valid, setValid] = useState('unchecked')
   return (
     <div>
-      <button type="button" onClick={() => {
+      <button
+        type="button"
+        onClick={() => {
           setValid(String(isSurfaceValid(surfaces[0])))
-        }}>
+        }}
+      >
         check validity
       </button>
       <span data-testid="valid">{valid}</span>

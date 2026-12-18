@@ -17,7 +17,7 @@ import React from 'react'
 
 import CopySvg from '@/assets/icons/copy.svg?react'
 import Input from '@/components/form/Input'
-import { copyToClipboard, cn } from '@/utils/utils'
+import { cn, copyToClipboard } from '@/utils/utils'
 
 interface InputCopyProps {
   text: string

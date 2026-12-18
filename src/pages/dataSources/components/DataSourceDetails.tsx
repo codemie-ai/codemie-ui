@@ -13,9 +13,9 @@
 // limitations under the License.
 //
 
+import type { MenuItem } from 'primereact/menuitem'
 import React, { useCallback, useEffect, useMemo, useState } from 'react'
 import { useSnapshot } from 'valtio'
-
 import CopySvg from '@/assets/icons/copy.svg?react'
 import DeleteSvg from '@/assets/icons/delete.svg?react'
 import EditSvg from '@/assets/icons/edit.svg?react'
@@ -35,9 +35,9 @@ import Tooltip from '@/components/Tooltip/Tooltip'
 import { ButtonType } from '@/constants'
 import {
   DEFAULT_XWIKI_WIKI,
-  INDEX_TYPES,
   INDEX_TYPE_CHUNK_SUMMARY,
   INDEX_TYPE_SUMMARY,
+  INDEX_TYPES,
   IndexType,
   REPO_INDEX_TYPE_OPTIONS,
   SHAREPOINT_AUTH_TYPES,
@@ -52,8 +52,8 @@ import {
   canFullReindex,
   canIncrementalReindex,
   isSharePointMicrosoftAuth,
-  performIncrementalReindex,
   performFullReindex,
+  performIncrementalReindex,
 } from '@/pages/dataSources/utils/dataSourceUtils'
 import { appInfoStore } from '@/store/appInfo'
 import { dataSourceStore } from '@/store/dataSources'
@@ -66,15 +66,12 @@ import { canDelete, canEdit } from '@/utils/entity'
 import { formatDateTime, formatScheduleDate, humanize, isNumberValue } from '@/utils/helpers'
 import { getIndexTypeCode, isBedrockIndex, isSharePointIndex } from '@/utils/indexing'
 import { formatTimezoneLabel } from '@/utils/timezone'
-
-import DataSourceDeleteModal from './DataSourceDeleteModal'
 import { canCloneDataSource, hasCreatableProject } from '../utils/canCloneDataSource'
+import DataSourceDeleteModal from './DataSourceDeleteModal'
 import DataSourceDetailsProvider from './DataSourceDetails/DetaSourceDetailsProvider'
 import { getSharePointAuthLabel } from './DataSourceForm/IndexTypeField/IndexTypeSharePoint'
 import DataSourceStatus from './DataSourceStatus'
 import SharePointReindexAuthPopup from './SharePointReindexAuthPopup'
-
-import type { MenuItem } from 'primereact/menuitem'
 
 interface DataSourceDetailsProps {
   dataSource: DataSourceDetailsResponse

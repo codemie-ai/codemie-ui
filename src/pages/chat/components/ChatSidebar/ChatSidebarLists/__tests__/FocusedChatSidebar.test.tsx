@@ -13,14 +13,12 @@
 // limitations under the License.
 
 import { fireEvent, render, screen } from '@testing-library/react'
+import type { ReactNode } from 'react'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
-
 import { ChatListDensity } from '@/store/chatViewSettings'
 
-import FocusedChatSidebar from '../FocusedChatSidebar'
-
 import type { FocusedChatSidebarViewModel } from '../chatSidebarListsHelpers'
-import type { ReactNode } from 'react'
+import FocusedChatSidebar from '../FocusedChatSidebar'
 
 const persistenceMock = vi.hoisted(() => ({
   getPersistedSidebarSections: vi.fn(),

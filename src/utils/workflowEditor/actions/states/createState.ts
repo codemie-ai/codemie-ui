@@ -20,16 +20,16 @@
  * Builds complete state configuration including next field for decision nodes.
  */
 
-import { NodeTypes, NodeType } from '@/types/workflowEditor/base'
+import { NodeType, NodeTypes } from '@/types/workflowEditor/base'
 import {
-  WorkflowConfiguration,
-  StateConfiguration,
   NextState,
+  StateConfiguration,
+  WorkflowConfiguration,
 } from '@/types/workflowEditor/configuration'
 import type { ActionResult } from '@/utils/workflowEditor/actions'
 import {
-  ITERATOR_NODE_DEFAULT_WIDTH,
   ITERATOR_NODE_DEFAULT_HEIGHT,
+  ITERATOR_NODE_DEFAULT_WIDTH,
 } from '@/utils/workflowEditor/constants'
 
 /** Generates incremental state ID based on existing nodes */

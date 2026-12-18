@@ -15,7 +15,7 @@
 
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
-import { MessageStatus, type ChatMessage, type Conversation } from '@/types/entity/conversation'
+import { type ChatMessage, type Conversation, MessageStatus } from '@/types/entity/conversation'
 import { isEmptyAnswerTurn } from '@/utils/chatEmptyAnswer'
 
 const mockDelete = vi.fn()

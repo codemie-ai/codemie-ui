@@ -13,7 +13,7 @@
 // limitations under the License.
 //
 
-import escape from 'lodash/escape'
+import escapeHtml from 'lodash/escape'
 import isEqual from 'lodash/isEqual'
 import omit from 'lodash/omit'
 import {
@@ -44,8 +44,8 @@ import {
 } from '@/utils/workflowEditor/helpers/backendErrorHandler'
 import {
   formatCoverage,
-  parseContractOutcome,
   ParsedContractOutcome,
+  parseContractOutcome,
 } from '@/utils/workflowEditor/helpers/contractProtocol'
 import { notifyAboutWarnings } from '@/utils/workflowWarnings'
 
@@ -161,7 +161,7 @@ export const useContractCheck = ({
     }
 
     if (parsedError && (status === HTTP_BAD_REQUEST || BACKEND_MESSAGE_STATUSES.includes(status))) {
-      toaster.error(escape(processBackendError(parsedError).generalError ?? 'Check failed'))
+      toaster.error(escapeHtml(processBackendError(parsedError).generalError ?? 'Check failed'))
       return
     }
 

@@ -15,6 +15,6 @@
 
 import RadioGroup from './RadioGroup'
 
+export type { RadioGroupProps, RadioOption } from './RadioGroup'
 export { RadioGroup }
-export type { RadioOption, RadioGroupProps } from './RadioGroup'
 export default RadioGroup

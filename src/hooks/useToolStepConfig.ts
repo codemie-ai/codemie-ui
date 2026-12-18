@@ -15,7 +15,7 @@
 
 import { useEffect, useState } from 'react'
 
-import { assistantsStore } from '@/store'
+import { assistantsStore } from '@/store/assistants'
 import { ToolStepConfigItem } from '@/types/entity/assistant'
 
 const cache = new Map<string, Promise<ToolStepConfigItem[]>>()

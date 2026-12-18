@@ -17,9 +17,8 @@ import Select from '@/components/form/Select/Select'
 import { AdminModel } from '@/types/entity/adminModel'
 import { ModelStatus } from '@/types/entity/configuration'
 import { FilterOption } from '@/types/filters'
-
-import ModelStatusBadge from './ModelStatusBadge'
 import { MODEL_STATUS_DESCRIPTIONS } from '../utils/modelStatusDescriptions'
+import ModelStatusBadge from './ModelStatusBadge'
 
 const STATUS_OPTIONS: FilterOption[] = [
   { label: 'Enabled', value: 'enabled' },

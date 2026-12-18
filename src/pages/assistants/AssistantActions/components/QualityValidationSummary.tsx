@@ -17,11 +17,11 @@ import React from 'react'
 
 import AIGenerateSVG from '@/assets/icons/ai-generate.svg?react'
 import {
+  ContextRecommendation,
+  FieldRecommendation,
   QualityValidationRecommendations,
   RecommendationAction,
   ToolkitRecommendation,
-  FieldRecommendation,
-  ContextRecommendation,
 } from '@/types/entity/assistant'
 import { humanize } from '@/utils/helpers'
 

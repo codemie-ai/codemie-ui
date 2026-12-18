@@ -17,7 +17,7 @@ import { createPortal } from 'react-dom'
 import { useSnapshot } from 'valtio'
 
 import { onboardingStore } from '@/store/onboarding'
-import { isModalStep, isHighlightStep, isUserVisibleStep } from '@/types/onboarding'
+import { isHighlightStep, isModalStep, isUserVisibleStep } from '@/types/onboarding'
 
 import { OnboardingModal } from './OnboardingModal'
 import { OnboardingSpotlight } from './OnboardingSpotlight'

@@ -10,7 +10,7 @@ import { ModelOption } from '@/types/entity/configuration'
 import { ProjectModelSettings } from '@/types/entity/projectModelSettings'
 import { UserListItem } from '@/types/entity/user'
 import toaster from '@/utils/toaster'
-
+import { useProjectModelCatalog } from '../hooks/useProjectModelCatalog'
 import DefaultModelsSelector from './DefaultModelsSelector'
 import ModelConfigurationTable, { ModelSelectionState } from './ModelConfigurationTable'
 import ModelSettingsActions from './ModelSettingsActions'
@@ -19,7 +19,6 @@ import {
   isModelAllowed,
   ModelOverrideValue,
 } from './projectModelConfiguration'
-import { useProjectModelCatalog } from '../hooks/useProjectModelCatalog'
 
 export type { ModelOverrideValue }
 export type ModelOverrideMap = Record<string, ModelOverrideValue>
@@ -189,7 +188,6 @@ const ProjectMemberModelOverrideModal: FC<Props> = ({
     setInitialDefaultModelMixed(nextDefaultMixed)
     setIsResetConfirmationOpen(false)
     // users are identified by id; a new array with the same members must not reset edits
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [catalog, userIdsKey])
 
   const models = loaded?.models ?? []

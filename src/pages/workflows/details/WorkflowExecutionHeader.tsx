@@ -24,11 +24,10 @@ import { WORKFLOW_FINAL_STATUSES } from '@/constants/workflows'
 import { workflowExecutionsStore } from '@/store/workflowExecutions'
 import { WorkflowExecution } from '@/types/entity/workflow'
 import toaster from '@/utils/toaster'
-
-import WorkflowExecutionInfoPopup from './WorkflowExecutionInfoPopup'
 import RunChatButton from '../components/RunChatButton'
 import RunWorkflowButton from '../components/RunWorkflowButton'
 import WorkflowExecutionExportPopup from './popups/WorkflowExecutionExportPopup'
+import WorkflowExecutionInfoPopup from './WorkflowExecutionInfoPopup'
 
 interface Workflow {
   id: number | string

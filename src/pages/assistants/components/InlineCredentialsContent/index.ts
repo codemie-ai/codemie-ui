@@ -13,5 +13,5 @@
 // limitations under the License.
 //
 
-export { InlineCredentialsContent } from './InlineCredentialsContent'
 export type { InlineCredential } from './InlineCredentialsContent'
+export { InlineCredentialsContent } from './InlineCredentialsContent'

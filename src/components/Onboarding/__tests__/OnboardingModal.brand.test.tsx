@@ -26,7 +26,7 @@ vi.mock('@/store/onboarding', () => ({
   onboardingStore: { skipFlow: vi.fn(), completeFlow: vi.fn(), startFlow: vi.fn() },
 }))
 vi.mock('@/store/appInfo', () => ({ appInfoStore: { configs: [] } }))
-vi.mock('@/store', () => ({ assistantsStore: { doesAssistantBySlugExist: vi.fn() } }))
+vi.mock('@/store/assistants', () => ({ assistantsStore: { doesAssistantBySlugExist: vi.fn() } }))
 vi.mock('@/hooks/useVueRouter', () => ({ useVueRouter: () => ({ push: vi.fn() }) }))
 vi.mock('@/hooks/useTheme', () => ({ useTheme: () => ({ isDark: false }) }))
 // The popup is a PrimeReact dialog; only its body matters here.

@@ -13,25 +13,23 @@
 // limitations under the License.
 //
 
+import type { ComponentProps } from 'react'
 import WorkflowSvg from '@/assets/icons/workflow.svg?react'
 import Spinner from '@/components/Spinner'
 import { isRunningLikeWorkflowStatus } from '@/constants/workflows'
 import WorkflowDrawerWrapper from '@/pages/workflows/details/WorkflowDrawer/WorkflowDrawerWrapper'
 import {
-  type WorkflowExecutionState as WorkflowExecutionStateType,
   GroupedWorkflowExecutionState,
+  type WorkflowExecutionState as WorkflowExecutionStateType,
 } from '@/types/entity'
 import type { RuntimeFinding } from '@/types/entity/workflow'
 import { START_NODE_ID } from '@/utils/workflowEditor/constants'
-
-import WorkflowDrawerHeader from './WorkflowDrawerHeader/WorkflowDrawerHeader'
-import WorkflowDrawerList from './WorkflowDrawerList/WorkflowDrawerList'
-import WorkflowDrawerState from './WorkflowDrawerState/WorkflowDrawerState'
 import RunChatButton from '../../components/RunChatButton'
 import RunWorkflowButton from '../../components/RunWorkflowButton'
 import useExecutionsContext from '../hooks/useExecutionsContext'
-
-import type { ComponentProps } from 'react'
+import WorkflowDrawerHeader from './WorkflowDrawerHeader/WorkflowDrawerHeader'
+import WorkflowDrawerList from './WorkflowDrawerList/WorkflowDrawerList'
+import WorkflowDrawerState from './WorkflowDrawerState/WorkflowDrawerState'
 
 interface WorkflowDrawerProps {
   expanded: boolean

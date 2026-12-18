@@ -18,10 +18,8 @@ import { Control, Controller } from 'react-hook-form'
 
 import Accordion from '@/components/Accordion'
 import { useInteractiveElementsEnabled } from '@/hooks/useFeatureFlags'
-
-import InteractiveFeaturesSection from './InteractiveFeaturesSection'
-
 import type { AssistantFormSchema } from '../AssistantForm'
+import InteractiveFeaturesSection from './InteractiveFeaturesSection'
 
 interface InteractiveFeaturesAccordionProps {
   control: Control<AssistantFormSchema>

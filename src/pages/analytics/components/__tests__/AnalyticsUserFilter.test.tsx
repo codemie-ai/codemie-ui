@@ -16,8 +16,8 @@
 import { render, screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { FilterService } from 'primereact/api'
-import { createElement, type ComponentProps } from 'react'
-import { describe, it, expect, vi, beforeEach } from 'vitest'
+import { type ComponentProps, createElement } from 'react'
+import { beforeEach, describe, expect, it, vi } from 'vitest'
 
 import AnalyticsUserFilter from '../AnalyticsUserFilter'
 

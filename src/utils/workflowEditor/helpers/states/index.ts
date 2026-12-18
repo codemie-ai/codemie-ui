@@ -19,30 +19,30 @@
  * Utility functions for state type checking, reference updates, and selection management.
  */
 
+export { cleanupUnusedReferences } from './cleanupUnusedReferences'
+export { generateActorID, generateStateID, shouldReuseActorId } from './idGenerators'
+export { clearSelection } from './manageSelection'
+export { translateStateToAbsolute } from './statePosition'
 export {
-  isMetaState,
-  isExecutionState,
-  isDecisionState,
-  isConnected,
-  hasConditionLogic,
-  hasSwitchLogic,
-  hasMultipleNextStates,
-  hasDecisionLogic,
+  findChildren,
+  findDirectChildren,
+  findDirectParents,
+  findParents,
+  getStateNext,
+} from './stateRelations'
+export {
   getDecisionNodeId,
+  hasConditionLogic,
+  hasDecisionLogic,
+  hasMultipleNextStates,
+  hasSwitchLogic,
+  isConnected,
+  isDecisionState,
+  isExecutionState,
   isIterator,
   isIteratorID,
   isIteratorParent,
+  isMetaState,
   isNoteState,
 } from './stateTypeCheckers'
 export { updateStateNext } from './updateStateReferences'
-export { clearSelection } from './manageSelection'
-export { cleanupUnusedReferences } from './cleanupUnusedReferences'
-export {
-  getStateNext,
-  findDirectParents,
-  findParents,
-  findDirectChildren,
-  findChildren,
-} from './stateRelations'
-export { generateStateID, generateActorID, shouldReuseActorId } from './idGenerators'
-export { translateStateToAbsolute } from './statePosition'

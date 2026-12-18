@@ -23,8 +23,8 @@
 import { WorkflowNode } from '@/types/workflowEditor/base'
 import { LAYOUT } from '@/utils/workflowEditor/build/constants'
 import {
-  ITERATOR_NODE_DEFAULT_WIDTH,
   ITERATOR_NODE_DEFAULT_HEIGHT,
+  ITERATOR_NODE_DEFAULT_WIDTH,
 } from '@/utils/workflowEditor/constants'
 
 const PADDING = LAYOUT.ITERATOR_PADDING

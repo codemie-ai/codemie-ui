@@ -19,7 +19,7 @@ import { useSnapshot } from 'valtio'
 import Pagination from '@/components/Pagination'
 import Spinner from '@/components/Spinner'
 import { useSidebarOffsetClass } from '@/hooks/useSidebarOffsetClass'
-import { useVueRouter, useVueRoute } from '@/hooks/useVueRouter'
+import { useVueRoute, useVueRouter } from '@/hooks/useVueRouter'
 import { workflowsStore } from '@/store/workflows'
 import { pluralize } from '@/utils/helpers'
 import toaster from '@/utils/toaster'
@@ -149,6 +149,7 @@ const WorkflowTemplates: React.FC = () => {
           {pluralize(workflowTemplatesPagination.totalCount, 'template').toUpperCase()}
         </div>
         <ul
+          // biome-ignore lint/a11y/noRedundantRoles: Tailwind list-none strips the implicit list role in Safari/VoiceOver
           role="list"
           aria-label="Workflow templates"
           className="grid grid-cols-1 gap-2.5 justify-items-center min-[1140px]:grid-cols-2 min-[1540px]:grid-cols-3 mt-4 list-none p-0 m-0"

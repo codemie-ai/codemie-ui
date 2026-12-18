@@ -25,10 +25,10 @@ import { hostedApplicationsStore } from '@/store/hostedApplications'
 import { userStore } from '@/store/user'
 import type { HostedApplication } from '@/types/entity/hostedApplication'
 import {
-  keepsSendKey,
-  toHostedSendFailure,
   type HostedSendFailure,
   type HostedSendRequest,
+  keepsSendKey,
+  toHostedSendFailure,
 } from '@/types/entity/hostedSend'
 import toaster from '@/utils/toaster'
 

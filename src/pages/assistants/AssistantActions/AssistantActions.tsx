@@ -14,9 +14,8 @@
 //
 
 import React, { useState } from 'react'
-
-import CopyLinkSvg from '@/assets/icons/copy-link.svg?react'
 import CloneSvg from '@/assets/icons/copy.svg?react'
+import CopyLinkSvg from '@/assets/icons/copy-link.svg?react'
 import DeleteSvg from '@/assets/icons/delete.svg?react'
 import EditSvg from '@/assets/icons/edit.svg?react'
 import ExportSvg from '@/assets/icons/export.svg?react'
@@ -29,17 +28,16 @@ import { AssistantType, MARKETPLACE_STATUS } from '@/constants/assistants'
 import { useVueRouter } from '@/hooks/useVueRouter'
 import { useIsAssistantEditable } from '@/pages/chat/hooks/useAssistantEditable'
 import { getAssistantFeatures } from '@/pages/chat/hooks/useAssistantFeatures'
-import { assistantsStore } from '@/store'
+import { assistantsStore } from '@/store/assistants'
 import { userStore } from '@/store/user'
 import { Assistant } from '@/types/entity/assistant'
 import { canDelete, canEdit, isOwner } from '@/utils/entity'
 import { copyToClipboard } from '@/utils/utils'
-
+import ShareAssistantPopup from '../components/ShareAssistantPopup'
+import { getAssistantEditRoute, getAssistantLink } from '../utils/getAssistantLink'
 import ActionConfirmationModal from './components/ActionConfirmationModal'
 import AssistantMenu, { ActionItem } from './components/AssistantMenu'
 import PublishToMarketplaceModal from './components/PublishToMarketplaceModal'
-import ShareAssistantPopup from '../components/ShareAssistantPopup'
-import { getAssistantEditRoute, getAssistantLink } from '../utils/getAssistantLink'
 
 interface AssistantActionsProps {
   assistant: Assistant

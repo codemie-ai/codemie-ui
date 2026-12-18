@@ -21,9 +21,8 @@ import Popup from '@/components/Popup'
 import { ButtonType } from '@/constants'
 import { ContextOverrideItem } from '@/utils/chatStorageUtils'
 import { mergeRetainedOptions } from '@/utils/retainedSelection'
-
-import DatasourceSelectorList from './DatasourceSelectorList'
 import { useChatDatasourcesSelector } from '../../hooks/useChatDatasourcesSelector'
+import DatasourceSelectorList from './DatasourceSelectorList'
 
 interface ChatDatasourcesSelectorProps {
   visible: boolean

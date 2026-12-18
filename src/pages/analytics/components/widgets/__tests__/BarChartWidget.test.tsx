@@ -13,11 +13,11 @@
 // limitations under the License.
 
 import { render, screen, waitFor } from '@testing-library/react'
-import { describe, it, expect, vi } from 'vitest'
+import { describe, expect, it, vi } from 'vitest'
 
 import { analyticsStore } from '@/store/analytics'
-import { ColumnType, TabularMetricType } from '@/types/analytics'
 import type { TabularResponse } from '@/types/analytics'
+import { ColumnType, TabularMetricType } from '@/types/analytics'
 
 import BarChartWidget, { activeElementsFor } from '../BarChartWidget'
 

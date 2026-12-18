@@ -17,7 +17,7 @@ import { ReactNode, useCallback, useEffect, useState } from 'react'
 
 import { useNewIntegrationPopup } from '@/hooks/useNewIntegrationPopup'
 import NewIntegrationPopup from '@/pages/integrations/components/NewIntegrationPopup'
-import { assistantsStore } from '@/store'
+import { assistantsStore } from '@/store/assistants'
 import { Assistant } from '@/types/entity/assistant'
 
 const FORBIDDEN_STATUS = 403

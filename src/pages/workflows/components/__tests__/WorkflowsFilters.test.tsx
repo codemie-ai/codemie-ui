@@ -14,9 +14,9 @@
 //
 
 import { act, render } from '@testing-library/react'
-import { describe, it, expect, vi, afterEach, beforeEach } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
-import { assistantsStore } from '@/store'
+import { assistantsStore } from '@/store/assistants'
 import { workflowsStore } from '@/store/workflows'
 import { FilterDefinitionType } from '@/types/filters'
 import { keepConfirmedCategoryIds } from '@/utils/categoryFilters'
@@ -94,7 +94,7 @@ vi.mock('valtio', () => ({
   subscribe: vi.fn(),
 }))
 
-vi.mock('@/store', () => ({
+vi.mock('@/store/assistants', () => ({
   assistantsStore: {
     assistantCategories: [],
     assistantCategoriesLoaded: false,
@@ -121,7 +121,7 @@ vi.mock('@/store/workflows', () => ({
 let mockGetFiltersReturn: Record<string, unknown> = {}
 // The fresh-list check: the fresh list is the (mocked) store's list.
 vi.mock('@/utils/categoryFilters', async () => {
-  const { assistantsStore: store } = await import('@/store')
+  const { assistantsStore: store } = await import('@/store/assistants')
   return {
     categoryIdsKey: (categories: { id: string }[]) => categories.map(({ id }) => id).join(','),
     keepConfirmedCategoryIds: vi.fn(async (ids: string[]) => {

@@ -15,9 +15,8 @@
 
 import { INDEX_TYPE_CHUNK_SUMMARY, INDEX_TYPE_SUMMARY, INDEX_TYPES } from '@/constants/dataSources'
 import { DataProvider, DataSourceDetailsResponse } from '@/types/entity/dataSource'
-
-import { mapDetailsToFormValues } from './mapDetailsToFormValues'
 import { PROVIDER_FIELD_TYPES } from '../../../constants'
+import { mapDetailsToFormValues } from './mapDetailsToFormValues'
 
 const PROVIDER_OTP_FIELD = 'otp'
 

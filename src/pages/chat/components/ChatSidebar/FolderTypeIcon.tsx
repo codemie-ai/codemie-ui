@@ -13,8 +13,8 @@
 // limitations under the License.
 
 import ChatImportSvg from '@/assets/icons/chat-import.svg?react'
-import FolderStarSvg from '@/assets/icons/folder-star.svg?react'
 import FolderSvg from '@/assets/icons/folder.svg?react'
+import FolderStarSvg from '@/assets/icons/folder-star.svg?react'
 import { cn } from '@/utils/utils'
 
 import { FolderKind } from './ChatSidebarLists/chatSidebarListsHelpers'

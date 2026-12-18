@@ -35,7 +35,9 @@ describe('a field that blocks submission says why', () => {
   it('shows the message when a required ChoicePicker is empty', () => {
     const processor = new MessageProcessor<ReactComponentImplementation>([createA2uiCatalog()])
     let surface: SurfaceModel<ReactComponentImplementation> | undefined
-    processor.onSurfaceCreated((c) => { surface = c })
+    processor.onSurfaceCreated((c) => {
+      surface = c
+    })
     processor.processMessages([
       { version: A2UI_PROTOCOL_VERSION, createSurface: { surfaceId: 's1', catalogId: CATALOG_ID } },
       {
@@ -62,7 +64,10 @@ describe('a field that blocks submission says why', () => {
           ],
         },
       },
-      { version: A2UI_PROTOCOL_VERSION, updateDataModel: { surfaceId: 's1', path: '/', value: { department: [] } } },
+      {
+        version: A2UI_PROTOCOL_VERSION,
+        updateDataModel: { surfaceId: 's1', path: '/', value: { department: [] } },
+      },
     ] as never)
     render(<A2uiSurface surface={surface!} />)
     expect(screen.getByText('Please select your department')).toBeInTheDocument()

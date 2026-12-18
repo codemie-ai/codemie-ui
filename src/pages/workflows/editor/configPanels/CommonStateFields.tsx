@@ -17,12 +17,12 @@ import { yupResolver } from '@hookform/resolvers/yup'
 import isEqual from 'lodash/isEqual'
 import {
   forwardRef,
+  type Ref,
   useEffect,
   useImperativeHandle,
+  useMemo,
   useRef,
   useState,
-  useMemo,
-  type Ref,
 } from 'react'
 import { useForm, useWatch } from 'react-hook-form'
 import * as Yup from 'yup'
@@ -40,18 +40,17 @@ import { NodeTypes } from '@/types/workflowEditor'
 import { CommonStateConfiguration, RetryPolicy } from '@/types/workflowEditor/configuration'
 import {
   DEFAULT_RETRY_MAX_ATTEMPTS,
-  START_NODE_ID,
   END_NODE_ID,
+  START_NODE_ID,
 } from '@/utils/workflowEditor/constants'
 import { VALIDATION_MODES, ValidationMode } from '@/utils/workflowEditor/helpers/contractProtocol'
-
+import { useWorkflowContext } from '../hooks/useWorkflowContext'
+import { registerFields } from '../utils/visualEditorFieldRegistry'
 import ConfigAccordion from './components/ConfigAccordion'
 import ContractFields from './components/ContractFields'
 import FieldController from './components/FieldController'
 import { hasRuntimeContractCheck, SKIP_WHEN_CONTRACTS_OFF } from './utils/contractModes'
 import { normalizeRetryPolicy } from './utils/formUtils'
-import { useWorkflowContext } from '../hooks/useWorkflowContext'
-import { registerFields } from '../utils/visualEditorFieldRegistry'
 
 const RESET_KEYS_HINT = `Comma-separated list of specific keys to remove from the context store during state transition.
 

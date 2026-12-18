@@ -24,7 +24,7 @@ import NavigationMore from '@/components/NavigationMore'
 import PremiumModelBadge from '@/components/PremiumModelBadge'
 import BulkActions from '@/components/Table/BulkActions'
 import { appInfoStore } from '@/store/appInfo'
-import { PROVIDER_LABELS, formatCost } from '@/utils/modelCatalog'
+import { formatCost, PROVIDER_LABELS } from '@/utils/modelCatalog'
 import { cn } from '@/utils/utils'
 
 import RoutersSection from './components/RoutersSection'

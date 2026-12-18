@@ -17,8 +17,8 @@ import { type ChangeEvent, ComponentProps, Dispatch, SetStateAction, useRef, use
 import { useSnapshot } from 'valtio'
 
 import { MAX_FILE_SIZE_BYTES, MAX_FILE_SIZE_MB } from '@/constants'
-import { userStore } from '@/store'
 import { filesStore } from '@/store/files'
+import { userStore } from '@/store/user'
 import { decodeFileName, splitShareToken } from '@/utils/sandboxFileLink'
 
 export type FileUploadErrorType = 'SIZE_EXCEEDED_ERROR' | 'LIMIT_EXCEEDED_ERROR' | 'UPLOAD_ERROR'

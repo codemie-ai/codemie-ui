@@ -14,11 +14,9 @@
 //
 
 import { render } from '@testing-library/react'
-import { describe, it, expect, vi, beforeEach } from 'vitest'
-
-import AssistantNodePanel from '../AssistantNodePanel'
-
+import { beforeEach, describe, expect, it, vi } from 'vitest'
 import type { UseAssistantForNodeResult } from '../../hooks/useAssistantForNode'
+import AssistantNodePanel from '../AssistantNodePanel'
 
 const mockUseAssistantForNode = vi.fn()
 

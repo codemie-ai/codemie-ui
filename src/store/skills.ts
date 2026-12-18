@@ -15,7 +15,7 @@
 
 import { proxy } from 'valtio'
 
-import { SKILLS_PER_PAGE, SKILL_INDEX_SCOPES } from '@/constants/skills'
+import { SKILL_INDEX_SCOPES, SKILLS_PER_PAGE } from '@/constants/skills'
 import { Pagination } from '@/types/common'
 import {
   Skill,
@@ -28,8 +28,8 @@ import {
   SkillCompanionFile,
   SkillCompanionFileMetadata,
   SkillCreateRequest,
-  SkillsFilters,
   SkillSortBy,
+  SkillsFilters,
   SkillUpdateRequest,
   SkillVisibility,
 } from '@/types/entity/skill'

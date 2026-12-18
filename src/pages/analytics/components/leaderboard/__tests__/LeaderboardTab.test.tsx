@@ -13,8 +13,8 @@
 // limitations under the License.
 //
 
-import { act, render, screen, fireEvent } from '@testing-library/react'
-import { describe, it, expect, vi, beforeEach } from 'vitest'
+import { act, fireEvent, render, screen } from '@testing-library/react'
+import { beforeEach, describe, expect, it, vi } from 'vitest'
 
 import LeaderboardTab from '../LeaderboardTab'
 
@@ -50,6 +50,7 @@ vi.mock('react', async () => {
         return [null, mockSetSelectedUserId]
       }
       // For filters and refreshTrigger, use real useState
+      // biome-ignore lint/correctness/useHookAtTopLevel: the mock delegates to the real hook for every non-intercepted call
       return (actual as any).useState(init)
     }),
   }

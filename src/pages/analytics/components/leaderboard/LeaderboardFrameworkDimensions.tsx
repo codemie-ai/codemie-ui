@@ -17,7 +17,7 @@ import { FC, useCallback, useEffect, useState } from 'react'
 
 import Spinner from '@/components/Spinner'
 import { analyticsStore } from '@/store/analytics'
-import type { LeaderboardFrameworkResponse, LeaderboardFrameworkDimension } from '@/types/analytics'
+import type { LeaderboardFrameworkDimension, LeaderboardFrameworkResponse } from '@/types/analytics'
 
 import DimensionDetailModal from './DimensionDetailModal'
 import FrameworkDimensionCard from './FrameworkDimensionCard'

@@ -14,15 +14,14 @@
 //
 
 import { ComponentProps } from 'react'
-import { Panel, Group } from 'react-resizable-panels'
+import { Group, Panel } from 'react-resizable-panels'
 
 import ResizableSeparator from '@/components/ResizableSeparator/ResizableSeparator'
 import type { RuntimeFinding } from '@/types/entity/workflow'
-
-import WorkflowStateInput from './WorkflowStateInput'
-import WorkflowStateOutput from './WorkflowStateOutput'
 import useExecutionsContext from '../../hooks/useExecutionsContext'
 import FindingsGroup from '../WorkflowFindings/FindingsGroup'
+import WorkflowStateInput from './WorkflowStateInput'
+import WorkflowStateOutput from './WorkflowStateOutput'
 
 interface WorkflowDrawerStateProps {
   stateName?: string

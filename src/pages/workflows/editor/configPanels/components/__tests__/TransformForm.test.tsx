@@ -13,9 +13,9 @@
 // limitations under the License.
 //
 
-import { render, act } from '@testing-library/react'
+import { act, render } from '@testing-library/react'
 import { createRef } from 'react'
-import { describe, it, expect, vi } from 'vitest'
+import { describe, expect, it, vi } from 'vitest'
 
 import { TransformMappingType } from '@/types/workflowEditor/configuration'
 import { InvalidJsonDraft } from '@/utils/workflowEditor/structuredValue'

@@ -43,7 +43,7 @@ const brandedContext = () =>
 
 const flush = async () => {
   for (let i = 0; i < 5; i += 1) {
-    // eslint-disable-next-line no-await-in-loop
+    // biome-ignore lint/performance/noAwaitInLoops: test steps must run in order
     await Promise.resolve()
   }
 }

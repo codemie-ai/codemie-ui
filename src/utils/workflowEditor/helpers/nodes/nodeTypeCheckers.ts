@@ -19,12 +19,12 @@
  * Boolean functions for checking node types
  */
 
-import { WorkflowNode, NodeTypes } from '@/types/workflowEditor/base'
+import { NodeTypes, WorkflowNode } from '@/types/workflowEditor/base'
 import { CustomNodeConfiguration } from '@/types/workflowEditor/configuration'
 import {
   END_NODE_ID,
-  START_NODE_ID,
   ITERATOR_ID_PREFIX,
+  START_NODE_ID,
   TRANSFORM_CUSTOM_ACTOR_ID,
 } from '@/utils/workflowEditor/constants'
 

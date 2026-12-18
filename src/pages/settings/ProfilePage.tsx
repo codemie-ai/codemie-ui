@@ -16,7 +16,7 @@
 import { FC } from 'react'
 import { useSnapshot } from 'valtio'
 
-import { userStore } from '@/store'
+import { userStore } from '@/store/user'
 import { isEnterpriseEdition } from '@/utils/enterpriseEdition'
 
 import ConversationCard from './components/ConversationCard'

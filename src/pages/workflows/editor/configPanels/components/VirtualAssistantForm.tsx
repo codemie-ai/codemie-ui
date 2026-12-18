@@ -26,18 +26,16 @@ import {
   useRef,
   useState,
 } from 'react'
-import { useForm, Resolver } from 'react-hook-form'
+import { Resolver, useForm } from 'react-hook-form'
 import { useSnapshot } from 'valtio'
-import * as Yup from 'yup'
 
 import AIFieldSvg from '@/assets/icons/ai-field.svg?react'
 import Button from '@/components/Button'
 import ExpandableTextarea from '@/components/form/ExpandableTextarea/ExpandableTextarea'
 import Input from '@/components/form/Input'
 import SkillSelector from '@/components/SkillSelector'
-import { MAX_SKILLS_PER_ASSISTANT } from '@/constants/skills'
 import { useFeatureFlag } from '@/hooks/useFeatureFlags'
-import { AssistantFormContext } from '@/pages/assistants/components/AssistantForm/AssistantForm'
+import { AssistantFormContext } from '@/pages/assistants/components/AssistantForm/AssistantFormContext'
 import ContextSelector from '@/pages/assistants/components/AssistantForm/components/ContextSelector'
 import EffortSelect, {
   EffortWarning,
@@ -48,16 +46,14 @@ import ToolsConfiguration, {
   ToolkitSection,
 } from '@/pages/assistants/components/AssistantForm/components/Toolkits/ToolsConfiguration'
 import { useModelParamsFields } from '@/pages/assistants/hooks/useModelParamsFields'
-import { buildEffortRule } from '@/pages/assistants/utils/effortConstraints'
-import { buildTemperatureRule } from '@/pages/assistants/utils/temperatureConstraints'
-import { assistantsStore } from '@/store'
+import { assistantsStore } from '@/store/assistants'
 import { projectsStore } from '@/store/projects'
 import { settingsStore } from '@/store/settings'
-import { isWorkflowAssistantToolIssue, isWorkflowAssistantMcpIssue } from '@/types/entity'
+import { isWorkflowAssistantMcpIssue, isWorkflowAssistantToolIssue } from '@/types/entity'
 import {
+  AssistantAIGeneratedFields,
   AssistantContext,
   AssistantToolkit,
-  AssistantAIGeneratedFields,
 } from '@/types/entity/assistant'
 import { MCPServerDetails } from '@/types/entity/mcp'
 import { Setting } from '@/types/entity/setting'
@@ -65,10 +61,10 @@ import { NodeTypes } from '@/types/workflowEditor/base'
 import { AssistantConfiguration } from '@/types/workflowEditor/configuration'
 import toaster from '@/utils/toaster'
 import { getMCPServersFromConfiguration, getToolkitsFromConfiguration } from '@/utils/workflows'
-
-import FieldController from './FieldController'
 import { useWorkflowContext } from '../../hooks/useWorkflowContext'
 import { registerFields } from '../../utils/visualEditorFieldRegistry'
+import FieldController from './FieldController'
+import { virtualAssistantValidationSchema } from './virtualAssistantValidationSchema'
 
 registerFields(
   ['system_prompt', 'model', 'temperature', 'effort', 'datasource_ids', 'skill_ids'],
@@ -103,35 +99,6 @@ export interface VirtualAssistantFormRef {
   isDirty: () => boolean
   reset: () => void
 }
-
-export const virtualAssistantValidationSchema = Yup.object().shape({
-  system_prompt: Yup.string().required('System instructions are required'),
-  llm_model_type: Yup.string().optional(),
-  temperature: buildTemperatureRule().optional(),
-  effort: buildEffortRule().optional(),
-  top_p: Yup.number()
-    .min(0, 'Top P must be at least 0')
-    .max(1, 'Top P must be at most 1')
-    .transform((value, originalValue) => (originalValue === '' ? undefined : value))
-    .typeError('Top P must be a number')
-    .optional(),
-  toolkits: Yup.array().of(Yup.object()).default([]),
-  mcp_servers: Yup.array().of(Yup.object()).default([]),
-  context: Yup.array()
-    .of(
-      Yup.object().shape({
-        id: Yup.string().required(),
-        name: Yup.string().required(),
-        context_type: Yup.string().required(),
-      })
-    )
-    .default([]),
-  skill_ids: Yup.array()
-    .of(Yup.string())
-    .max(MAX_SKILLS_PER_ASSISTANT, `Maximum ${MAX_SKILLS_PER_ASSISTANT} skills allowed`)
-    .default([]),
-  disabled_context_tools: Yup.array().of(Yup.string()).default([]),
-})
 
 const getDefaultValues = (config?: AssistantConfiguration): VirtualAssistantFormValues => ({
   system_prompt: config?.system_prompt || '',
@@ -232,7 +199,7 @@ const VirtualAssistantForm = forwardRef<VirtualAssistantFormRef, VirtualAssistan
       }
     }
 
-    // eslint-disable-next-line consistent-return
+    // biome-ignore lint/nursery/noMixedReturns: undefined means no section is opened
     const defaultOpenToolkitSection = useMemo(() => {
       if (activeIssue && isWorkflowAssistantMcpIssue(activeIssue)) {
         return 'mcp' as ToolkitSection
@@ -345,7 +312,6 @@ const VirtualAssistantForm = forwardRef<VirtualAssistantFormRef, VirtualAssistan
           { shouldValidate: true, shouldDirty: false }
         )
       }
-      // eslint-disable-next-line react-hooks/exhaustive-deps
     }, [availableToolkits?.length, assistantConfig?.tools])
 
     useEffect(() => {

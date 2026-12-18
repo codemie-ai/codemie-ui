@@ -15,15 +15,15 @@
 
 import capitalize from 'lodash/capitalize'
 import {
-  useState,
-  useEffect,
-  useMemo,
-  useCallback,
-  useRef,
-  forwardRef,
-  useImperativeHandle,
   Dispatch,
+  forwardRef,
   SetStateAction,
+  useCallback,
+  useEffect,
+  useImperativeHandle,
+  useMemo,
+  useRef,
+  useState,
 } from 'react'
 import { useSnapshot } from 'valtio'
 
@@ -35,9 +35,9 @@ import { ButtonType } from '@/constants'
 import { FormIDs } from '@/constants/formIds'
 import { useUnsavedChanges } from '@/hooks/useUnsavedChangesWarning'
 import { WorkflowFormValues } from '@/pages/workflows/components/workflowSchema'
-import { userStore } from '@/store'
+import { userStore } from '@/store/user'
 import { WorkflowIssue } from '@/types/entity'
-import { WorkflowNode, WorkflowEdge, NodeTypes } from '@/types/workflowEditor/base'
+import { NodeTypes, WorkflowEdge, WorkflowNode } from '@/types/workflowEditor/base'
 import { WorkflowConfiguration } from '@/types/workflowEditor/configuration'
 import { cn } from '@/utils/utils'
 import { ConfigurationUpdate } from '@/utils/workflowEditor'

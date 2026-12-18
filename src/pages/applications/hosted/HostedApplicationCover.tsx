@@ -12,11 +12,11 @@
 // See the License for the specific language governing permissions and
 // limitations under the License.
 
-import { useEffect, useRef, useState, type CSSProperties } from 'react'
+import { type CSSProperties, useEffect, useRef, useState } from 'react'
 
 import {
-  hostedApplicationsStore as store,
   hostedAuthenticationGeneration,
+  hostedApplicationsStore as store,
 } from '@/store/hostedApplications'
 import type { HostedApplication } from '@/types/entity/hostedApplication'
 import { getAssistantAvatarColor, getAssistantInitials } from '@/utils/assistantAvatar'

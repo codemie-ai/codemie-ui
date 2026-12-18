@@ -34,13 +34,13 @@ import { createConnectionAction, deleteConnectionAction } from './connections'
 import { handleIteratorDropAction } from './nodes'
 import {
   createStateAction,
-  updateStateConfigurationAction,
-  removeStateAction,
   duplicateStateAction,
   makeStateIterableAction,
   makeStateNonIterableAction,
+  removeStateAction,
   saveNodeMetadata,
   saveStatesToMetaState,
+  updateStateConfigurationAction,
 } from './states'
 
 /**

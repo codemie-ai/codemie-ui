@@ -14,14 +14,14 @@
 //
 
 import * as fileSaver from 'file-saver'
-import { describe, it, expect, vi, beforeEach, afterEach, beforeAll, MockInstance } from 'vitest'
+import { afterEach, beforeAll, beforeEach, describe, expect, it, MockInstance, vi } from 'vitest'
 
 import api, {
   artifactFileName,
+  formatErrorMessage,
   parseContentDispositionFilename,
   sanitizeFileName,
   stripUuidPrefix,
-  formatErrorMessage,
 } from '@/utils/api'
 import toaster from '@/utils/toaster'
 

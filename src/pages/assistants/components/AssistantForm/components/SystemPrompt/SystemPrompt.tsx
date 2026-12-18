@@ -17,17 +17,16 @@ import { ComponentProps, forwardRef, useContext } from 'react'
 
 import { TextareaRef } from '@/components/form/Textarea'
 import { AssistantPromptVariable } from '@/types/entity/assistant'
-import { formatDateTime, createdBy } from '@/utils/helpers'
+import { createdBy, formatDateTime } from '@/utils/helpers'
 import toaster from '@/utils/toaster'
 import { copyToClipboard, escapeRegExp } from '@/utils/utils'
-
+import { AssistantFormContext } from '../../AssistantFormContext'
 import ManagePromptVariablesPopup from './ManagePromptVariablesPopup'
 import SystemPromptCurrentTab from './SystemPromptCurrentTab'
 import SystemPromptDiffModal from './SystemPromptDiffModal'
 import { SystemPromptExpandedModal } from './SystemPromptExpandedModal'
 import SystemPromptGenAIPopup from './SystemPromptGenAIPopup'
 import { useSystemPromptState } from './useSystemPromptState'
-import { AssistantFormContext } from '../../AssistantForm'
 
 interface SystemPromptProps {
   isAIGenerated?: boolean

@@ -18,11 +18,10 @@ import { useSnapshot } from 'valtio'
 
 import { analyticsStore } from '@/store/analytics'
 import type { AnalyticsQueryParams, TabularResponse } from '@/types/analytics'
-
-import HostedAppsTable, { HostedSort, HostedSortKey } from './HostedAppsTable'
-import { toHostedUsageRows } from './hostedUsageRows'
 import AnalyticsWidget from '../components/AnalyticsWidget'
 import { UA_TABLE_PAGE_OPTIONS } from '../components/usage-attribution/constants'
+import HostedAppsTable, { HostedSort, HostedSortKey } from './HostedAppsTable'
+import { toHostedUsageRows } from './hostedUsageRows'
 
 const STORE_KEY = 'hostedAppsUsage'
 const DEFAULT_PER_PAGE = Number(UA_TABLE_PAGE_OPTIONS[0].value)

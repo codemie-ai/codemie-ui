@@ -14,7 +14,7 @@
 //
 
 import { saveAs } from 'file-saver'
-import escape from 'lodash/escape'
+import escapeHtml from 'lodash/escape'
 
 import { ENV, HTTP_STATUS } from '@/constants'
 import { isConfluenceConnectRequired } from '@/utils/confluenceAuth'
@@ -25,7 +25,7 @@ import { isMCPAuthRequiredErrorPayload } from '@/utils/mcpAuth'
 import { isOAuthConnectRequired } from '@/utils/oauthConnectAggregate'
 import { savePostLoginRedirect } from '@/utils/postLoginRedirect'
 import toaster from '@/utils/toaster'
-import { getMode, getIsLocalAuth } from '@/utils/utils'
+import { getIsLocalAuth, getMode } from '@/utils/utils'
 
 export const ABORT_ERROR = 'AbortError'
 export const DEFAULT_ERROR_MESSAGE = 'Oops! Something went wrong'
@@ -77,14 +77,13 @@ export function parseContentDispositionFilename(header: string | null): string |
 }
 
 export function sanitizeFileName(name: string | undefined): string | undefined {
-  /* eslint-disable no-control-regex */
   const result = name
     ? name
+        // biome-ignore lint/suspicious/noControlCharactersInRegex: control characters are stripped from file names
         .replace(/[\x00-\x1f\x7f/\\]/g, '_')
         .replace(/^[.\s]+/, '')
         .trim()
     : ''
-  /* eslint-enable no-control-regex */
   return result || undefined
 }
 
@@ -94,7 +93,7 @@ export function sanitizeFileName(name: string | undefined): string | undefined {
  */
 export function hostedDownloadFileName(name: string | null | undefined): string | undefined {
   const result = name?.trim() ?? ''
-  /* eslint-disable-next-line no-control-regex */
+  // biome-ignore lint/suspicious/noControlCharactersInRegex: matching control characters is intended
   const unsafe = !result || result === '.' || result === '..' || /[/\\\x00-\x1f\x7f]/.test(result)
   return unsafe ? undefined : result
 }
@@ -147,7 +146,7 @@ interface ResponseWithParsedError extends Response {
 }
 
 const formatDetails = (details: string, literal: boolean): string =>
-  literal ? escape(details.trim()) : details.replaceAll('<br>', '').trim()
+  literal ? escapeHtml(details.trim()) : details.replaceAll('<br>', '').trim()
 
 /**
  * `literal` keeps the backend's message, details and help character for character: only the `<br>` and
@@ -156,7 +155,7 @@ const formatDetails = (details: string, literal: boolean): string =>
 export function formatErrorMessage(body: ErrorBody, includeHelp = true, literal = false): string {
   try {
     const { message, details, help } = body.error
-    const text = literal ? escape : (value: string) => value
+    const text = literal ? escapeHtml : (value: string) => value
     let strDetails: string
 
     if (details !== null && typeof details === 'object') {

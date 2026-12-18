@@ -14,7 +14,7 @@
 //
 
 import { render, screen } from '@testing-library/react'
-import { describe, it, expect, vi, beforeEach } from 'vitest'
+import { beforeEach, describe, expect, it, vi } from 'vitest'
 
 import { awsVendorStore } from '@/store/vendor'
 import { VendorEntityType, VendorOriginType } from '@/types/entity/vendor'

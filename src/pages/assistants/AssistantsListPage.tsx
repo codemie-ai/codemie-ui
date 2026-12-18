@@ -15,7 +15,7 @@
 
 import omit from 'lodash/omit'
 import { classNames as cn } from 'primereact/utils'
-import React, { useCallback, useEffect, useState, useRef } from 'react'
+import React, { useCallback, useEffect, useRef, useState } from 'react'
 import { useSnapshot } from 'valtio'
 
 import PlusIcon from '@/assets/icons/plus.svg?react'
@@ -29,7 +29,7 @@ import { FEATURE_FLAGS } from '@/constants/featureFlags'
 import { NEW_ASSISTANT, NEW_CODEMINION, NEW_REMOTE_ASSISTANT } from '@/constants/routes'
 import { useMcpFilterValidation } from '@/hooks/useMcpFilterValidation'
 import { useSidebarOffsetClass } from '@/hooks/useSidebarOffsetClass'
-import { useVueRouter, useVueRoute } from '@/hooks/useVueRouter'
+import { useVueRoute, useVueRouter } from '@/hooks/useVueRouter'
 import AssistantsList from '@/pages/assistants/components/AssistantList'
 import AssistantFilters from '@/pages/assistants/components/AssistantList/AssistantFilters'
 import AssistantsNavigation from '@/pages/assistants/components/AssistantsNavigation'

@@ -13,8 +13,8 @@
 // limitations under the License.
 //
 
-import React, { useState, useEffect, useRef } from 'react'
-import { Control, Controller, useWatch, useFormState } from 'react-hook-form'
+import React, { useEffect, useRef, useState } from 'react'
+import { Control, Controller, useFormState, useWatch } from 'react-hook-form'
 
 import ExternalSvg from '@/assets/icons/external.svg?react'
 import PasswordToggleButton from '@/authentication/components/PasswordToggleButton'
@@ -30,16 +30,15 @@ import { FEATURE_FLAGS } from '@/constants/featureFlags'
 import { useFeatureFlag } from '@/hooks/useFeatureFlags'
 import ConfigAccordion from '@/pages/workflows/editor/configPanels/components/ConfigAccordion'
 import {
-  CredentialComponentType,
   CredentialComponentPosition,
+  CredentialComponentType,
   CredentialFieldConfig,
 } from '@/types/settingsUI'
-
+import SettingFormMessage from '../SettingFormMessage/SettingFormMessage'
 import AssistantMultiSelectField from './AssistantMultiSelectField'
 import CronInputField from './CronInputField'
 import { useResourceOptions } from './hooks/useResourceOptions'
 import MultiSelectCheckboxGroup from './MultiSelectCheckboxGroup'
-import SettingFormMessage from '../SettingFormMessage/SettingFormMessage'
 
 type AccordionGroup = {
   kind: 'accordion'

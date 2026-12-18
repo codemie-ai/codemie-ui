@@ -13,7 +13,7 @@
 // limitations under the License.
 //
 
-import { useEffect, useState, useMemo, useCallback } from 'react'
+import { useCallback, useEffect, useMemo, useState } from 'react'
 import { useSnapshot } from 'valtio'
 
 import { SKILLS_PER_PAGE } from '@/constants/skills'

@@ -19,10 +19,9 @@
  * Functions for finding relationships between states in the workflow graph.
  */
 
-import { StateConfiguration, NextState } from '@/types/workflowEditor/configuration'
-
-import { isMetaState, hasConditionLogic, hasSwitchLogic } from './stateTypeCheckers'
+import { NextState, StateConfiguration } from '@/types/workflowEditor/configuration'
 import { END_NODE_ID, START_NODE_ID } from '../../constants'
+import { hasConditionLogic, hasSwitchLogic, isMetaState } from './stateTypeCheckers'
 
 /**
  * Gets the next state configuration from a state

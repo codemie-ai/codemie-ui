@@ -14,10 +14,9 @@
 //
 
 import { render, screen } from '@testing-library/react'
-import { describe, it, expect } from 'vitest'
-
-import { RecommendationAction, RecommendationSeverity } from '@/types/entity/assistant'
+import { describe, expect, it } from 'vitest'
 import type { QualityValidationRecommendations } from '@/types/entity/assistant'
+import { RecommendationAction, RecommendationSeverity } from '@/types/entity/assistant'
 
 import QualityValidationSummary from '../QualityValidationSummary'
 

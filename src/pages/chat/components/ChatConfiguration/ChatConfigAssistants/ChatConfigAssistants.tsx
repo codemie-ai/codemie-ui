@@ -17,7 +17,7 @@ import { useEffect, useState } from 'react'
 import { useSnapshot } from 'valtio'
 
 import Spinner from '@/components/Spinner'
-import { assistantsStore } from '@/store'
+import { assistantsStore } from '@/store/assistants'
 import { chatsStore } from '@/store/chats'
 import { Assistant } from '@/types/entity/assistant'
 

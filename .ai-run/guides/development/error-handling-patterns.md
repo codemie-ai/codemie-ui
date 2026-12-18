@@ -27,7 +27,7 @@ What that boundary actually does:
 - `state: { hasError: boolean }` — it does not retain the error object.
 - `static getDerivedStateFromError()` returns `{ hasError: true }`.
 - `componentDidCatch(error, info)` logs through `console.error` with a
-  bracketed source tag, behind an `eslint-disable-next-line no-console`.
+  bracketed source tag.
 - Fallback is a bordered notice using theme tokens (`border-border-primary/40`,
   `text-text-secondary`) and a `data-testid` so tests can assert the degraded state.
 - No `fallback` prop, no retry button. Degrade quietly; do not offer an action

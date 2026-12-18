@@ -13,7 +13,7 @@
 // limitations under the License.
 //
 
-import React, { RefObject, Ref, useEffect, useId, useRef, useState } from 'react'
+import React, { Ref, RefObject, useEffect, useId, useRef, useState } from 'react'
 
 import Input from '@/components/form/Input'
 import Textarea, { TextareaRef } from '@/components/form/Textarea'

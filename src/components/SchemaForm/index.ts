@@ -13,6 +13,6 @@
 // limitations under the License.
 //
 
-export { default } from './SchemaForm'
 export { fieldRegistry } from './fieldRegistry'
+export { default } from './SchemaForm'
 export { validateField, validateFields } from './validation'

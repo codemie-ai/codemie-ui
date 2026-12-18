@@ -17,11 +17,10 @@ import { FC, ReactNode } from 'react'
 
 import { ChatListDensity } from '@/store/chatViewSettings'
 import { ChatListItem } from '@/types/entity/conversation'
-
-import ChatSidebarAccordion from './ChatSidebarAccordion'
 import ChatList from '../ChatList/ChatList'
 import { ChatListItemActions } from '../ChatList/ChatListItem'
 import FolderList from '../FolderList/FolderList'
+import ChatSidebarAccordion from './ChatSidebarAccordion'
 
 import type { useChatSidebarSections } from './useChatSidebarSections'
 

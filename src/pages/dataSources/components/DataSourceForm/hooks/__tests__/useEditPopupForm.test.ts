@@ -14,10 +14,10 @@
 //
 
 import { act, renderHook } from '@testing-library/react'
-import { afterEach, describe, it, expect, vi } from 'vitest'
+import { afterEach, describe, expect, it, vi } from 'vitest'
 
 import { INDEX_TYPES } from '@/constants/dataSources'
-import { DEFAULT_FILE_DATASOURCE_MAX_UPLOAD_COUNT, appInfoStore } from '@/store/appInfo'
+import { appInfoStore, DEFAULT_FILE_DATASOURCE_MAX_UPLOAD_COUNT } from '@/store/appInfo'
 import { getBrowserTimezone } from '@/utils/timezone'
 
 import { useEditPopupForm } from '../useEditPopupForm'

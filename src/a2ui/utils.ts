@@ -13,7 +13,6 @@
 // limitations under the License.
 //
 
-
 import type { A2uiDataModel } from './types'
 
 /**
@@ -71,7 +70,6 @@ export function agentUrlHost(rawUrl: unknown): string {
   }
 }
 
-
 const MAX_VALUE_LENGTH = 60
 
 const truncate = (value: string): string =>
@@ -99,10 +97,7 @@ const formatValue = (value: unknown): string | null => {
  * contributes "field: value"; the (humanized) action name appears only when the
  * data model adds nothing — a pure Approve/Reject click.
  */
-export function buildA2uiDisplayText(
-  actionName: string,
-  dataModel?: A2uiDataModel | null
-): string {
+export function buildA2uiDisplayText(actionName: string, dataModel?: A2uiDataModel | null): string {
   const parts: string[] = []
   for (const [key, value] of Object.entries(dataModel ?? {})) {
     const formatted = formatValue(value)

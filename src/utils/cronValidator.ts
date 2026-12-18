@@ -127,19 +127,16 @@ export const isMoreFrequentThanHourly = (cronExpression: string): boolean => {
  * @param cronExpression - The cron expression to validate
  * @returns Error message string if invalid, undefined if valid
  */
-// eslint-disable-next-line consistent-return
 export const validateCronExpression = (cronExpression: string): string | undefined => {
   if (!cronExpression || cronExpression.trim() === '') {
     return undefined
   }
 
   if (!isValidCronExpression(cronExpression)) {
-    // eslint-disable-next-line consistent-return
     return 'Invalid cron expression. Expected format: minute hour day month weekday (e.g., "0 0 * * *")'
   }
 
   if (isMoreFrequentThanHourly(cronExpression)) {
-    // eslint-disable-next-line consistent-return
     return 'Schedule must run at most hourly. Expressions running more frequently than once per hour are not allowed.'
   }
 

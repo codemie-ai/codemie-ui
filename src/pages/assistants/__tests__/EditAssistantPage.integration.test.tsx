@@ -15,14 +15,14 @@
 
 import { cleanup, fireEvent, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
-import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 import { FEATURE_FLAGS } from '@/constants/featureFlags'
 import { mockRouterState } from '@/hooks/__mocks__/useVueRouter'
-import { assistantsStore } from '@/store'
 import { appInfoStore } from '@/store/appInfo'
+import { assistantsStore } from '@/store/assistants'
 import { marketplaceManagementStore } from '@/store/marketplaceManagement'
-import { renderPage, mockAPI } from '@/test-utils/integration'
+import { mockAPI, renderPage } from '@/test-utils/integration'
 
 describe('EditAssistantPage - Integration', () => {
   beforeEach(() => {
@@ -201,7 +201,7 @@ describe('EditAssistantPage - Integration', () => {
       const putCall = vi
         .mocked(global.fetch)
         .mock.calls.findLast(([, init]) => init?.method === 'PUT')
-      return JSON.parse((putCall?.[1] as RequestInit).body as string)
+      return JSON.parse((putCall![1] as RequestInit).body as string)
     }
 
     const renderAndWaitForForm = async () => {

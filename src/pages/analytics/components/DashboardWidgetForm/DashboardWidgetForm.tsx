@@ -34,9 +34,6 @@ import {
   WidgetSize,
   WidgetType,
 } from '@/types/analytics'
-
-import WidgetPreviewModal from '../WidgetPreviewModal'
-import { WIDGET_FORM_DEFAULTS } from './constants'
 import {
   METRIC_TYPE_OPTIONS,
   OVERVIEW_WIDGET_OPTIONS,
@@ -44,6 +41,8 @@ import {
 } from '../DashboardForm/constants'
 import { useOverviewMetrics } from '../DashboardForm/useOverviewMetrics'
 import { useTabularMetrics } from '../DashboardForm/useTabularMetrics'
+import WidgetPreviewModal from '../WidgetPreviewModal'
+import { WIDGET_FORM_DEFAULTS } from './constants'
 
 const checkIsChartWidget = (
   widgetType?: WidgetType

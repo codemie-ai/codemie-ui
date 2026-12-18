@@ -14,25 +14,22 @@
 //
 
 import { cleanup, render, screen } from '@testing-library/react'
+import type { NodeProps } from '@xyflow/react'
 import { ReactFlowProvider } from '@xyflow/react'
+import type { ComponentType, ReactNode } from 'react'
 import { afterEach, describe, expect, it, vi } from 'vitest'
-
 import { NoteStateConfiguration, StateConfiguration } from '@/types/workflowEditor/configuration'
-
 import BaseNode from '../BaseNode'
+import DiffLegend from '../DiffLegend'
+import { DiffNodeWrapper } from '../DiffNodeWrapper'
 import {
   DIFF_BORDER_CLASS,
   DIFF_ITERATOR_SVG_CLASS,
   NODE_RENDER_MODE,
   NodeRenderContext,
 } from '../diffChromeContext'
-import DiffLegend from '../DiffLegend'
-import { DiffNodeWrapper } from '../DiffNodeWrapper'
 import { IteratorNode } from '../IteratorNode'
 import { NoteNode } from '../NoteNode'
-
-import type { NodeProps } from '@xyflow/react'
-import type { ComponentType, ReactNode } from 'react'
 
 // BaseNode → execution controls → MarkdownEditor → react-syntax-highlighter,
 // which crashes under this environment's ESM/CJS setup.

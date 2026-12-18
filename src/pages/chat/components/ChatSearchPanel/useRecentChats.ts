@@ -13,11 +13,11 @@
 // limitations under the License.
 //
 
-import { useMemo, useState, useEffect } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 
 import { TIME_PERIODS } from '@/constants/chats'
 import { recentChatsStore } from '@/store/recentChats'
-import { GroupedRecentChats, TimePeriod, RecentChat } from '@/types/chats'
+import { GroupedRecentChats, RecentChat, TimePeriod } from '@/types/chats'
 
 const getTimePeriod = (isoTimestamp: string): TimePeriod => {
   const timestamp = new Date(isoTimestamp).getTime()

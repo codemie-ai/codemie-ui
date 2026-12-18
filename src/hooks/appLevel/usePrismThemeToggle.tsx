@@ -23,10 +23,8 @@ const usePrismThemeToggle = () => {
   const togglePrismTheme = async (isDarkMode: boolean) => {
     try {
       const themeModule = isDarkMode
-        ? // eslint-disable-next-line import/no-unresolved
-          await import('prismjs/themes/prism-tomorrow.css?inline')
-        : // eslint-disable-next-line import/no-unresolved
-          await import('prismjs/themes/prism.css?inline')
+        ? await import('prismjs/themes/prism-tomorrow.css?inline')
+        : await import('prismjs/themes/prism.css?inline')
 
       const styleEl = document.createElement('style')
       styleEl.id = 'prism-theme'

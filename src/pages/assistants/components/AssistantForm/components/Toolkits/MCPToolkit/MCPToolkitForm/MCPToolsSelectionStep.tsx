@@ -13,7 +13,7 @@
 // limitations under the License.
 //
 
-import { useState, useEffect, useMemo, useRef, useCallback } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 
 import RefreshIcon from '@/assets/icons/refresh.svg?react'
 import Button from '@/components/Button'
@@ -24,7 +24,7 @@ import Spinner from '@/components/Spinner'
 import { ButtonSize, ButtonType, InfoWarningType } from '@/constants'
 import { useMCPAuthPrompt } from '@/hooks/useMCPAuthPrompt'
 import AssistantAuthGateRow from '@/pages/chat/components/AssistantAuthGate/AssistantAuthGateRow'
-import { assistantsStore } from '@/store'
+import { assistantsStore } from '@/store/assistants'
 import { Tool } from '@/types/entity/assistant'
 import { MCPServerRequest } from '@/types/entity/mcp'
 

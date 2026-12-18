@@ -22,11 +22,10 @@ import WorkflowExecutionStateControls from '@/pages/workflows/details/states/Wor
 import { WorkflowExecutionStatus } from '@/types/entity'
 import { cn } from '@/utils/utils'
 import type { NodeOutline } from '@/utils/workflowEditor/helpers/issueSeverity'
-
+import { ExecutionContext } from '../../details/hooks/useExecutionsContext'
 import { getNodeOutlineClass, getStatusBorderClass } from './common'
 import { DIFF_BORDER_CLASS, NODE_RENDER_MODE, useNodeRenderState } from './diffChromeContext'
 import NodeFindingsCount, { NodeFindings } from './NodeFindingsCount'
-import { ExecutionContext } from '../../details/hooks/useExecutionsContext'
 
 export interface BaseNodeProps {
   children: React.ReactNode

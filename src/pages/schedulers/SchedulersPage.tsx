@@ -27,11 +27,13 @@ import { DECIMAL_PAGINATION_OPTIONS } from '@/constants'
 import { IntegrationOption } from '@/constants/integration'
 import { useSearchParams } from '@/hooks/useSearchParams'
 import { useVueRouter } from '@/hooks/useVueRouter'
-import { userStore } from '@/store'
-import { Scheduler, schedulersStore, SchedulersQuery } from '@/store/schedulers'
+import { Scheduler, SchedulersQuery, schedulersStore } from '@/store/schedulers'
+import { userStore } from '@/store/user'
 import { ColumnDefinition } from '@/types/table'
 import toaster from '@/utils/toaster'
-
+import SchedulerFilters, { SchedulerFilterValues } from './SchedulerFilters'
+import SchedulerRowActions from './SchedulerRowActions'
+import SchedulerRunNowModal from './SchedulerRunNowModal'
 import {
   renderLastRun,
   renderLastRunStatus,
@@ -41,9 +43,6 @@ import {
   renderSchedulerSchedule,
   renderStatus,
 } from './schedulerCellRenderers'
-import SchedulerFilters, { SchedulerFilterValues } from './SchedulerFilters'
-import SchedulerRowActions from './SchedulerRowActions'
-import SchedulerRunNowModal from './SchedulerRunNowModal'
 
 const SchedulersPage = () => {
   const router = useVueRouter()

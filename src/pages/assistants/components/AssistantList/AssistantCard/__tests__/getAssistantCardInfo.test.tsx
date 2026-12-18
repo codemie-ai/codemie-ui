@@ -13,7 +13,7 @@
 // limitations under the License.
 //
 
-import { expect, describe, it, vi } from 'vitest'
+import { describe, expect, it, vi } from 'vitest'
 
 import { Assistant } from '@/types/entity/assistant'
 

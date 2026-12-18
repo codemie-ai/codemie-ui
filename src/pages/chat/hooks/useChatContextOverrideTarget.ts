@@ -19,14 +19,13 @@ import { useSnapshot } from 'valtio'
 import { INDEX_STATUSES } from '@/constants/dataSources'
 import { FEATURE_FLAGS } from '@/constants/featureFlags'
 import { useFeatureFlag } from '@/hooks/useFeatureFlags'
-import { assistantsStore } from '@/store'
+import { assistantsStore } from '@/store/assistants'
 import { chatsStore } from '@/store/chats'
 import { dataSourceStore } from '@/store/dataSources'
 import { Assistant } from '@/types/entity/assistant'
 import toaster from '@/utils/toaster'
-
-import { useChatContext } from './useChatContext'
 import { isMultiAssistantChat, resolveActiveAssistantId } from '../utils/resolveActiveAssistant'
+import { useChatContext } from './useChatContext'
 
 export type ChatContextOverrideTarget = {
   /**

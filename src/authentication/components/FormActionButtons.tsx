@@ -13,9 +13,8 @@
 // limitations under the License.
 //
 
-import Button from '@/components/Button'
-
 import type { ReactNode } from 'react'
+import Button from '@/components/Button'
 
 interface FormActionButtonsProps {
   isAppInitiatedAction?: boolean

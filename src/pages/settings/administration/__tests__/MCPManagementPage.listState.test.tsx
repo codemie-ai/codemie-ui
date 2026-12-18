@@ -14,7 +14,7 @@
 //
 
 import { act, fireEvent, render, screen } from '@testing-library/react'
-import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 import { MCP_SEARCH_DEBOUNCE_MS } from '@/constants/mcp'
 

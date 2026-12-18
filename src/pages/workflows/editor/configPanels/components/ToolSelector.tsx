@@ -13,7 +13,7 @@
 // limitations under the License.
 //
 
-import React, { useState, useEffect } from 'react'
+import React, { useEffect, useState } from 'react'
 
 import ConfigureSvg from '@/assets/icons/configure.svg?react'
 import CrossSvg from '@/assets/icons/cross.svg?react'
@@ -22,7 +22,7 @@ import Button from '@/components/Button'
 import Popup from '@/components/Popup'
 import { ButtonType } from '@/constants'
 import { useMcpEnabled } from '@/hooks/useFeatureFlags'
-import { AssistantFormContext } from '@/pages/assistants/components/AssistantForm/AssistantForm'
+import { AssistantFormContext } from '@/pages/assistants/components/AssistantForm/AssistantFormContext'
 import ToolsConfiguration from '@/pages/assistants/components/AssistantForm/components/Toolkits/ToolsConfiguration'
 import ToolkitIcon from '@/pages/assistants/components/ToolkitIcon'
 import { AssistantToolkit } from '@/types/entity/assistant'

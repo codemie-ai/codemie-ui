@@ -18,7 +18,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { GENERATION_CANCELLED_MESSAGE } from '@/constants/chats'
 import { isChatActiveWorkflowStatus } from '@/constants/workflows'
 import type { ChatRequest } from '@/types/chatGeneration'
-import type { Conversation, ChatMessage } from '@/types/entity/conversation'
+import type { ChatMessage, Conversation } from '@/types/entity/conversation'
 import { ThoughtAuthorType } from '@/types/entity/conversation'
 import type { MCPAuthGateServer } from '@/types/entity/mcpAuth'
 

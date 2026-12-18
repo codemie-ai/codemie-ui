@@ -13,13 +13,13 @@
 // limitations under the License.
 //
 
-import { renderHook, act } from '@testing-library/react'
-import { describe, it, expect, vi, beforeEach, Mock } from 'vitest'
+import { act, renderHook } from '@testing-library/react'
+import { beforeEach, describe, expect, it, Mock, vi } from 'vitest'
 
 import { filesStore } from '@/store/files'
 import { decodeFileName } from '@/utils/sandboxFileLink'
 
-import { FileMetadata, useFileUpload, FileUploadError, createFileMetadata } from '../useFileUpload'
+import { createFileMetadata, FileMetadata, FileUploadError, useFileUpload } from '../useFileUpload'
 
 vi.hoisted(() => vi.resetModules())
 
@@ -28,7 +28,7 @@ vi.mock('valtio', () => ({
   proxy: vi.fn(),
 }))
 
-vi.mock('@/store', () => ({
+vi.mock('@/store/user', () => ({
   userStore: {
     user: { userId: 'test-user' },
   },

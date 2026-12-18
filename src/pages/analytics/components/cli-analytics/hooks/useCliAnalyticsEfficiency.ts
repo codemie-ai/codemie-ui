@@ -21,9 +21,8 @@ import type {
   CliAnalyticsEfficiencyKPIs,
   CliAnalyticsSessionDepthBucket,
 } from '@/types/cliAnalytics'
-
+import { type CostState, getCostState } from '../costCompleteness'
 import { useCliAnalyticsSlice } from './useCliAnalyticsSlice'
-import { getCostState, type CostState } from '../costCompleteness'
 
 export interface UseCliAnalyticsEfficiencyResult {
   costState: CostState

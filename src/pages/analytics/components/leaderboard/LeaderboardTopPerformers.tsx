@@ -22,7 +22,7 @@ import { TabularMetricType, TabularResponse } from '@/types/analytics'
 
 import AnalyticsWidget from '../AnalyticsWidget'
 import { MEDAL_ICONS } from './constants'
-import { getTierConfig, getDimensionConfig, DimensionBar } from './helpers'
+import { DimensionBar, getDimensionConfig, getTierConfig } from './helpers'
 
 interface LeaderboardTopPerformersProps {
   snapshotId?: string

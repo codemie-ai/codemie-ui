@@ -14,7 +14,7 @@
 //
 
 import { renderHook } from '@testing-library/react'
-import { describe, it, expect, beforeEach } from 'vitest'
+import { beforeEach, describe, expect, it } from 'vitest'
 
 import { appInfoStore } from '@/store/appInfo'
 import { mockMobileLayout } from '@/test-utils/mobileLayout'

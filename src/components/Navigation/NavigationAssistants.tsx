@@ -17,7 +17,7 @@ import React, { useEffect, useState } from 'react'
 import { useSnapshot } from 'valtio'
 
 import DefaultIconPng from '@/assets/images/ai-avatar.png'
-import { ONBOARDING_ASSISTANT_SLUG, CHATBOT_ASSISTANT_SLUG } from '@/constants/assistants'
+import { CHATBOT_ASSISTANT_SLUG, ONBOARDING_ASSISTANT_SLUG } from '@/constants/assistants'
 import { useCoreAvailable, useFeatureFlag } from '@/hooks/useFeatureFlags'
 import { useVueRouter } from '@/hooks/useVueRouter'
 import { assistantsStore } from '@/store/assistants'

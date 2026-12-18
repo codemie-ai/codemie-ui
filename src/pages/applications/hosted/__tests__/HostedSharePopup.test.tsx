@@ -12,14 +12,13 @@
 // See the License for the specific language governing permissions and
 // limitations under the License.
 
-import { render, screen, fireEvent, waitFor, within } from '@testing-library/react'
-import { describe, it, expect, vi, beforeEach } from 'vitest'
+import { fireEvent, render, screen, waitFor, within } from '@testing-library/react'
+import { beforeEach, describe, expect, it, vi } from 'vitest'
 
 import { hostedApplicationsStore } from '@/store/hostedApplications'
 import type { HostedApplication, SuspensionRefused } from '@/types/entity/hostedApplication'
-
-import { hostedRoutes } from '../hostedRoutes'
 import HostedSharePopup from '../HostedSharePopup'
+import { hostedRoutes } from '../hostedRoutes'
 
 // What the server reports for a suspended application.
 const SUSPENDED_REFUSES: SuspensionRefused[] = ['activate', 'move', 'publish', 'share_on']

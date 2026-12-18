@@ -15,13 +15,13 @@
 
 import {
   FC,
-  useMemo,
-  useState,
-  useRef,
   KeyboardEvent,
+  ReactNode,
   useEffect,
   useLayoutEffect,
-  ReactNode,
+  useMemo,
+  useRef,
+  useState,
 } from 'react'
 import { useSnapshot } from 'valtio'
 
@@ -59,17 +59,17 @@ import { isResumableStop, parseStopPayload } from '@/utils/workflowStopPayload'
 
 import './ChatAiMessage.scss'
 
+import { messageFeatures } from '../../../hooks/useAssistantFeatures'
+import { useChatContext } from '../../../hooks/useChatContext'
+import { ChatIndexes } from '../ChatHistory'
+import ChatHistoryControls from '../ChatHistoryControls'
+import EditMessageModal from '../ChatUserMessage/EditMessageModal'
 import ChatA2uiBlock from './ChatA2uiBlock'
 import ChatAiAuthPrompt, { ChatAuthPrompt } from './ChatAiAuthPrompt'
 import ChatAiGeneratedFiles from './ChatAiGeneratedFiles'
 import ChatAiMessageActions from './ChatAiMessageActions'
-import ChatHistoryControls from '../ChatHistoryControls'
 import ThinkingLoader from './ThinkingLoader'
 import { createThoughtView } from './thoughtView'
-import { messageFeatures } from '../../../hooks/useAssistantFeatures'
-import { useChatContext } from '../../../hooks/useChatContext'
-import { ChatIndexes } from '../ChatHistory'
-import EditMessageModal from '../ChatUserMessage/EditMessageModal'
 
 interface ChatAiMessageProps {
   indexes: ChatIndexes

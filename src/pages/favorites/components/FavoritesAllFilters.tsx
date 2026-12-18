@@ -13,7 +13,7 @@
 // limitations under the License.
 //
 
-import React, { useState, useEffect, useCallback, useMemo } from 'react'
+import React, { useCallback, useEffect, useMemo, useState } from 'react'
 
 import Filters from '@/components/Filters'
 import UserFilter from '@/components/UserFilter'
@@ -24,7 +24,7 @@ import { useProjectOptions } from '@/hooks/useProjectOptions'
 import { userStore } from '@/store/user'
 import { FavoritesFilters } from '@/types/entity/favorites'
 import { FilterDefinition, FilterDefinitionType, FilterOption } from '@/types/filters'
-import { FILTER_ENTITY, checkEmptyFilters, getFilters, setFilters } from '@/utils/filters'
+import { checkEmptyFilters, FILTER_ENTITY, getFilters, setFilters } from '@/utils/filters'
 import { createdBy } from '@/utils/helpers'
 
 interface FavoritesAllFiltersProps {

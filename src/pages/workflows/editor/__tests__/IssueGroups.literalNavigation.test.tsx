@@ -35,7 +35,7 @@ import IssueGroups, { groupIssues } from '../IssueGroups'
  */
 
 declare global {
-  // eslint-disable-next-line no-var, vars-on-top
+  // biome-ignore lint/style/useVarsOnTop: declare global needs var
   var __injected: number | undefined
 }
 

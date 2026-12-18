@@ -15,7 +15,7 @@
 
 import { act, render, screen } from '@testing-library/react'
 import { createRef } from 'react'
-import { describe, it, expect, vi } from 'vitest'
+import { describe, expect, it, vi } from 'vitest'
 
 import { filesStore } from '@/store/files'
 import { WORKFLOW_ICON_HINT } from '@/utils/iconUrl'

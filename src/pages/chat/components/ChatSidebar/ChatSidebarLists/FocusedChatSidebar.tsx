@@ -16,29 +16,27 @@
 import { FC, ReactNode, useCallback, useEffect, useRef, useState } from 'react'
 
 import { ChatListDensity } from '@/store/chatViewSettings'
-
+import ChatList from '../ChatList/ChatList'
+import { ChatListItemActions, RegisterChatElement } from '../ChatList/ChatListItem'
 import ChatSidebarAccordion from './ChatSidebarAccordion'
+import type {
+  FocusedChatSidebarAggregate,
+  FocusedChatSidebarViewModel,
+} from './chatSidebarListsHelpers'
+import FocusedConversationSections from './FocusedConversationSections'
+import FocusedGroupList from './FocusedGroupList'
+import FocusedViewHeader from './FocusedViewHeader'
+import type { FocusedView } from './focusedChatSidebarHelpers'
 import {
   createEmptyAssistantChat,
   getChatDisplayName,
   getFocusedViewKey,
 } from './focusedChatSidebarHelpers'
-import FocusedConversationSections from './FocusedConversationSections'
-import FocusedGroupList from './FocusedGroupList'
-import FocusedViewHeader from './FocusedViewHeader'
 import {
   getPersistedSidebarSections,
   setPersistedSidebarSection,
   useResyncPersistedSidebarSections,
 } from './useChatSidebarSectionPersistence'
-import ChatList from '../ChatList/ChatList'
-import { ChatListItemActions, RegisterChatElement } from '../ChatList/ChatListItem'
-
-import type {
-  FocusedChatSidebarAggregate,
-  FocusedChatSidebarViewModel,
-} from './chatSidebarListsHelpers'
-import type { FocusedView } from './focusedChatSidebarHelpers'
 
 interface FocusedChatSidebarProps {
   view: FocusedView

@@ -14,11 +14,11 @@
 //
 
 import { act, renderHook, waitFor } from '@testing-library/react'
-import { describe, it, expect, vi, beforeEach } from 'vitest'
+import { beforeEach, describe, expect, it, vi } from 'vitest'
 
 import { cliAnalyticsStore } from '@/store/cliAnalytics'
-import { TimePeriod } from '@/types/analytics'
 import type { AnalyticsQueryParams } from '@/types/analytics'
+import { TimePeriod } from '@/types/analytics'
 import type { SessionRow } from '@/types/cliAnalytics'
 
 import { useCliAnalyticsSessions } from '../useCliAnalyticsSessions'

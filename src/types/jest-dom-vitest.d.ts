@@ -19,7 +19,6 @@ import type { TestingLibraryMatchers } from '@testing-library/jest-dom/matchers'
 
 declare module 'vitest' {
   // Type parameters must match Vitest's own declaration exactly
-  // eslint-disable-next-line @typescript-eslint/no-empty-object-type, @typescript-eslint/no-unused-vars
   interface Matchers<R extends void | Promise<void> = void | Promise<void>, T = unknown>
     extends TestingLibraryMatchers<unknown, R> {}
 }

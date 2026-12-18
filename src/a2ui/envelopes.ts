@@ -100,7 +100,7 @@ export function findModalTriggerIds(
   for (const envelope of envelopes ?? []) {
     const update = (envelope as Record<string, unknown>)[UPDATE_COMPONENTS]
     if (!update || typeof update !== 'object') continue
-    const {components} = (update as { components?: unknown })
+    const { components } = update as { components?: unknown }
     if (!Array.isArray(components)) continue
     for (const component of components) {
       if (!component || typeof component !== 'object') continue
@@ -128,7 +128,6 @@ export function toPlainJson<T>(value: T): T {
   return JSON.parse(JSON.stringify(value)) as T
 }
 
-
 /**
  * Brings agent-authored envelopes in line with the catalog before the renderer sees them.
  *
@@ -154,12 +153,14 @@ export function normalizeToCatalog(envelopes: readonly A2uiEnvelope[]): A2uiEnve
 
       if (component.component === 'TextField' || component.component === 'DateTimeInput') {
         // The number variant is excluded: there, empty genuinely means "no number yet".
-        if (segments.length && component.variant !== 'number') bindings.push({ kind: 'text', segments })
+        if (segments.length && component.variant !== 'number')
+          bindings.push({ kind: 'text', segments })
         return component
       }
       if (component.component !== 'ChoicePicker') return component
 
-      const variant = typeof component.variant === 'string' ? component.variant : 'mutuallyExclusive'
+      const variant =
+        typeof component.variant === 'string' ? component.variant : 'mutuallyExclusive'
       if (segments.length) {
         bindings.push({
           kind: 'choice',
@@ -287,7 +288,9 @@ function seedDataModel(
       value = writeAt(value, binding.segments, selection)
       touched = true
     }
-    return touched ? ({ ...envelope, [UPDATE_DATA_MODEL]: { ...update, value } } as A2uiEnvelope) : envelope
+    return touched
+      ? ({ ...envelope, [UPDATE_DATA_MODEL]: { ...update, value } } as A2uiEnvelope)
+      : envelope
   })
 
   const missing = [...bindingsBySurface].filter(

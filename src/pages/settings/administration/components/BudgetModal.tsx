@@ -154,7 +154,7 @@ const BudgetModal: FC<BudgetModalProps> = ({ visible, budget, onHide, onSubmit }
       autoNameRef.current = autoName
       setValue('name', autoName, { shouldValidate: false, shouldDirty: false })
     }
-  }, [categoryValue, isEdit, visible]) // eslint-disable-line react-hooks/exhaustive-deps
+  }, [categoryValue, isEdit, visible])
 
   const handleFormSubmit: SubmitHandler<BudgetFormValues> = async (data) => {
     await onSubmit({

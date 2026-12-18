@@ -15,13 +15,13 @@
 
 import { fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import { MemoryRouter } from 'react-router'
-import { describe, expect, it, vi, beforeEach } from 'vitest'
+import { beforeEach, describe, expect, it, vi } from 'vitest'
 
 import { DEFAULT_DATE_FORMAT_ID } from '@/constants/dateFormats'
 import { marketplaceManagementStore } from '@/store/marketplaceManagement'
 // setupTests replaces useNavigate() with this shared spy.
+import { navigate } from '@/test-utils/_mock-state'
 import { overviewFixture } from '@/test-utils/fixtures/marketplace'
-import { navigate } from '@/test-utils/integration'
 import { setDateFormat } from '@/utils/dateFormatPreference'
 
 import MarketplaceOverviewPage, { GATE_COLUMNS } from '../MarketplaceOverviewPage'

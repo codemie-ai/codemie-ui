@@ -13,5 +13,5 @@
 // limitations under the License.
 //
 
-export { default, isNavigationDivider } from './NavigationMore'
 export type { NavigationDivider, NavigationItem, NavigationMenuItem } from './NavigationMore'
+export { default, isNavigationDivider } from './NavigationMore'

@@ -13,7 +13,7 @@
 // limitations under the License.
 //
 
-import { useState, useCallback, useEffect, useMemo } from 'react'
+import { useCallback, useEffect, useMemo, useState } from 'react'
 
 import { SKILL_FILTER_INITIAL_STATE } from '@/constants/skills'
 import { useMcpEnabled } from '@/hooks/useFeatureFlags'

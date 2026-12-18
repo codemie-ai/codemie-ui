@@ -13,7 +13,7 @@
 // limitations under the License.
 //
 
-import { FC, useState, useCallback } from 'react'
+import { FC, useCallback, useState } from 'react'
 
 import ClipboardSvg from '@/assets/icons/clipboard.svg?react'
 import ConnectionSvg from '@/assets/icons/connection.svg?react'

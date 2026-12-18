@@ -21,9 +21,9 @@
  */
 
 import {
-  WorkflowConfiguration,
   StateConfiguration,
   StateMeta,
+  WorkflowConfiguration,
 } from '@/types/workflowEditor/configuration'
 import type { ActionResult } from '@/utils/workflowEditor/actions'
 import { isExecutionState, isNoteState } from '@/utils/workflowEditor/helpers/states'

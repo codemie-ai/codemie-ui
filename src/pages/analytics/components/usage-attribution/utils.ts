@@ -189,6 +189,5 @@ export const useUaColors = (): UaColors => {
         ),
     }
     // `appearance` covers custom theme presets.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [theme, appearance])
 }

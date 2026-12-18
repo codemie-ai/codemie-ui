@@ -158,12 +158,12 @@ export type CheckerStatus = (typeof CHECKER_STATUSES)[keyof typeof CHECKER_STATU
 export { INDEX_TYPES } from '@/constants/dataSources'
 export { FEATURE_FLAGS, type FeatureFlag } from '@/constants/featureFlags'
 export {
-  WORKSPACE_OLD_RUNTIME_TEXT,
   WORKSPACE_FILE_REFUSED_TEXT,
-  workspaceSizeLimitText,
-  workspaceSyncLimitText,
+  WORKSPACE_OLD_RUNTIME_TEXT,
   workspaceRecordRefusalText,
   workspaceSendRefusalText,
+  workspaceSizeLimitText,
+  workspaceSyncLimitText,
 } from '@/constants/workspaceRefusals'
 
 export enum InfoWarningType {

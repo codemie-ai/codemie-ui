@@ -23,7 +23,7 @@ import NavigationMore from '@/components/NavigationMore/NavigationMore'
 import { AvatarType } from '@/constants/avatar'
 import { useVueRouter } from '@/hooks/useVueRouter'
 import { chatsStore } from '@/store/chats'
-import { workflowsStore, MAX_RECENT_WORKFLOWS } from '@/store/workflows'
+import { MAX_RECENT_WORKFLOWS, workflowsStore } from '@/store/workflows'
 
 import ChatsSidebarSection from './ChatSidebarSection'
 

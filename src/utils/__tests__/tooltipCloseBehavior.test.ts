@@ -16,9 +16,9 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 import {
+  type GlobalTooltipHandle,
   setupTooltipCloseBehavior,
   USER_SCROLL_INTENT_WINDOW_MS,
-  type GlobalTooltipHandle,
 } from '@/utils/tooltipCloseBehavior'
 
 const createHandle = (activeAnchor: HTMLElement | null, isOpen = true): GlobalTooltipHandle => ({

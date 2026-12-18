@@ -13,12 +13,12 @@
 // limitations under the License.
 //
 
-import { useState, useEffect, useCallback, useRef } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 
 import {
+  BUDGET_CATEGORY_OPTIONS,
   BudgetCategory,
   BudgetCategoryFilter,
-  BUDGET_CATEGORY_OPTIONS,
 } from '@/types/entity/budget'
 import { AiAttributionFilter } from '@/types/entity/project'
 import type { SortState } from '@/types/table'

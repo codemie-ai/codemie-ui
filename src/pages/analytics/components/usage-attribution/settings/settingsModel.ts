@@ -21,8 +21,8 @@
 import type {
   UaOwnerRule,
   UaSettingSpec,
-  UaSettingValue,
   UaSettingsSchema,
+  UaSettingValue,
   UaTier,
 } from '@/types/usageAttribution'
 

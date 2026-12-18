@@ -15,7 +15,7 @@
 
 import { FC, ReactNode } from 'react'
 
-import { Section, SectionCode, SECTION_LABELS } from '../types'
+import { SECTION_LABELS, Section, SectionCode } from '../types'
 import { ReleaseNotesItem } from './ReleaseNotesItem'
 
 interface ReleaseNotesSectionProps {

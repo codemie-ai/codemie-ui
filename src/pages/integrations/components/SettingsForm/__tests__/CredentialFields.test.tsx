@@ -17,7 +17,7 @@ import { render, screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { useState } from 'react'
 import { useForm } from 'react-hook-form'
-import { describe, it, expect, vi } from 'vitest'
+import { describe, expect, it, vi } from 'vitest'
 import * as Yup from 'yup'
 
 import { CredentialComponentType, CredentialFieldConfig } from '@/types/settingsUI'

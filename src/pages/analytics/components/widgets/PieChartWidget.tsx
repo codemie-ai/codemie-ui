@@ -13,18 +13,18 @@
 // limitations under the License.
 //
 
-import { Chart as ChartJS, ArcElement, Tooltip, Legend, ChartOptions } from 'chart.js'
+import { ArcElement, Chart as ChartJS, ChartOptions, Legend, Tooltip } from 'chart.js'
 import ChartDataLabels from 'chartjs-plugin-datalabels'
-import { FC, useEffect, useState, useMemo, ReactNode } from 'react'
+import { FC, ReactNode, useEffect, useMemo, useState } from 'react'
 import { Pie } from 'react-chartjs-2'
 import { useSnapshot } from 'valtio'
 
 import { analyticsStore } from '@/store/analytics'
 import type {
-  TabularMetricType,
-  TabularResponse,
   MetricFormat,
   PaginatedQueryParams,
+  TabularMetricType,
+  TabularResponse,
 } from '@/types/analytics'
 import { formatMetricValue } from '@/utils/analyticsFormatters'
 import { generateChartColors } from '@/utils/chartColors'

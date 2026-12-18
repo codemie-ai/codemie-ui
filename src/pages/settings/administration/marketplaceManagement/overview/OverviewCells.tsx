@@ -18,9 +18,8 @@ import { useNavigate } from 'react-router'
 import ReasonChip from '@/pages/settings/administration/marketplaceManagement/components/ReasonChip'
 import SeverityChip from '@/pages/settings/administration/marketplaceManagement/components/SeverityChip'
 import type { FacetCountWithUsers } from '@/types/generated/marketplaceManagement'
-
-import { checkLabel, CLEANUP_BASE } from './overviewColumns'
 import { ALL_BUCKETS } from '../hooks/useMarketplaceFilters'
+import { CLEANUP_BASE, checkLabel } from './overviewColumns'
 
 export type ReasonItem = { reason: string; count: number }
 export type GateItem = { rule: string; severity: string; count: number }

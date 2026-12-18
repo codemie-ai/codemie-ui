@@ -20,7 +20,7 @@
  * All functions are pure - they do not mutate inputs.
  */
 
-import { StateConfiguration, NextState } from '@/types/workflowEditor/configuration'
+import { NextState, StateConfiguration } from '@/types/workflowEditor/configuration'
 
 import { getStateNext } from './stateRelations'
 import { isMetaState } from './stateTypeCheckers'

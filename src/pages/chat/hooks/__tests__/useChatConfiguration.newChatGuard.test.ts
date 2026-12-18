@@ -14,7 +14,7 @@
 //
 
 import { renderHook } from '@testing-library/react'
-import { describe, it, expect, vi, beforeEach } from 'vitest'
+import { beforeEach, describe, expect, it, vi } from 'vitest'
 
 import storage from '@/utils/storage'
 
@@ -23,7 +23,7 @@ import { useChatConfiguration } from '../useChatConfiguration'
 vi.mock('@/utils/storage', () => ({
   default: { put: vi.fn(), get: vi.fn(() => []), getObject: vi.fn(() => ({})), remove: vi.fn() },
 }))
-vi.mock('@/store', () => ({ assistantsStore: { getAssistant: vi.fn() } }))
+vi.mock('@/store/assistants', () => ({ assistantsStore: { getAssistant: vi.fn() } }))
 const mockChatsStore = vi.hoisted(() => ({ currentChat: { id: '', history: [] as unknown[] } }))
 vi.mock('@/store/chats', () => ({ chatsStore: mockChatsStore }))
 vi.mock('@/store/user', () => ({ userStore: { user: { userId: 'user-1' } } }))

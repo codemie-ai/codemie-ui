@@ -19,7 +19,7 @@ import ConfigureSvg from '@/assets/icons/configure.svg?react'
 import Button from '@/components/Button'
 import Popup from '@/components/Popup'
 import { ButtonType } from '@/constants'
-import { AssistantFormContext } from '@/pages/assistants/components/AssistantForm/AssistantForm'
+import { AssistantFormContext } from '@/pages/assistants/components/AssistantForm/AssistantFormContext'
 import ToolsConfiguration, {
   SECTION,
 } from '@/pages/assistants/components/AssistantForm/components/Toolkits/ToolsConfiguration'
@@ -117,7 +117,6 @@ const ScriptToolAccessEditor: FC<ScriptToolAccessEditorProps> = ({
       ) : (
         <ul className="flex flex-col gap-1 text-sm text-text-secondary">
           {value.map((item, index) => (
-            // eslint-disable-next-line react/no-array-index-key -- a duplicate name is possible until the backend rejects it
             <li key={`${item.name}-${index}`}>
               <span className="font-medium text-text-primary">{item.name}</span>
               {item.integration_alias && (

@@ -33,7 +33,7 @@ export function useDebouncedApply<T>(value: T, delay: number, apply: () => void)
       previousValueRef.current = value
     }, delay)
 
-    // eslint-disable-next-line consistent-return
+    // biome-ignore lint/nursery/noMixedReturns: the effect returns a cleanup only on some paths
     return () => {
       if (timeoutRef.current) {
         clearTimeout(timeoutRef.current)

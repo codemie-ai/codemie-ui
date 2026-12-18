@@ -21,7 +21,7 @@
  * indicating a loop back in the workflow.
  */
 
-import { WorkflowNode, WorkflowEdge } from '@/types/workflowEditor/base'
+import { WorkflowEdge, WorkflowNode } from '@/types/workflowEditor/base'
 import { EDGE_TYPES } from '@/utils/workflowEditor/constants'
 
 /**

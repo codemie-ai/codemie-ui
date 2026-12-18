@@ -13,10 +13,10 @@
 // limitations under the License.
 //
 
+export { default as AwsAgentCoreRuntimeDetailPage } from './agentCoreRuntimes/AwsAgentCoreRuntimeDetailPage'
+export { default as AwsAgentCoreRuntimesListPage } from './agentCoreRuntimes/AwsAgentCoreRuntimesListPage'
+export { default as AwsAgentCoreRuntimesSettingsPage } from './agentCoreRuntimes/AwsAgentCoreRuntimesSettingsPage'
 export { default as AwsAssistantsPage } from './assistants/AwsAssistantsPage'
-export { default as AwsWorkflowsPage } from './workflows/AwsWorkflowsPage'
 export { default as AwsDataSourcesPage } from './dataSources/AwsDataSourcesPage'
 export { default as AwsGuardrailsPage } from './guardrails/AwsGuardrailsPage'
-export { default as AwsAgentCoreRuntimesSettingsPage } from './agentCoreRuntimes/AwsAgentCoreRuntimesSettingsPage'
-export { default as AwsAgentCoreRuntimesListPage } from './agentCoreRuntimes/AwsAgentCoreRuntimesListPage'
-export { default as AwsAgentCoreRuntimeDetailPage } from './agentCoreRuntimes/AwsAgentCoreRuntimeDetailPage'
+export { default as AwsWorkflowsPage } from './workflows/AwsWorkflowsPage'

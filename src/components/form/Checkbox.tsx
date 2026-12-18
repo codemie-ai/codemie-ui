@@ -13,7 +13,7 @@
 // limitations under the License.
 //
 
-import { Checkbox as PrimeCheckbox, CheckboxPassThroughOptions } from 'primereact/checkbox'
+import { CheckboxPassThroughOptions, Checkbox as PrimeCheckbox } from 'primereact/checkbox'
 import { forwardRef, ReactNode, useId } from 'react'
 
 import CheckedIcon from '@/assets/icons/check-18.svg?react'

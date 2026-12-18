@@ -13,7 +13,7 @@
 // limitations under the License.
 //
 
-import React, { useState, useEffect } from 'react'
+import React, { useEffect, useState } from 'react'
 
 import Autocomplete from '@/components/form/Autocomplete'
 import { Checkbox } from '@/components/form/Checkbox'

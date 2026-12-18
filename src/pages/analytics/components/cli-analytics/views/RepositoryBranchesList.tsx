@@ -28,8 +28,8 @@ import { DefinitionTypes } from '@/types/table'
 
 import AnalyticsWidget from '../../AnalyticsWidget'
 import { buildRepoMetrics, formatLines, linesTitle } from '../format'
-import ExtendedSessionsModal from './ExtendedSessionsModal'
 import { useCliAnalyticsBranches } from '../hooks/useCliAnalyticsBranches'
+import ExtendedSessionsModal from './ExtendedSessionsModal'
 
 const right = (value: number | null) => (
   <div className="text-right" title={linesTitle(value)}>

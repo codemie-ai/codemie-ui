@@ -14,9 +14,8 @@
 //
 
 import React from 'react'
-
-import EyeOffSvg from '@/assets/icons/eye-off.svg?react'
 import EyeSvg from '@/assets/icons/eye.svg?react'
+import EyeOffSvg from '@/assets/icons/eye-off.svg?react'
 import { cn } from '@/utils/utils'
 
 interface PasswordToggleButtonProps {

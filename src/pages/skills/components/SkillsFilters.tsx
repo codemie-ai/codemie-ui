@@ -13,7 +13,7 @@
 // limitations under the License.
 //
 
-import React, { useState, useEffect, useCallback, useMemo } from 'react'
+import React, { useCallback, useEffect, useMemo, useState } from 'react'
 
 import Filters from '@/components/Filters'
 import UserFilter from '@/components/UserFilter'

@@ -19,11 +19,10 @@ import { useSnapshot } from 'valtio'
 
 import Tabs, { Tab } from '@/components/Tabs/Tabs'
 import { analyticsStore } from '@/store/analytics'
-import { AnalyticsQueryParams, AnalyticsDashboard } from '@/types/analytics'
-
-import CliAnalyticsTab from './cli-analytics/CliAnalyticsTab'
+import { AnalyticsDashboard, AnalyticsQueryParams } from '@/types/analytics'
 import CLIInsightsTab from './CLIInsightsTab'
 import CustomDashboard from './CustomDashboard'
+import CliAnalyticsTab from './cli-analytics/CliAnalyticsTab'
 import InfoNotice from './InfoNotice'
 import InsightsTab from './InsightsTab'
 import LeaderboardTab from './leaderboard/LeaderboardTab'

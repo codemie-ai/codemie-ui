@@ -21,7 +21,7 @@ import AIFieldSvg from '@/assets/icons/ai-field.svg?react'
 import InfoBox from '@/components/form/InfoBox'
 import MultiSelect from '@/components/form/MultiSelect'
 import { useIsTruncated } from '@/hooks/useIsTruncated'
-import { assistantsStore } from '@/store'
+import { assistantsStore } from '@/store/assistants'
 
 const MAX_CATEGORIES = 3
 
@@ -33,6 +33,33 @@ interface MarketplaceCategoriesProps {
   required?: boolean
   /** False when the caller loads the category list itself. */
   loadOnMount?: boolean
+}
+
+interface CategoryOptionProps {
+  label: string
+  description: string
+}
+
+const CategoryOption = ({ label, description }: CategoryOptionProps) => {
+  const optionEl = useRef<HTMLParagraphElement>(null)
+  const isTruncated = useIsTruncated(optionEl)
+
+  return (
+    <div className="flex flex-col">
+      <div className="text-sm font-medium">{label}</div>
+      {description && (
+        <p
+          ref={optionEl}
+          data-tooltip-id="react-tooltip"
+          data-tooltip-class-name="max-w-2xl"
+          data-tooltip-content={isTruncated ? description : ''}
+          className="text-xs text-text-quaternary mt-0.5 truncate"
+        >
+          {description}
+        </p>
+      )}
+    </div>
+  )
 }
 
 const MarketplaceCategories = forwardRef<PrimeMultiselect, MarketplaceCategoriesProps>(
@@ -75,7 +102,7 @@ const MarketplaceCategories = forwardRef<PrimeMultiselect, MarketplaceCategories
       const fetchData = async () => {
         try {
           await getAssistantCategories()
-        } catch (err) {
+        } catch {
           console.error('Failed to load categories')
         } finally {
           setIsLoading(false)
@@ -84,28 +111,6 @@ const MarketplaceCategories = forwardRef<PrimeMultiselect, MarketplaceCategories
 
       fetchData()
     }, [])
-
-    const CategoryOption = (option: Option) => {
-      const optionEl = useRef<HTMLParagraphElement>(null)
-      const isTruncated = useIsTruncated(optionEl)
-
-      return (
-        <div className="flex flex-col">
-          <div className="text-sm font-medium">{option.label}</div>
-          {option.description && (
-            <p
-              ref={optionEl}
-              data-tooltip-id="react-tooltip"
-              data-tooltip-class-name="max-w-2xl"
-              data-tooltip-content={isTruncated ? option.description : ''}
-              className="text-xs text-text-quaternary mt-0.5 truncate"
-            >
-              {option.description}
-            </p>
-          )}
-        </div>
-      )
-    }
 
     return (
       <div className="flex flex-col gap-y-3">
@@ -128,7 +133,7 @@ const MarketplaceCategories = forwardRef<PrimeMultiselect, MarketplaceCategories
           required={required}
           loading={isLoading}
           onChange={(e) => handleChange(e.value)}
-          renderOption={(option) => CategoryOption(option as Option)}
+          renderOption={(option) => <CategoryOption {...(option as Option)} />}
         />
         <InfoBox>Choose up to 3 categories that describe your assistant&apos;s use case.</InfoBox>
       </div>

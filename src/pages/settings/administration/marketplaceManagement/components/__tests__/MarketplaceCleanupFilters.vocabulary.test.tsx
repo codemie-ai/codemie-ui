@@ -31,8 +31,8 @@ import type { CleanupReason } from '@/types/generated/marketplaceManagement'
 
 import { USAGE_TIERS } from '../../filterVocabulary'
 import MarketplaceCleanupFilters, {
-  TIER_OPTIONS,
   type CleanupFilterState,
+  TIER_OPTIONS,
 } from '../MarketplaceCleanupFilters'
 import { reasonLabel } from '../ReasonChip'
 

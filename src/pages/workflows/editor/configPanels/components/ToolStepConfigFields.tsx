@@ -18,10 +18,8 @@ import YamlEditor from '@/components/form/YamlEditor/YamlEditor'
 import { AssistantToolkit, ToolStepConfigItem } from '@/types/entity/assistant'
 import { Setting } from '@/types/entity/setting'
 import { toScriptToolAccess } from '@/utils/workflowEditor/scriptToolAccess'
-
-import ScriptToolAccessEditor from './ScriptToolAccessEditor'
-
 import type { GetIssueField } from '../../hooks/useWorkflowFieldIssues'
+import ScriptToolAccessEditor from './ScriptToolAccessEditor'
 
 export const TOOL_INTEGRATION_PICKER = 'tool_integration_picker'
 

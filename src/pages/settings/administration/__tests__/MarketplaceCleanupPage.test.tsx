@@ -16,7 +16,7 @@
 import { fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import { FC, ReactNode } from 'react'
 import { MemoryRouter, Route, Routes } from 'react-router'
-import { describe, expect, it, vi, beforeEach } from 'vitest'
+import { beforeEach, describe, expect, it, vi } from 'vitest'
 
 import { marketplaceManagementStore } from '@/store/marketplaceManagement'
 import { userStore } from '@/store/user'

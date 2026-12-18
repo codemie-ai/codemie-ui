@@ -13,7 +13,7 @@
 // limitations under the License.
 //
 
-import { useState, useRef } from 'react'
+import { useRef, useState } from 'react'
 
 import Popup from '@/components/Popup'
 import { userSettingsStore } from '@/store/userSettings'
@@ -52,7 +52,7 @@ const NewIntegrationPopup: React.FC<NewIntegrationPopupProps> = ({
       toaster.info('Integration created successfully')
       await onSuccess(created?.id)
       onHide()
-    } catch (error) {
+    } catch {
       toaster.error('Failed to create integration')
     } finally {
       setIsSubmitting(false)

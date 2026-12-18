@@ -26,10 +26,10 @@ import { useUaQuery } from '../hooks/useUaQuery'
 import { projectFacts } from '../tables/SharedProjectsTable'
 import { LocalTable, UaColumn } from '../tables/UaTable'
 import { formatMoney, formatNumber } from '../utils'
-import { AgentsTable, AssetsTable, ModalBody, Section, ShowingNote } from './ModalParts'
 import { CategoryBadge, Pill } from '../widgets/Badges'
 import { ModelsDonut } from '../widgets/Charts'
 import Tile from '../widgets/Tile'
+import { AgentsTable, AssetsTable, ModalBody, Section, ShowingNote } from './ModalParts'
 
 interface Props {
   project: string

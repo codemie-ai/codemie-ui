@@ -13,10 +13,9 @@
 // limitations under the License.
 //
 
-import type { WorkflowExecutionStatus } from '@/types/entity'
-
-import type { StatusMap } from './common'
 import type { Edge } from '@xyflow/react'
+import type { WorkflowExecutionStatus } from '@/types/entity'
+import type { StatusMap } from './common'
 
 type BuildEdgesStatusMapParams = {
   edges: Edge[]

@@ -21,8 +21,8 @@ import { WorkflowIssue } from '@/types/entity'
 
 import {
   CONTRACT_ERROR_TYPE,
-  parseContractOutcome,
   ParsedContractOutcome,
+  parseContractOutcome,
 } from './contractProtocol'
 
 export interface WorkflowValidationError {

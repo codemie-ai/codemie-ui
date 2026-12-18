@@ -137,7 +137,7 @@ describe('settings model — a shared settings link', () => {
       expect(Object.keys(overrides)).toEqual(['sharedProjectThresholdPer30Days'])
       expect(Object.getPrototypeOf(overrides)).toBe(Object.prototype)
       expect(({} as Record<string, unknown>).polluted).toBeUndefined()
-      expect(Object.prototype.hasOwnProperty.call(Object.prototype, 'polluted')).toBe(false)
+      expect(Object.hasOwn(Object.prototype, 'polluted')).toBe(false)
     }
   )
 

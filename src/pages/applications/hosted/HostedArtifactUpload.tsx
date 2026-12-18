@@ -18,9 +18,9 @@ import { useSnapshot } from 'valtio'
 import FilesDropzone from '@/components/form/FilesDropzone'
 import { hostedApplicationsStore as store } from '@/store/hostedApplications'
 import {
+  type HostedUploadLimits,
   hostedArtifactKind,
   hostedUploadLimits,
-  type HostedUploadLimits,
 } from '@/store/utils/hostedApplicationUpload'
 
 import { formatBytes } from './hostedVersionStatus'

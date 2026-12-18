@@ -13,7 +13,7 @@
 // limitations under the License.
 //
 
-import { FC, useMemo, useCallback, useEffect, useRef, useState } from 'react'
+import { FC, useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { useSnapshot } from 'valtio'
 
 import Cross18Svg from '@/assets/icons/cross.svg?react'
@@ -33,14 +33,14 @@ import NavigationMore, { NavigationItem } from '@/components/NavigationMore/Navi
 import Table from '@/components/Table'
 import {
   ButtonSize,
-  DECIMAL_PAGINATION_OPTIONS,
   ButtonType,
+  DECIMAL_PAGINATION_OPTIONS,
   FEATURE_FLAGS,
   InfoWarningType,
 } from '@/constants'
 import { PROJECTS_MANAGEMENT_MEMBERS } from '@/constants/routes'
 import { useDebouncedApply } from '@/hooks/useDebounceApply'
-import { useFeatureFlag, useBudgetManagementEnabled } from '@/hooks/useFeatureFlags'
+import { useBudgetManagementEnabled, useFeatureFlag } from '@/hooks/useFeatureFlags'
 import { useVueRouter } from '@/hooks/useVueRouter'
 import BudgetSpendCell from '@/pages/settings/administration/components/BudgetSpendCell'
 import NameLinkCell from '@/pages/settings/administration/components/NameLinkCell'
@@ -49,7 +49,7 @@ import SettingsLayout from '@/pages/settings/components/SettingsLayout'
 import { appInfoStore } from '@/store/appInfo'
 import { projectsStore } from '@/store/projects'
 import { userStore } from '@/store/user'
-import { BudgetCategoryFilter, BUDGET_CATEGORY_OPTIONS } from '@/types/entity/budget'
+import { BUDGET_CATEGORY_OPTIONS, BudgetCategoryFilter } from '@/types/entity/budget'
 import { AiAttributionFilter, Project, ProjectCounters, ProjectType } from '@/types/entity/project'
 import { ProjectDetail } from '@/types/entity/projectManagement'
 import { ColumnDefinition, DefinitionTypes, SortState } from '@/types/table'

@@ -14,7 +14,7 @@
 //
 import { act, render } from '@testing-library/react'
 import { createRef } from 'react'
-import { afterEach, beforeEach, describe, it, expect, vi } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 import { filesStore } from '@/store/files'
 

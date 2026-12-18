@@ -14,7 +14,7 @@
 //
 
 import React from 'react'
-import { Controller, Control } from 'react-hook-form'
+import { Control, Controller } from 'react-hook-form'
 
 import Input from '@/components/form/Input'
 import Textarea from '@/components/form/Textarea'

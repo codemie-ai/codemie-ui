@@ -23,8 +23,8 @@
 export { isValidConnection } from './connectionValidator'
 export { isBackwardsConnection, markBackwardsConnections } from './detectBackwardsEdges'
 export {
-  findEntryState,
   findConnectedEntryState,
+  findEntryState,
   findOrphanedStates,
   markConnectedStates,
   markStatesConnectedFrom,

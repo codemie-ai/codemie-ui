@@ -14,9 +14,8 @@
 //
 
 import { FC } from 'react'
-
-import HelpItem from './HelpItem'
 import { HelpItemType } from '../HelpPage'
+import HelpItem from './HelpItem'
 
 interface HelpSectionProps {
   title: string
@@ -35,6 +34,7 @@ const HelpSection: FC<HelpSectionProps> = ({ title, description, items, ...rest 
         <p className="text-xs text-text-quaternary min-h-4">{description || ''}</p>
       </div>
       <ul // NOSONAR: Tailwind preflight sets list-style:none on ul, which strips the implicit list role in Safari/VoiceOver
+        // biome-ignore lint/a11y/noRedundantRoles: Tailwind list-none strips the implicit list role in Safari/VoiceOver
         role="list"
         className="flex flex-col gap-2"
       >

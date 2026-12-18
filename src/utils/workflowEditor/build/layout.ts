@@ -7,12 +7,12 @@
 
 import dagre from 'dagre'
 
-import { WorkflowNode, WorkflowEdge } from '@/types/workflowEditor/base'
+import { WorkflowEdge, WorkflowNode } from '@/types/workflowEditor/base'
 import {
-  getNodeDimensions,
   calculateIteratorBoundingBox,
-  isIteratorNode,
-  isChildNode
+  getNodeDimensions,
+  isChildNode, 
+  isIteratorNode
 } from '@/utils/workflowEditor/helpers/nodes'
 
 import { LAYOUT } from './constants'

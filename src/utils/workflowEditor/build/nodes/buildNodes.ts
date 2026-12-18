@@ -8,24 +8,23 @@
  */
 
 import { WorkflowNode } from '@/types/workflowEditor/base'
-import { WorkflowConfiguration, StateConfiguration } from '@/types/workflowEditor/configuration'
-import { START_NODE_ID, END_NODE_ID } from '@/utils/workflowEditor/constants'
+import { StateConfiguration, WorkflowConfiguration } from '@/types/workflowEditor/configuration'
+import { END_NODE_ID, START_NODE_ID } from '@/utils/workflowEditor/constants'
 import { findConnectedEntryState } from '@/utils/workflowEditor/helpers/connections'
 import {
   findChildren,
-  isConnected,
   getStateNext,
   hasConditionLogic,
-  hasSwitchLogic,
-  hasMultipleNextStates,
   hasDecisionLogic,
+  hasMultipleNextStates,
+  hasSwitchLogic,
+  isConnected,
   isDecisionState,
   isIterator,
   isMetaState
 } from '@/utils/workflowEditor/helpers/states'
-
-import { buildOrAdjustIteratorNode } from './buildIteratorNode'
 import { LAYOUT } from '../constants'
+import { buildOrAdjustIteratorNode } from './buildIteratorNode'
 
 /**
  * Build context passed through recursive node building

@@ -16,7 +16,7 @@
 import { HelpPageId } from '@/constants/helpLinks'
 import { NEW_ASSISTANT } from '@/constants/routes'
 import { OnboardingFlow } from '@/types/onboarding'
-import { isMcpEnabled, isFeatureEnabled } from '@/utils/featureFlags'
+import { isFeatureEnabled, isMcpEnabled } from '@/utils/featureFlags'
 import { collapseAccordion, expandAccordion, findOnboardingElement } from '@/utils/onboarding'
 
 export const assistantsOverviewFlow: OnboardingFlow = {

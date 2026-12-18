@@ -319,7 +319,6 @@ const AuditDateFilter: FC<AuditDateFilterProps> = ({ label, value, placeholder, 
   </div>
 )
 
-// eslint-disable-next-line sonarjs/cognitive-complexity
 const ProjectAuditSection: FC<Props> = ({ projectInstanceId, refreshKey }) => {
   const [store] = useState(() => createProjectActivityEventsStore())
   const snapshot = useSnapshot(store)

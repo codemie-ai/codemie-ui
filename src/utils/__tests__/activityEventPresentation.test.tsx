@@ -13,19 +13,19 @@
 // limitations under the License.
 //
 
-import { describe, it, expect } from 'vitest'
+import { describe, expect, it } from 'vitest'
 
 import { StatusEnum } from '@/components/StatusBadge'
 
 import {
+  getActionStatus,
+  getAdditionalAttributeRows,
   getBudgetCategoryRow,
-  getEventTargetLabel,
+  getConciseAction,
   getEventActorLabel,
   getEventAttributeRows,
   getEventChangeRows,
-  getAdditionalAttributeRows,
-  getConciseAction,
-  getActionStatus,
+  getEventTargetLabel,
   SERVICE_ATTRIBUTE_KEYS,
 } from '../activityEventPresentation'
 

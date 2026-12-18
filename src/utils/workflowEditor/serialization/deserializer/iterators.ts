@@ -23,12 +23,12 @@
 
 import { NodeTypes } from '@/types/workflowEditor/base'
 import {
-  WorkflowConfiguration,
   StateConfiguration,
   StateMeta,
+  WorkflowConfiguration,
 } from '@/types/workflowEditor/configuration'
 
-import { generateStateID, findDirectChildren } from '../../helpers/states'
+import { findDirectChildren, generateStateID } from '../../helpers/states'
 
 /** Finds existing iterator ID in children */
 const findExistingIteratorInChildren = (

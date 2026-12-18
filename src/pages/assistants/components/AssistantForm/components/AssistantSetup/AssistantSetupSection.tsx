@@ -15,11 +15,11 @@
 
 import {
   Control,
+  Controller,
   FieldErrors,
   UseFormGetValues,
   UseFormSetValue,
   UseFormTrigger,
-  Controller,
   useWatch,
 } from 'react-hook-form'
 
@@ -32,7 +32,9 @@ import ProjectSelector from '@/components/ProjectSelector'
 import { useModelParamsFields } from '@/pages/assistants/hooks/useModelParamsFields'
 import { AssistantAIFieldMarkers, AssistantPromptVariable } from '@/types/entity/assistant'
 import { cn } from '@/utils/utils'
-
+import { AssistantFormSchema } from '../../AssistantForm'
+import { SectionVisibility } from '../../sectionVisibility'
+import EffortSelect, { EffortWarning } from '../EffortSelect'
 import CategoriesField from './CategoriesField'
 import ConversationStartersField from './ConversationStartersField'
 import DescriptionField from './DescriptionField'
@@ -40,8 +42,6 @@ import LogoUploadPanel from './LogoUploadPanel'
 import ModelSelectorField from './ModelSelectorField'
 import SlugField from './SlugField'
 import SystemInstructionsField from './SystemInstructionsField'
-import { AssistantFormSchema, SectionVisibility } from '../../AssistantForm'
-import EffortSelect, { EffortWarning } from '../EffortSelect'
 
 interface AssistantSetupSectionProps {
   control: Control<AssistantFormSchema>

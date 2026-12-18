@@ -21,24 +21,24 @@ import {
   MAX_CHAT_POLL_ATTEMPTS,
 } from '@/constants/chats'
 import {
+  isChatActiveWorkflowStatus,
   WORKFLOW_FINAL_STATUSES,
   WORKFLOW_STATUSES,
-  isChatActiveWorkflowStatus,
 } from '@/constants/workflows'
 import { router } from '@/hooks/useVueRouter'
 import {
   AssistantFolderDeleteAction,
   AssistantFolderDeleteResponse,
   AssistantFolderListItem,
-  SearchResultItem,
   ChatExportFormat,
   RecentChat,
+  SearchResultItem,
 } from '@/types/chats'
 import {
-  Conversation,
   ChatFolder,
   ChatListItem,
   ChatMetrics,
+  Conversation,
   FeedbackSubmission,
   FolderListItem,
 } from '@/types/entity'
@@ -593,7 +593,6 @@ export const chatsStore = proxy<ChatsStoreType>({
       chatsStore.pollIncompleteChat(id)
     }
 
-    // eslint-disable-next-line consistent-return -- `undefined` is the documented "left the chat" result
     return openedChat
   }) as ChatsStoreType['getChat'],
 

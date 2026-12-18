@@ -15,14 +15,14 @@
 
 import { MultiSelect as PrimeMultiSelect } from 'primereact/multiselect'
 import {
-  useState,
+  FC,
   forwardRef,
   useContext,
   useEffect,
-  useMemo,
   useImperativeHandle,
+  useMemo,
   useRef,
-  FC,
+  useState,
 } from 'react'
 import { Link } from 'react-router'
 import { useSnapshot } from 'valtio'
@@ -40,7 +40,7 @@ import { appInfoStore } from '@/store/appInfo'
 import { ModelOption, ModelStatus } from '@/types/entity/configuration'
 import { composeRowTooltip } from '@/utils/tooltipContent'
 
-import { AssistantFormContext } from '../AssistantForm'
+import { AssistantFormContext } from '../AssistantFormContext'
 
 // Premium reads on a second line under the model name instead of a badge beside
 // it, so the name keeps the row's full width. The row is the single tooltip

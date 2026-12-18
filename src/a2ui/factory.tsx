@@ -16,16 +16,15 @@
 import React from 'react'
 
 import { checkConditions, failingCheckMessage } from './checks'
-import { createComponentImplementation } from './config'
-import { A2uiMediaConsent, A2uiMediaPlaceholder } from './fallback'
-import { agentUrlHost, sanitizeAgentUrl } from './utils'
-
 import type {
   ComponentApi,
   ComponentContext,
   DataContext,
   ReactComponentImplementation,
 } from './config'
+import { createComponentImplementation } from './config'
+import { A2uiMediaConsent, A2uiMediaPlaceholder } from './fallback'
+import { agentUrlHost, sanitizeAgentUrl } from './utils'
 
 /**
  * Group factories over the SDK's `createComponentImplementation` (re-exported
@@ -112,7 +111,10 @@ function withWeight(node: React.ReactNode, props: ResolvedProps | undefined): Re
  * device rather than only where the ARIA role is honoured. Its default border, margin and
  * intrinsic minimum width are cleared so the surface looks exactly as before.
  */
-const A2uiGroup: React.FC<AriaAttributes & { children: React.ReactNode }> = ({ children, ...aria }) => (
+const A2uiGroup: React.FC<AriaAttributes & { children: React.ReactNode }> = ({
+  children,
+  ...aria
+}) => (
   <fieldset style={{ border: 0, margin: 0, padding: 0, minInlineSize: 0 }} {...aria}>
     {children}
   </fieldset>
@@ -154,7 +156,9 @@ function implement(
  * component's declared properties is its model on the context, and the only place to put
  * the label is a wrapper; a wrapper needs a role for `aria-label` to be announced at all.
  */
-export function withAccessibility(impl: ReactComponentImplementation): ReactComponentImplementation {
+export function withAccessibility(
+  impl: ReactComponentImplementation
+): ReactComponentImplementation {
   const Inner = impl.render
   const Wrapped: typeof Inner = (renderProps) => {
     const model = renderProps.context?.componentModel as { properties?: ResolvedProps } | undefined
@@ -206,7 +210,9 @@ function useFailingCheckMessage(
         return null
       }
     }
-    const subscriptions = conditions.map(subscribe).filter(Boolean) as { unsubscribe?: () => void }[]
+    const subscriptions = conditions.map(subscribe).filter(Boolean) as {
+      unsubscribe?: () => void
+    }[]
     return () => subscriptions.forEach((subscription) => subscription.unsubscribe?.())
   }, [dataContext, conditions, onDataChanged])
   return dataContext ? failingCheckMessage(dataContext, properties) : undefined
@@ -226,13 +232,18 @@ function useFailingCheckMessage(
  * going through the shared evaluator is what keeps this message and the disabled submit
  * button from disagreeing.
  */
-export function withValidationMessage(impl: ReactComponentImplementation): ReactComponentImplementation {
+export function withValidationMessage(
+  impl: ReactComponentImplementation
+): ReactComponentImplementation {
   const Inner = impl.render
   const Wrapped: typeof Inner = (renderProps) => {
     const context = renderProps.context as
       | { componentModel?: { properties?: ResolvedProps }; dataContext?: DataContext }
       | undefined
-    const message = useFailingCheckMessage(context?.dataContext, context?.componentModel?.properties)
+    const message = useFailingCheckMessage(
+      context?.dataContext,
+      context?.componentModel?.properties
+    )
     return (
       <>
         <Inner {...renderProps} />

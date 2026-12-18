@@ -13,10 +13,10 @@
 // limitations under the License.
 //
 
-import { renderHook, act, waitFor } from '@testing-library/react'
+import { act, renderHook, waitFor } from '@testing-library/react'
 import { FC, ReactNode } from 'react'
 import { MemoryRouter } from 'react-router'
-import { describe, it, expect } from 'vitest'
+import { describe, expect, it } from 'vitest'
 
 import { useAssistantsFilters } from '../useAssistantsFilters'
 

@@ -13,9 +13,9 @@
 // limitations under the License.
 //
 
-import { render, screen, act, fireEvent, within, cleanup } from '@testing-library/react'
+import { act, cleanup, fireEvent, render, screen, within } from '@testing-library/react'
 import { createRef } from 'react'
-import { describe, it, expect, vi, beforeEach } from 'vitest'
+import { beforeEach, describe, expect, it, vi } from 'vitest'
 
 import { FEATURE_FLAGS } from '@/constants/featureFlags'
 import { registerCredentialTypeCallback } from '@/utils/onboarding'

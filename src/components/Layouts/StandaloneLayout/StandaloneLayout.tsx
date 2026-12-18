@@ -69,7 +69,6 @@ const StandaloneLayout: React.FC<StandaloneLayoutProps> = ({
         <img
           src={brandLogo}
           onError={() => {
-            // eslint-disable-next-line no-console
             console.error(`Brand logo failed to load, using the default logo: ${brandLogo}`)
             setFailedBrandSrc(brandLogo)
           }}

@@ -21,13 +21,13 @@
  * Prevents deletion of START and END nodes.
  */
 
-import { WorkflowConfiguration, StateConfiguration } from '@/types/workflowEditor/configuration'
+import { StateConfiguration, WorkflowConfiguration } from '@/types/workflowEditor/configuration'
 import type { ActionResult } from '@/utils/workflowEditor/actions'
-import { START_NODE_ID, END_NODE_ID } from '@/utils/workflowEditor/constants'
+import { END_NODE_ID, START_NODE_ID } from '@/utils/workflowEditor/constants'
 import {
+  cleanupUnusedReferences,
   isIteratorID,
   translateStateToAbsolute,
-  cleanupUnusedReferences,
 } from '@/utils/workflowEditor/helpers/states'
 import { findDirectParents } from '@/utils/workflowEditor/helpers/states/stateRelations'
 

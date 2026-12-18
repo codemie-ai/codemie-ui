@@ -14,12 +14,10 @@
 //
 
 import { fireEvent, screen } from '@testing-library/react'
-
+import type { UserEvent } from '@testing-library/user-event'
 import { FEATURE_FLAGS } from '@/constants/featureFlags'
 import { appInfoStore } from '@/store/appInfo'
 import { selectDropdownOption } from '@/test-utils/component-interactions'
-
-import type { UserEvent } from '@testing-library/user-event'
 
 export const INPUT_CONTRACT_PLACEHOLDER = 'Expected input format (JSON Schema)'
 export const OUTPUT_CONTRACT_PLACEHOLDER = 'Expected output format (JSON Schema)'

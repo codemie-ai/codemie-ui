@@ -13,18 +13,18 @@
 // limitations under the License.
 //
 
-import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 import { INDEX_TYPES } from '@/constants/dataSources'
 import {
-  getAvailableCredentialsTypes,
-  getCredentialUIMapping,
-  getSettingCredsURL,
-  getOriginalCredentialType,
   convertCredsToKeyValue,
   credentialValuesToRecord,
-  getCredentialType,
   generateDefaultAlias,
+  getAvailableCredentialsTypes,
+  getCredentialType,
+  getCredentialUIMapping,
+  getOriginalCredentialType,
+  getSettingCredsURL,
   isOAuthProviderSetting,
   SETTING_TYPE_PROJECT,
   SETTING_TYPE_USER,

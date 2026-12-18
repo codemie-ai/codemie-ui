@@ -19,13 +19,13 @@
  * Utility functions for generating unique IDs for states and actors.
  */
 
-import { NodeType, ActorTypes } from '@/types/workflowEditor/base'
+import { ActorTypes, NodeType } from '@/types/workflowEditor/base'
 import {
-  StateConfiguration,
-  WorkflowConfiguration,
   AssistantConfiguration,
-  ToolConfiguration,
   CustomNodeConfiguration,
+  StateConfiguration,
+  ToolConfiguration,
+  WorkflowConfiguration,
 } from '@/types/workflowEditor/configuration'
 import { ACTOR_FIELD_MAP } from '@/utils/workflowEditor/constants'
 

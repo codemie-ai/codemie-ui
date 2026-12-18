@@ -21,8 +21,8 @@ import { describe, expect, it, vi } from 'vitest'
 import {
   createInputRender,
   createMediaRender,
-  withValidationMessage,
   type InputRenderProps,
+  withValidationMessage,
 } from '@/a2ui/factory'
 
 // The factory render wrappers receive the props already resolved by the A2UI
@@ -91,7 +91,6 @@ describe('createMediaRender', () => {
 
   it('renders a safe placeholder (no media element) for a javascript: URL', () => {
     const Wrapped = createMediaRender(Media, 'Image')
-    // eslint-disable-next-line no-script-url -- the hostile URL under test
     render(<Wrapped props={{ url: 'javascript:alert(1)' }} />) // NOSONAR - hostile input; the test asserts it is refused
     expect(screen.queryByRole('img')).not.toBeInTheDocument()
     expect(screen.getByTestId('a2ui-media-placeholder')).toBeInTheDocument()
@@ -108,20 +107,22 @@ describe('createMediaRender', () => {
 })
 
 describe('withValidationMessage', () => {
-  const impl = (label: string) => ({ name: label, render: () => <span>{label}</span> }) as never
+  const impl = (label: string) => ({ name: label, render: () => <span>{label}</span> } as never)
 
   const contextWith = (checks: unknown, pass: boolean) =>
     ({
       componentModel: { properties: { checks } },
       dataContext: { resolveDynamicValue: () => pass },
-    }) as never
+    } as never)
 
   const wrapped = () =>
     withValidationMessage(impl('picker')) as unknown as {
       render: (props: Record<string, unknown>) => React.ReactElement
     }
 
-  const rule = [{ condition: { call: 'required', args: { value: { path: '/x' } } }, message: 'Pick one' }]
+  const rule = [
+    { condition: { call: 'required', args: { value: { path: '/x' } } }, message: 'Pick one' },
+  ]
 
   it('prints the message of the check the field fails', () => {
     const Render = wrapped().render

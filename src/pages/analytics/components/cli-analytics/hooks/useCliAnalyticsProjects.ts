@@ -20,7 +20,7 @@ import { cliAnalyticsStore } from '@/store/cliAnalytics'
 import type { AnalyticsQueryParams } from '@/types/analytics'
 import type { ProjectRow } from '@/types/cliAnalytics'
 
-import { getCostState, type CostState } from '../costCompleteness'
+import { type CostState, getCostState } from '../costCompleteness'
 import { buildCliAnalyticsParams } from './params'
 
 const DEFAULT_PER_PAGE = 10

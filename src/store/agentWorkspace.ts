@@ -306,7 +306,7 @@ const postInOrder = async (
 ) => {
   for (const [index, file] of files.entries()) {
     if (isStale()) break
-    // eslint-disable-next-line no-await-in-loop
+    // biome-ignore lint/performance/noAwaitInLoops: requests must run sequentially
     const outcome = await postWorkspaceFile(workspaceId, file)
     if (settleUpload(result, conversationId, file.name, outcome)) {
       result.notUploaded.push(...files.slice(index + 1).map((rest) => rest.name))

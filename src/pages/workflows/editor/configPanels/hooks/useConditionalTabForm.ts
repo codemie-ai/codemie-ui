@@ -13,7 +13,7 @@
 // limitations under the License.
 //
 
-import { useEffect, useImperativeHandle, Ref } from 'react'
+import { Ref, useEffect, useImperativeHandle } from 'react'
 import { UseFormReset } from 'react-hook-form'
 
 export interface ConfigTabRef {

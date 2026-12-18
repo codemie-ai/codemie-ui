@@ -13,7 +13,7 @@
 // limitations under the License.
 //
 
-import { useCallback, useState, useRef } from 'react'
+import { useCallback, useRef, useState } from 'react'
 
 type SetOptimistic<TState> = (
   update: TState | ((current: TState) => TState),

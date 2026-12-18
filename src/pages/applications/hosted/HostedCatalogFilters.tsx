@@ -24,7 +24,7 @@ import { useProjectOptions } from '@/hooks/useProjectOptions'
 import { useResolvedProjectOptions } from '@/hooks/useResolvedProjectOptions'
 import { userStore } from '@/store/user'
 import type { User } from '@/types/entity/user'
-import { FilterDefinitionType, type FilterDefinition, type FilterOption } from '@/types/filters'
+import { type FilterDefinition, FilterDefinitionType, type FilterOption } from '@/types/filters'
 import { categoryIdsKey, keepConfirmedCategoryIds } from '@/utils/categoryFilters'
 import { createdBy } from '@/utils/helpers'
 
@@ -32,10 +32,10 @@ import {
   HOSTED_COLLECTIONS,
   HOSTED_FILTER_KEYS,
   HOSTED_FILTERS,
-  hasHostedFilters,
-  readHostedCatalogSearch,
   type HostedCollectionId,
   type HostedVisibleFilterKey,
+  hasHostedFilters,
+  readHostedCatalogSearch,
 } from './hostedCollections'
 import { HostedCategoriesNotice, useHostedCategories } from './useHostedCategories'
 

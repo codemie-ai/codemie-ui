@@ -24,7 +24,7 @@ import {
   useInteractions,
   useRole,
 } from '@floating-ui/react'
-import { useState, useRef, FC, memo, useContext } from 'react'
+import { FC, memo, useContext, useRef, useState } from 'react'
 import { useSnapshot } from 'valtio'
 
 import AssistantSVG from '@/assets/icons/assistant.svg?react'

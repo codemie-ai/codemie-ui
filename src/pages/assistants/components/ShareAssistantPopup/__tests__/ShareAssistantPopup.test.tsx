@@ -13,8 +13,8 @@
 // limitations under the License.
 //
 
-import { render, screen, fireEvent, waitFor } from '@testing-library/react'
-import { describe, it, expect, vi, beforeEach } from 'vitest'
+import { act, fireEvent, render, screen, waitFor } from '@testing-library/react'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 import toaster from '@/utils/toaster'
 
@@ -50,6 +50,10 @@ describe('ShareAssistantPopup', () => {
     mockSharing.searchUsers.mockResolvedValue([])
     mockSharing.share.mockResolvedValue(undefined)
     mockSharing.unshare.mockResolvedValue(undefined)
+  })
+
+  afterEach(() => {
+    vi.useRealTimers()
   })
 
   it('renders the header', async () => {
@@ -166,10 +170,11 @@ describe('ShareAssistantPopup', () => {
 
     fireEvent.click(screen.getByRole('combobox'))
     const filterInput = await screen.findByPlaceholderText('Search')
+    vi.useFakeTimers()
     fireEvent.change(filterInput, { target: { value: 'a' } })
 
-    await new Promise((r) => {
-      setTimeout(r, 400)
+    act(() => {
+      vi.advanceTimersByTime(400)
     })
     expect(mockSharing.searchUsers).not.toHaveBeenCalled()
     expect(screen.getByText('Type to search users')).toBeInTheDocument()
@@ -193,11 +198,12 @@ describe('ShareAssistantPopup', () => {
 
     fireEvent.click(screen.getByRole('combobox'))
     const filterInput = await screen.findByPlaceholderText('Search')
+    vi.useFakeTimers()
     fireEvent.change(filterInput, { target: { value: 'ab' } })
     fireEvent.change(filterInput, { target: { value: 'a' } })
 
-    await new Promise((r) => {
-      setTimeout(r, 400)
+    act(() => {
+      vi.advanceTimersByTime(400)
     })
     expect(mockSharing.searchUsers).not.toHaveBeenCalled()
   })

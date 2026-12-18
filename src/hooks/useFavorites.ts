@@ -185,7 +185,7 @@ export const useFavoritesPaging = (
         const lastPage = Math.max(0, favoritesStore[`${storeKey}Pagination`].totalPages - 1)
         current = lastPage < current ? lastPage : current - 1
         setPage(current)
-        // eslint-disable-next-line no-await-in-loop
+        // biome-ignore lint/performance/noAwaitInLoops: requests must run sequentially
         ok = await fetchFavoritesPage(type, filters, current, requestedPerPage)
         if (!isCurrent() || ok === null) return
         setLoadError(!ok)

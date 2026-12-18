@@ -18,9 +18,9 @@ import { proxy } from 'valtio'
 import { createSharingClient, type SharingClient } from '@/components/sharing/sharingClient'
 import { isManager } from '@/pages/applications/hosted/hostedAccess'
 import {
-  type HostedProgressListener,
   clearHostedUploads,
   discardHostedUpload,
+  type HostedProgressListener,
   hostedArtifactKind,
   hostedProtocolHeaders,
   hostedUploadLimits,
@@ -28,16 +28,16 @@ import {
   uploadHostedArtifact,
 } from '@/store/utils/hostedApplicationUpload'
 import {
-  HostedUserError,
   type HostedApplication,
   type HostedCapabilities,
   type HostedPage,
-  type HostedVersion,
   type HostedScope,
   type HostedSharedFilter,
   type HostedStatusFilter,
   type HostedUsage,
+  HostedUserError,
   type HostedValidationReport,
+  type HostedVersion,
 } from '@/types/entity/hostedApplication'
 import type { HostedSendRequest, HostedSendResult } from '@/types/entity/hostedSend'
 import api, { hostedDownloadFileName, parseContentDispositionFilename } from '@/utils/api'
@@ -45,9 +45,9 @@ import { isHostedApplicationsEnabled } from '@/utils/featureFlags'
 import {
   downloadKey,
   HOSTED_UUID,
-  validateHostedLaunch,
   type HostedLaunchResponse,
   type ValidatedHostedLaunch,
+  validateHostedLaunch,
 } from '@/utils/hostedApplicationLaunch'
 
 const ROOT = 'v1/hosted-applications'

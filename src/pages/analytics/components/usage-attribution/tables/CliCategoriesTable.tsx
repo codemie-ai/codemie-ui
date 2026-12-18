@@ -19,8 +19,8 @@ import type { UaCategoryRow } from '@/types/usageAttribution'
 
 import { UA_CATEGORY_LABELS } from '../constants'
 import { formatMoney, formatNumber, formatShare } from '../utils'
-import { LocalTable, UaColumn } from './UaTable'
 import { CategoryBadge } from '../widgets/Badges'
+import { LocalTable, UaColumn } from './UaTable'
 
 interface Props {
   rows: UaCategoryRow[]

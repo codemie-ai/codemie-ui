@@ -19,9 +19,9 @@ import { Pagination } from '@/types/common'
 import {
   ActivityEventListItem,
   ActivityEventProjectMetadata,
+  mapActivityEventPagination,
   ProjectActivityEventsParams,
   ProjectActivityEventsResponse,
-  mapActivityEventPagination,
 } from '@/types/entity/projectActivityEvent'
 import api from '@/utils/api'
 

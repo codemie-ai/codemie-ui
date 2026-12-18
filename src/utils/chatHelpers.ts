@@ -21,10 +21,10 @@ import {
 } from '@/constants/chatImportSources'
 import { isChatActiveWorkflowStatus } from '@/constants/workflows'
 import type {
-  ChatBackend,
-  Conversation,
   AssistantData,
   AssistantDataBackend,
+  ChatBackend,
+  Conversation,
   HistoryItemBackend,
   Thought,
   ThoughtBackend,

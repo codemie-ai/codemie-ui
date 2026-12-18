@@ -13,10 +13,9 @@
 // limitations under the License.
 //
 
-/* eslint-disable import/no-extraneous-dependencies */
 import { configure } from '@testing-library/react'
 import { type ReactNode } from 'react'
-import { vi } from 'vitest'
+import { afterEach, vi } from 'vitest'
 
 // Integration tests exercise page behavior, not feature-flag enforcement.
 // FeatureGuard is tested in its own unit tests; bypass it here so guarded
@@ -61,3 +60,22 @@ if (_OriginalRequest) {
     }
   )
 }
+
+afterEach(async () => {
+  // Reset appInfoStore to prevent config cache pollution between tests
+  // Only reset for real stores, not mocked ones (which may have test-specific configs)
+  try {
+    const { appInfoStore } = await import('./store/appInfo')
+    // Check if this is a real valtio proxy, not a mock object
+    if (
+      appInfoStore &&
+      typeof appInfoStore === 'object' &&
+      typeof appInfoStore.fetchCustomerConfig === 'function'
+    ) {
+      appInfoStore.configs = []
+      appInfoStore.isConfigFetched = false
+    }
+  } catch {
+    // Store or dependencies are mocked, skip reset
+  }
+})

@@ -25,7 +25,7 @@ import { userStore } from '@/store/user'
 import type { FavoritesFilters } from '@/types/entity/favorites'
 import type { HostedScope } from '@/types/entity/hostedApplication'
 import type { User } from '@/types/entity/user'
-import { FilterDefinitionType, type FilterDefinition, type FilterOption } from '@/types/filters'
+import { type FilterDefinition, FilterDefinitionType, type FilterOption } from '@/types/filters'
 import { createdBy } from '@/utils/helpers'
 
 import { HOSTED_FILTERS } from './hostedCollections'

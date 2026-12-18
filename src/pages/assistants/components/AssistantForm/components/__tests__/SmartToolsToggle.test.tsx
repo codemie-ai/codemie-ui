@@ -15,7 +15,7 @@
 
 import { act, fireEvent, render, screen, waitFor } from '@testing-library/react'
 import React, { createRef } from 'react'
-import { beforeEach, describe, it, expect, vi } from 'vitest'
+import { beforeEach, describe, expect, it, vi } from 'vitest'
 
 import { FEATURE_FLAGS } from '@/constants/featureFlags'
 import type { Assistant } from '@/types/entity/assistant'

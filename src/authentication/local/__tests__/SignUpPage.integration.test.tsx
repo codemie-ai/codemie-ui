@@ -15,11 +15,11 @@
 
 import { act, screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
-import { describe, it, expect, vi, beforeEach, afterEach, type Mock } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, type Mock, vi } from 'vitest'
 
 import { appInfoStore } from '@/store/appInfo'
 import { authStore } from '@/store/auth'
-import { navigate, renderPage, mockAPI } from '@/test-utils/integration'
+import { mockAPI, navigate, renderPage } from '@/test-utils/integration'
 import toaster from '@/utils/toaster'
 import { ValidationError } from '@/utils/validationError'
 

@@ -13,7 +13,7 @@
 // limitations under the License.
 //
 
-import escape from 'lodash/escape'
+import escapeHtml from 'lodash/escape'
 import { Dispatch, RefObject, SetStateAction, useCallback } from 'react'
 
 import type { WorkflowFormRef } from '@/pages/workflows/components/WorkflowForm'
@@ -87,7 +87,7 @@ export const useIssuesOutcome = ({ formRef, outcomeKey, setIssues }: UseIssuesOu
         return
       }
       const { generalError } = processBackendError(parsedError)
-      toaster.error(escape(generalError ?? 'Validation returned no issue details'))
+      toaster.error(escapeHtml(generalError ?? 'Validation returned no issue details'))
     },
     [showIssues]
   )

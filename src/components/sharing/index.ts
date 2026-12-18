@@ -11,13 +11,14 @@
 // WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
 // See the License for the specific language governing permissions and
 // limitations under the License.
-export { default as SharePopup } from './SharePopup'
-export type { SharePopupProps } from './SharePopup'
+
 export { default as SharedWithList } from './SharedWithList'
 export { default as SharedWithLoadError } from './SharedWithLoadError'
-export { default as ShareLinkSection } from './ShareLinkSection'
 export type { ShareLinkSectionProps, ShareLinkValue } from './ShareLinkSection'
-export { bindSharing, createSharingClient } from './sharingClient'
+export { default as ShareLinkSection } from './ShareLinkSection'
+export type { SharePopupProps } from './SharePopup'
+export { default as SharePopup } from './SharePopup'
 export type { BoundSharing, SharingClient, SharingClientOptions } from './sharingClient'
-export { useSharedWith } from './useSharedWith'
+export { bindSharing, createSharingClient } from './sharingClient'
 export type { SharedWith, UseSharedWithOptions } from './useSharedWith'
+export { useSharedWith } from './useSharedWith'

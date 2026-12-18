@@ -14,8 +14,8 @@
 //
 
 import { yupResolver } from '@hookform/resolvers/yup'
-import { useMemo, forwardRef } from 'react'
-import { useForm, useFieldArray } from 'react-hook-form'
+import { forwardRef, useMemo } from 'react'
+import { useFieldArray, useForm } from 'react-hook-form'
 import * as Yup from 'yup'
 
 import DeleteSVG from '@/assets/icons/delete.svg?react'
@@ -25,19 +25,18 @@ import Button from '@/components/Button'
 import Input from '@/components/form/Input'
 import { NodeTypes } from '@/types/workflowEditor/base'
 import {
-  SwitchStateConfiguration,
   StateSwitch,
+  SwitchStateConfiguration,
   WorkflowConfiguration,
 } from '@/types/workflowEditor/configuration'
 import { ConfigurationUpdate } from '@/utils/workflowEditor/actions'
 import { getStateNext } from '@/utils/workflowEditor/helpers/states'
-
+import { useWorkflowContext } from '../hooks/useWorkflowContext'
+import { registerFields } from '../utils/visualEditorFieldRegistry'
 import FieldController from './components/FieldController'
 import TabFooter from './components/TabFooter'
 import ValidationError from './components/ValidationError'
-import { useConditionalTabForm, ConfigTabRef } from './hooks/useConditionalTabForm'
-import { useWorkflowContext } from '../hooks/useWorkflowContext'
-import { registerFields } from '../utils/visualEditorFieldRegistry'
+import { ConfigTabRef, useConditionalTabForm } from './hooks/useConditionalTabForm'
 
 registerFields([/^data\.next\.switch\.cases/], NodeTypes.SWITCH)
 

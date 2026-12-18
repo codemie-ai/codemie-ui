@@ -13,13 +13,13 @@
 // limitations under the License.
 //
 
-import { describe, it, expect } from 'vitest'
+import { describe, expect, it } from 'vitest'
 
 import {
   applyAutoResolvedIntegrations,
   collectAutoLookupCredentialTypes,
-  getScopedMappingIntegrationOptions,
   getDisplayableToolkits,
+  getScopedMappingIntegrationOptions,
   initializeUserMappingSettings,
   isUserMappingSupported,
 } from '@/utils/assistants'

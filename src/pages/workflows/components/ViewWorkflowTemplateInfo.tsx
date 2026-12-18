@@ -14,14 +14,13 @@
 //
 
 import React, { useMemo } from 'react'
-
+import DetailsGradientSvg from '@/assets/images/details-gradient.svg?raw'
+import DetailsGradientLightSvg from '@/assets/images/details-gradient-light.svg?raw'
 import CodeBlock from '@/components/CodeBlock'
 import InputCopy from '@/components/form/InputCopy'
 import { useGradientsEnabled } from '@/hooks/useGradientsEnabled'
 import { useTheme } from '@/hooks/useTheme'
-import { preprocessYamlConfig, getRootPath } from '@/utils/utils'
-import DetailsGradientSvg from '@/assets/images/details-gradient.svg?raw' // eslint-disable-line
-import DetailsGradientLightSvg from '@/assets/images/details-gradient-light.svg?raw' // eslint-disable-line
+import { getRootPath, preprocessYamlConfig } from '@/utils/utils'
 
 interface WorkflowTemplate {
   slug: string

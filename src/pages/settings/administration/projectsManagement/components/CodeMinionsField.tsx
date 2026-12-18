@@ -27,9 +27,8 @@ import {
 import Switch from '@/components/form/Switch'
 
 import { useCodeMinionsEnablement } from '../hooks/useCodeMinionsEnablement'
-import { toFormValues } from '../projectPayload'
-
 import type { ProjectFormData, ProjectModalFormValues } from '../projectPayload'
+import { toFormValues } from '../projectPayload'
 
 const LABEL = 'Enable CodeMinions'
 const HINT = 'Allow CodeMinions chats in this project. Only Global Administrators can change this.'

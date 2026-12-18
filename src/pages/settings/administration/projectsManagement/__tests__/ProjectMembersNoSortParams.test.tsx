@@ -17,7 +17,7 @@
 // must rely on that default and never send sort options of its own.
 
 import { render, screen, waitFor } from '@testing-library/react'
-import { describe, it, expect, vi, beforeEach } from 'vitest'
+import { beforeEach, describe, expect, it, vi } from 'vitest'
 
 import { mockRouterState } from '@/hooks/__mocks__/useVueRouter'
 import { useVueRouter } from '@/hooks/useVueRouter'

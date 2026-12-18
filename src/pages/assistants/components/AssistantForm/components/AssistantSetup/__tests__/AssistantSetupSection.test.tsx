@@ -18,8 +18,8 @@ import { useForm } from 'react-hook-form'
 import { createMemoryRouter, RouterProvider } from 'react-router'
 import { describe, expect, it } from 'vitest'
 
-import { getSectionVisibility } from '@/pages/assistants/components/AssistantForm/AssistantForm'
 import type { AssistantFormSchema } from '@/pages/assistants/components/AssistantForm/AssistantForm'
+import { getSectionVisibility } from '@/pages/assistants/components/AssistantForm/sectionVisibility'
 import { getAssistantFeatures } from '@/pages/chat/hooks/useAssistantFeatures'
 import { AssistantAIFieldMarkers } from '@/types/entity/assistant'
 

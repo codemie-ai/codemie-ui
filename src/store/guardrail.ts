@@ -17,12 +17,12 @@ import { proxy } from 'valtio'
 
 import { PaginationBE } from '@/types/common'
 import type {
-  GuardrailCreateAssignmentResult,
-  GuardrailAssignmentResponse,
-  GuardrailAssignmentRequest,
-  GuardrailListItem,
   GuardrailAssignment,
+  GuardrailAssignmentRequest,
+  GuardrailAssignmentResponse,
+  GuardrailCreateAssignmentResult,
   GuardrailEntity,
+  GuardrailListItem,
 } from '@/types/entity/guardrail'
 import api from '@/utils/api'
 import toaster from '@/utils/toaster'

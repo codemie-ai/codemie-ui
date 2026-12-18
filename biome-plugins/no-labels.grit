@@ -1,0 +1,3 @@
+JsLabeledStatement() as $stmt where {
+  register_diagnostic(span = $stmt, message = "Labeled statements are not allowed (no-labels / no-restricted-syntax LabeledStatement).", severity = "error")
+}

@@ -15,7 +15,7 @@
 
 import { render, screen } from '@testing-library/react'
 import { FC } from 'react'
-import { useForm, UseFormSetValue } from 'react-hook-form'
+import { UseFormSetValue, useForm } from 'react-hook-form'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
 import { useFeatureFlag } from '@/hooks/useFeatureFlags'

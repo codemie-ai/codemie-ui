@@ -14,13 +14,13 @@
 //
 
 import isNil from 'lodash/isNil'
-import React, { useState, useEffect, useCallback, useMemo, useRef } from 'react'
+import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { useSnapshot } from 'valtio'
 
 import Announcement from '@/components/Announcement/Announcement'
 import Filters from '@/components/Filters'
 import UserFilter from '@/components/UserFilter'
-import { CATEGORIES, CREATED_BY, NOT_SHARED, SHARED, GLOBAL } from '@/constants'
+import { CATEGORIES, CREATED_BY, GLOBAL, NOT_SHARED, SHARED } from '@/constants'
 import { ASSISTANT_INDEX_SCOPES } from '@/constants/assistants'
 import { useAllIntegrationTypeOptions } from '@/hooks/useAllIntegrationTypeOptions'
 import { useAnnouncementQueue } from '@/hooks/useAnnouncementQueue'

@@ -13,10 +13,10 @@
 // limitations under the License.
 //
 
-import { act, render, screen, fireEvent, waitFor } from '@testing-library/react'
+import { act, fireEvent, render, screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { createRef } from 'react'
-import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 import { FEATURE_FLAGS } from '@/constants/featureFlags'
 import { UnsavedChangesProvider } from '@/hooks/useUnsavedChangesWarning'
@@ -50,13 +50,15 @@ vi.mock('@/utils/toaster', () => ({
   default: mockToaster,
 }))
 
-vi.mock('@/store', () => ({
+vi.mock('@/store/assistants', () => ({
   assistantsStore: {
     getHedgeableToolkits: vi.fn().mockResolvedValue([]),
     getAssistantContext: vi.fn().mockResolvedValue([]),
     getBuiltinSubagentsCatalog: vi.fn(),
     builtinSubagentsCatalog: [],
   },
+}))
+vi.mock('@/store/user', () => ({
   userStore: {
     user: { userId: 'user-1' },
   },
@@ -77,7 +79,8 @@ vi.mock('@/pages/assistants/hooks/useMissingIntegrationsModal', async (importOri
       options: Parameters<typeof actual.useMissingIntegrationsModal>[0]
     ) =>
       missingIntegrationsHook.real
-        ? actual.useMissingIntegrationsModal(options)
+        ? // biome-ignore lint/correctness/useHookAtTopLevel: the flag is fixed for a whole test, so hook order stays stable
+          actual.useMissingIntegrationsModal(options)
         : mockedMissingIntegrationsModal(),
   }
 })

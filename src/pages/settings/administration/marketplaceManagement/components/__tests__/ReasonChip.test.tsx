@@ -18,7 +18,7 @@ import { describe, expect, it, vi } from 'vitest'
 
 import { CHECK_LABEL } from '../../../MarketplaceOverviewPage'
 import { TIER_OPTIONS } from '../MarketplaceCleanupFilters'
-import ReasonChip, { REASON_LABEL, bucketReasonLabel, humanizeBucketReason } from '../ReasonChip'
+import ReasonChip, { bucketReasonLabel, humanizeBucketReason, REASON_LABEL } from '../ReasonChip'
 
 vi.mock('@/utils/api', () => ({
   default: { get: vi.fn().mockResolvedValue({ json: async () => ({}) }), post: vi.fn() },

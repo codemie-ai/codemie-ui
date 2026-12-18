@@ -19,12 +19,11 @@ import { useVueRouter } from '@/hooks/useVueRouter'
 import { dataSourceStore } from '@/store/dataSources'
 import { Assistant, AssistantContext } from '@/types/entity/assistant'
 import { Skill } from '@/types/entity/skill'
-
+import { getAssistantRoute } from '../../utils/getAssistantLink'
 import AssistantDetailsActions from './components/AssistantDetailsActions'
 import AssistantDetailsMainSections from './components/AssistantDetailsMainSections'
 import AssistantDetailsProfile from './components/AssistantDetailsProfile'
 import AssistantDetailsSidebarSections from './components/AssistantDetailsSidebarSections'
-import { getAssistantRoute } from '../../utils/getAssistantLink'
 
 interface AssistantDetailsProps {
   isTemplate?: boolean

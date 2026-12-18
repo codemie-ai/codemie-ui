@@ -14,7 +14,7 @@
 //
 
 import { Accordion, AccordionTab } from 'primereact/accordion'
-import React, { useState, useEffect, FormEvent, useMemo, useCallback, useRef } from 'react'
+import React, { FormEvent, useCallback, useEffect, useMemo, useRef, useState } from 'react'
 
 import ChevronDownIcon from '@/assets/icons/chevron-down.svg?react'
 import ChevronRightIcon from '@/assets/icons/chevron-right.svg?react'

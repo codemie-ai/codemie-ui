@@ -271,7 +271,7 @@ async function fetchPaginatedItems(fetchPage) {
 
   do {
     // SonarQube pagination is sequential: each page determines whether another request is needed.
-    // eslint-disable-next-line no-await-in-loop
+    // biome-ignore lint/performance/noAwaitInLoops: each page decides whether another request is needed
     const response = await fetchPage(page)
     const responseItems = response.issues ?? response.hotspots ?? []
     items.push(...responseItems)

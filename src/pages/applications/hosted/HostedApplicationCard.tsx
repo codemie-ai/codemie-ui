@@ -12,8 +12,8 @@
 // See the License for the specific language governing permissions and
 // limitations under the License.
 
+import type { ReactNode } from 'react'
 import { useNavigate } from 'react-router'
-
 import NotSharedSvg from '@/assets/icons/shared-no.svg?react'
 import SharedSvg from '@/assets/icons/shared-yes.svg?react'
 import Button from '@/components/Button'
@@ -21,19 +21,16 @@ import Card from '@/components/Card'
 import FavoriteButton from '@/components/FavoriteButton/FavoriteButton'
 import RemoveFavoriteConfirmPopup from '@/components/FavoriteButton/RemoveFavoriteConfirmPopup'
 import MarketplaceUsesLabel from '@/components/MarketplaceUsesLabel'
-import NavigationMore from '@/components/NavigationMore/NavigationMore'
 import type { NavigationMenuItem } from '@/components/NavigationMore/NavigationMore'
+import NavigationMore from '@/components/NavigationMore/NavigationMore'
 import { userStore } from '@/store/user'
 import type { HostedApplication } from '@/types/entity/hostedApplication'
 import { isProjectMember } from '@/utils/entity'
 import { cn } from '@/utils/utils'
-
-import { canOpen, isCreator, isManager, isSuspended, suspensionRefuses } from './hostedAccess'
 import HostedApplicationCover from './HostedApplicationCover'
+import { canOpen, isCreator, isManager, isSuspended, suspensionRefuses } from './hostedAccess'
 import { hostedRoutes } from './hostedRoutes'
-import { useHostedFavorite, UseHostedFavoriteResult } from './useHostedFavorite'
-
-import type { ReactNode } from 'react'
+import { UseHostedFavoriteResult, useHostedFavorite } from './useHostedFavorite'
 
 interface Props {
   application: HostedApplication

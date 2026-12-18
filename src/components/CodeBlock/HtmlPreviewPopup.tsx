@@ -17,9 +17,8 @@ import { FC, useRef } from 'react'
 
 import CloseSvg from '@/assets/icons/cross.svg?react'
 import RefreshSvg from '@/assets/icons/refresh.svg?react'
-
-import { HTML_PREVIEW_SANDBOX } from './htmlPreviewSandbox'
 import Popup from '../Popup'
+import { HTML_PREVIEW_SANDBOX } from './htmlPreviewSandbox'
 
 interface HtmlPreviewPopupProps {
   isVisible: boolean

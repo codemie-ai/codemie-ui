@@ -14,9 +14,9 @@
 //
 
 import { fireEvent, render, screen } from '@testing-library/react'
-import { describe, expect, it, vi, beforeEach } from 'vitest'
+import { beforeEach, describe, expect, it, vi } from 'vitest'
 
-import { MessageStatus, ChatMessage } from '@/types/entity/conversation'
+import { ChatMessage, MessageStatus } from '@/types/entity/conversation'
 
 import ChatAiMessage from '../ChatAiMessage'
 

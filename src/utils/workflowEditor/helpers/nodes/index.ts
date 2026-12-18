@@ -19,22 +19,22 @@
  * Utility functions for node type checking and position transformations.
  */
 
+export { adjustOverlappingNodes } from './adjustOverlappingNodes'
+export { constrainIteratorResize } from './constrainIteratorResize'
+export { calculateIteratorBoundingBox, getNodeDimensions } from './nodeDimensions'
 export {
+  isChildNode,
   isIteratorNode,
   isIteratorNodeById,
   isNoteNode,
-  isChildNode,
   isStartOrEndNode,
 } from './nodeTypeCheckers'
 export {
-  translateToRelative,
-  translateToAbsolute,
-  sortNodesByParentChild,
   clearAllNodePositions,
   getAbsolutePosition,
   hasPositionOverlap,
+  sortNodesByParentChild,
+  translateToAbsolute,
+  translateToRelative,
 } from './positionHelpers'
 export { validateIteratorDimensions } from './validateIteratorDimensions'
-export { constrainIteratorResize } from './constrainIteratorResize'
-export { adjustOverlappingNodes } from './adjustOverlappingNodes'
-export { getNodeDimensions, calculateIteratorBoundingBox } from './nodeDimensions'

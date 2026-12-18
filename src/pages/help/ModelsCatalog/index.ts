@@ -13,5 +13,5 @@
 // limitations under the License.
 //
 
-export { default } from './ModelsCatalogPage'
 export { HELP_MODELS_ROUTE } from './constants'
+export { default } from './ModelsCatalogPage'

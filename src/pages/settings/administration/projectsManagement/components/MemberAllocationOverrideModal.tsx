@@ -13,17 +13,16 @@ import {
   ProjectBudget,
   ProjectBudgetMemberAllocation,
 } from '@/types/entity/projectBudget'
-
+import BudgetOverrideCategoryCard, {
+  BudgetOverrideField,
+  formatBudgetMoney,
+} from '../../components/projectsManagement/BudgetOverrideCategoryCard'
+import BudgetOverrideCategoryTable from '../../components/projectsManagement/BudgetOverrideCategoryTable'
 import {
   getNonNegativeLimitErrors,
   parseBudgetNumber,
   SOFT_EXCEEDS_HARD_MESSAGE,
 } from '../../components/projectsManagement/budgetNumber'
-import BudgetOverrideCategoryCard, {
-  formatBudgetMoney,
-  BudgetOverrideField,
-} from '../../components/projectsManagement/BudgetOverrideCategoryCard'
-import BudgetOverrideCategoryTable from '../../components/projectsManagement/BudgetOverrideCategoryTable'
 
 export interface MemberAllocationOverrideUpdate {
   budgetId: string
@@ -149,7 +148,6 @@ const MemberAllocationOverrideModal: FC<MemberAllocationOverrideModalProps> = ({
     setResetSnapshot(null)
     // Initialize when the modal opens or switches user. A budget refresh after
     // an inline category reset must not discard edits in other categories.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [userId, visible])
 
   const getChangedCategories = (values: Draft = draft) =>
@@ -210,7 +208,6 @@ const MemberAllocationOverrideModal: FC<MemberAllocationOverrideModalProps> = ({
   useEffect(() => {
     setErrors(getValidationErrors(draft, true))
     // Validation intentionally follows the edited draft and existing budget capacity.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [draft, touched, budgets, userAllocationsByCategory, userId, clearedCategories])
 
   const validate = () => {

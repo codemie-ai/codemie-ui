@@ -19,16 +19,14 @@ import { Control, Controller } from 'react-hook-form'
 import Button from '@/components/Button'
 import MultiSelect from '@/components/form/MultiSelect'
 import type { PublicHostGroup } from '@/types/entity/codeminion'
-
+import type { CodeMinionSectionValues } from './CodeMinionSection'
 import {
   MAX_CODEMINION_PUBLIC_HOSTS,
-  PUBLIC_HOSTS_ERROR_LINE,
   PUBLIC_HOSTS_EMPTY,
+  PUBLIC_HOSTS_ERROR_LINE,
   PUBLIC_HOSTS_UNAVAILABLE,
 } from './publicHostGroups'
 import UnavailableIntegration from './UnavailableIntegration'
-
-import type { CodeMinionSectionValues } from './CodeMinionSection'
 import type { usePublicHostGroups } from './usePublicHostGroups'
 
 /** Splits a phase's stored ids into the groups that can be picked and the ids that cannot. */

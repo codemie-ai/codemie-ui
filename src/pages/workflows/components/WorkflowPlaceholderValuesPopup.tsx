@@ -13,7 +13,7 @@
 // limitations under the License.
 //
 
-import { FC, useRef, useCallback, useState, useEffect } from 'react'
+import { FC, useCallback, useEffect, useRef, useState } from 'react'
 
 import Input from '@/components/form/Input'
 import Popup from '@/components/Popup'
@@ -50,7 +50,6 @@ const WorkflowPlaceholderValuesPopup: FC<WorkflowPlaceholderValuesPopupProps> = 
     setErrors({})
     submittingRef.current = false
     setIsSubmitting(false)
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [placeholdersKey, visible])
 
   const handleChange = useCallback(

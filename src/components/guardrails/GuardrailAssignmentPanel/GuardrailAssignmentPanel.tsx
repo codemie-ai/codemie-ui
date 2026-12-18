@@ -13,15 +13,15 @@
 // limitations under the License.
 //
 
-import { useState, useEffect, useRef } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import {
-  Control,
-  useFieldArray,
-  UseFormTrigger,
-  UseFormGetValues,
-  Path,
-  FormState,
   ArrayPath,
+  Control,
+  FormState,
+  Path,
+  UseFormGetValues,
+  UseFormTrigger,
+  useFieldArray,
 } from 'react-hook-form'
 
 import BasketSvg from '@/assets/icons/delete.svg?react'
@@ -32,11 +32,10 @@ import TooltipButton from '@/components/TooltipButton'
 import { ButtonType } from '@/constants'
 import { GuardrailEntity, GuardrailMode, GuardrailSource } from '@/types/entity/guardrail'
 import { cn } from '@/utils/utils'
-
-import GuardrailAssignmentPanelAccordion from './GuardrailAssignmentPanelAccordion'
 import GuardrailAssignmentModeSelector from '../selectors/GuardrailAssignmentModeSelector'
 import GuardrailAssignmentSourceSelector from '../selectors/GuardrailAssignmentSourceSelector'
 import GuardrailSelector from '../selectors/GuardrailSelector'
+import GuardrailAssignmentPanelAccordion from './GuardrailAssignmentPanelAccordion'
 import { useGuardrailAssignmentPanelData } from './hooks/useGuardrailAssignmentPanelData'
 import { useGuardrailPanelValidation } from './hooks/useGuardrailAssignmentPanelValidation'
 import {
@@ -45,8 +44,8 @@ import {
 } from './schemas/guardrailAssignmentSchema'
 import {
   getFieldError,
-  isPresetGuardrail,
   getPresetTooltipMessage,
+  isPresetGuardrail,
 } from './utils/guardrailAssignmentPanelHelpers'
 
 interface GuardrailAssignmentPanelProps<TFormSchema extends GuardrailAssignmentsSchema> {

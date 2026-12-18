@@ -16,7 +16,7 @@
 import { yupResolver } from '@hookform/resolvers/yup'
 import { render, screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
-import { FieldValues, Resolver, useForm, UseFormGetValues } from 'react-hook-form'
+import { FieldValues, Resolver, UseFormGetValues, useForm } from 'react-hook-form'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
 import { editingSchema } from '@/pages/dataSources/components/DataSourceForm/hooks/useEditPopupForm'

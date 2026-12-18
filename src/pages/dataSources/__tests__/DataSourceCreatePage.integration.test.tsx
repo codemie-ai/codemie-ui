@@ -13,10 +13,10 @@
 // limitations under the License.
 //
 
-import { screen, waitFor, render, act } from '@testing-library/react'
+import { act, render, screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { createMemoryRouter, RouterProvider } from 'react-router'
-import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 import { routes } from '@/router'
 import { appInfoStore } from '@/store/appInfo'
@@ -27,7 +27,7 @@ import {
   selectAutocompleteOption,
   selectDropdownOption,
 } from '@/test-utils/component-interactions'
-import { renderPage, mockAPI } from '@/test-utils/integration'
+import { mockAPI, renderPage } from '@/test-utils/integration'
 import { navigateBack } from '@/utils/helpers'
 import toaster from '@/utils/toaster'
 
@@ -51,7 +51,6 @@ vi.mock('@/utils/toaster', () => ({
 const suppressUnhandledRejection = () => {
   const vitestHandlers = process.listeners('unhandledRejection')
   process.removeAllListeners('unhandledRejection')
-  // eslint-disable-next-line @typescript-eslint/no-empty-function
   process.on('unhandledRejection', () => {})
   return () => {
     process.removeAllListeners('unhandledRejection')
@@ -402,7 +401,7 @@ describe('DataSourceCreatePage - xWiki', () => {
           requestUrl(url).includes('v1/index/knowledge_base/xwiki') &&
           (init as RequestInit)?.method === 'POST'
       )
-    const body = JSON.parse((xwikiPost?.[1] as RequestInit).body as string)
+    const body = JSON.parse((xwikiPost![1] as RequestInit).body as string)
     expect(body).toMatchObject({
       name: 'my-xwiki-source',
       description: 'An xWiki datasource',
@@ -555,7 +554,7 @@ describe('DataSourceCreatePage - xWiki', () => {
           requestUrl(url).includes('v1/index/knowledge_base/xwiki') &&
           (init as RequestInit)?.method === 'POST'
       )
-    const body = JSON.parse((createCall?.[1] as RequestInit).body as string)
+    const body = JSON.parse((createCall![1] as RequestInit).body as string)
     expect(body).not.toHaveProperty('wiki')
     expect(body.space).toBe('KB')
 
@@ -564,7 +563,7 @@ describe('DataSourceCreatePage - xWiki', () => {
     const healthCall = vi
       .mocked(global.fetch)
       .mock.calls.find(([url]) => requestUrl(url).includes('v1/index/health'))
-    const healthBody = JSON.parse((healthCall?.[1] as RequestInit).body as string)
+    const healthBody = JSON.parse((healthCall![1] as RequestInit).body as string)
     expect(healthBody).not.toHaveProperty('wiki')
   })
 })

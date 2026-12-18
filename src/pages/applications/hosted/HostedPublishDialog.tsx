@@ -17,8 +17,8 @@ import { useEffect, useRef, useState } from 'react'
 import Button from '@/components/Button'
 import Popup from '@/components/Popup'
 import { CategorySelector } from '@/pages/assistants/components'
-import { hostedApplicationsStore as store, hostedErrorMessage } from '@/store/hostedApplications'
-import { hostedCategoryIds, type HostedApplication } from '@/types/entity/hostedApplication'
+import { hostedErrorMessage, hostedApplicationsStore as store } from '@/store/hostedApplications'
+import { type HostedApplication, hostedCategoryIds } from '@/types/entity/hostedApplication'
 
 import { HostedCategoriesNotice, useHostedCategories } from './useHostedCategories'
 

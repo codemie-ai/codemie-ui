@@ -30,7 +30,10 @@ import { assistantsStore } from '@/store/assistants'
 import { chatsStore } from '@/store/chats'
 import { Assistant } from '@/types/entity/assistant'
 import { canEdit } from '@/utils/entity'
-
+import {
+  useAssistantTypeEditLookup,
+  useAssistantTypeStartChatLookup,
+} from '../../hooks/useAssistantEditable'
 import {
   getPersistedSidebarSections,
   setPersistedSidebarSection,
@@ -38,10 +41,6 @@ import {
 } from './ChatSidebarLists/useChatSidebarSectionPersistence'
 import ChatsSidebarSection from './ChatSidebarSection'
 import RecentAssistantsPickerPopup from './RecentAssistantsPickerPopup'
-import {
-  useAssistantTypeEditLookup,
-  useAssistantTypeStartChatLookup,
-} from '../../hooks/useAssistantEditable'
 
 const MAX_NAME_LENGTH = 20
 const VISIBLE_ASSISTANT_ROWS = 5

@@ -14,7 +14,7 @@
 //
 
 import { yupResolver } from '@hookform/resolvers/yup'
-import { useState, useRef, useEffect } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { useForm } from 'react-hook-form'
 import { useNavigate } from 'react-router'
 import { useSnapshot } from 'valtio'
@@ -25,12 +25,12 @@ import PageLayout from '@/components/Layouts/Layout/PageLayout'
 import Sidebar from '@/components/Sidebar'
 import { katasStore } from '@/store/katas'
 import { userStore } from '@/store/user'
-import { KataTag, KataRole } from '@/types/entity/kata'
+import { KataRole, KataTag } from '@/types/entity/kata'
 import toaster from '@/utils/toaster'
 
 import KataFormFields from './components/KataFormFields'
 import KatasNavigation from './components/KatasNavigation'
-import { kataSchema, defaultKataFormValues, KataFormData } from './schema'
+import { defaultKataFormValues, KataFormData, kataSchema } from './schema'
 
 // Page-specific constants
 const COPY_SUFFIX = ' (Copy)'

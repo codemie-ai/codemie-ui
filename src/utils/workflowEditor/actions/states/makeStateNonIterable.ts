@@ -21,7 +21,7 @@
  * 2. Removing iter_key from parent state
  */
 
-import { WorkflowConfiguration, StateConfiguration } from '@/types/workflowEditor/configuration'
+import { StateConfiguration, WorkflowConfiguration } from '@/types/workflowEditor/configuration'
 import { ActionResult } from '@/utils/workflowEditor/actions'
 import { findDirectParents, translateStateToAbsolute } from '@/utils/workflowEditor/helpers/states'
 

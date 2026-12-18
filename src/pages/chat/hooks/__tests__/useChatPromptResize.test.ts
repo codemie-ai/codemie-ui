@@ -29,7 +29,7 @@ vi.mock('valtio', () => ({
   useSnapshot: vi.fn((store) => store),
 }))
 
-vi.mock('@/store', () => ({
+vi.mock('@/store/user', () => ({
   userStore: { user: { userId: 'user-123' } },
 }))
 

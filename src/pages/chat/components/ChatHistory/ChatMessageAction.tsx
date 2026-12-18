@@ -54,7 +54,6 @@ const ChatMessageAction: FC<ChatMessageActionProps> = ({
   return href ? (
     <a
       {...props}
-      role="link"
       aria-disabled={isDisabled}
       href={isDisabled ? '' : href}
       target="_blank"

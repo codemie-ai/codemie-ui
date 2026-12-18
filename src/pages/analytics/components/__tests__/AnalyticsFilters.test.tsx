@@ -14,7 +14,7 @@
 //
 
 import { act, fireEvent, render, screen, waitFor } from '@testing-library/react'
-import { describe, it, expect, vi, beforeEach, afterEach, type MockInstance } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, type MockInstance, vi } from 'vitest'
 
 import { userStore } from '@/store/user'
 import { TimePeriod } from '@/types/analytics'
@@ -68,7 +68,6 @@ vi.mock('../AnalyticsUserFilter', () => ({
 
 describe('AnalyticsFilters - Race Condition Fix', () => {
   const mockOnFiltersChange = vi.fn()
-  // eslint-disable-next-line @typescript-eslint/no-explicit-any
   let consoleErrorSpy: MockInstance<(message?: any, ...optionalParams: any[]) => void>
 
   beforeEach(() => {
@@ -226,7 +225,7 @@ describe('AnalyticsFilters - Auditor role (EPMCDME-10930)', () => {
       expect(capturedOnSearchChange).toBeDefined()
     })
 
-    capturedOnSearchChange!('al')
+    act(() => capturedOnSearchChange!('al'))
     await vi.advanceTimersByTimeAsync(600)
 
     await waitFor(() => {
@@ -284,7 +283,7 @@ describe('AnalyticsFilters - Admin Server-Side Search', () => {
       expect(capturedOnSearchChange).toBeDefined()
     })
 
-    capturedOnSearchChange!('ab')
+    act(() => capturedOnSearchChange!('ab'))
 
     await vi.advanceTimersByTimeAsync(600)
 
@@ -305,7 +304,7 @@ describe('AnalyticsFilters - Admin Server-Side Search', () => {
       expect(capturedOnSearchChange).toBeDefined()
     })
 
-    capturedOnSearchChange!('a')
+    act(() => capturedOnSearchChange!('a'))
 
     await vi.advanceTimersByTimeAsync(600)
 
@@ -350,14 +349,14 @@ describe('AnalyticsFilters - Admin Server-Side Search', () => {
     })
 
     // Search first
-    capturedOnSearchChange!('ab')
+    act(() => capturedOnSearchChange!('ab'))
     await vi.advanceTimersByTimeAsync(600)
     await waitFor(() => expect(vi.mocked(userStore.getAnalyticsUsers)).toHaveBeenCalledTimes(1))
 
     vi.mocked(userStore.getAnalyticsUsers).mockClear()
 
     // Clear search
-    capturedOnSearchChange!('')
+    act(() => capturedOnSearchChange!(''))
     await vi.advanceTimersByTimeAsync(600)
 
     // loadUsers should be called immediately on empty, but it returns early (no API call)

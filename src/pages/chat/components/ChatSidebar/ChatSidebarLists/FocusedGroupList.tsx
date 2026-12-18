@@ -15,11 +15,9 @@
 import { FC, useCallback } from 'react'
 
 import { ChatListDensity } from '@/store/chatViewSettings'
-
-import FocusedAggregateRow from './FocusedAggregateRow'
 import { getRootFontSizePx, useSidebarVirtualList } from '../ChatList/useSidebarVirtualList'
-
 import type { FocusedChatSidebarAggregate } from './chatSidebarListsHelpers'
+import FocusedAggregateRow from './FocusedAggregateRow'
 import type { FocusedView } from './focusedChatSidebarHelpers'
 
 // Row height in rem: py-2 plus the name line, plus the "Last: …" line when not compact.

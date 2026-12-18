@@ -14,13 +14,13 @@
 //
 
 import debounce from 'lodash/debounce'
-import { useState, useEffect, useMemo, useCallback, useRef } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 
-import { MCP_SEARCH_DEBOUNCE_MS, MCP_MARKETPLACE_PER_PAGE } from '@/constants/mcp'
+import { MCP_MARKETPLACE_PER_PAGE, MCP_SEARCH_DEBOUNCE_MS } from '@/constants/mcp'
 import { useEscapeKey } from '@/hooks/useEscapeKey'
 import { useFocusOnVisible } from '@/hooks/useFocusOnVisible'
 import { mcpMarketplaceStore } from '@/store/mcp'
-import { MCPConfig, MCP_CATEGORY_OPTIONS } from '@/types/entity/mcp'
+import { MCP_CATEGORY_OPTIONS, MCPConfig } from '@/types/entity/mcp'
 
 export const useMarketplaceModal = (
   visible: boolean,

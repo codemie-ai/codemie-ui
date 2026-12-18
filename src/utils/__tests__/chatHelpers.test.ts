@@ -13,18 +13,18 @@
 // limitations under the License.
 //
 
-import { describe, it, expect, vi } from 'vitest'
+import { describe, expect, it, vi } from 'vitest'
 
 import { ROLE_ASSISTANT, ROLE_USER } from '@/constants'
 import { WORKFLOW_FINAL_STATUSES, WORKFLOW_STATUSES } from '@/constants/workflows'
 import { pausedHistoryItemBackend } from '@/store/__tests__/fixtures/toolCallResume.fixtures'
 import type { ChatBackend } from '@/types/entity/conversation'
 import {
-  transformChatBEtoFE,
   getChatBEMessageIndex,
-  transformChatHistoryFEtoBE,
-  resolveHideToolOutputs,
   hidesToolOutputs,
+  resolveHideToolOutputs,
+  transformChatBEtoFE,
+  transformChatHistoryFEtoBE,
 } from '@/utils/chatHelpers'
 
 vi.mock('@/constants', () => ({ ROLE_ASSISTANT: 'assistant', ROLE_USER: 'user' }))

@@ -17,7 +17,7 @@ import ReactDOM from 'react-dom/client'
 
 import { themeService } from '@/utils/themeService'
 
-import { KcPage, type KcContext } from './kc.gen'
+import { type KcContext, KcPage } from './kc.gen'
 import { applyBrandToHead, resolveBrand } from './login/brand'
 
 import '@/assets/stylesheets/main.scss'
@@ -48,7 +48,6 @@ try {
     kcContext.realm.displayName?.trim() || 'Sign in'
   )
 } catch (error) {
-  // eslint-disable-next-line no-console
   console.error('Keycloak brand could not be applied, rendering without it', error)
   brandReady = Promise.resolve()
 }

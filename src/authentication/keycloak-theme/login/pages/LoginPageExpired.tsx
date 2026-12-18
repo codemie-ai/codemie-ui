@@ -13,11 +13,10 @@
 // limitations under the License.
 //
 
+import type { PageProps } from 'keycloakify/login/pages/PageProps'
 import Button from '@/components/Button'
-
 import type { I18n } from '../i18n'
 import type { KcContext } from '../KcContext'
-import type { PageProps } from 'keycloakify/login/pages/PageProps'
 
 export default function LoginPageExpired(
   props: PageProps<Extract<KcContext, { pageId: 'login-page-expired.ftl' }>, I18n>

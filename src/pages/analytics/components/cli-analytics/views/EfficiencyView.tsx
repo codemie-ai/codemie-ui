@@ -17,10 +17,10 @@ import { type FC, useMemo } from 'react'
 
 import Table from '@/components/Table'
 import {
-  ColumnType,
-  MetricFormat,
   type AnalyticsQueryParams,
+  ColumnType,
   type Metric,
+  MetricFormat,
   type TabularResponse,
 } from '@/types/analytics'
 import type {
@@ -31,16 +31,15 @@ import type {
 } from '@/types/cliAnalytics'
 import { DefinitionTypes } from '@/types/table'
 import { formatMetricValue } from '@/utils/analyticsFormatters'
-
-import CostIncompleteNotice, { CostDetailsIcon } from './CostIncompleteNotice'
-import SessionCostValue from './SessionCostValue'
-import SessionModal from './SessionModal'
 import AnalyticsWidget from '../../AnalyticsWidget'
 import BarChartWidget from '../../widgets/BarChartWidget'
 import MetricCard from '../../widgets/MetricCard'
 import { useCliAnalyticsEfficiency } from '../hooks/useCliAnalyticsEfficiency'
 import { useCliAnalyticsSessions } from '../hooks/useCliAnalyticsSessions'
 import { useSessionModal } from '../hooks/useSessionModal'
+import CostIncompleteNotice, { CostDetailsIcon } from './CostIncompleteNotice'
+import SessionCostValue from './SessionCostValue'
+import SessionModal from './SessionModal'
 
 // The caption compares the worst session with the average rather than quoting its prompt: a cut-off
 // prompt reads as an unfinished label, and "Most Bloated Sessions" below lists it in full.

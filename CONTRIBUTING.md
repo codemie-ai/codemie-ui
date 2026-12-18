@@ -94,7 +94,7 @@ npm run lint && npm test
 - **Custom fetch wrapper** — not Axios or raw `fetch` (see `src/utils/api.ts`)
 - **`Popup` component** for modals — never use `Dialog` from PrimeReact directly
 - **Components under 300 lines** — extract hooks or sub-components if approaching this limit
-- **Single quotes** for strings (enforced by ESLint)
+- **Single quotes** for strings (enforced by Prettier)
 - **No magic strings or numbers** — extract to constants files
 
 See [CLAUDE.md](./CLAUDE.md) for the comprehensive development guide.

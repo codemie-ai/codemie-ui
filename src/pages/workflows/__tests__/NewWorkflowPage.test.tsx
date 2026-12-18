@@ -13,7 +13,7 @@
 // limitations under the License.
 //
 
-import { act, fireEvent, render, screen, waitFor, cleanup, within } from '@testing-library/react'
+import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 import { mockRouterState } from '@/hooks/__mocks__/useVueRouter'

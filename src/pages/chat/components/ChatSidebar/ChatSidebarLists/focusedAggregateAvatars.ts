@@ -15,9 +15,9 @@
 
 import {
   AvatarStores,
+  ResolvedChatAvatar,
   resolveChatAvatar,
   resolveGroupChatAvatars,
-  ResolvedChatAvatar,
 } from '@/pages/chat/hooks/useChatItemAvatar'
 import { ChatListItem } from '@/types/entity/conversation'
 

@@ -15,13 +15,13 @@
 
 import { render, screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
-import { describe, it, expect } from 'vitest'
+import { describe, expect, it } from 'vitest'
 
 import { INDEX_TYPES } from '@/constants/dataSources'
 import {
+  findAutocompleteOption,
   getAutocomplete,
   openAutocompleteDropdown,
-  findAutocompleteOption,
 } from '@/test-utils/component-interactions/autocomplete'
 
 import DataSourceTypeSelector from '../DataSourceTypeSelector'

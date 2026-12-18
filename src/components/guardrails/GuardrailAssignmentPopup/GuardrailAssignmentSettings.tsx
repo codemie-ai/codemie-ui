@@ -17,16 +17,15 @@ import { FC } from 'react'
 
 import { GuardrailEntity, GuardrailMode, GuardrailSource } from '@/types/entity/guardrail'
 import { cn } from '@/utils/utils'
-
+import GuardrailAssignmentModeSelector from '../selectors/GuardrailAssignmentModeSelector'
+import GuardrailAssignmentSourceSelector from '../selectors/GuardrailAssignmentSourceSelector'
 import { useGuardrailAssignmentFormContext } from './hooks/useGuardrailAssignmentFormContext'
 import { GuardrailAssignmentFormValues } from './schemas/guardrailAssignmentSchema'
 import {
+  GUARDRAIL_ENTITY_FORM_KEYS,
   getItemFieldPath,
   getItemsPath,
-  GUARDRAIL_ENTITY_FORM_KEYS,
 } from './utils/guardrailAssignmentUtils'
-import GuardrailAssignmentModeSelector from '../selectors/GuardrailAssignmentModeSelector'
-import GuardrailAssignmentSourceSelector from '../selectors/GuardrailAssignmentSourceSelector'
 
 export interface GuardrailAssignmentSettingsProps {
   entity: GuardrailEntity

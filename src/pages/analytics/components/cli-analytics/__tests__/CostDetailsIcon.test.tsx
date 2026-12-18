@@ -36,7 +36,6 @@ describe('CostDetailsIcon tooltip (EPMCDME-17152)', () => {
   it('does not trigger a clickable row it sits in', () => {
     const onRow = vi.fn()
     render(
-      // eslint-disable-next-line jsx-a11y/click-events-have-key-events, jsx-a11y/no-static-element-interactions
       <div onClick={onRow}>
         <CostDetailsIcon status="Partial estimate" models={[]} testId="mark" />
       </div>

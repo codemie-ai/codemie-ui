@@ -12,17 +12,15 @@
 // See the License for the specific language governing permissions and
 // limitations under the License.
 
-/* eslint-disable max-classes-per-file, import/extensions */
-
 import fs from 'fs'
 
-import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 import {
   CommentStyleFormatter,
+  FileValidator,
   HeaderDetector,
   HeaderInserter,
-  FileValidator,
   parseArgs as parseArgsImpl,
 } from '../check_license_headers.mjs'
 

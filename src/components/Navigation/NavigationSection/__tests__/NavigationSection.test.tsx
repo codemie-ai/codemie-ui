@@ -15,7 +15,7 @@
 
 import { render, screen } from '@testing-library/react'
 import { BrowserRouter } from 'react-router'
-import { describe, it, expect, vi, beforeEach } from 'vitest'
+import { beforeEach, describe, expect, it, vi } from 'vitest'
 
 import { IconType } from '../../constants'
 import NavigationSection from '../NavigationSection'

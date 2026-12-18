@@ -13,7 +13,7 @@
 // limitations under the License.
 //
 
-import React, { FC, useState, useCallback, useMemo, useEffect, useRef } from 'react'
+import React, { FC, useCallback, useEffect, useMemo, useRef, useState } from 'react'
 
 import CrossIcon from '@/assets/icons/cross.svg?react'
 import SearchIcon from '@/assets/icons/search.svg?react'
@@ -25,8 +25,8 @@ import type { FilterOption } from '@/types/filters'
 import type { Bucket, FacetsResponse, UsageTier } from '@/types/generated/marketplaceManagement'
 
 import { USAGE_TIERS, VERDICT_KINDS } from '../filterVocabulary'
-import { reasonLabel, verdictKindLabel } from './ReasonChip'
 import { ALL_BUCKETS } from '../hooks/useMarketplaceFilters'
+import { reasonLabel, verdictKindLabel } from './ReasonChip'
 
 // Both dropdowns are built from the vocabularies in `filterVocabulary.ts`,
 // which are exhaustive against the generated enums. Since EXECUTION-PLAN 4.2

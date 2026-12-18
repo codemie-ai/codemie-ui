@@ -14,9 +14,9 @@
 //
 
 import { screen, waitFor } from '@testing-library/react'
-import { describe, it, expect } from 'vitest'
+import { describe, expect, it } from 'vitest'
 
-import { renderPage, mockAPI } from '@/test-utils/integration'
+import { mockAPI, renderPage } from '@/test-utils/integration'
 
 const baseRun = {
   id: 'run-123',

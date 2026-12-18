@@ -13,7 +13,7 @@
 // limitations under the License.
 //
 
-import { useCallback, useMemo, useRef, type RefObject } from 'react'
+import { type RefObject, useCallback, useMemo, useRef } from 'react'
 
 import { createMountOrderStack, useTopmostEntry } from '@/hooks/useMountOrderStack'
 

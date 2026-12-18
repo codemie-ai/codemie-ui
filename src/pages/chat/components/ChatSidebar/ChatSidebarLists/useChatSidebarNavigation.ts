@@ -12,21 +12,19 @@
 // See the License for the specific language governing permissions and
 // limitations under the License.
 
+import type { ForwardedRef } from 'react'
 import { useCallback, useImperativeHandle, useRef } from 'react'
-
+import type { RegisterChatElement } from '../ChatList/ChatListItem'
+import type { ChatListScroller, RegisterChatListScroller } from '../ChatList/chatListVirtualization'
+import { getFolderChatListId } from '../ChatList/chatListVirtualization'
+import type { FocusedChatSidebarViewModel } from './chatSidebarListsHelpers'
 import { ChatSidebarLocation, sidebarFolderKeyFromName } from './chatSidebarListsHelpers'
 import {
   FocusedNavigationSection,
   getFocusedNavigationSection,
   getFocusedView,
 } from './chatSidebarSectionsHelpers'
-import { getFolderChatListId } from '../ChatList/chatListVirtualization'
-
-import type { FocusedChatSidebarViewModel } from './chatSidebarListsHelpers'
 import type { FocusedView } from './focusedChatSidebarHelpers'
-import type { RegisterChatElement } from '../ChatList/ChatListItem'
-import type { ChatListScroller, RegisterChatListScroller } from '../ChatList/chatListVirtualization'
-import type { ForwardedRef } from 'react'
 
 // Runs each step in its own animation frame, after two frames for pending state to reach the DOM.
 // A step may scroll a virtualized list; the rows it brings in are rendered by the next step.

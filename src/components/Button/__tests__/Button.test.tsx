@@ -13,11 +13,10 @@
 // limitations under the License.
 //
 
+import { cleanup, render, screen } from '@testing-library/react'
 import { readFileSync } from 'fs'
 import { resolve } from 'path'
-
-import { render, screen, cleanup } from '@testing-library/react'
-import { afterEach, describe, it, expect } from 'vitest'
+import { afterEach, describe, expect, it } from 'vitest'
 
 import Button from '../Button'
 

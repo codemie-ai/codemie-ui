@@ -14,16 +14,13 @@
 //
 
 import { fireEvent, render, screen } from '@testing-library/react'
+import type { ReactNode } from 'react'
 import { describe, expect, it, vi } from 'vitest'
-
 import type { AnalyticsQueryParams } from '@/types/analytics'
 import type { SessionRow } from '@/types/cliAnalytics'
-
 import { useCliAnalyticsCost } from '../hooks/useCliAnalyticsCost'
 import { useCliAnalyticsSessions } from '../hooks/useCliAnalyticsSessions'
 import CostView from '../views/CostView'
-
-import type { ReactNode } from 'react'
 
 vi.mock('../hooks/useCliAnalyticsCost', () => ({
   useCliAnalyticsCost: vi.fn(() => ({

@@ -26,7 +26,7 @@ import { assistantsStore } from '@/store/assistants'
 import type { FilterOption } from '@/types/filters'
 import { checkEmptyFilters } from '@/utils/filters'
 
-import { INITIAL_FILTERS, type AssistantsFilters } from '../hooks/useAssistantsFilters'
+import { type AssistantsFilters, INITIAL_FILTERS } from '../hooks/useAssistantsFilters'
 
 const WAIT_TIME_OPTIONS: FilterOption[] = [
   { label: 'All Wait Times', value: '' },

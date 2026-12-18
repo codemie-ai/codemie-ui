@@ -25,13 +25,12 @@ import DetailsSidebar from '@/components/details/DetailsSidebar'
 import DetailsSidebarSection from '@/components/details/DetailsSidebar/components/DetailsSidebarSection'
 import { Assistant } from '@/types/entity/assistant'
 import { getSharedValue } from '@/utils/utils'
-
+import AssistantDetailsActions from '../AssistantDetails/components/AssistantDetailsActions'
+import AssistantDetailsProfile from '../AssistantDetails/components/AssistantDetailsProfile'
 import DetailsAccordion from './components/DetailsAccordion'
 import DetailsItem from './components/DetailsItem'
 import DetailsSection from './components/DetailsSection'
 import DetailsTag from './components/DetailsTag'
-import AssistantDetailsActions from '../AssistantDetails/components/AssistantDetailsActions'
-import AssistantDetailsProfile from '../AssistantDetails/components/AssistantDetailsProfile'
 
 interface RemoteAssistantDetailsProps {
   assistant: Assistant

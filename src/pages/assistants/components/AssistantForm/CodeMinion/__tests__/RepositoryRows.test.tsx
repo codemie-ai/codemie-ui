@@ -18,10 +18,8 @@ import { useForm } from 'react-hook-form'
 import { afterEach, describe, expect, it } from 'vitest'
 
 import { toCodeminionFormValue } from '@/store/utils/assistants'
-
-import RepositoryRows from '../RepositoryRows'
-
 import type { CodeMinionSectionValues } from '../CodeMinionSection'
+import RepositoryRows from '../RepositoryRows'
 
 const Harness = ({ count }: { count: number }) => {
   const { control } = useForm<CodeMinionSectionValues>({

@@ -20,7 +20,7 @@ import { useSnapshot } from 'valtio'
 import { AUDIT_STATUS_SUCCEEDED, marketplaceManagementStore } from '@/store/marketplaceManagement'
 import type { Bucket, FacetCountWithUsers } from '@/types/generated/marketplaceManagement'
 import toaster from '@/utils/toaster'
-
+import { ALL_BUCKETS } from '../hooks/useMarketplaceFilters'
 import {
   FACET_COUNT_RENDERERS,
   GateItem,
@@ -28,8 +28,7 @@ import {
   renderGateRule,
   renderGateSeverity,
 } from './OverviewCells'
-import { checkLabel, CLEANUP_BASE } from './overviewColumns'
-import { ALL_BUCKETS } from '../hooks/useMarketplaceFilters'
+import { CLEANUP_BASE, checkLabel } from './overviewColumns'
 
 export function useOverviewPage() {
   const navigate = useNavigate()

@@ -115,7 +115,6 @@ function extractValue(raw: unknown): string | number | null {
 
 // forwardRef does not support generics natively, so we cast the result to preserve TValue inference.
 const Select = forwardRef(
-  // eslint-disable-next-line @typescript-eslint/no-explicit-any
   <TValue extends string | number | null = string | number | null>(
     {
       id,

@@ -14,7 +14,7 @@
 
 import React, { useCallback, useMemo, useState } from 'react'
 
-import { bindSharing, SharePopup, ShareLinkSection } from '@/components/sharing'
+import { bindSharing, ShareLinkSection, SharePopup } from '@/components/sharing'
 import { hostedApplicationsStore } from '@/store/hostedApplications'
 import { userStore } from '@/store/user'
 import type { HostedApplication } from '@/types/entity/hostedApplication'

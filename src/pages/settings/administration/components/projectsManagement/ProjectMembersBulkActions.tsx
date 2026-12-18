@@ -13,7 +13,7 @@
 // limitations under the License.
 //
 
-import { FC, useMemo, useState, useCallback } from 'react'
+import { FC, useCallback, useMemo, useState } from 'react'
 
 import IconChevronDown from '@/assets/icons/chevron-down.svg?react'
 import ConfigureSvg from '@/assets/icons/configure.svg?react'

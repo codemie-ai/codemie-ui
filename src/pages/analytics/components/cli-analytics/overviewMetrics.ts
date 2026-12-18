@@ -13,7 +13,7 @@
 // limitations under the License.
 //
 
-import { ColumnType, MetricFormat, type Metric } from '@/types/analytics'
+import { ColumnType, type Metric, MetricFormat } from '@/types/analytics'
 import type { OverviewKPIs } from '@/types/cliAnalytics'
 import { formatMetricValue } from '@/utils/analyticsFormatters'
 

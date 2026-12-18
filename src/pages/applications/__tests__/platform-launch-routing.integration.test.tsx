@@ -16,7 +16,7 @@ import { act, renderHook } from '@testing-library/react'
 import { afterEach, beforeEach, expect, it, vi } from 'vitest'
 
 import { usePlatformApplications } from '@/pages/applications/usePlatformApplications'
-import { AppType, type Application } from '@/types/entity/application'
+import { type Application, AppType } from '@/types/entity/application'
 
 vi.mock('valtio', () => ({ useSnapshot: (value: unknown) => value }))
 

@@ -13,7 +13,7 @@
 // limitations under the License.
 //
 
-import { useState, useCallback, useMemo } from 'react'
+import { useCallback, useMemo, useState } from 'react'
 
 import { KATA_FILTER_INITIAL_STATE } from '@/constants/katas'
 import { KataFilters } from '@/types/entity/kata'

@@ -13,7 +13,7 @@
 // limitations under the License.
 //
 
-import React, { useState, useEffect } from 'react'
+import React, { useEffect, useState } from 'react'
 import { useSnapshot } from 'valtio'
 
 import Avatar from '@/components/Avatar/Avatar'
@@ -29,14 +29,14 @@ import {
   InlineCredentialsContent,
   PromptVariablesReview,
 } from '@/pages/assistants/components'
-import { assistantsStore } from '@/store'
+import { assistantsStore } from '@/store/assistants'
 import { userStore } from '@/store/user'
 import {
   Assistant,
   PublishValidationResponse,
-  SubAssistantPublishSettings,
-  SubAssistantInfo,
   QualityValidation,
+  SubAssistantInfo,
+  SubAssistantPublishSettings,
 } from '@/types/entity/assistant'
 import type { MarketplaceStatus } from '@/types/generated/marketplaceManagement'
 import { getCategoryIds, isAdvisoryOnlyQualityValidation } from '@/utils/assistants'

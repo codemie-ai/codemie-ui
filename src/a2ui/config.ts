@@ -42,9 +42,7 @@ export const CATALOG_ID = 'https://a2ui.org/specification/v0_9/catalogs/basic/ca
 
 // --- SDK re-exports: the renderer and the protocol machinery --------------
 
-export { A2uiSurface, createComponentImplementation } from '@a2ui/react/v0_9'
 export type { ReactComponentImplementation } from '@a2ui/react/v0_9'
-
 /**
  * The SDK's own implementations of all 18 catalog components, as a ready catalog.
  *
@@ -52,15 +50,13 @@ export type { ReactComponentImplementation } from '@a2ui/react/v0_9'
  * web_core schema module the manifest generator reads: one is React components, the other
  * is zod schemas, and they share the upstream name.
  */
-export { basicCatalog as reactBasicCatalog } from '@a2ui/react/v0_9'
-
+export {
+  A2uiSurface,
+  basicCatalog as reactBasicCatalog,
+  createComponentImplementation,
+} from '@a2ui/react/v0_9'
+export type { A2uiMessage, ComponentApi, ComponentContext, SurfaceModel } from '@a2ui/web_core/v0_9'
 export { Catalog, DataContext, MessageProcessor } from '@a2ui/web_core/v0_9'
-export type {
-  A2uiMessage,
-  ComponentApi,
-  ComponentContext,
-  SurfaceModel,
-} from '@a2ui/web_core/v0_9'
 
 // --- SDK re-exports: the Basic Catalog component descriptors --------------
 

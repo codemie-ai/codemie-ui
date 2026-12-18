@@ -17,7 +17,7 @@ import { useCallback, useRef, useState } from 'react'
 import { PanelImperativeHandle, PanelSize, useDefaultLayout } from 'react-resizable-panels'
 import { useSnapshot } from 'valtio'
 
-import { userStore } from '@/store'
+import { userStore } from '@/store/user'
 
 export const MIN_COLLAPSED_SIZE = 50
 const DRAWER_SIZE_STORAGE_KEY = 'workflow-drawer-size'

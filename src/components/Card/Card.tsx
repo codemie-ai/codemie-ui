@@ -14,8 +14,8 @@
 //
 
 import { classNames } from 'primereact/utils'
-import { useRef, useMemo } from 'react'
-
+import type { ReactNode } from 'react'
+import { useMemo, useRef } from 'react'
 import CardGradientSvg from '@/assets/images/card-gradient.svg?react'
 import WhiteCardGradientSvg from '@/assets/images/white-card-gradient.svg?react'
 import Tooltip from '@/components/Tooltip'
@@ -23,8 +23,6 @@ import { useGradientsEnabled } from '@/hooks/useGradientsEnabled'
 import { useIsTruncated } from '@/hooks/useIsTruncated'
 import { useTheme } from '@/hooks/useTheme'
 import { truncateInput } from '@/utils/helpers'
-
-import type { ReactNode } from 'react'
 
 export interface CardProps {
   title: string

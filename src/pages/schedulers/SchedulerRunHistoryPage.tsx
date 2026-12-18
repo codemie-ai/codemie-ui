@@ -39,8 +39,8 @@ import {
   SchedulerRun,
   SchedulerRunStats,
   SchedulerRunStatus,
-  schedulerRunsStore,
   SchedulerRunsQuery,
+  schedulerRunsStore,
 } from '@/store/schedulerRuns'
 import { schedulersStore } from '@/store/schedulers'
 import { ColumnType, Metric } from '@/types/analytics'

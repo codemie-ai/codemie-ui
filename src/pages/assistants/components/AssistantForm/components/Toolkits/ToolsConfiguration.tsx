@@ -24,7 +24,7 @@ import { MCP_SETTINGS_TYPE } from '@/constants/settings'
 import { useMcpEnabled } from '@/hooks/useFeatureFlags'
 import { useIsMobileLayout } from '@/hooks/useIsMobileLayout'
 import { useToolkitSelection } from '@/hooks/useToolkitSelection'
-import { assistantsStore } from '@/store'
+import { assistantsStore } from '@/store/assistants'
 import { settingsStore } from '@/store/settings'
 import { AssistantContext, AssistantToolkit, Tool } from '@/types/entity/assistant'
 import { MCPServerDetails } from '@/types/entity/mcp'
@@ -32,12 +32,11 @@ import { Setting } from '@/types/entity/setting'
 import { getCredentialType } from '@/utils/settings'
 import { filterToolkitsByToolFilter } from '@/utils/toolkit'
 import { cn } from '@/utils/utils'
-
+import { AssistantFormContext } from '../../AssistantFormContext'
 import AvailableToolsSection from './AvailableToolsSection'
 import ExternalToolsSection from './ExternalToolsSection'
 import McpServersSection from './McpServersSection'
 import Toolkit, { DefaultToolsState } from './Toolkit'
-import { AssistantFormContext } from '../../AssistantForm'
 
 export const DEFAULT_TOOLS_DESCRIPTION = "Extend your assistant's abilities with additional tools"
 

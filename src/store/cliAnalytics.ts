@@ -18,11 +18,11 @@ import { proxy } from 'valtio'
 import { API_BILLED_SUBSCRIPTION_TYPE } from '@/constants/cliAnalytics'
 import type {
   CliAnalyticsActivityData,
+  CliAnalyticsBranchesData,
   CliAnalyticsCostData,
   CliAnalyticsEfficiencyData,
   CliAnalyticsOverviewData,
   CliAnalyticsProjectsData,
-  CliAnalyticsBranchesData,
   CliAnalyticsRepositoriesData,
   CliAnalyticsSessionsData,
   CliAnalyticsToolsData,

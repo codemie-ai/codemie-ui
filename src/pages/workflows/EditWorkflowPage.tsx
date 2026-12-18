@@ -30,7 +30,7 @@ import {
   resetOutcome,
   takeHandedOverIssues,
 } from '@/store/contractOutcome'
-import { workflowsStore, ERROR_FORMAT_JSON } from '@/store/workflows'
+import { ERROR_FORMAT_JSON, workflowsStore } from '@/store/workflows'
 import { WorkflowIssue } from '@/types/entity'
 import { WorkflowAIRefineResponse } from '@/types/entity/workflow'
 import { canEdit } from '@/utils/entity'
@@ -38,24 +38,24 @@ import toaster from '@/utils/toaster'
 import {
   hasSaveWarnings,
   isSaveFinding,
-  parseContractOutcome,
   ParsedContractOutcome,
+  parseContractOutcome,
 } from '@/utils/workflowEditor/helpers/contractProtocol'
 import { notifyAboutWarnings } from '@/utils/workflowWarnings'
 
 import RefineWorkflowPromptPopup from './components/RefineWorkflowPromptPopup'
 import WorkflowForm, { WorkflowFormRef, WorkflowSubmitOutcome } from './components/WorkflowForm'
+import WorkflowsNavigation from './components/WorkflowsNavigation'
+import WorkflowVersionHistoryPopup from './components/WorkflowVersionHistoryPopup'
+import WorkflowVisualVersionHistoryPopup from './components/WorkflowVisualVersionHistoryPopup'
 import {
   mapConversationStarters,
   withChangedConversationStarters,
 } from './components/workflowSchema'
-import WorkflowsNavigation from './components/WorkflowsNavigation'
-import WorkflowVersionHistoryPopup from './components/WorkflowVersionHistoryPopup'
-import WorkflowVisualVersionHistoryPopup from './components/WorkflowVisualVersionHistoryPopup'
 import WorkflowStartExecutionPopup from './details/popups/WorkflowStartExecutionPopup'
+import EditWorkflowHeaderActions from './EditWorkflowHeaderActions'
 import { useContractCheck } from './editor/hooks/useContractCheck'
 import { readJsonBody, useIssuesOutcome } from './editor/hooks/useIssuesOutcome'
-import EditWorkflowHeaderActions from './EditWorkflowHeaderActions'
 import { useWorkflowHistoryRestore } from './useWorkflowHistoryRestore'
 
 const countWarnings = (issues: WorkflowIssue[]) => issues.filter(isSaveFinding).length

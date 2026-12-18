@@ -23,15 +23,16 @@ import SheetSvg from '@/assets/icons/sheet.svg?react'
 import VideoSvg from '@/assets/icons/video.svg?react'
 import PageLayout from '@/components/Layouts/Layout'
 import {
-  ONBOARDING_ASSISTANT_SLUG,
-  FEEDBACK_ASSISTANT_SLUG,
   CHATBOT_ASSISTANT_SLUG,
+  FEEDBACK_ASSISTANT_SLUG,
+  ONBOARDING_ASSISTANT_SLUG,
 } from '@/constants/assistants'
-import { CONFIG_FEEDBACK_ASST_KEY, ADDITIONAL_USER_MATERIALS } from '@/constants/common'
+import { ADDITIONAL_USER_MATERIALS, CONFIG_FEEDBACK_ASST_KEY } from '@/constants/common'
 import { TERMS_AND_CONDITIONS_ROUTE } from '@/pages/terms/constants'
 import { useTermsAndConditions } from '@/pages/terms/hooks/useTermsAndConditions'
-import { userStore, assistantsStore } from '@/store'
 import { appInfoStore } from '@/store/appInfo'
+import { assistantsStore } from '@/store/assistants'
+import { userStore } from '@/store/user'
 import { getProductName } from '@/utils/brand'
 import { resolveIconUrl } from '@/utils/iconUrl'
 import { getConfigItemSettings, isConfigItemEnabled } from '@/utils/settings'

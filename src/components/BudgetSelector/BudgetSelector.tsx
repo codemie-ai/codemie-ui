@@ -14,7 +14,7 @@
 //
 
 import isString from 'lodash/isString'
-import { MultiSelect as PrimeMultiselect, MultiSelectChangeEvent } from 'primereact/multiselect'
+import { MultiSelectChangeEvent, MultiSelect as PrimeMultiselect } from 'primereact/multiselect'
 import { forwardRef, useEffect, useState } from 'react'
 
 import MultiSelect from '@/components/form/MultiSelect'

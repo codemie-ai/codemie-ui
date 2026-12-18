@@ -13,7 +13,7 @@
 // limitations under the License.
 //
 
-import { forwardRef, memo, useCallback, useContext, useLayoutEffect, type Ref } from 'react'
+import { forwardRef, memo, type Ref, useCallback, useContext, useLayoutEffect } from 'react'
 
 import { ChatListDensity } from '@/store/chatViewSettings'
 import { ChatListItem as ChatListItemType } from '@/types/entity/conversation'

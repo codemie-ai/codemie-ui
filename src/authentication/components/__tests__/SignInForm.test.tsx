@@ -15,20 +15,20 @@
 
 import { render, screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
-import { describe, it, expect, vi, beforeEach } from 'vitest'
+import { beforeEach, describe, expect, it, vi } from 'vitest'
 
 import SignInForm from '../SignInForm'
 import {
-  fillEmailAndPassword,
-  getFormInputs,
-  testPasswordToggle,
-  expectInputsDisabled,
   expectAriaLabel,
   expectAriaRequired,
+  expectInputsDisabled,
+  fillEmailAndPassword,
+  getFormInputs,
   getPasswordToggle,
   TEST_EMAIL,
   TEST_PASSWORD,
   TEST_PASSWORD_ANY,
+  testPasswordToggle,
 } from './testUtils'
 
 const mockOnSubmit = vi.fn()

@@ -13,7 +13,7 @@
 // limitations under the License.
 //
 
-import escape from 'lodash/escape'
+import escapeHtml from 'lodash/escape'
 import Toastify from 'toastify-js'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
@@ -192,7 +192,7 @@ describe('escaped backend text at the toast boundary (see formatErrorMessage lit
   })
 
   it.each(NAMES)('shows %s as typed, with no injected element', (name) => {
-    toaster.error(`Save failed<br> ${escape(name)}`)
+    toaster.error(`Save failed<br> ${escapeHtml(name)}`)
 
     const { text } = (Toastify as ReturnType<typeof vi.fn>).mock.calls[0][0] as { text: string }
     const host = document.createElement('div')

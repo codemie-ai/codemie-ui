@@ -14,12 +14,10 @@
 //
 
 import { render, screen } from '@testing-library/react'
-import { MemoryRouter } from 'react-router'
-import { describe, it, expect } from 'vitest'
-
-import ResourceCounterBadge, { NULL_COUNT_LABEL } from '../ResourceCounterBadge'
-
 import type { SVGProps } from 'react'
+import { MemoryRouter } from 'react-router'
+import { describe, expect, it } from 'vitest'
+import ResourceCounterBadge, { NULL_COUNT_LABEL } from '../ResourceCounterBadge'
 
 const TestIcon = (props: SVGProps<SVGSVGElement>) => <svg data-testid="icon" {...props} />
 

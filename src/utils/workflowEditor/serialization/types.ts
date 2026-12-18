@@ -17,12 +17,12 @@
 
 import {
   AssistantConfiguration,
-  ToolConfiguration,
-  CustomNodeConfiguration,
-  RetryPolicy,
-  NextState,
   AssistantTool,
+  CustomNodeConfiguration,
   CustomNodeConfigurationValues,
+  NextState,
+  RetryPolicy,
+  ToolConfiguration,
   WorkflowPoolConfig,
 } from '@/types/workflowEditor/configuration'
 

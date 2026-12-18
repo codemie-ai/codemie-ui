@@ -15,13 +15,10 @@
 
 import { render, screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
-import { describe, it, expect, vi, beforeEach } from 'vitest'
-
-import toaster from '@/utils/toaster'
-
-import EditSettingPageBase, { EditableSetting } from '../EditSettingPageBase'
-
 import type { ReactNode } from 'react'
+import { beforeEach, describe, expect, it, vi } from 'vitest'
+import toaster from '@/utils/toaster'
+import EditSettingPageBase, { EditableSetting } from '../EditSettingPageBase'
 
 // Mirrors the mocking strategy already used by SettingsForm.autoFill.test.tsx so the real
 // SettingsForm (and therefore the real convertCredsToKeyValue save path) renders for the

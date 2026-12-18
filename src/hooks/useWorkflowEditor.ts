@@ -14,20 +14,20 @@
 //
 
 import {
-  OnNodesChange,
-  OnEdgesChange,
-  OnConnect,
-  OnNodeDrag,
   OnBeforeDelete,
+  OnConnect,
+  OnEdgesChange,
+  OnNodeDrag,
+  OnNodesChange,
   OnSelectionChangeFunc,
   useReactFlow,
 } from '@xyflow/react'
-import { useEffect, useState, useCallback, useRef, useMemo } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 
-import { WorkflowNode, WorkflowEdge } from '@/types/workflowEditor/base'
+import { WorkflowEdge, WorkflowNode } from '@/types/workflowEditor/base'
 import { StateConfiguration, WorkflowConfiguration } from '@/types/workflowEditor/configuration'
 import createworkflowEditor from '@/utils/workflowEditor'
-import { NODE_CHANGE_TYPE, EDGE_CHANGE_TYPE } from '@/utils/workflowEditor/constants'
+import { EDGE_CHANGE_TYPE, NODE_CHANGE_TYPE } from '@/utils/workflowEditor/constants'
 import { isIteratorNodeById } from '@/utils/workflowEditor/helpers/nodes'
 import { serialize } from '@/utils/workflowEditor/serialization'
 

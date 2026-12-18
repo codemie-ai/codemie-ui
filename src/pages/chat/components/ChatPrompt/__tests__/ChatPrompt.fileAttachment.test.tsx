@@ -59,10 +59,12 @@ vi.mock('@/store/chatGeneration', () => ({
     resumeWorkflowExecution: vi.fn(),
   },
 }))
-vi.mock('@/store', () => ({
+vi.mock('@/store/assistants', () => ({
   assistantsStore: {
     defaultAssistant: { id: 'assistant-1' },
   },
+}))
+vi.mock('@/store/user', () => ({
   userStore: { userData: { stt_support: false }, user: { userId: 'user-1' } },
 }))
 

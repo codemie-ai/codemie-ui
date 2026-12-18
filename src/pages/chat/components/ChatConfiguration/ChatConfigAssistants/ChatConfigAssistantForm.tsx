@@ -29,7 +29,7 @@ import RemoteAssistantForm, {
   RemoteAssistantFormRef,
 } from '@/pages/assistants/components/RemoteAssistantForm/RemoteAssistantForm'
 import { useMarketplaceEditGate } from '@/pages/assistants/hooks/useMarketplaceEditGate'
-import { assistantsStore } from '@/store'
+import { assistantsStore } from '@/store/assistants'
 import { canEdit } from '@/utils/entity'
 import { isMarketplaceApprovalGateEnabled } from '@/utils/featureFlags'
 import toaster from '@/utils/toaster'

@@ -28,9 +28,8 @@ import { useVueRouter } from '@/hooks/useVueRouter'
 import { chatsStore } from '@/store/chats'
 import { workflowsStore } from '@/store/workflows'
 import { canEdit } from '@/utils/entity'
-
-import WorkflowShared from './WorkflowShared'
 import WorkflowStartExecutionPopup from '../details/popups/WorkflowStartExecutionPopup'
+import WorkflowShared from './WorkflowShared'
 
 interface Workflow {
   id: number | string

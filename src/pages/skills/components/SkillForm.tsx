@@ -37,7 +37,7 @@ import {
   MAX_DESCRIPTION_LENGTH,
   SKILL_AVAILABLE_TOOLS_DESCRIPTION,
 } from '@/constants/skills'
-import { AssistantFormContext } from '@/pages/assistants/components/AssistantForm/AssistantForm'
+import { AssistantFormContext } from '@/pages/assistants/components/AssistantForm/AssistantFormContext'
 import FormSection from '@/pages/assistants/components/AssistantForm/components/FormSection'
 import ToolsConfiguration from '@/pages/assistants/components/AssistantForm/components/Toolkits/ToolsConfiguration'
 import { useRefineSkillRecommendations } from '@/pages/skills/hooks/useRefineSkillRecommendations'
@@ -51,8 +51,8 @@ import {
   SkillAIFieldMarkers,
   SkillAIGeneratedFields,
   SkillAIRefineFields,
-  SkillVisibility,
   SkillCompanionFile,
+  SkillVisibility,
 } from '@/types/entity/skill'
 
 import RefineSkillModal from './RefineSkillModal'
@@ -115,7 +115,6 @@ const SkillForm = forwardRef<SkillFormRef, SkillFormProps>(
     // Load built-in subagents catalog once
     useEffect(() => {
       getBuiltinSubagentsCatalog?.()
-      // eslint-disable-next-line react-hooks/exhaustive-deps
     }, [])
 
     const [showRefinePromptPopup, setShowRefinePromptPopup] = useState(false)

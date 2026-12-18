@@ -13,9 +13,8 @@
 // limitations under the License.
 //
 
-/* eslint-disable no-await-in-loop */
-import { renderHook, act } from '@testing-library/react'
-import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest'
+import { act, renderHook } from '@testing-library/react'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 import useUndo from '../useUndo'
 
@@ -255,6 +254,7 @@ describe('useUndo', () => {
 
       // Add 55 changes (more than MAX_HISTORY_SIZE of 50)
       for (let i = 1; i <= 55; i += 1) {
+        // biome-ignore lint/performance/noAwaitInLoops: each change must land after the previous cooldown
         await trackChangeWithCooldown(result, `change${i}`)
       }
 
@@ -272,6 +272,7 @@ describe('useUndo', () => {
 
       // Add exactly 51 changes (will exceed MAX_HISTORY_SIZE of 50)
       for (let i = 1; i <= 51; i += 1) {
+        // biome-ignore lint/performance/noAwaitInLoops: each change must land after the previous cooldown
         await trackChangeWithCooldown(result, `change${i}`)
       }
 

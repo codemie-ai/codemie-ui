@@ -16,10 +16,8 @@
 import { boolean, object, string } from 'yup'
 
 import { APPEARANCE_KEY, DARK_THEME_KEY, LIGHT_THEME_KEY } from '@/constants'
-
-import { COLOR_FIELDS } from './schema'
-
 import type { BuiltinPreset, Preset, UserPreset } from './presets'
+import { COLOR_FIELDS } from './schema'
 
 const hexColor = string()
   .matches(/^#[0-9a-fA-F]{6}$/)

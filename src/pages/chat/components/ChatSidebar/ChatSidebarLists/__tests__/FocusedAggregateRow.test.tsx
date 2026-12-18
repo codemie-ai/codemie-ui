@@ -14,7 +14,7 @@
 //
 
 import { fireEvent, render, screen, waitFor } from '@testing-library/react'
-import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 import { FEATURE_FLAGS } from '@/constants/featureFlags'
 import { mockRouter } from '@/hooks/__mocks__/useVueRouter'
@@ -23,10 +23,8 @@ import { assistantsStore } from '@/store/assistants'
 import { chatsStore } from '@/store/chats'
 import { ChatListDensity } from '@/store/chatViewSettings'
 import { ChatListItem } from '@/types/entity/conversation'
-
-import FocusedAggregateRow from '../FocusedAggregateRow'
-
 import type { FocusedChatSidebarAggregate } from '../chatSidebarListsHelpers'
+import FocusedAggregateRow from '../FocusedAggregateRow'
 
 vi.mock('valtio', () => ({
   useSnapshot: vi.fn((store) => store),

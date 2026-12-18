@@ -14,12 +14,10 @@
 //
 
 import { act, renderHook } from '@testing-library/react'
-import { beforeEach, describe, expect, it, vi, type Mock } from 'vitest'
-
+import type { PanelImperativeHandle, PanelSize } from 'react-resizable-panels'
+import { beforeEach, describe, expect, it, type Mock, vi } from 'vitest'
 import { CHAT_CONFIG_DEFAULT_WIDTH } from '../chatConfigWidth'
 import { useChatConfigResize } from '../useChatConfigResize'
-
-import type { PanelImperativeHandle, PanelSize } from 'react-resizable-panels'
 
 const makeMockPanel = (): PanelImperativeHandle =>
   ({

@@ -13,7 +13,7 @@
 // limitations under the License.
 //
 
-import { describe, it, expect, vi, beforeEach } from 'vitest'
+import { beforeEach, describe, expect, it, vi } from 'vitest'
 
 import { isLiveMarketplaceStatus } from '@/constants/assistants'
 import { isMarketplaceApprovalGateEnabled } from '@/utils/featureFlags'

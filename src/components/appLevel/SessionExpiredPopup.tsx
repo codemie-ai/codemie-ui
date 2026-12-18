@@ -18,7 +18,7 @@ import { useSnapshot } from 'valtio'
 
 import Button from '@/components/Button'
 import Popup from '@/components/Popup'
-import { userStore } from '@/store'
+import { userStore } from '@/store/user'
 
 const SessionExpiredPopup: FC = () => {
   const { isSessionExpired } = useSnapshot(userStore)

@@ -36,14 +36,14 @@ import { useAnnouncementQueue } from '@/hooks/useAnnouncementQueue'
 import { useFeatureFlag } from '@/hooks/useFeatureFlags'
 import { useIsTruncated } from '@/hooks/useIsTruncated'
 import EditIndexPopup from '@/pages/dataSources/components/DataSourceForm/EditIndexPopup'
-import { assistantsStore } from '@/store'
+import { assistantsStore } from '@/store/assistants'
 import { dataSourceStore } from '@/store/dataSources'
 import { humanize, pluralize } from '@/utils/helpers'
 import { getContextTypeLabel } from '@/utils/indexing'
 import { mergeRetainedOptions } from '@/utils/retainedSelection'
 import { cn } from '@/utils/utils'
 
-import { AssistantFormContext } from '../AssistantForm'
+import { AssistantFormContext } from '../AssistantFormContext'
 import { createContextChipRenderer } from './ContextChip'
 
 const LOCAL_FILTER_ANNOUNCE_DELAY_MS = 500

@@ -13,19 +13,17 @@
 // limitations under the License.
 //
 
-import { forwardRef, useState, useRef, useCallback } from 'react'
+import { forwardRef, useCallback, useRef, useState } from 'react'
+import type { Components } from 'react-markdown'
 import ReactMarkdown from 'react-markdown'
 import { Prism as SyntaxHighlighter } from 'react-syntax-highlighter'
 import { dracula, prism } from 'react-syntax-highlighter/dist/esm/styles/prism'
-
 import ExpandSvg from '@/assets/icons/expand.svg?react'
 import BlockedImageBadge from '@/components/BlockedImageBadge/BlockedImageBadge'
 import Popup from '@/components/Popup'
 import { useTheme } from '@/hooks/useTheme'
 import { isImageAllowed } from '@/utils/imageAllowList'
 import { cn } from '@/utils/utils'
-
-import type { Components } from 'react-markdown'
 
 interface MarkdownEditorProps {
   value: string

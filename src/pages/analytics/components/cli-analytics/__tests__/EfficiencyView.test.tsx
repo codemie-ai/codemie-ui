@@ -14,16 +14,13 @@
 //
 
 import { render, screen } from '@testing-library/react'
+import type { ReactNode } from 'react'
 import { afterEach, describe, expect, it, vi } from 'vitest'
-
 import type { AnalyticsQueryParams } from '@/types/analytics'
 import type { SessionRow } from '@/types/cliAnalytics'
-
 import { useCliAnalyticsEfficiency } from '../hooks/useCliAnalyticsEfficiency'
 import { useCliAnalyticsSessions } from '../hooks/useCliAnalyticsSessions'
 import EfficiencyView from '../views/EfficiencyView'
-
-import type { ReactNode } from 'react'
 
 vi.mock('../hooks/useCliAnalyticsEfficiency', () => ({
   useCliAnalyticsEfficiency: vi.fn(() => ({

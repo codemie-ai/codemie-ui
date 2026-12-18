@@ -15,7 +15,7 @@
 
 import { fireEvent, render, screen, waitFor } from '@testing-library/react'
 import userEvent, { UserEvent } from '@testing-library/user-event'
-import { describe, it, expect, vi, beforeEach } from 'vitest'
+import { beforeEach, describe, expect, it, vi } from 'vitest'
 
 import { Assistant } from '@/types/entity/assistant'
 
@@ -69,8 +69,8 @@ vi.mock('valtio', () => ({
   subscribe: vi.fn(),
 }))
 
-vi.mock('@/store', async (importOriginal) => {
-  const actual = await importOriginal<typeof import('@/store')>()
+vi.mock('@/store/assistants', async (importOriginal) => {
+  const actual = await importOriginal<typeof import('@/store/assistants')>()
   return {
     ...actual,
     assistantsStore: mockAssistantsStore,

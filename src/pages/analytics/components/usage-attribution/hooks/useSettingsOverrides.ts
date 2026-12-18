@@ -23,9 +23,9 @@ import storage from '@/utils/storage'
 
 import { UA_LINK_PARAM, UA_OVERRIDES_STORAGE_KEY } from '../constants'
 import {
-  OverridesMap,
   cleanOverrides,
   encodeOverrides,
+  OverridesMap,
   readSettingsLink,
   sanitizeOverrides,
   tierOf,
@@ -252,7 +252,7 @@ export const useSettingsOverrides = (
   }, [])
 
   const keys = Object.keys(applied)
-  const tier = useMemo(() => (schema ? tierOf(schema, keys) : null), [schema, keys.join(',')]) // eslint-disable-line react-hooks/exhaustive-deps
+  const tier = useMemo(() => (schema ? tierOf(schema, keys) : null), [schema, keys.join(',')])
 
   return {
     ready,

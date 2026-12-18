@@ -25,7 +25,12 @@ import { ChatOrganizeMode, chatViewSettingsStore } from '@/store/chatViewSetting
 import { moveOrderStore } from '@/store/moveOrder'
 import { pinOrderStore } from '@/store/pinOrder'
 import { ChatListItem } from '@/types/entity/conversation'
-
+import { ChatListScrollerRegistryContext } from '../ChatList/chatListVirtualization'
+import { ChatSidebarSelectContext } from '../ChatList/chatSidebarSelection'
+import DeleteChatPopup from '../ChatList/DeleteChatPopup'
+import MoveChatPopup from '../ChatList/MoveChatPopup'
+import RemoveChatFromFolderPopup from '../ChatList/RemoveChatFromFolderPopup'
+import FolderFormPopup from '../FolderList/FolderFormPopup'
 import {
   buildFocusedChatSidebarViewModel,
   buildUnifiedChatSidebarViewModel,
@@ -35,12 +40,7 @@ import FocusedChatSidebar from './FocusedChatSidebar'
 import { FocusedView } from './focusedChatSidebarHelpers'
 import UnifiedChatSidebar from './UnifiedChatSidebar'
 import { ChatSidebarListsRef, useChatSidebarSections } from './useChatSidebarSections'
-import { ChatListScrollerRegistryContext } from '../ChatList/chatListVirtualization'
-import { ChatSidebarSelectContext } from '../ChatList/chatSidebarSelection'
-import DeleteChatPopup from '../ChatList/DeleteChatPopup'
-import MoveChatPopup from '../ChatList/MoveChatPopup'
-import RemoveChatFromFolderPopup from '../ChatList/RemoveChatFromFolderPopup'
-import FolderFormPopup from '../FolderList/FolderFormPopup'
+
 // New chat popup disabled; direct default-chat behavior restored below. Kept for quick re-enable.
 // import StartNewChatModal from '../StartNewChatModal'
 

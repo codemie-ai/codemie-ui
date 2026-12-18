@@ -13,13 +13,13 @@
 // limitations under the License.
 //
 
-import { useState, useEffect } from 'react'
+import { useEffect, useState } from 'react'
 
 import { workflowsStore } from '@/store/workflows'
 import {
+  CustomNodeConfigurationValues,
   CustomNodeSchemaResponse,
   CustomNodeType,
-  CustomNodeConfigurationValues,
 } from '@/types/workflowEditor/configuration'
 
 import { FIELD_TYPES } from './constants'

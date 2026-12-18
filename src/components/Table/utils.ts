@@ -28,7 +28,7 @@ const isPrimitive = (val: any): boolean => {
   )
 }
 
-// eslint-disable-next-line consistent-return
+// biome-ignore lint/nursery/noMixedReturns: returning undefined defers to the default lodash comparison
 const shallowPrimitivesCustomizer = (objValue, othValue) => {
   if (isPrimitive(objValue) && isPrimitive(othValue)) {
     return objValue === othValue
@@ -38,7 +38,7 @@ const shallowPrimitivesCustomizer = (objValue, othValue) => {
 function areItemsPrimitiveEqual<T>(a: T[], b: T[]): boolean {
   if (a.length !== b.length) return false
 
-  // eslint-disable-next-line no-plusplus
+  // biome-ignore lint/style/noIncrementDecrement: plain counter increment
   for (let i = 0; i < a.length; i++) {
     if (!isEqualWith(a[i], b[i], shallowPrimitivesCustomizer)) return false
   }

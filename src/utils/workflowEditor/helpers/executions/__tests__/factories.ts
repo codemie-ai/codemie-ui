@@ -13,12 +13,11 @@
 // limitations under the License.
 //
 
+import type { Edge } from '@xyflow/react'
 import type { ExtendedWorkflowExecutionState } from '@/types/entity/workflow'
 import type { WorkflowNode } from '@/types/workflowEditor'
 import { NodeTypes } from '@/types/workflowEditor/base'
 import type { StateConfiguration } from '@/types/workflowEditor/configuration'
-
-import type { Edge } from '@xyflow/react'
 
 // Test-specific handle type
 export type TestHandle = {

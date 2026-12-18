@@ -15,14 +15,14 @@
 import PlusSvg from '@/assets/icons/plus.svg?react'
 import EyeSvg from '@/assets/icons/view.svg?react'
 import Button from '@/components/Button'
-import NavigationMore from '@/components/NavigationMore/NavigationMore'
 import type { NavigationMenuItem } from '@/components/NavigationMore/NavigationMore'
+import NavigationMore from '@/components/NavigationMore/NavigationMore'
 import StatusBadge from '@/components/StatusBadge'
 import type { HostedApplication, HostedVersion } from '@/types/entity/hostedApplication'
 import { formatDateTime } from '@/utils/helpers'
 
 import { suspensionRefuses } from './hostedAccess'
-import { HOSTED_VERSION_IN_PROGRESS, formatBytes, hostedVersionStatus } from './hostedVersionStatus'
+import { formatBytes, HOSTED_VERSION_IN_PROGRESS, hostedVersionStatus } from './hostedVersionStatus'
 
 interface Props {
   application: HostedApplication
