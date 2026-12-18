@@ -452,3 +452,87 @@ describe('AdvancedConfigTab — runtime validation', () => {
     expect(saved).toBe(false)
   })
 })
+
+describe('AdvancedConfigTab — Retry Policy clear', () => {
+  const FIELDS = [
+    [/^max attempts/i, 'max_attempts'],
+    [/^initial interval/i, 'initial_interval'],
+    [/^max interval/i, 'max_interval'],
+    [/^backoff factor/i, 'backoff_factor'],
+  ] as const
+  const SAVED = { max_attempts: 5, initial_interval: 2, max_interval: 40, backoff_factor: 3 }
+
+  beforeEach(() => {
+    vi.clearAllMocks()
+    mockWorkflowContextValue.activeIssue = null
+    mockUseSubWorkflowEnabled.mockReturnValue([false, true])
+  })
+
+  const mergedAfterSave = async (
+    config: WorkflowConfiguration,
+    ref: React.RefObject<AdvancedConfigTabRef | null>
+  ) => {
+    await act(async () => {
+      await ref.current!.save()
+    })
+    return updateAdvancedConfig(config, defaultProps.onConfigChange.mock.calls[0][0]).config
+  }
+
+  it.each(FIELDS)('removes only the cleared key (%s) from the merged config', async (name, key) => {
+    const config: WorkflowConfiguration = { states: [], retry_policy: { ...SAVED } }
+    const ref = createRef<AdvancedConfigTabRef>()
+    render(<AdvancedConfigTab {...defaultProps} config={config} ref={ref} />)
+    await userEvent.clear(screen.getByRole('spinbutton', { name }))
+    const { [key]: _removed, ...rest } = SAVED
+    expect((await mergedAfterSave(config, ref)).retry_policy).toEqual(rest)
+  })
+
+  it('removes retry_policy from the merged config when every field is cleared', async () => {
+    const config: WorkflowConfiguration = { states: [], retry_policy: { max_attempts: 5 } }
+    const ref = createRef<AdvancedConfigTabRef>()
+    render(<AdvancedConfigTab {...defaultProps} config={config} ref={ref} />)
+    await userEvent.clear(screen.getByRole('spinbutton', { name: /^max attempts/i }))
+    const merged = await mergedAfterSave(config, ref)
+    expect(merged).not.toHaveProperty('retry_policy')
+  })
+
+  it('is not dirty after set-then-clear on a field that was empty at mount', async () => {
+    const ref = createRef<AdvancedConfigTabRef>()
+    render(<AdvancedConfigTab {...defaultProps} ref={ref} />)
+    const input = screen.getByRole('spinbutton', { name: /^max attempts/i })
+    await userEvent.type(input, '3')
+    expect(ref.current!.isDirty()).toBe(true)
+    await userEvent.clear(input)
+    expect(ref.current!.isDirty()).toBe(false)
+  })
+
+  it('does not revive a cleared value from the stale workflow prop after save', () => {
+    const config: WorkflowConfiguration = { states: [], max_concurrency: 4 }
+    render(
+      <AdvancedConfigTab
+        {...defaultProps}
+        config={config}
+        workflow={{ retry_policy: { max_attempts: 5 } }}
+      />
+    )
+    expect(screen.getByRole('spinbutton', { name: /^max attempts/i })).toHaveValue(null)
+  })
+
+  it('keeps a saved marker after clearing the only retry key, so the workflow fallback stays off', async () => {
+    const config: WorkflowConfiguration = { states: [], retry_policy: { max_attempts: 5 } }
+    const ref = createRef<AdvancedConfigTabRef>()
+    const { unmount } = render(<AdvancedConfigTab {...defaultProps} config={config} ref={ref} />)
+    await userEvent.clear(screen.getByRole('spinbutton', { name: /^max attempts/i }))
+    const merged = await mergedAfterSave(config, ref)
+    unmount()
+    expect(merged.enable_summarization_node).toBeDefined()
+    render(
+      <AdvancedConfigTab
+        {...defaultProps}
+        config={merged}
+        workflow={{ retry_policy: { max_attempts: 5 } }}
+      />
+    )
+    expect(screen.getByRole('spinbutton', { name: /^max attempts/i })).toHaveValue(null)
+  })
+})

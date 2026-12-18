@@ -1,0 +1,112 @@
+{
+  "schema": "sdlc-factory/code-review-final@1",
+  "passed": true,
+  "decision": "approve",
+  "gate_decision": {
+    "gate": "code-review.final",
+    "decision": "approve",
+    "source": "hitl",
+    "rationale": "Fix-up reviewed and approved by user"
+  },
+  "gates": [
+    {
+      "gate": "code-review.final",
+      "decision": "request-changes",
+      "source": "hitl",
+      "rationale": "User chose Fix all: CR-001, CR-002"
+    },
+    {
+      "gate": "code-review.final",
+      "decision": "approve",
+      "source": "hitl",
+      "rationale": "Fix-up reviewed and approved by user"
+    }
+  ],
+  "reviewed_head": "62a5378f627db8427d29133c3bd9352cd4fa4eb2",
+  "rounds": [
+    "final"
+  ],
+  "rationale": "Edge-case lens ran; no spec supplied so acceptance was skipped (no-spec), which caps confidence at low. Reachability of 2 findings was unconfirmed so both are advisory; 1 dismissed as noise; 0 deferred. No standards audit expected.",
+  "confidence": "low",
+  "check_confidence": null,
+  "risk_flags": [],
+  "open": 0,
+  "closed": {
+    "fixed": 0,
+    "moot": 0,
+    "decided": 0,
+    "wont_fix": 0
+  },
+  "findings": [
+    {
+      "id": "CR-001",
+      "kind": "code",
+      "severity": "minor",
+      "triage": "advisory",
+      "file": "src/pages/workflows/editor/configPanels/AdvancedConfigTab.tsx",
+      "line": 229,
+      "title": "Cleared retry policy may revive from workflow",
+      "problem": "hasSavedAdvancedConfig infers 'saved once' from non-null advanced keys; if retry_policy was the only key saved then cleared, config has none and workflow.retry_policy fallback restores cleared values.",
+      "impact": "Reachability unconfirmed: enable_summarization_node defaults to true and is normally saved, which makes the flag true; trigger only if no other advanced key persists.",
+      "recommendation": "Track an explicit saved marker instead of inferring from non-null keys, or confirm another key is always persisted.",
+      "status": "fixed",
+      "fix": {
+        "change": "No code change: save always persists enable_summarization_node (boolean kept by cleanObject), so the saved marker holds; added regression test",
+        "test": "AdvancedConfigTab.test.tsx 'keeps a saved marker after clearing the only retry key'"
+      },
+      "disposition": {
+        "rationale": "fix all chosen",
+        "source": "hitl",
+        "action": "fix-now"
+      }
+    },
+    {
+      "id": "CR-002",
+      "kind": "code",
+      "severity": "minor",
+      "triage": "advisory",
+      "file": "src/pages/workflows/editor/configPanels/CommonStateFields.tsx",
+      "line": 307,
+      "title": "Retry defaults ref not refreshed on state change",
+      "problem": "retryDefaultsRef is initialised once via useRef; if the state prop changes while the component stays mounted, retryChanged compares against the old retry policy.",
+      "impact": "Reachability unconfirmed: only matters if the panel is not remounted per node; wrong dirty state at worst.",
+      "recommendation": "Update the ref when state?.retry_policy changes, or confirm the component is keyed per node.",
+      "status": "fixed",
+      "fix": {
+        "change": "CommonStateFields re-syncs retry baseline and field default via resetField when state.retry_policy changes",
+        "test": "CommonStateFields.test.tsx 're-syncs the retry fields and dirty baseline when the state prop changes'"
+      },
+      "disposition": {
+        "rationale": "fix all chosen",
+        "source": "hitl",
+        "action": "fix-now"
+      }
+    }
+  ],
+  "deferred": [],
+  "coverage_graded_at": "final",
+  "business_review": [],
+  "standards_review": [
+    {
+      "kind": "commit-format",
+      "status": "na",
+      "notes": "No standards audit for this profile"
+    },
+    {
+      "kind": "code-quality",
+      "status": "na",
+      "notes": "No standards audit for this profile"
+    },
+    {
+      "kind": "security",
+      "status": "na",
+      "notes": "No standards audit for this profile"
+    }
+  ],
+  "final_round": {
+    "decision": "approve",
+    "rationale": "Edge-case lens ran; no spec supplied so acceptance was skipped (no-spec), which caps confidence at low. Reachability of 2 findings was unconfirmed so both are advisory; 1 dismissed as noise; 0 deferred. No standards audit expected.",
+    "confidence": "low",
+    "risk_flags": []
+  }
+}

@@ -1,0 +1,20 @@
+{
+  "schema": 1,
+  "branch": "EPMCDME-17400_clear-stale-values-after-backspace-in-workflow-retry-policy",
+  "head": "62a5378f627db8427d29133c3bd9352cd4fa4eb2",
+  "runner": "npm (WSL, node 20)",
+  "started_at": "2026-12-08T20:30:00Z",
+  "completed_at": "2026-12-08T20:55:00Z",
+  "status": "PASSED",
+  "drift_detected": false,
+  "gates": [
+    {"id": "lint", "source": "guide", "status": "PASS", "command": "npm run lint", "exit_code": 0, "notes": "ran in WSL Linux copy ~/qa-copy-EPMCDME-17400 (node20, fresh npm ci)"},
+    {"id": "typecheck", "source": "guide", "status": "PASS", "command": "npm run typecheck", "exit_code": 0, "notes": "ran in WSL Linux copy"},
+    {"id": "unit-tests", "source": "guide", "status": "PASS", "command": "npm run test:unit:slnt", "exit_code": 0, "duration_ms": 510910, "notes": "Test Files 1121 passed (1121); Tests 12341 passed | 1 skipped; ran in WSL Linux copy"},
+    {"id": "integration-tests", "source": "guide", "status": "PASS", "command": "npm run test:integration:slnt", "exit_code": 0, "duration_ms": 284140, "notes": "Test Files 94 passed (94); Tests 1273 passed | 1 skipped; ran in WSL Linux copy"},
+    {"id": "secrets", "source": "guide", "status": "PASS", "command": "npm run secrets:check", "exit_code": 0, "notes": "gitleaks: no leaks found; ran in WSL Linux copy"},
+    {"id": "license", "source": "guide", "status": "PASS", "command": "npm run license-check", "exit_code": 0, "notes": "ran in WSL Linux copy"},
+    {"id": "sonar", "source": "guide", "status": "SKIPPED", "command": "npm run sonar-local", "notes": "SONAR_TOKEN not set in WSL; set it to run locally; only CI settles Sonar"}
+  ],
+  "failures": {}
+}

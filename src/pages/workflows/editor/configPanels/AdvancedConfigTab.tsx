@@ -183,6 +183,19 @@ export interface AdvancedConfigTabRef {
   save: () => Promise<boolean>
 }
 
+const ADVANCED_CONFIG_KEYS = [
+  'enable_summarization_node',
+  'tokens_limit_before_summarization',
+  'messages_limit_before_summarization',
+  'max_concurrency',
+  'recursion_limit',
+  'max_nesting_level',
+  'save_validation',
+  'runtime_validation',
+  'require_input_contracts',
+  'retry_policy',
+] as const satisfies ReadonlyArray<keyof WorkflowConfiguration>
+
 const getDefaultValues = (
   config: WorkflowConfiguration,
   workflow?: Partial<WorkflowConfiguration>
@@ -211,7 +224,12 @@ const getDefaultValues = (
 
   // Only include retry_policy if it has at least one non-null value
   // This prevents React Hook Form from marking the form as dirty when retry_policy has all null values
-  const retryPolicy = config?.retry_policy ?? workflow?.retry_policy
+  // The workflow fallback applies only on first load, when config holds none of the advanced keys;
+  // afterwards a missing retry_policy means it was cleared and must not come back.
+  const hasSavedAdvancedConfig = ADVANCED_CONFIG_KEYS.some((key) => config?.[key] != null)
+  const retryPolicy = hasSavedAdvancedConfig
+    ? config?.retry_policy
+    : config?.retry_policy ?? workflow?.retry_policy
   if (retryPolicy) {
     const hasAnyValue =
       retryPolicy.max_attempts != null ||
@@ -235,12 +253,16 @@ const getDefaultValues = (
 const cleanFormValues = (values: any) => {
   const cleaned = cleanObject(values || {})
 
-  // Remove retry_policy if it's an empty object
-  if (
-    cleaned.retry_policy &&
-    Object.values(cleaned.retry_policy).every((v) => v == null || v === '')
-  ) {
-    delete cleaned.retry_policy
+  // Drop cleared retry keys (null/''), and the whole block once nothing is left
+  if (cleaned.retry_policy) {
+    const retryPolicy = Object.fromEntries(
+      Object.entries(cleaned.retry_policy).filter(([, v]) => v != null && v !== '')
+    )
+    if (Object.keys(retryPolicy).length > 0) {
+      cleaned.retry_policy = retryPolicy
+    } else {
+      delete cleaned.retry_policy
+    }
   }
 
   // An off switch means "not required": the key is omitted rather than written as false
@@ -258,6 +280,8 @@ const withContractDefaults = (data: Partial<WorkflowConfiguration>) => ({
   save_validation: data.save_validation,
   runtime_validation: data.runtime_validation,
   require_input_contracts: data.require_input_contracts,
+  // Same for retry_policy: an absent block is sent as undefined so the merge removes it.
+  retry_policy: data.retry_policy,
 })
 
 const AdvancedConfigTab = forwardRef<AdvancedConfigTabRef, AdvancedConfigTabProps>(

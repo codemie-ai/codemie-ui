@@ -13,9 +13,26 @@
 // limitations under the License.
 //
 
-import { CommonStateConfiguration, NextState } from '@/types/workflowEditor/configuration'
+import {
+  CommonStateConfiguration,
+  NextState,
+  RetryPolicy,
+} from '@/types/workflowEditor/configuration'
 
 import { CommonNodeFieldValues } from '../CommonStateFields'
+
+/**
+ * Drops cleared (null/undefined/'') retry keys; 0 is a valid number and is kept. Returns
+ * undefined when nothing remains so the whole block is omitted.
+ */
+export const normalizeRetryPolicy = (
+  retryPolicy?: CommonNodeFieldValues['retry_policy'] | null
+): RetryPolicy | undefined => {
+  const entries = Object.entries(retryPolicy ?? {}).filter(
+    ([, value]) => value !== null && value !== undefined && (value as unknown) !== ''
+  )
+  return entries.length > 0 ? (Object.fromEntries(entries) as RetryPolicy) : undefined
+}
 
 export const buildCommonStateConfig = (
   commonValues: CommonNodeFieldValues,
@@ -31,7 +48,7 @@ export const buildCommonStateConfig = (
     save_validation: commonValues.save_validation || undefined,
     runtime_validation: commonValues.runtime_validation || undefined,
     interrupt_before: commonValues.interrupt_before,
-    retry_policy: commonValues.retry_policy,
+    retry_policy: normalizeRetryPolicy(commonValues.retry_policy),
     finish_iteration: commonValues.finish_iteration,
     resolve_dynamic_values_in_prompt: commonValues.resolve_dynamic_values_in_prompt,
     result_as_human_message: commonValues.result_as_human_message,

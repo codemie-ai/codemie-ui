@@ -29,6 +29,7 @@ import {
   OUTPUT_CONTRACT_PLACEHOLDER,
   OUTPUT_SCHEMA,
 } from './contractTestUtils'
+import { buildCommonStateConfig } from '../utils/formUtils'
 
 import type { CommonStateFieldsRef } from '../CommonStateFields'
 
@@ -432,5 +433,81 @@ describe('CommonStateFields — Retry Policy Attempts workflow placeholder', () 
       />
     )
     expect(screen.getByLabelText('Attempts')).toHaveValue(5)
+  })
+})
+
+describe('CommonStateFields — Retry Policy clear', () => {
+  const FIELDS = [
+    ['Initial (s)', 'initial_interval'],
+    ['Backoff', 'backoff_factor'],
+    ['Max (s)', 'max_interval'],
+    ['Attempts', 'max_attempts'],
+  ] as const
+  const FULL = { initial_interval: 2, backoff_factor: 3, max_interval: 40, max_attempts: 5 }
+
+  const renderWithRetry = (retry_policy?: Record<string, number>) => {
+    const ref = createRef<CommonStateFieldsRef>()
+    render(<CommonStateFields ref={ref} state={{ id: 's', retry_policy }} />)
+    return ref
+  }
+
+  it.each(FIELDS)('shows %s empty after clearing a saved value', async (label) => {
+    renderWithRetry(FULL)
+    const input = screen.getByLabelText(label)
+    await userEvent.clear(input)
+    expect(input).toHaveValue(null)
+  })
+
+  it.each(FIELDS)('omits only the cleared key (%s) on save', async (label, key) => {
+    const ref = renderWithRetry(FULL)
+    await userEvent.clear(screen.getByLabelText(label))
+    const { [key]: _removed, ...rest } = FULL
+    expect(buildCommonStateConfig(ref.current!.getValues()).retry_policy).toEqual(rest)
+  })
+
+  it('drops retry_policy when every field is cleared', async () => {
+    const ref = renderWithRetry({ max_attempts: 5 })
+    await userEvent.clear(screen.getByLabelText('Attempts'))
+    const config = buildCommonStateConfig(ref.current!.getValues())
+    expect(config).toHaveProperty('retry_policy', undefined)
+  })
+
+  it('keeps 0 as a valid typed value', async () => {
+    const ref = renderWithRetry({ initial_interval: 2 })
+    const input = screen.getByLabelText('Initial (s)')
+    await userEvent.clear(input)
+    await userEvent.type(input, '0')
+    expect(buildCommonStateConfig(ref.current!.getValues()).retry_policy).toEqual({
+      initial_interval: 0,
+    })
+  })
+
+  it('saves the new number when retyped after clear', async () => {
+    const ref = renderWithRetry({ max_attempts: 5 })
+    const input = screen.getByLabelText('Attempts')
+    await userEvent.clear(input)
+    await userEvent.type(input, '7')
+    expect(buildCommonStateConfig(ref.current!.getValues()).retry_policy).toEqual({
+      max_attempts: 7,
+    })
+  })
+
+  it('is not dirty after set-then-clear on a field that was empty at mount', async () => {
+    const ref = renderWithRetry()
+    const input = screen.getByLabelText('Attempts')
+    await userEvent.type(input, '3')
+    expect(ref.current!.isDirty()).toBe(true)
+    await userEvent.clear(input)
+    expect(ref.current!.isDirty()).toBe(false)
+  })
+
+  it('re-syncs the retry fields and dirty baseline when the state prop changes', () => {
+    const ref = createRef<CommonStateFieldsRef>()
+    const { rerender } = render(
+      <CommonStateFields ref={ref} state={{ id: 's', retry_policy: { max_attempts: 5 } }} />
+    )
+    rerender(<CommonStateFields ref={ref} state={{ id: 's', retry_policy: { max_attempts: 8 } }} />)
+    expect(screen.getByLabelText('Attempts')).toHaveValue(8)
+    expect(ref.current!.isDirty()).toBe(false)
   })
 })

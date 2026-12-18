@@ -14,6 +14,7 @@
 //
 
 import { yupResolver } from '@hookform/resolvers/yup'
+import isEqual from 'lodash/isEqual'
 import {
   forwardRef,
   useEffect,
@@ -48,6 +49,7 @@ import ConfigAccordion from './components/ConfigAccordion'
 import ContractFields from './components/ContractFields'
 import FieldController from './components/FieldController'
 import { hasRuntimeContractCheck, SKIP_WHEN_CONTRACTS_OFF } from './utils/contractModes'
+import { normalizeRetryPolicy } from './utils/formUtils'
 import { useWorkflowContext } from '../hooks/useWorkflowContext'
 import { registerFields } from '../utils/visualEditorFieldRegistry'
 
@@ -161,7 +163,8 @@ export interface CommonNodeFieldValues {
   finish_iteration?: boolean
   resolve_dynamic_values_in_prompt?: boolean
   result_as_human_message?: boolean
-  retry_policy?: RetryPolicy
+  /** A cleared field holds null (RHF re-reads the mount default for undefined). */
+  retry_policy?: { [K in keyof RetryPolicy]?: RetryPolicy[K] | null }
   next?: {
     output_key?: string
     append_to_context?: boolean
@@ -263,10 +266,10 @@ const validationSchema = Yup.object().shape({
   result_as_human_message: Yup.boolean().optional(),
   retry_policy: Yup.object()
     .shape({
-      initial_interval: Yup.number().min(0, 'Must be >= 0').optional(),
-      backoff_factor: Yup.number().min(1, 'Must be >= 1').optional(),
-      max_interval: Yup.number().min(0, 'Must be >= 0').optional(),
-      max_attempts: Yup.number().min(1, 'Must be >= 1').optional(),
+      initial_interval: Yup.number().min(0, 'Must be >= 0').nullable().optional(),
+      backoff_factor: Yup.number().min(1, 'Must be >= 1').nullable().optional(),
+      max_interval: Yup.number().min(0, 'Must be >= 0').nullable().optional(),
+      max_attempts: Yup.number().min(1, 'Must be >= 1').nullable().optional(),
     })
     .optional(),
   next: Yup.object()
@@ -302,14 +305,30 @@ const CommonStateFields = forwardRef<CommonStateFieldsRef, CommonNodeFieldsProps
       control,
       getValues,
       trigger,
-      formState: { isDirty },
+      formState: { isDirty: formIsDirty, dirtyFields },
       reset,
+      resetField,
     } = useForm<CommonNodeFieldValues>({
       resolver: yupResolver(validationSchema) as any,
       mode: 'onChange',
       defaultValues: getDefaultValues(state),
       context: { contractsEnabled, runtimeChecksEnabled },
     })
+
+    // Set-then-clear on an empty retry field leaves a null where the default was undefined, which
+    // RHF reports as dirty; compare the normalized block instead.
+    const retryDefaultsRef = useRef(normalizeRetryPolicy(state?.retry_policy))
+    useEffect(() => {
+      const next = normalizeRetryPolicy(state?.retry_policy)
+      if (isEqual(retryDefaultsRef.current, next)) return
+      retryDefaultsRef.current = next
+      resetField('retry_policy', { defaultValue: getDefaultValues(state).retry_policy })
+    }, [state?.retry_policy])
+
+    const retryValues = useWatch({ control, name: 'retry_policy' })
+    const retryChanged = !isEqual(retryDefaultsRef.current, normalizeRetryPolicy(retryValues))
+    const otherFieldsDirty = Object.keys(dirtyFields).some((key) => key !== 'retry_policy')
+    const isDirty = formIsDirty && (otherFieldsDirty || retryChanged)
 
     // On transform `output_schema` here is the state-level one, which the runtime check reads too.
     const [inputSchema, outputSchema] = useWatch({
@@ -345,7 +364,10 @@ const CommonStateFields = forwardRef<CommonStateFieldsRef, CommonNodeFieldsProps
           return trigger()
         },
         isDirty: () => isDirty,
-        reset: () => reset(getValues()),
+        reset: () => {
+          retryDefaultsRef.current = normalizeRetryPolicy(getValues('retry_policy'))
+          reset(getValues())
+        },
       }),
       [getValues, trigger, isDirty, reset]
     )
@@ -639,7 +661,7 @@ const CommonStateFields = forwardRef<CommonStateFieldsRef, CommonNodeFieldsProps
                       orientation="horizontal"
                       error={fieldState.error?.message}
                       onChange={(e) =>
-                        field.onChange(e.target.value ? Number(e.target.value) : undefined)
+                        field.onChange(e.target.value ? Number(e.target.value) : null)
                       }
                       className="flex-1"
                     />
@@ -658,7 +680,7 @@ const CommonStateFields = forwardRef<CommonStateFieldsRef, CommonNodeFieldsProps
                       orientation="horizontal"
                       error={fieldState.error?.message}
                       onChange={(e) =>
-                        field.onChange(e.target.value ? Number(e.target.value) : undefined)
+                        field.onChange(e.target.value ? Number(e.target.value) : null)
                       }
                       className="flex-1"
                     />
@@ -677,7 +699,7 @@ const CommonStateFields = forwardRef<CommonStateFieldsRef, CommonNodeFieldsProps
                       orientation="horizontal"
                       error={fieldState.error?.message}
                       onChange={(e) =>
-                        field.onChange(e.target.value ? Number(e.target.value) : undefined)
+                        field.onChange(e.target.value ? Number(e.target.value) : null)
                       }
                       className="flex-1"
                     />
@@ -703,7 +725,7 @@ const CommonStateFields = forwardRef<CommonStateFieldsRef, CommonNodeFieldsProps
                       orientation="horizontal"
                       error={fieldState.error?.message}
                       onChange={(e) =>
-                        field.onChange(e.target.value ? Number(e.target.value) : undefined)
+                        field.onChange(e.target.value ? Number(e.target.value) : null)
                       }
                       className="flex-1"
                     />
