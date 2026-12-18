@@ -1,0 +1,93 @@
+{
+  "schema": 1,
+  "branch": "EPMCDME-18230_fix",
+  "head": "bdbc958405af6fdb7e91c4bf2d0ea09b55e6c729",
+  "runner": "npm",
+  "started_at": "2026-12-14T11:28:07.859Z",
+  "completed_at": "2026-12-14T11:42:37.859Z",
+  "status": "BLOCKED",
+  "drift_detected": false,
+  "gates": [
+    {
+      "id": "lint",
+      "source": "guide",
+      "status": "FAIL",
+      "duration_ms": 54081,
+      "command": "npm run lint",
+      "exit_code": 1,
+      "notes": "Single import/order error in src/pages/dataSources/components/DataSourceDetails.tsx, a file not in the branch diff. Auto-fix (npm run lint:fix) not run: it would write outside run_dir to a file outside this change."
+    },
+    {
+      "id": "typecheck",
+      "source": "guide",
+      "status": "PASS",
+      "duration_ms": 25436,
+      "command": "npm run typecheck",
+      "exit_code": 0
+    },
+    {
+      "id": "unit-tests",
+      "source": "guide",
+      "status": "FAIL",
+      "duration_ms": 517912,
+      "command": "npm run test:unit:slnt",
+      "exit_code": 1,
+      "notes": "Test Files  2 failed | 1170 passed (1172); Tests 17 failed | 13006 passed. Failing files: src/authentication/keycloak-theme/login/__tests__/literals.test.ts, src/assets/stylesheets/__tests__/main.test.ts (neither touched by the branch diff)."
+    },
+    {
+      "id": "integration-tests",
+      "source": "guide",
+      "status": "PASS",
+      "duration_ms": 205958,
+      "command": "npm run test:integration:slnt",
+      "exit_code": 0,
+      "notes": "Test Files 95 passed (95)"
+    },
+    {
+      "id": "secrets",
+      "source": "guide",
+      "status": "PASS",
+      "duration_ms": 16578,
+      "command": "npm run secrets:check",
+      "exit_code": 0,
+      "notes": "gitleaks: no leaks found"
+    },
+    {
+      "id": "license",
+      "source": "guide",
+      "status": "FAIL",
+      "duration_ms": 2617,
+      "command": "npm run license-check",
+      "exit_code": 1,
+      "notes": "Verbatim run fails on Windows: npm runs the script through cmd, which keeps the single quotes in the --onlyAllow list, so MIT is rejected (Package @adobe/css-tools@4.5.0 licensed under MIT not permitted). The same npx license-checker command run from bash exited 0 with a full summary. Environment quoting artifact, not a licence violation."
+    },
+    {
+      "id": "license-headers",
+      "source": "hook",
+      "status": "PASS",
+      "duration_ms": 1443,
+      "command": "npm run license-headers:check",
+      "exit_code": 0,
+      "notes": "Checked 3237 files, 0 missing license headers"
+    },
+    {
+      "id": "sonar",
+      "source": "guide",
+      "status": "SKIPPED",
+      "command": "npm run sonar-local",
+      "notes": "Skip if SONAR_TOKEN unset: SONAR_TOKEN is not set. Set it (and reach the Sonar host) to run locally."
+    },
+    {
+      "id": "lint-staged",
+      "source": "hook",
+      "status": "N/A",
+      "command": "npx lint-staged",
+      "notes": "Pre-commit hook operates on staged files only; its tsc and prettier/eslint parts are covered by typecheck and lint."
+    }
+  ],
+  "failures": {
+    "lint": "npm notice run ai-assistant@0.0.0 lint\nnpm notice run eslint . --ext .js,.jsx,.cjs,.mjs,.tsx,.ts --ignore-path .gitignore\n\nC:\\Dev\\codemie-dev\\codemie-ui\\src\\pages\\dataSources\\components\\DataSourceDetails.tsx\n  75:1  error  `../utils/canCloneDataSource` import should occur before import of `./DataSourceForm/IndexTypeField/IndexTypeSharePoint`  import/order\n\n✖ 1 problem (1 error, 0 warnings)\n  1 error and 0 warnings potentially fixable with the `--fix` option.\n\n",
+    "unit-tests": "// Unless required by applicable law or agreed to in writing, software\n// distributed under the License is distributed on an \\\"AS IS\\\" BASIS,\n// WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.\n// See the License for the specific language governing permissions and\n// limitations under the License.\nimport faviconIco from '@/assets/images/favicons/favicon.ico'\nimport faviconSvg from '@/assets/images/favicons/favicon.svg'\n\n\nexport const VENDOR_DEFAULT_THEME_NAME = 'codemie'\nexport const VENDOR_DEFAULT_PRODUCT_NAME = 'CodeMie'\nexport const VENDOR_DEFAULT_TAB_TITLE = 'EPAM AI/Run CodeMie'\nexport const VENDOR_DEFAULT_FAVICON = faviconIco\nexport const VENDOR_DEFAULT_FAVICON_SVG = faviconSvg\n\"\n\n ❯ src/authentication/keycloak-theme/login/__tests__/literals.test.ts:61:22\n     59|       text = text.split(ALLOWED_THEME_ID.literal).join('')\n     60|     }\n     61|     expect(text).not.toMatch(VENDOR)\n       |                      ^\n     62|   })\n     63| })\n\n⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[16/34]⎯\n\n FAIL  |unit| src/assets/stylesheets/__tests__/main.test.ts > main.scss body font > reads --font-family-body with GeistMono as the fallback\n FAIL  |unit| src/assets/stylesheets/__tests__/main.test.ts > main.scss body font > reads --font-family-body with GeistMono as the fallback\nAssertionError: expected null not to be null\n ❯ src/assets/stylesheets/__tests__/main.test.ts:73:26\n     71|       /\\n\\/\\/ Generic styles to override default HTML\\nbody\\s*{[^}]*}/s\n     72|     )\n     73|     expect(bodyRule).not.toBeNull()\n       |                          ^\n     74|     expect(bodyRule?.[0]).toContain('font-family: var(--font-family-bo…\n     75|   })\n\n⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[17/34]⎯\n\n\n Test Files  2 failed | 1170 passed (1172)\n      Tests  17 failed | 13006 passed | 1 skipped (13024)\n   Start at  11:29:04\n   Duration  512.98s (environment 29%, tests 26%, import 26%, setup 12%, transform 7%)\n\nEnvironment  |unit| jsdom was created 1172 times · 396.79s total, 29% of tracked time\n             create it once per worker with pool: 'vmThreads' (keeps per-file isolation) or isolate: false (shares it across files)\n             learn more: https://vitest.dev/guide/improving-performance#test-environments\n\n",
+    "license": "npm notice run ai-assistant@0.0.0 license-check\nnpm notice run npx license-checker --summary --onlyAllow 'MIT;Apache-2.0;ISC;BSD-2-Clause;BSD-3-Clause;0BSD;CC0-1.0;Unlicense;BlueOak-1.0.0;Python-2.0;CC-BY-4.0;Apache*;(MIT OR CC0-1.0);MulanPSL-2.0;MPL-2.0;LGPL-3.0-only;UNLICENSED'\nnpm notice run ai-assistant@0.0.0 npx\nnpm notice run ^\"license-checker^\" --summary --onlyAllow 'MIT;Apache-2.0;ISC;BSD-2-Clause;BSD-3-Clause;0BSD;CC0-1.0;Unlicense;BlueOak-1.0.0;Python-2.0;CC-BY-4.0;Apache*;(MIT OR CC0-1.0);MulanPSL-2.0;MPL-2.0;LGPL-3.0-only;UNLICENSED'\nPackage \"@adobe/css-tools@4.5.0\" is licensed under \"MIT\" which is not permitted by the --onlyAllow flag. Exiting.\n"
+  }
+}

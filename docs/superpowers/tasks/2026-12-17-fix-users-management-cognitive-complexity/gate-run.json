@@ -1,0 +1,25 @@
+{
+  "schema": 1,
+  "branch": "EPMCDME-18230_fix",
+  "head": "2ad5939b8149434ac33e6359a9b1ab709404ca3b",
+  "runner": "npm",
+  "started_at": "2026-12-17T08:30:00Z",
+  "completed_at": "2026-12-17T08:50:00Z",
+  "status": "BLOCKED",
+  "drift_detected": false,
+  "gates": [
+    {"id": "lint", "source": "guide", "status": "PASS", "duration_ms": 54301, "command": "npm run lint", "exit_code": 0},
+    {"id": "typecheck", "source": "guide", "status": "PASS", "duration_ms": 27350, "command": "npm run typecheck", "exit_code": 0},
+    {"id": "unit-tests", "source": "guide", "status": "FAIL", "duration_ms": 546039, "command": "npm run test:unit:slnt", "exit_code": 1, "notes": "Test Files 1 failed | 1212 passed (1213); Tests 15 failed | 13898 passed. All failures in src/authentication/keycloak-theme/login/__tests__/literals.test.ts, a file this branch does not touch (branch diff is only src/pages/settings/administration/UsersManagementPage.tsx). Likely cause: the test's stripComments does not strip the '// Copyright ... EPAM' header lines when files have CRLF line endings on this Windows checkout, so the vendor regex matches. Environmental, not verified."},
+    {"id": "integration-tests", "source": "guide", "status": "PASS", "duration_ms": 240649, "command": "npm run test:integration:slnt", "exit_code": 0, "notes": "Test Files 102 passed (102)"},
+    {"id": "secrets", "source": "guide", "status": "PASS", "duration_ms": 16225, "command": "npm run secrets:check", "exit_code": 0, "notes": "gitleaks: no leaks found, scanned ~56 MB"},
+    {"id": "license", "source": "guide", "status": "FAIL", "duration_ms": 2869, "command": "npm run license-check", "exit_code": 1, "notes": "Reports MIT as not permitted by --onlyAllow. Likely Windows shell quoting: the single-quoted allow list reaches license-checker with literal quote characters, so no entry matches. Environmental, not verified."},
+    {"id": "sonar", "source": "guide", "status": "SKIPPED", "command": "npm run sonar-local", "notes": "Skip if condition holds: SONAR_TOKEN unset. Set SONAR_TOKEN and reach the Sonar host to run locally; CI/pre-push will settle it."},
+    {"id": "license-headers", "source": "hook", "status": "PASS", "duration_ms": 1621, "command": "npm run license-headers:check", "exit_code": 0, "notes": "Checked 3316 files, 0 missing license headers"},
+    {"id": "lint-staged", "source": "hook", "status": "N/A", "command": "npx lint-staged", "notes": "Operates on staged files only; nothing is staged. Equivalent lint and typecheck gates ran above."}
+  ],
+  "failures": {
+    "unit-tests": "Test Files  1 failed | 1212 passed (1213)\nTests  15 failed | 13898 passed | 1 skipped (13914)\nAll 15 failures: src/authentication/keycloak-theme/login/__tests__/literals.test.ts > Keycloak sources contain no vendor literal > <theme file>\nAssertionError: expected '// Copyright 2026 EPAM Systems, Inc. ...' not to match /codemie|epam|ai\/run/i (literals.test.ts:64)",
+    "license": "Package \"@adobe/css-tools@4.5.0\" is licensed under \"MIT\" which is not permitted by the --onlyAllow flag. Exiting."
+  }
+}

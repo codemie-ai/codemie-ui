@@ -112,7 +112,7 @@ const UsersManagementFilters: FC<UsersManagementFiltersProps> = ({
   }
 
   return (
-    <div className="flex gap-4 max-lg:grid max-lg:grid-cols-2 max-lg:w-full">
+    <div className="flex flex-wrap min-w-0 gap-4 max-lg:grid max-lg:grid-cols-2 max-lg:w-full">
       <div className="w-48 max-lg:w-auto">
         <Input
           label="Search"

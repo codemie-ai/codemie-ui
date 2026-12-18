@@ -1,0 +1,80 @@
+{
+  "schema": "sdlc-factory/code-review-final@1",
+  "passed": true,
+  "decision": "approve",
+  "gate_decision": {
+    "gate": "code-review.final",
+    "decision": "approve",
+    "source": "deterministic",
+    "rationale": "compact profile: edge-case+acceptance ran; 0 findings; behavior unchanged; lint confirmation pending Stage 7 (diff scoped to run commit 6a499397f..2ad5939b8)"
+  },
+  "gates": [
+    {
+      "gate": "code-review.final",
+      "decision": "approve",
+      "source": "deterministic",
+      "rationale": "compact profile: edge-case+acceptance ran; 0 findings; behavior unchanged; lint confirmation pending Stage 7 (diff scoped to run commit 6a499397f..2ad5939b8)"
+    }
+  ],
+  "reviewed_head": "2ad5939b8149434ac33e6359a9b1ab709404ca3b",
+  "rounds": [
+    "final"
+  ],
+  "rationale": "Edge-case lens found nothing and acceptance found behavior unchanged; the extracted hasBulkSelection helper (line 70) and cn object form (line 523) are equivalent to the old condition. The complexity drop is pending-stage-7 lint confirmation. 0 deferred, 0 advisory, 0 dismissed.",
+  "confidence": "high",
+  "check_confidence": null,
+  "risk_flags": [],
+  "open": 0,
+  "closed": {
+    "fixed": 0,
+    "moot": 0,
+    "decided": 0,
+    "wont_fix": 0
+  },
+  "findings": [],
+  "deferred": [],
+  "coverage_graded_at": "final",
+  "business_review": [
+    {
+      "kind": "spec",
+      "item": "eslint reports no sonarjs/cognitive-complexity error on UsersManagementPage.tsx",
+      "status": "pending-stage-7",
+      "notes": "Only a lint run can confirm the 16 to 15 drop."
+    },
+    {
+      "kind": "spec",
+      "item": "Behavior unchanged",
+      "status": "pass",
+      "notes": "hasSelection equals old isAdmin && selected.length > 0; hidden class applied under same condition."
+    },
+    {
+      "kind": "spec",
+      "item": "No nosonar/eslint-disable markers, no new dependencies, no new tests",
+      "status": "pass",
+      "notes": "Diff touches one file and adds none of these."
+    }
+  ],
+  "standards_review": [
+    {
+      "kind": "commit-format",
+      "status": "na",
+      "notes": "Standards audit not part of this profile."
+    },
+    {
+      "kind": "code-quality",
+      "status": "na",
+      "notes": "Standards audit not part of this profile."
+    },
+    {
+      "kind": "security",
+      "status": "na",
+      "notes": "Standards audit not part of this profile."
+    }
+  ],
+  "final_round": {
+    "decision": "approve",
+    "rationale": "Edge-case lens found nothing and acceptance found behavior unchanged; the extracted hasBulkSelection helper (line 70) and cn object form (line 523) are equivalent to the old condition. The complexity drop is pending-stage-7 lint confirmation. 0 deferred, 0 advisory, 0 dismissed.",
+    "confidence": "high",
+    "risk_flags": []
+  }
+}

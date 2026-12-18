@@ -1,0 +1,30 @@
+{
+  "schema": 1,
+  "task": "Fix the clipped Bulk Actions button in the Users management selection toolbar so it stays fully visible at supported viewport sizes without regressing search, filters or the user table (EPMCDME-18230).",
+  "generated": "2026-12-14T00:00:00Z",
+  "dimensions": {
+    "component_scope":      { "score": 2, "label": "S" },
+    "requirements_clarity": { "score": 3, "label": "M" },
+    "technical_risk":       { "score": 2, "label": "S" },
+    "file_change_estimate": { "score": 2, "label": "S" },
+    "dependencies":         { "score": 1, "label": "XS" },
+    "affected_layers":      { "score": 1, "label": "XS" }
+  },
+  "total": 11,
+  "size": "S",
+  "size_legend": {
+    "XS": "6-9 — < half day — plan directly",
+    "S": "10-14 — 1 day — plan directly",
+    "M": "15-20 — 2-3 days — brainstorm first",
+    "L": "21-26 — 4-5 days — brainstorm first",
+    "XL": "27-31 — > 1 sprint — recommend splitting",
+    "XXL": "32-36 — > 1 sprint — must split"
+  },
+  "routing": "writing-plans",
+  "key_reasoning": [
+    { "dimension": "requirements_clarity", "reason": "Acceptance criteria are clear in intent, but 'supported viewport sizes' is undefined and the exact clipping threshold was not reproduced in a browser. This is a minor open decision, not an architectural one (M)." },
+    { "dimension": "technical_risk", "reason": "The closest pattern is the Models page toolbar row (flex-wrap) plus the max-lg wrapping already on the Users page. It has no security surface. The residual risk is the row width varying with the Budget filter, the Clear button and the selection count, the fixed h-[68px], and jsdom being unable to verify clipping, so the check is visual (S). No calibration example was read. The nearest bundled example is XS only, and the project has none." }
+  ],
+  "red_flags_applied": [],
+  "split_recommendation": null
+}

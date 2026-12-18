@@ -100,7 +100,11 @@ const UsersManagementBulkActions: FC<UsersManagementBulkActionsProps> = ({
 
   return (
     <>
-      <BulkActions selected={selectedUsers.length} onUnselect={onClearSelection}>
+      <BulkActions
+        selected={selectedUsers.length}
+        onUnselect={onClearSelection}
+        className="shrink-0 whitespace-nowrap"
+      >
         <DropdownButton size="medium" label="Bulk Actions" items={bulkActionItems} />
       </BulkActions>
 

@@ -45,6 +45,7 @@ import { ProjectRoleBE } from '@/types/entity/project'
 import { UserListItem } from '@/types/entity/user'
 import { ColumnDefinition, DefinitionTypes } from '@/types/table'
 import toaster from '@/utils/toaster'
+import { cn } from '@/utils/utils'
 
 import BudgetAssignmentsModal from './components/BudgetAssignmentsModal'
 import CreateUserPopup from './usersManagement/components/popups/CreateUserPopup'
@@ -65,6 +66,8 @@ const createCustomColumn = (key: string, label: string, width: string): ColumnDe
   type: DefinitionTypes.Custom,
   headClassNames: `w-[${width}]`,
 })
+
+const hasBulkSelection = (isAdmin: boolean, selectedCount: number) => isAdmin && selectedCount > 0
 
 const AssignBudgetsIcon = () => (
   <svg width="18" height="18" viewBox="0 0 18 18" fill="none" xmlns="http://www.w3.org/2000/svg">
@@ -491,6 +494,8 @@ const UsersManagementPage: FC = () => {
     return columnDefinitions.filter((column) => column.key !== 'select')
   }, [columnDefinitions, isAdmin])
 
+  const hasSelection = hasBulkSelection(isAdmin, selected.length)
+
   const renderHeaderActions = useMemo(() => {
     if (!canCreateUser) return null
 
@@ -508,14 +513,14 @@ const UsersManagementPage: FC = () => {
       rightContent={renderHeaderActions}
       content={
         <div className="flex flex-col h-full">
-          <div className="mt-4 flex items-end justify-between gap-4 pr-4 h-[68px] max-lg:h-auto max-lg:flex-wrap max-lg:pr-0">
+          <div className="mt-4 flex items-end justify-between gap-4 pr-4 min-h-[68px] shrink-0 flex-wrap max-lg:min-h-0 max-lg:pr-0">
             <UsersManagementFilters
               onFilterChange={handleFilterChange}
               filters={effectiveFilters}
-              hasSelection={isAdmin && selected.length > 0}
+              hasSelection={hasSelection}
               canManageBudgets={canManageBudgets}
             />
-            <div className="flex items-center gap-4">
+            <div className={cn('flex shrink-0 items-center gap-4', { hidden: !hasSelection })}>
               {isAdmin && (
                 <UsersManagementBulkActions
                   selectedUsers={selected}

@@ -1,0 +1,142 @@
+{
+  "schema": "sdlc-factory/code-review-final@1",
+  "passed": true,
+  "decision": "approve",
+  "gate_decision": {
+    "gate": "code-review.check",
+    "decision": "approve",
+    "source": "deterministic",
+    "rationale": "targeted verifier: CR-001 resolved, 0 findings, confidence high, no risk flags"
+  },
+  "gates": [
+    {
+      "gate": "code-review.final",
+      "decision": "request-changes",
+      "source": "deterministic",
+      "rationale": "compact round: edge-case+acceptance ran; 1 blocking (CR-001 major, patch), 2 advisory; confidence medium, no risk flags"
+    },
+    {
+      "gate": "code-review.check",
+      "decision": "approve",
+      "source": "deterministic",
+      "rationale": "targeted verifier: CR-001 resolved, 0 findings, confidence high, no risk flags"
+    }
+  ],
+  "reviewed_head": "bdbc958405af6fdb7e91c4bf2d0ea09b55e6c729",
+  "rounds": [
+    "final",
+    "check"
+  ],
+  "rationale": "Targeted check: the one fix-set blocking finding (CR-001) is resolved, since the right-hand wrapper now gets `hidden` through cn/twMerge when nothing is selected or the user is not an admin, so it no longer takes part in the wrapping flex row. CR-002 and CR-003 are advisory and were not in the fix set. Visual proof remains pending-stage-7.",
+  "confidence": "medium",
+  "check_confidence": "high",
+  "risk_flags": [],
+  "open": 0,
+  "closed": {
+    "fixed": 1,
+    "moot": 0,
+    "decided": 0,
+    "wont_fix": 0
+  },
+  "findings": [
+    {
+      "id": "CR-001",
+      "kind": "code",
+      "severity": "major",
+      "triage": "patch",
+      "file": "src/pages/settings/administration/UsersManagementPage.tsx",
+      "line": 505,
+      "title": "Empty bulk-actions wrapper can wrap and add blank band",
+      "problem": "The right-hand wrapper div is always rendered, even for non-admins or with no selection, where it is empty (BulkActions returns null at zero selected). Now that the row is flex-wrap with gap-4, whenever the filters' max-content width plus the gap exceeds the container, the empty item wraps to its own line and the row gap adds a blank band between the filters and the table.",
+      "impact": "Visible 16px blank gap above the table when nothing is selected at widths where the filters fill the row; criterion 3 (no layout regressions) is partial. Reachability depends on viewport width and was not confirmed in a browser.",
+      "recommendation": "Render the wrapper only when it has content: {isAdmin && selected.length > 0 && (<div className=\"flex shrink-0 items-center gap-4\">...</div>)}",
+      "status": "resolved",
+      "check_notes": "UsersManagementPage.tsx:506-511 adds `hidden` via cn (twMerge, so it overrides `flex`) when !(isAdmin && selected.length > 0); empty wrapper no longer participates in layout.",
+      "fix": {
+        "change": "Right-hand bulk-actions wrapper gets `hidden` (display:none) when nothing is selected, so it is not a flex item and cannot wrap; component stays mounted so popups and selection state survive refresh",
+        "test": "src/pages/settings/administration/__tests__/UsersManagementPage.bulkActionsWrapper.test.tsx"
+      }
+    },
+    {
+      "id": "CR-002",
+      "kind": "code",
+      "severity": "minor",
+      "triage": "advisory",
+      "file": "src/pages/settings/administration/UsersManagementPage.tsx",
+      "line": 505,
+      "title": "Wrapped bulk bar aligns left, not right",
+      "problem": "When the bulk-actions wrapper wraps onto its own line, justify-between aligns a lone item to the start of the row.",
+      "impact": "Cosmetic inconsistency only: the bar stays fully visible and usable. Occurs only when the row wraps with a selection active; reachability unconfirmed.",
+      "recommendation": "Add ml-auto to the wrapper: className=\"flex shrink-0 items-center gap-4 ml-auto\"",
+      "status": "wont-fix",
+      "disposition": {
+        "rationale": "no gate row: recommended action",
+        "source": "default",
+        "action": "fix-later"
+      }
+    },
+    {
+      "id": "CR-003",
+      "kind": "code",
+      "severity": "minor",
+      "triage": "advisory",
+      "file": "src/pages/settings/administration/usersManagement/components/UsersManagementBulkActions.tsx",
+      "line": 106,
+      "title": "Bulk bar cannot shrink below its content width",
+      "problem": "The bar is shrink-0 whitespace-nowrap with no max-w-full, so a container narrower than the bar (clear button, selected count, Bulk Actions dropdown) still overflows.",
+      "impact": "Only below roughly 300px container width, far below any supported desktop admin viewport; reachability unconfirmed.",
+      "recommendation": "Add max-w-full to the bar's className so it is bounded by its container.",
+      "status": "wont-fix",
+      "disposition": {
+        "rationale": "no gate row: recommended action",
+        "source": "default",
+        "action": "fix-later"
+      }
+    }
+  ],
+  "deferred": [],
+  "coverage_graded_at": "final",
+  "business_review": [
+    {
+      "kind": "story-ac",
+      "item": "1. After selecting users, the Bulk Actions button remains fully visible and usable at supported viewport sizes.",
+      "status": "partial",
+      "notes": "Row wraps and bulk shell is shrink-0; overflow only possible below ~300px container width (CR-003). Visual proof pending-stage-7."
+    },
+    {
+      "kind": "story-ac",
+      "item": "2. The selection toolbar adapts to available width without clipping its controls.",
+      "status": "pass",
+      "notes": "flex-wrap on row and filters, min-w-0 on filters, min-h replaces fixed h."
+    },
+    {
+      "kind": "story-ac",
+      "item": "3. Fixing the toolbar does not introduce layout regressions in the search, filters, or user table.",
+      "status": "partial",
+      "notes": "Empty right wrapper can wrap to its own line and add row-gap above the table (CR-001). Browser verification pending-stage-7."
+    }
+  ],
+  "standards_review": [
+    {
+      "kind": "commit-format",
+      "status": "na",
+      "notes": "Standards audit not part of the compact profile."
+    },
+    {
+      "kind": "code-quality",
+      "status": "na",
+      "notes": "Standards audit not part of the compact profile."
+    },
+    {
+      "kind": "security",
+      "status": "na",
+      "notes": "Standards audit not part of the compact profile."
+    }
+  ],
+  "final_round": {
+    "decision": "request-changes",
+    "rationale": "Compact profile: edge-case and acceptance ran; blind, verification-gap and standards intentionally omitted. One blocking finding (empty right-hand wrapper can wrap and add a 16px band, criterion 3 partial, reachability depends on viewport width and was not confirmed) and 2 advisory (3 findings total); 0 deferred, 0 dismissed. Visual proof is pending-stage-7.",
+    "confidence": "medium",
+    "risk_flags": []
+  }
+}
