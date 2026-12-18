@@ -1,0 +1,23 @@
+{
+  "schema": 1,
+  "generated": "2026-11-23T00:00:00Z",
+  "dimensions": {
+    "component_scope":      { "score": 2, "label": "S" },
+    "requirements_clarity": { "score": 1, "label": "XS" },
+    "technical_risk":       { "score": 2, "label": "S" },
+    "file_change_estimate": { "score": 3, "label": "M" },
+    "dependencies":         { "score": 1, "label": "XS" },
+    "affected_layers":      { "score": 2, "label": "S" }
+  },
+  "total": 11,
+  "size": "S",
+  "band_range": "10-14",
+  "files_changed": 5,
+  "routing": "writing-plans",
+  "key_reasoning": [
+    { "dimension": "file_change_estimate", "reason": "diffstat reports 5 files (2 source: useCreateIndex.ts hook and dataSources.ts store; 3 test files), which maps to M, though the production change is small (removal of toLowerCase on names)." },
+    { "dimension": "technical_risk", "reason": "Removing name lowercasing in the Git, SVN and Git FAQ create paths follows the existing pass-through pattern used by other datasource types. Backend is unchanged. Residual risk is case-sensitive name collisions, which tests pin." }
+  ],
+  "red_flags_applied": [],
+  "split_recommendation": null
+}

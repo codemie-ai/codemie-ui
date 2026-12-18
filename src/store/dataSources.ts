@@ -246,14 +246,10 @@ export const dataSourceStore = proxy({
   },
 
   createApplicationGitIndex(projectName: string, index: any) {
-    const updatedRequest = {
-      ...index,
-      name: index.name.toLowerCase(),
-    }
     const indexLink = `v1/application/${projectName}/index`
 
     return handleIndexResponse(
-      api.post(indexLink, updatedRequest).then((response) => {
+      api.post(indexLink, index).then((response) => {
         if (response.status !== 201) throw Error()
         return response
       })
@@ -386,11 +382,7 @@ export const dataSourceStore = proxy({
   },
 
   createApplicationSvnIndex(projectName: string, index: any) {
-    const updatedRequest = {
-      ...index,
-      name: index.name.toLowerCase(),
-    }
-    return handleIndexResponse(api.post(`v1/application/${projectName}/index/svn`, updatedRequest))
+    return handleIndexResponse(api.post(`v1/application/${projectName}/index/svn`, index))
   },
 
   updateApplicationSvnIndex(

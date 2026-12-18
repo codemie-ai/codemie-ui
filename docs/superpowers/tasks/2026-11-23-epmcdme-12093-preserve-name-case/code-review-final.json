@@ -1,0 +1,61 @@
+{
+  "schema": "sdlc-factory/code-review-final@1",
+  "passed": true,
+  "decision": "approve",
+  "gate_decision": {
+    "gate": "code-review.final",
+    "decision": "approve",
+    "source": "hitl",
+    "rationale": "User approved: 0 findings, balanced profile, confidence low (no spec)"
+  },
+  "gates": [
+    {
+      "gate": "code-review.final",
+      "decision": "approve",
+      "source": "hitl",
+      "rationale": "User approved: 0 findings, balanced profile, confidence low (no spec)"
+    }
+  ],
+  "reviewed_head": "7b4379bddfc652c9abbd2232362a71b528632c0e",
+  "rounds": [
+    "final"
+  ],
+  "rationale": "The edge-case lens ran clean and the standards audit found no blocking items or coverage gap; no spec/story existed, so acceptance was skipped and confidence is capped at low. 0 deferred, 0 dismissed; no deferred backlog was written.",
+  "confidence": "low",
+  "check_confidence": null,
+  "risk_flags": [],
+  "open": 0,
+  "closed": {
+    "fixed": 0,
+    "moot": 0,
+    "decided": 0,
+    "wont_fix": 0
+  },
+  "findings": [],
+  "deferred": [],
+  "coverage_graded_at": "final",
+  "business_review": [],
+  "standards_review": [
+    {
+      "kind": "commit-format",
+      "status": "pass",
+      "notes": "3 subjects in range match the documented EPMCDME-<n>: <Capitalised summary> format with a non-zero ticket number"
+    },
+    {
+      "kind": "code-quality",
+      "status": "na",
+      "notes": "no .ai-run/guides/standards/code-quality.md in the repo and no ref passed; absent standard"
+    },
+    {
+      "kind": "security",
+      "status": "na",
+      "notes": "no .ai-run/guides/security/security-practices.md in the repo and no ref passed; absent standard. No concrete security issue seen in the changes."
+    }
+  ],
+  "final_round": {
+    "decision": "approve",
+    "rationale": "The edge-case lens ran clean and the standards audit found no blocking items or coverage gap; no spec/story existed, so acceptance was skipped and confidence is capped at low. 0 deferred, 0 dismissed; no deferred backlog was written.",
+    "confidence": "low",
+    "risk_flags": []
+  }
+}

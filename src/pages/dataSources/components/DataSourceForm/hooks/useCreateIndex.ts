@@ -202,7 +202,7 @@ export const useIndexCreation = ({
       embeddingsModel: values.embeddingsModel,
       indexType: values.repoIndexType,
       link: values.repoLink,
-      name: values.name.toLowerCase(),
+      name: values.name,
       projectSpaceVisible: values.projectSpaceVisible,
       reindexOnEdit: values.reindexOnEdit,
       prompt: values.enableCustomPrompts ? values.promptTemplate : undefined,
@@ -266,7 +266,7 @@ export const useIndexCreation = ({
       setting_id: values.setting_id || undefined,
       cron_expression: values.cronExpression ?? undefined,
     }
-    return dataSourceStore.createKBIndexGitFaq({ ...request, name: request.name.toLowerCase() })
+    return dataSourceStore.createKBIndexGitFaq(request)
   }
 
   const createOrUpdateFilesIndex = async (values: FormValues) => {
@@ -561,7 +561,7 @@ export const useIndexCreation = ({
       embeddingsModel: values.embeddingsModel,
       indexType: INDEX_TYPE_CODE,
       link: values.repoLink,
-      name: values.name.toLowerCase(),
+      name: values.name,
       projectSpaceVisible: values.projectSpaceVisible,
       setting_id: values.setting_id,
       guardrail_assignments: values.guardrail_assignments,

@@ -415,3 +415,29 @@ describe('dataSourceStore.getJiraFields', () => {
     await expect(dataSourceStore.getJiraFields('my-project', 'setting-1')).resolves.toEqual([])
   })
 })
+
+describe('dataSourceStore application index create — name case', () => {
+  beforeEach(() => {
+    vi.clearAllMocks()
+    vi.mocked(api.post).mockResolvedValue({
+      status: 201,
+      json: async () => ({ message: 'ok' }),
+    } as unknown as Response)
+  })
+
+  it('posts the Git index name exactly as given', async () => {
+    await dataSourceStore.createApplicationGitIndex('my-project', { name: 'My_Repo-2' })
+
+    const [url, body] = vi.mocked(api.post).mock.calls[0]
+    expect(url).toBe('v1/application/my-project/index')
+    expect(body).toMatchObject({ name: 'My_Repo-2' })
+  })
+
+  it('posts the SVN index name exactly as given', async () => {
+    await dataSourceStore.createApplicationSvnIndex('my-project', { name: 'My_Repo-2' })
+
+    const [url, body] = vi.mocked(api.post).mock.calls[0]
+    expect(url).toBe('v1/application/my-project/index/svn')
+    expect(body).toMatchObject({ name: 'My_Repo-2' })
+  })
+})

@@ -1,0 +1,83 @@
+{
+  "schema": 1,
+  "branch": "EPMCDME-12093_preserve-name-case",
+  "head": "7b4379bddfc652c9abbd2232362a71b528632c0e",
+  "runner": "npm",
+  "started_at": "2026-11-23T17:49:00Z",
+  "completed_at": "2026-11-23T17:57:00Z",
+  "status": "PASSED",
+  "drift_detected": false,
+  "gates": [
+    {
+      "id": "lint",
+      "source": "guide",
+      "status": "PASS",
+      "duration_ms": 20000,
+      "command": "npm run lint",
+      "exit_code": 0
+    },
+    {
+      "id": "typecheck",
+      "source": "guide",
+      "status": "PASS",
+      "duration_ms": 14000,
+      "command": "npm run typecheck",
+      "exit_code": 0
+    },
+    {
+      "id": "unit-tests",
+      "source": "guide",
+      "status": "PASS",
+      "duration_ms": 179000,
+      "command": "npm run test:unit:slnt",
+      "exit_code": 0,
+      "notes": "Test Files 971 passed (971); Tests 10402 passed | 1 skipped"
+    },
+    {
+      "id": "integration-tests",
+      "source": "guide",
+      "status": "PASS",
+      "duration_ms": 89000,
+      "command": "npm run test:integration:slnt",
+      "exit_code": 0,
+      "notes": "Test Files 91 passed (91); Tests 1068 passed | 1 skipped"
+    },
+    {
+      "id": "secrets",
+      "source": "guide",
+      "status": "PASS",
+      "duration_ms": 11000,
+      "command": "npm run secrets:check",
+      "exit_code": 0,
+      "notes": "gitleaks: no leaks found"
+    },
+    {
+      "id": "license",
+      "source": "guide",
+      "status": "PASS",
+      "duration_ms": 2000,
+      "command": "npm run license-check",
+      "exit_code": 0,
+      "notes": "No 'Found error' in output; summary printed"
+    },
+    {
+      "id": "sonar",
+      "source": "guide",
+      "status": "SKIPPED",
+      "duration_ms": 0,
+      "command": "npm run sonar-local",
+      "exit_code": null,
+      "notes": "Skip if SONAR_TOKEN unset: SONAR_TOKEN is not set and no .env.local exists. Set SONAR_TOKEN (and reach the Sonar host) to run locally; CI/pre-commit will still re-run it."
+    },
+    {
+      "id": "license-headers",
+      "source": "hook",
+      "status": "PASS",
+      "duration_ms": 500,
+      "command": "npm run license-headers:check",
+      "exit_code": 0,
+      "notes": "Checked 2904 files, 0 missing license headers. Also in pre-commit hook; lint-staged (prettier/eslint/tsc on staged files) not run separately, covered by lint and typecheck."
+    }
+  ],
+  "failures": {}
+}

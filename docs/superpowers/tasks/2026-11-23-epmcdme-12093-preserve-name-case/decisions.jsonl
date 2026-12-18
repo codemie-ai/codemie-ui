@@ -1,0 +1,2 @@
+{"ts":"2026-11-23T14:41:41Z","gate_id":"plan.approved","mode":"hitl","verdict":{"decision":"approve","rationale":"User approved the 3-task plan in chat","follow_ups":[],"confidence":"high","source":"hitl"},"escalated":false}
+{"ts":"2026-11-23T14:49:54Z","gate_id":"code-review.final","mode":"hitl","verdict":{"decision":"approve","rationale":"User approved: 0 findings, balanced profile, confidence low (no spec)","follow_ups":[],"confidence":"high","source":"hitl"},"escalated":false}

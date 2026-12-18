@@ -307,6 +307,28 @@ describe('NewIntegrationPage', () => {
     // The list's own 'Integration saved' toast is the only confirmation (AC-16).
     expect(mockToaster.info).not.toHaveBeenCalled()
   })
+
+  it('keeps the alias case exactly as typed in the request and the saved row', async () => {
+    mockProjectAdmin()
+    mockAPI('POST', 'v1/settings/project', {})
+    setRoute('new-integration', '/integrations/new', {
+      scope: 'project',
+      credentialType: 'plugin',
+      project: 'p1',
+    })
+    renderPage('/integrations/new')
+    await expectScope('Project')
+    const user = userEvent.setup()
+
+    const aliasInput = await screen.findByPlaceholderText('Alias*')
+    await user.clear(aliasInput)
+    await user.type(aliasInput, 'My-Alias_A1')
+    await fillAndSave(user)
+
+    await waitFor(() => expect(integrationsStore.savedRow?.alias).toBe('My-Alias_A1'))
+    const [, init] = projectSettingPosts()[0]
+    expect(JSON.parse(init?.body as string).alias).toBe('My-Alias_A1')
+  })
 })
 
 describe('Edit Project integration — Scope', () => {
