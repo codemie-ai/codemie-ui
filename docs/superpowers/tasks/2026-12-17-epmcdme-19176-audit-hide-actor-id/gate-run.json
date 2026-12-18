@@ -1,0 +1,76 @@
+{
+ "schema": 1,
+ "branch": "EPMCDME-19176_audit-hide-actor-id",
+ "head": "e417d6309351cee885f95cfef9194f76d6b8fb0f",
+ "runner": "npm",
+ "started_at": "2026-12-17T07:20:00Z",
+ "completed_at": "2026-12-17T07:33:00Z",
+ "status": "PASSED",
+ "drift_detected": false,
+ "gates": [
+  {
+   "id": "lint",
+   "source": "guide",
+   "status": "PASS",
+   "duration_ms": 27000,
+   "command": "npm run lint",
+   "exit_code": 0
+  },
+  {
+   "id": "typecheck",
+   "source": "guide",
+   "status": "PASS",
+   "duration_ms": 19000,
+   "command": "npm run typecheck",
+   "exit_code": 0
+  },
+  {
+   "id": "unit-tests",
+   "source": "guide",
+   "status": "PASS",
+   "duration_ms": 282000,
+   "command": "npm run test:unit:slnt",
+   "exit_code": 0,
+   "notes": "Test Files 1213 passed (1213); Tests 13915 passed | 1 skipped"
+  },
+  {
+   "id": "integration-tests",
+   "source": "guide",
+   "status": "PASS",
+   "duration_ms": 114000,
+   "command": "npm run test:integration:slnt",
+   "exit_code": 0,
+   "notes": "Test Files 102 passed (102); Tests 1418 passed | 1 skipped"
+  },
+  {
+   "id": "secrets",
+   "source": "guide",
+   "status": "PASS",
+   "duration_ms": 1000,
+   "command": "npm run secrets:check",
+   "exit_code": 0,
+   "notes": "Run by the user in a normal terminal, outside the sandbox (reported to the agent, not executed by it): npm run secrets:check passed; Gitleaks: no leaks found. The earlier sandbox attempt failed only because Docker was unreachable."
+  },
+  {
+   "id": "license",
+   "source": "guide",
+   "status": "PASS",
+   "command": "npm run license-check",
+   "exit_code": 0,
+   "notes": "Run by the user in a normal terminal, outside the sandbox (reported to the agent, not executed by it): npm run license-check passed, exit 0, summary printed, no disallowed licenses. The earlier sandbox attempt failed only because the npm registry was unreachable (E403)."
+  },
+  {
+   "id": "license-headers",
+   "source": "hook",
+   "status": "PASS",
+   "command": "npm run license-headers:check",
+   "exit_code": 0,
+   "notes": "Checked 3316 files, 0 missing license headers"
+  }
+ ],
+ "failures": {},
+ "user_reported_gates": [
+  "secrets",
+  "license"
+ ]
+}

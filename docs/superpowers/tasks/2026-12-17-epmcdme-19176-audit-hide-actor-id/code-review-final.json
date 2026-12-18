@@ -1,0 +1,19 @@
+{
+  "decision": "approve",
+  "rationale": "Edge-case and acceptance lenses ran (compact profile) with no findings; all four acceptance criteria pass. 0 findings, 0 deferred, 0 dismissed; standards audit intentionally omitted by profile.",
+  "confidence": "high",
+  "risk_flags": [],
+  "business_review": [
+    { "kind": "story-ac", "item": "1. Values column does not show Actor ID", "status": "pass", "notes": "actor_id push removed from getAdditionalAttributeRows; unit and component tests assert absence." },
+    { "kind": "story-ac", "item": "2. Who column still shows name and email", "status": "pass", "notes": "Who rendering untouched; component test asserts name and email." },
+    { "kind": "story-ac", "item": "3. Other Values entries unchanged", "status": "pass", "notes": "Only the actor_id line removed; getEventAttributeRows untouched." },
+    { "kind": "story-ac", "item": "4. Events without an actor displayed as before", "status": "pass", "notes": "Removed line was guarded by event.actor_id; actorless events unaffected." }
+  ],
+  "standards_review": [
+    { "kind": "commit-format", "status": "na", "notes": "Standards audit not part of the compact profile." },
+    { "kind": "code-quality", "status": "na", "notes": "Standards audit not part of the compact profile." },
+    { "kind": "security", "status": "na", "notes": "Standards audit not part of the compact profile." }
+  ],
+  "findings": [],
+  "deferred": []
+}

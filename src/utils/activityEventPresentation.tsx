@@ -221,7 +221,6 @@ export function getAdditionalAttributeRows(
   const rows = Object.entries(event.attributes ?? {})
     .filter(([key]) => kept.has(key))
     .map(([key, value]) => ({ label: humanizeKey(key), value: formatAttributeValue(key, value) }))
-  if (event.actor_id) rows.push({ label: 'Actor ID', value: event.actor_id })
   return rows
 }
 

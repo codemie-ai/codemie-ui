@@ -261,6 +261,11 @@ describe('audit change presentation (EPMCDME-17817)', () => {
       expect(getAdditionalAttributeRows(event)).toEqual([{ label: 'Note', value: 'hello' }])
     })
 
+    it('does not add an Actor ID row (the Who column already shows the actor)', () => {
+      const rows = getAdditionalAttributeRows({ ...event, actor_id: 'user-42' })
+      expect(rows).toEqual([{ label: 'Note', value: 'hello' }])
+    })
+
     it('leaves getEventAttributeRows unchanged (still returns service keys)', () => {
       const labels = getEventAttributeRows(event).map((r) => r.label)
       expect(labels).toEqual(expect.arrayContaining(['Correlation id', 'Currency']))

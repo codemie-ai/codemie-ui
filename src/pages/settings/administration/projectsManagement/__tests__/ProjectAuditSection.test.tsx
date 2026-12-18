@@ -248,6 +248,17 @@ describe('ProjectAuditSection', () => {
       expect(screen.getByText('1 change')).toBeInTheDocument()
     })
 
+    it('does not show the Actor ID in Values while Who shows the actor name and email', async () => {
+      eventsHandler = () =>
+        response(page([makeEvent('e1', { actor_id: 'user-42', attributes: { note: 'hello' } })]))
+      renderSection()
+      expect(await screen.findByText('hello')).toBeInTheDocument()
+      expect(screen.getByText('Ann')).toBeInTheDocument()
+      expect(screen.getByText('ann@example.com')).toBeInTheDocument()
+      expect(screen.queryByText('Actor ID')).not.toBeInTheDocument()
+      expect(screen.queryByText('user-42')).not.toBeInTheDocument()
+    })
+
     it('keeps the from → to line for description when a value is recorded', async () => {
       eventsHandler = () =>
         response(
