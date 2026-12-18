@@ -33,9 +33,16 @@ interface StatusBadgeProps {
   text?: string
   className?: string
   showDot?: boolean
+  disableLiveRegion?: boolean
 }
 
-const StatusBadge: React.FC<StatusBadgeProps> = ({ status, text, className, showDot = true }) => {
+const StatusBadge: React.FC<StatusBadgeProps> = ({
+  status,
+  text,
+  className,
+  showDot = true,
+  disableLiveRegion = false,
+}) => {
   const badgeClasses = cn(
     'flex flex-row items-center gap-1.5 border-1',
     'px-2 rounded-full border-0.5 uppercase font-bold text-xs-1 w-fit',
@@ -67,7 +74,11 @@ const StatusBadge: React.FC<StatusBadgeProps> = ({ status, text, className, show
   })
 
   return (
-    <div role="status" aria-label={text} className={badgeClasses}>
+    <div
+      role={disableLiveRegion ? undefined : 'status'}
+      aria-label={disableLiveRegion ? undefined : text}
+      className={badgeClasses}
+    >
       {showDot && <div className={dotClasses}></div>}
       {text}
     </div>

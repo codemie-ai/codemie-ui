@@ -1,0 +1,193 @@
+{
+  "schema": "sdlc-factory/code-review-final@1",
+  "passed": true,
+  "decision": "approve",
+  "gate_decision": {
+    "gate": "code-review.check",
+    "decision": "approve",
+    "source": "hitl",
+    "rationale": "User approved check round; CR-001..003 resolved"
+  },
+  "gates": [
+    {
+      "gate": "code-review.final",
+      "decision": "request-changes",
+      "source": "hitl",
+      "rationale": "Fix all chosen: CR-001..003 fix-now"
+    },
+    {
+      "gate": "code-review.check",
+      "decision": "approve",
+      "source": "hitl",
+      "rationale": "User approved check round; CR-001..003 resolved"
+    }
+  ],
+  "reviewed_head": "85d1ddba85c9893900cdbcf7fa12132c57e93eaf",
+  "rounds": [
+    "final",
+    "check"
+  ],
+  "rationale": "CR-001 resolved: StatusBadge.test.tsx:42 now asserts role=status and text when disableLiveRegion is absent. Advisories CR-002 and CR-003 are resolved in source (aria-label omitted when disabled; key combines category and index).",
+  "confidence": "medium",
+  "check_confidence": "high",
+  "risk_flags": [],
+  "open": 0,
+  "closed": {
+    "fixed": 1,
+    "moot": 0,
+    "decided": 0,
+    "wont_fix": 0
+  },
+  "findings": [
+    {
+      "id": "CR-001",
+      "kind": "code",
+      "severity": "critical",
+      "triage": "patch",
+      "file": "src/components/StatusBadge/__tests__/StatusBadge.test.tsx",
+      "line": 42,
+      "title": "Missing test for default status role",
+      "problem": "AC9 is partial: only the disableLiveRegion=true case is asserted; no test explicitly asserts role=status remains when the property is absent.",
+      "impact": "A regression that drops the live region by default would pass explicit tests; required criterion AC9 is not fully met.",
+      "recommendation": "Add a test rendering StatusBadge without disableLiveRegion and asserting getByRole('status') with the text.",
+      "status": "resolved",
+      "check_notes": "Test at StatusBadge.test.tsx:42 asserts role=status and text without disableLiveRegion.",
+      "fix": {
+        "change": "Added test asserting role=status and text when disableLiveRegion absent",
+        "test": "src/components/StatusBadge/__tests__/StatusBadge.test.tsx"
+      },
+      "disposition": {
+        "rationale": "recommended action accepted",
+        "source": "hitl",
+        "action": "fix-now"
+      }
+    },
+    {
+      "id": "CR-002",
+      "kind": "code",
+      "severity": "minor",
+      "triage": "advisory",
+      "file": "src/components/StatusBadge/StatusBadge.tsx",
+      "line": 77,
+      "title": "aria-label on role-less div",
+      "problem": "With disableLiveRegion true the div has aria-label but no role (generic element).",
+      "impact": "aria-label on a generic element is ignored or flagged by a11y linters; text is still in content so no user-facing loss.",
+      "recommendation": "Omit aria-label when disableLiveRegion is true.",
+      "status": "resolved",
+      "check_notes": "StatusBadge.tsx:79 sets aria-label undefined when disableLiveRegion.",
+      "fix": {
+        "change": "Omit aria-label when disableLiveRegion is true",
+        "test": "StatusBadge.test.tsx (updated assertion)"
+      },
+      "disposition": {
+        "rationale": "fix all chosen",
+        "source": "hitl",
+        "action": "fix-now"
+      }
+    },
+    {
+      "id": "CR-003",
+      "kind": "code",
+      "severity": "minor",
+      "triage": "advisory",
+      "file": "src/pages/settings/administration/utils/columnRenderers.tsx",
+      "line": 67,
+      "title": "Category key assumes unique values",
+      "problem": "key={cat} is used for categories; duplicate category strings would give duplicate React keys.",
+      "impact": "Narrow trigger: backend returning duplicate categories; warning and possible misrender of one badge.",
+      "recommendation": "Use a key combining the category and index, or dedupe categories.",
+      "status": "resolved",
+      "check_notes": "columnRenderers.tsx:69 key is cat-index.",
+      "fix": {
+        "change": "Category key combines value and index",
+        "test": "n/a"
+      },
+      "disposition": {
+        "rationale": "fix all chosen",
+        "source": "hitl",
+        "action": "fix-now"
+      }
+    }
+  ],
+  "deferred": [],
+  "coverage_graded_at": "final",
+  "business_review": [
+    {
+      "kind": "story-ac",
+      "item": "AC1 Status Active/Inactive pill with dot, semibold",
+      "status": "pass",
+      "notes": "StatusBadge Success/NotStarted with font-semibold"
+    },
+    {
+      "kind": "story-ac",
+      "item": "AC2 Visibility dotless Public amber / Private neutral",
+      "status": "pass",
+      "notes": "Pending/NotStarted, showDot=false"
+    },
+    {
+      "kind": "story-ac",
+      "item": "AC3 Categories use SkillCategoryBadge, wrap, no blue chip",
+      "status": "pass",
+      "notes": "flex-wrap wrapper kept"
+    },
+    {
+      "kind": "story-ac",
+      "item": "AC4 Match Datasources tags in light and dark",
+      "status": "pending-stage-7",
+      "notes": "needs screenshots"
+    },
+    {
+      "kind": "story-ac",
+      "item": "AC5 No ad-hoc badge classes in renderers",
+      "status": "pass",
+      "notes": "only wrapper and font-semibold remain"
+    },
+    {
+      "kind": "story-ac",
+      "item": "AC6 No categories gives empty cell",
+      "status": "pass",
+      "notes": "optional chaining"
+    },
+    {
+      "kind": "story-ac",
+      "item": "AC7 No live region per row, text readable",
+      "status": "pass",
+      "notes": "role removed; text remains"
+    },
+    {
+      "kind": "story-ac",
+      "item": "AC8 Longest values on one line",
+      "status": "pending-stage-7",
+      "notes": "needs browser check"
+    },
+    {
+      "kind": "story-ac",
+      "item": "AC9 Unit tests for cells and new property",
+      "status": "partial",
+      "notes": "no explicit test for default role when property absent"
+    }
+  ],
+  "standards_review": [
+    {
+      "kind": "commit-format",
+      "status": "na",
+      "notes": "Standards audit not part of this profile"
+    },
+    {
+      "kind": "code-quality",
+      "status": "na",
+      "notes": "Standards audit not part of this profile"
+    },
+    {
+      "kind": "security",
+      "status": "na",
+      "notes": "Standards audit not part of this profile"
+    }
+  ],
+  "final_round": {
+    "decision": "request-changes",
+    "rationale": "Acceptance AC9 is partial (no explicit test that the default role=status is kept when disableLiveRegion is absent), which counts as blocking on a required criterion. Blind and verification-gap lenses were not part of the compact profile; 2 minor advisories kept, 0 deferred, 0 dismissed. AC4 and AC8 are pending-stage-7.",
+    "confidence": "medium",
+    "risk_flags": []
+  }
+}

@@ -61,3 +61,60 @@ describe('createColumnRenderers assignments', () => {
     expect(screen.queryByRole('link')).not.toBeInTheDocument()
   })
 })
+
+describe('createColumnRenderers shared badges', () => {
+  it('is_active renders Active/Inactive as semibold dotted badges without role=status', () => {
+    const { container, unmount } = render(renderers.is_active(makeItem({ is_active: true })))
+    expect(screen.getByText('Active')).toHaveClass(
+      'font-semibold',
+      '!text-xs-1',
+      'bg-success-secondary'
+    )
+    expect(container.querySelector(String.raw`.w-\[7px\]`)).not.toBeNull()
+    expect(screen.queryByRole('status')).toBeNull()
+    unmount()
+
+    const second = render(renderers.is_active(makeItem({ is_active: false })))
+    expect(screen.getByText('Inactive')).toHaveClass('font-semibold', 'bg-not-started-tertiary')
+    expect(second.container.querySelector(String.raw`.w-\[7px\]`)).not.toBeNull()
+    expect(screen.queryByRole('status')).toBeNull()
+  })
+
+  it('is_public renders Public/Private as dotless badges without role=status', () => {
+    const { container, unmount } = render(renderers.is_public(makeItem({ is_public: true })))
+    expect(screen.getByText('Public')).toBeInTheDocument()
+    expect(screen.getByText('Public')).toHaveClass('bg-aborted-tertiary', '!text-xs-1')
+    expect(container.querySelector(String.raw`.w-\[7px\]`)).toBeNull()
+    expect(screen.queryByRole('status')).toBeNull()
+    unmount()
+
+    const second = render(renderers.is_public(makeItem({ is_public: false })))
+    expect(screen.getByText('Private')).toHaveClass('bg-not-started-tertiary')
+    expect(second.container.querySelector(String.raw`.w-\[7px\]`)).toBeNull()
+    expect(screen.queryByRole('status')).toBeNull()
+  })
+
+  it('categories renders every label in a wrapping container', () => {
+    const { container } = render(renderers.categories(makeItem({ categories: ['a', 'b'] })))
+    expect(screen.getByText('a')).toBeInTheDocument()
+    expect(screen.getByText('b')).toBeInTheDocument()
+    expect(container.firstElementChild).toHaveClass('flex-wrap')
+  })
+
+  it.each([[[]], [undefined]])('categories renders an empty cell for %j', (categories) => {
+    const { container } = render(renderers.categories(makeItem({ categories })))
+    expect(container.textContent).toBe('')
+    expect(container.firstElementChild?.children).toHaveLength(0)
+  })
+
+  it('does not use the in-progress blue chip classes', () => {
+    const { container } = render(
+      <div>
+        {renderers.categories(makeItem({ categories: ['a'] }))}
+        {renderers.is_public(makeItem({ is_public: true }))}
+        {renderers.is_active(makeItem({ is_active: true }))}
+      </div>
+    )
+    expect(container.innerHTML).not.toContain('bg-in-progress-tertiary')
+  })
+})

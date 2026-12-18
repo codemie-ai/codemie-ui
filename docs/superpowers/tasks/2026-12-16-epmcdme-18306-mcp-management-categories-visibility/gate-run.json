@@ -1,0 +1,10 @@
+{"schema":1,"branch":"EPMCDME-18306_mcp-badges-styling","head":"168ab122aa4c54d9a626b75a53a7fc2073ab655c","runner":"npm","started_at":"2026-12-16T17:00:00Z","completed_at":"2026-12-16T18:25:00Z","status":"PASSED","drift_detected":false,"gates":[
+{"id":"lint","source":"guide","status":"PASS","duration_ms":63960,"command":"npm run lint","exit_code":0},
+{"id":"typecheck","source":"guide","status":"PASS","duration_ms":43741,"command":"npm run typecheck","exit_code":0},
+{"id":"unit-tests","source":"guide","status":"PASS","duration_ms":718520,"command":"npm run test:unit:slnt","exit_code":0,"notes":"Test Files 1198 passed (1198); first attempt hit my 590s timeout, rerun passed"},
+{"id":"integration-tests","source":"guide","status":"PASS","duration_ms":354285,"command":"npm run test:integration:slnt","exit_code":0,"notes":"Test Files 99 passed (99)"},
+{"id":"secrets","source":"guide","status":"PASS","duration_ms":27167,"command":"npm run secrets:check","exit_code":0,"notes":"no leaks found"},
+{"id":"license","source":"guide","status":"PASS","duration_ms":4688,"command":"npm run license-check","exit_code":0},
+{"id":"sonar","source":"guide","status":"SKIPPED","command":"npm run sonar-local","notes":"SONAR_TOKEN unset; set it to run locally; CI will scan"},
+{"id":"license-headers","source":"hook","status":"PASS","duration_ms":323,"command":"npm run license-headers:check","exit_code":0,"notes":"0 missing headers"}
+],"failures":{}}

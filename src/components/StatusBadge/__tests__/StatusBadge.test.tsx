@@ -38,4 +38,15 @@ describe('StatusBadge', () => {
     render(<StatusBadge status={StatusEnum.InProgress} text="In Progress" />)
     expect(screen.getByRole('status')).toHaveClass('bg-in-progress-tertiary')
   })
+
+  it('keeps role="status" with text when disableLiveRegion is absent', () => {
+    render(<StatusBadge status={StatusEnum.Success} text="Active" />)
+    expect(screen.getByRole('status')).toHaveTextContent('Active')
+  })
+
+  it('does not expose role="status" or aria-label with disableLiveRegion and keeps text', () => {
+    render(<StatusBadge status={StatusEnum.Success} text="Active" disableLiveRegion />)
+    expect(screen.queryByRole('status')).toBeNull()
+    expect(screen.getByText('Active')).not.toHaveAttribute('aria-label')
+  })
 })

@@ -1,0 +1,30 @@
+{
+  "schema": 1,
+  "task": "Replace ad-hoc Categories, Visibility and Status badges in the MCP management table column renderers with shared badge components, plus an optional additive StatusBadge prop and unit tests.",
+  "generated": "2026-12-16T00:00:00Z",
+  "dimensions": {
+    "component_scope":      { "score": 3, "label": "M" },
+    "requirements_clarity": { "score": 2, "label": "S" },
+    "technical_risk":       { "score": 2, "label": "S" },
+    "file_change_estimate": { "score": 2, "label": "S" },
+    "dependencies":         { "score": 1, "label": "XS" },
+    "affected_layers":      { "score": 1, "label": "XS" }
+  },
+  "total": 11,
+  "size": "S",
+  "size_legend": {
+    "XS": "6-9 — < half day — plan directly",
+    "S": "10-14 — 1 day — plan directly",
+    "M": "15-20 — 2-3 days — brainstorm first",
+    "L": "21-26 — 4-5 days — brainstorm first",
+    "XL": "27-31 — > 1 sprint — recommend splitting",
+    "XXL": "32-36 — > 1 sprint — must split"
+  },
+  "routing": "writing-plans",
+  "key_reasoning": [
+    { "dimension": "component_scope", "reason": "Three renderers in the MCP columnRenderers module plus one additive optional prop on the shared directory StatusBadge; single UI layer, patterns exist (StatusBadge already used in admin tables)." },
+    { "dimension": "requirements_clarity", "reason": "Decisions D1-D6 close all open questions; ACs are explicit. Minor residual: pill fit in the 10% columns and category badge look next to pills." }
+  ],
+  "red_flags_applied": [],
+  "split_recommendation": null
+}
