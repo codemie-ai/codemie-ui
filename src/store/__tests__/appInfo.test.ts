@@ -895,3 +895,223 @@ describe('appInfoStore.getLLMCatalog', () => {
     expect(appInfoStore.llmRouters).toEqual([])
   })
 })
+
+describe('appInfoStore shared customer config request', () => {
+  beforeEach(() => {
+    vi.clearAllMocks()
+    appInfoStore.configs = []
+    appInfoStore.isConfigFetched = false
+  })
+
+  afterEach(() => {
+    vi.useRealTimers()
+  })
+
+  it('is not aborted when it is slow: callers wait and get the late config', async () => {
+    vi.useFakeTimers()
+    let resolve!: (v: unknown) => void
+    mockGet.mockReturnValueOnce(
+      new Promise((r) => {
+        resolve = r
+      })
+    )
+
+    const pending = appInfoStore.fetchCustomerConfig()
+    await vi.advanceTimersByTimeAsync(60_000)
+
+    expect(mockGet.mock.calls[0][1]).toBeUndefined()
+    expect(appInfoStore.isConfigFetched).toBe(false)
+
+    const items = [{ id: 'passwordMinLength', settings: { enabled: true, value: 12 } }]
+    resolve(okResponse(items))
+    await expect(pending).resolves.toEqual(items)
+    expect(appInfoStore.isConfigFetched).toBe(true)
+  })
+})
+
+describe('appInfoStore fetchPasswordMinLength', () => {
+  beforeEach(() => {
+    vi.clearAllMocks()
+    appInfoStore.configs = []
+    appInfoStore.isConfigFetched = false
+    appInfoStore.passwordMinLength = { status: 'loading', value: null }
+  })
+
+  afterEach(() => {
+    vi.useRealTimers()
+  })
+
+  const configWith = (value: unknown) => [
+    { id: 'passwordMinLength', settings: { enabled: true, value } },
+  ]
+
+  it.each([12, 14])('publishes ready for %s', async (n) => {
+    mockGet.mockResolvedValue(okResponse(configWith(n)))
+
+    await appInfoStore.fetchPasswordMinLength()
+
+    expect(appInfoStore.passwordMinLength).toEqual({ status: 'ready', value: n })
+  })
+
+  it.each([[undefined], [0], [-1], [1.5], ['12']])('publishes absent for %s', async (v) => {
+    mockGet.mockResolvedValue(okResponse(configWith(v)))
+
+    await appInfoStore.fetchPasswordMinLength()
+
+    expect(appInfoStore.passwordMinLength).toEqual({ status: 'absent', value: null })
+  })
+
+  it('publishes absent when the item is missing', async () => {
+    mockGet.mockResolvedValue(okResponse([]))
+
+    await appInfoStore.fetchPasswordMinLength()
+
+    expect(appInfoStore.passwordMinLength.status).toBe('absent')
+  })
+
+  it.each([
+    ['the request rejects', () => mockGet.mockRejectedValue(new Error('boom'))],
+    ['the payload is not a list', () => mockGet.mockResolvedValue(okResponse({}))],
+  ])('publishes error when %s', async (_label, arrange) => {
+    vi.spyOn(console, 'error').mockImplementation(() => {})
+    arrange()
+
+    await appInfoStore.fetchPasswordMinLength()
+
+    expect(appInfoStore.passwordMinLength).toEqual({ status: 'error', value: null })
+  })
+
+  it.each([
+    [
+      'the item is disabled',
+      [{ id: 'passwordMinLength', settings: { enabled: false, value: 12 } }],
+    ],
+    ['the item has no settings', [{ id: 'passwordMinLength' }]],
+  ])('publishes absent when %s', async (_label, items) => {
+    mockGet.mockResolvedValue(okResponse(items))
+
+    await appInfoStore.fetchPasswordMinLength()
+
+    expect(appInfoStore.passwordMinLength).toEqual({ status: 'absent', value: null })
+  })
+
+  it('resets to loading and ignores an attempt that is still in flight', async () => {
+    mockGet.mockResolvedValueOnce(okResponse(configWith(12)))
+    await appInfoStore.fetchPasswordMinLength()
+    let resolveLate!: (v: unknown) => void
+    mockGet.mockReturnValueOnce(
+      new Promise((r) => {
+        resolveLate = r
+      })
+    )
+    const late = appInfoStore.fetchPasswordMinLength()
+
+    appInfoStore.resetPasswordMinLength()
+    resolveLate(okResponse(configWith(14)))
+    await late
+
+    expect(appInfoStore.passwordMinLength).toEqual({ status: 'loading', value: null })
+  })
+
+  it('sends the request without the shared error toast, since Sign Up shows its own error', async () => {
+    mockGet.mockResolvedValue(okResponse(configWith(12)))
+
+    await appInfoStore.fetchPasswordMinLength()
+
+    expect(mockGet).toHaveBeenCalledWith(
+      'v1/config',
+      expect.objectContaining({ skipErrorHandling: true })
+    )
+  })
+
+  it('aborts the request in flight when it is reset, without logging an error', async () => {
+    const consoleError = vi.spyOn(console, 'error').mockImplementation(() => {})
+    mockGet.mockImplementationOnce(
+      (_url: string, options: { signal: AbortSignal }) =>
+        new Promise((_resolve, reject) => {
+          options.signal.addEventListener('abort', () =>
+            reject(new DOMException('Canceled', 'AbortError'))
+          )
+        })
+    )
+    const pending = appInfoStore.fetchPasswordMinLength()
+
+    appInfoStore.resetPasswordMinLength()
+    await pending
+
+    expect(mockGet.mock.calls[0][1].signal.aborted).toBe(true)
+    expect(consoleError).not.toHaveBeenCalled()
+    expect(appInfoStore.passwordMinLength).toEqual({ status: 'loading', value: null })
+  })
+
+  it('aborts the earlier request when a new attempt starts', async () => {
+    mockGet.mockReturnValueOnce(new Promise(() => {}))
+    mockGet.mockResolvedValueOnce(okResponse(configWith(12)))
+
+    appInfoStore.fetchPasswordMinLength()
+    await appInfoStore.fetchPasswordMinLength()
+
+    expect(mockGet.mock.calls[0][1].signal.aborted).toBe(true)
+    expect(mockGet.mock.calls[1][1].signal.aborted).toBe(false)
+  })
+
+  it('goes back to loading and hides the old number while a new attempt is in flight', async () => {
+    mockGet.mockResolvedValueOnce(okResponse(configWith(12)))
+    await appInfoStore.fetchPasswordMinLength()
+    mockGet.mockReturnValueOnce(new Promise(() => {}))
+
+    appInfoStore.fetchPasswordMinLength()
+
+    expect(appInfoStore.passwordMinLength).toEqual({ status: 'loading', value: null })
+  })
+
+  it('publishes error and aborts its own request at 10 s when the request never settles', async () => {
+    vi.useFakeTimers()
+    vi.spyOn(console, 'error').mockImplementation(() => {})
+    mockGet.mockReturnValue(new Promise(() => {}))
+
+    const pending = appInfoStore.fetchPasswordMinLength()
+    await vi.advanceTimersByTimeAsync(10_000)
+    await pending
+
+    expect(appInfoStore.passwordMinLength).toEqual({ status: 'error', value: null })
+    expect(mockGet.mock.calls[0][1].signal.aborted).toBe(true)
+  })
+
+  it('sends a fresh request on every call, even while an earlier one is stalled', async () => {
+    mockGet.mockReturnValueOnce(new Promise(() => {}))
+    mockGet.mockResolvedValueOnce(okResponse(configWith(12)))
+
+    appInfoStore.fetchPasswordMinLength()
+    await appInfoStore.fetchPasswordMinLength()
+
+    expect(mockGet).toHaveBeenCalledTimes(2)
+    expect(appInfoStore.passwordMinLength).toEqual({ status: 'ready', value: 12 })
+  })
+
+  it('does not let an older attempt replace the result of a newer one', async () => {
+    let resolveFirst!: (v: unknown) => void
+    mockGet.mockReturnValueOnce(
+      new Promise((r) => {
+        resolveFirst = r
+      })
+    )
+    mockGet.mockResolvedValueOnce(okResponse(configWith(12)))
+
+    const first = appInfoStore.fetchPasswordMinLength()
+    await appInfoStore.fetchPasswordMinLength()
+    resolveFirst(okResponse(configWith(14)))
+    await first
+
+    expect(appInfoStore.passwordMinLength).toEqual({ status: 'ready', value: 12 })
+  })
+
+  it('leaves the shared config untouched so other callers are unaffected', async () => {
+    mockGet.mockResolvedValue(okResponse(configWith(12)))
+
+    await appInfoStore.fetchPasswordMinLength()
+
+    expect(appInfoStore.configs).toEqual([])
+    expect(appInfoStore.isConfigFetched).toBe(false)
+  })
+})

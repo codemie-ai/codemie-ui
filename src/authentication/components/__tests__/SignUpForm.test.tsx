@@ -34,6 +34,7 @@ import {
   TEST_PASSWORD_NO_UPPERCASE,
   TEST_PASSWORD_NO_LOWERCASE,
   TEST_PASSWORD_TOO_SHORT,
+  TEST_PASSWORD_MIN_LENGTH,
 } from './testUtils'
 
 const mockOnSubmit = vi.fn()
@@ -42,9 +43,18 @@ const renderComponent = (props = {}) => {
   const defaultProps = {
     onSubmit: mockOnSubmit,
     isLoading: false,
+    minLength: TEST_PASSWORD_MIN_LENGTH as number | null,
+    status: 'ready' as 'loading' | 'ready' | 'error' | 'absent',
   }
 
   return render(<SignUpForm {...defaultProps} {...props} />)
+}
+
+// Mixed-case password with a digit of the given length
+const makePassword = (length: number) => 'Aa1'.padEnd(length, 'x')
+
+const showRequirements = async () => {
+  await user.hover(screen.getByRole('button', { name: 'Show password requirements' }))
 }
 
 let user
@@ -164,6 +174,107 @@ describe('SignUpForm', () => {
         expect(getSubmitButton('Create account')).not.toBeDisabled()
       })
     })
+  })
+
+  describe('configured minimum length', () => {
+    it.each([12, 14])('shows the configured minimum %s and never a fixed 8', async (n) => {
+      renderComponent({ minLength: n })
+      await showRequirements()
+
+      expect(await screen.findByText(`Min. ${n} characters`)).toBeInTheDocument()
+      expect(screen.queryByText(/Min\. 8/)).not.toBeInTheDocument()
+    })
+
+    it('keeps submit disabled below the minimum and enables it at exactly the minimum', async () => {
+      renderComponent({ minLength: 12 })
+      await fillSignUpForm(user, TEST_NAME, TEST_EMAIL, makePassword(11))
+
+      expect(getSubmitButton('Create account')).toBeDisabled()
+      await user.click(getSubmitButton('Create account'))
+      expect(mockOnSubmit).not.toHaveBeenCalled()
+
+      await user.type(screen.getByLabelText('Password'), 'x')
+      await waitFor(() => expect(getSubmitButton('Create account')).not.toBeDisabled())
+    })
+
+    it.each([12, 13])('rejects %s characters when the minimum is 14', async (length) => {
+      renderComponent({ minLength: 14 })
+      await fillSignUpForm(user, TEST_NAME, TEST_EMAIL, makePassword(length))
+
+      expect(getSubmitButton('Create account')).toBeDisabled()
+    })
+
+    it('disables submit and shows no number while the minimum is loading', async () => {
+      renderComponent({ minLength: null, status: 'loading' })
+      await fillSignUpForm(user, TEST_NAME, TEST_EMAIL, TEST_VALID_PASSWORD)
+      await showRequirements()
+
+      expect(getSubmitButton('Create account')).toBeDisabled()
+      const row = await screen.findByText('Minimum length')
+      expect(row.textContent).not.toMatch(/\d/)
+    })
+
+    it('shows no errors on an untouched form when the minimum arrives', async () => {
+      const { rerender, container } = renderComponent({ minLength: null, status: 'loading' })
+
+      rerender(
+        <SignUpForm onSubmit={mockOnSubmit} minLength={12} status="ready" isLoading={false} />
+      )
+
+      await waitFor(() => expect(getSubmitButton('Create account')).toBeDisabled())
+      expect(container.querySelectorAll('[class*="text-failed"]')).toHaveLength(0)
+      expect(screen.queryByText(/required/i)).not.toBeInTheDocument()
+    })
+
+    it('revalidates values typed while loading once the minimum arrives', async () => {
+      const { rerender } = renderComponent({ minLength: null, status: 'loading' })
+      await fillSignUpForm(user, TEST_NAME, TEST_EMAIL, makePassword(10))
+
+      rerender(
+        <SignUpForm onSubmit={mockOnSubmit} minLength={12} status="ready" isLoading={false} />
+      )
+
+      await waitFor(() => expect(getSubmitButton('Create account')).toBeDisabled())
+      await user.type(screen.getByLabelText('Password'), 'xx')
+      await waitFor(() => expect(getSubmitButton('Create account')).not.toBeDisabled())
+    })
+    it('clears a length error from the previous minimum when the minimum becomes unknown again', async () => {
+      const { rerender } = renderComponent({ minLength: 12 })
+      await fillSignUpForm(user, TEST_NAME, TEST_EMAIL, makePassword(10))
+      expect(await screen.findByText('Password must be at least 12 characters')).toBeInTheDocument()
+
+      rerender(
+        <SignUpForm onSubmit={mockOnSubmit} minLength={null} status="loading" isLoading={false} />
+      )
+
+      await waitFor(() =>
+        expect(
+          screen.queryByText('Password must be at least 12 characters')
+        ).not.toBeInTheDocument()
+      )
+    })
+  })
+
+  describe('server errors', () => {
+    it.each(['password', 'email', 'username'] as const)(
+      're-enables submit after editing the %s field flagged by the server',
+      async (field) => {
+        mockOnSubmit.mockImplementationOnce((_data, setError) => {
+          setError(field, { message: 'rejected by server' })
+        })
+        renderComponent()
+        await fillSignUpForm(user, TEST_NAME, TEST_EMAIL, TEST_VALID_PASSWORD)
+        await waitFor(() => expect(getSubmitButton('Create account')).not.toBeDisabled())
+        await user.click(getSubmitButton('Create account'))
+
+        await waitFor(() => expect(getSubmitButton('Create account')).toBeDisabled())
+
+        const label = { password: 'Password', email: 'Email address', username: 'Username' }[field]
+        await user.type(screen.getByLabelText(label), 'z')
+
+        await waitFor(() => expect(getSubmitButton('Create account')).not.toBeDisabled())
+      }
+    )
   })
 
   describe('password visibility toggle', () => {

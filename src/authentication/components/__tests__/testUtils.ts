@@ -24,13 +24,14 @@ import { expect } from 'vitest'
 export const TEST_EMAIL = 'test@example.com'
 export const TEST_PASSWORD = 'password123'
 export const TEST_NAME = 'John Doe'
-export const TEST_VALID_PASSWORD = 'Password123' // Meets all validation requirements
+export const TEST_PASSWORD_MIN_LENGTH = 12
+export const TEST_VALID_PASSWORD = 'Aa1'.padEnd(TEST_PASSWORD_MIN_LENGTH + 1, 'x') // Meets all validation requirements
 
 // Invalid password test cases for validation testing
 export const TEST_PASSWORD_NO_NUMBER = 'Password' // Missing number
 export const TEST_PASSWORD_NO_UPPERCASE = 'password123' // Missing uppercase
 export const TEST_PASSWORD_NO_LOWERCASE = 'PASSWORD123' // Missing lowercase
-export const TEST_PASSWORD_TOO_SHORT = 'Pass1' // Less than 8 characters
+export const TEST_PASSWORD_TOO_SHORT = 'Pass1' // Shorter than any configured minimum
 export const TEST_PASSWORD_ANY = 'anypassword' // Any simple password
 
 /**

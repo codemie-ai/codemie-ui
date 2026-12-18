@@ -14,24 +14,19 @@
 //
 
 import { yupResolver } from '@hookform/resolvers/yup'
-import React, { useState, useMemo } from 'react'
+import React, { useEffect, useState, useMemo } from 'react'
 import { useForm, Controller, UseFormSetError } from 'react-hook-form'
 import { Tooltip } from 'react-tooltip'
-import * as Yup from 'yup'
 
 import CheckSvg from '@/assets/icons/check.svg?react'
 import CrossSvg from '@/assets/icons/cross.svg?react'
 import InfoSvg from '@/assets/icons/info.svg?react'
 import Button from '@/components/Button'
 import Input from '@/components/form/Input/Input'
-import {
-  VALIDATION_MESSAGES,
-  VALIDATION_PATTERNS,
-  VALIDATION_CONSTRAINTS,
-  PASSWORD_REQUIREMENT_LABELS,
-} from '@/constants/validation'
+import { PASSWORD_REQUIREMENT_LABELS, passwordMinLengthLabel } from '@/constants/validation'
+import { PasswordMinLengthState } from '@/store/appInfo'
 import { SignUpFormData } from '@/types/auth'
-import { validatePassword } from '@/utils/validation'
+import { createSignUpSchema, validatePassword } from '@/utils/validation'
 
 import PasswordToggleButton from './PasswordToggleButton'
 
@@ -41,38 +36,30 @@ interface SignUpFormProps {
     setError: UseFormSetError<SignUpFormData>
   ) => void | Promise<void>
   isLoading?: boolean
+  minLength: number | null
+  status: PasswordMinLengthState['status']
 }
 
-const signUpSchema = Yup.object().shape({
-  username: Yup.string()
-    .trim()
-    .required(VALIDATION_MESSAGES.NAME_REQUIRED)
-    .min(VALIDATION_CONSTRAINTS.USERNAME_MIN_LENGTH, VALIDATION_MESSAGES.USERNAME_MIN_LENGTH)
-    .max(VALIDATION_CONSTRAINTS.USERNAME_MAX_LENGTH, VALIDATION_MESSAGES.USERNAME_MAX_LENGTH)
-    .matches(VALIDATION_PATTERNS.NAME_ALLOWED_CHARS, VALIDATION_MESSAGES.NAME_INVALID_CHARS),
-  email: Yup.string()
-    .max(254, VALIDATION_MESSAGES.EMAIL_INVALID)
-    .matches(VALIDATION_PATTERNS.EMAIL, VALIDATION_MESSAGES.EMAIL_INVALID)
-    .required(VALIDATION_MESSAGES.EMAIL_REQUIRED),
-  password: Yup.string()
-    .min(VALIDATION_CONSTRAINTS.PASSWORD_MIN_LENGTH, VALIDATION_MESSAGES.PASSWORD_MIN_LENGTH)
-    .matches(VALIDATION_PATTERNS.PASSWORD_NUMBER, VALIDATION_MESSAGES.PASSWORD_NUMBER)
-    .matches(VALIDATION_PATTERNS.PASSWORD_UPPERCASE, VALIDATION_MESSAGES.PASSWORD_UPPERCASE)
-    .matches(VALIDATION_PATTERNS.PASSWORD_LOWERCASE, VALIDATION_MESSAGES.PASSWORD_LOWERCASE)
-    .required(VALIDATION_MESSAGES.PASSWORD_REQUIRED),
-})
-
-const SignUpForm: React.FC<SignUpFormProps> = ({ onSubmit, isLoading = false }) => {
+const SignUpForm: React.FC<SignUpFormProps> = ({
+  onSubmit,
+  isLoading = false,
+  minLength,
+  status,
+}) => {
   const [showPassword, setShowPassword] = useState(false)
+
+  const schema = useMemo(() => createSignUpSchema({ minLength }), [minLength])
 
   const {
     control,
     handleSubmit,
     watch,
+    getValues,
     setError,
+    trigger,
     formState: { errors, isValid },
   } = useForm<SignUpFormData>({
-    resolver: yupResolver(signUpSchema),
+    resolver: yupResolver(schema),
     mode: 'onChange',
     defaultValues: {
       username: '',
@@ -81,8 +68,17 @@ const SignUpForm: React.FC<SignUpFormProps> = ({ onSubmit, isLoading = false }) 
     },
   })
 
+  // A typed password is revalidated whenever the minimum arrives, changes or becomes unknown again,
+  // so a length error from the previous minimum never lingers
+  useEffect(() => {
+    if (getValues('password')) trigger('password')
+  }, [minLength, trigger, getValues])
+
   const password = watch('password')
-  const passwordValidation = useMemo(() => validatePassword(password), [password])
+  const passwordValidation = useMemo(
+    () => validatePassword(password, { minLength }),
+    [password, minLength]
+  )
 
   return (
     <form
@@ -242,7 +238,9 @@ const SignUpForm: React.FC<SignUpFormProps> = ({ onSubmit, isLoading = false }) 
                         />
                       )}
                       <span className="text-sm text-text-quaternary">
-                        {PASSWORD_REQUIREMENT_LABELS.MIN_LENGTH}
+                        {status === 'ready' && minLength !== null
+                          ? passwordMinLengthLabel(minLength)
+                          : PASSWORD_REQUIREMENT_LABELS.MIN_LENGTH}
                       </span>
                     </li>
                   </ul>
@@ -257,7 +255,7 @@ const SignUpForm: React.FC<SignUpFormProps> = ({ onSubmit, isLoading = false }) 
         buttonType="submit"
         className="w-fit ml-auto"
         isLoading={isLoading}
-        disabled={!isValid || isLoading}
+        disabled={!isValid || isLoading || status !== 'ready'}
         aria-label="Create account"
       >
         Sign Up

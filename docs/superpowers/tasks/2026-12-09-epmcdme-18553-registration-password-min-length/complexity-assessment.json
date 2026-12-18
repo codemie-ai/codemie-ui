@@ -1,0 +1,35 @@
+{
+  "schema": 1,
+  "task": "Sign Up form shows and enforces backend-configured PASSWORD_MIN_LENGTH, exposed via public /v1/config, with loading/error-retry state and updated tests across codemie and codemie-ui.",
+  "generated": "2026-12-08T00:00:00Z",
+  "dimensions": {
+    "component_scope":      { "score": 5, "label": "XL" },
+    "requirements_clarity": { "score": 2, "label": "S" },
+    "technical_risk":       { "score": 4, "label": "L" },
+    "file_change_estimate": { "score": 5, "label": "XL" },
+    "dependencies":         { "score": 1, "label": "XS" },
+    "affected_layers":      { "score": 4, "label": "L" }
+  },
+  "total": 21,
+  "size": "L",
+  "size_legend": {
+    "XS": "6-9 — < half day — plan directly",
+    "S": "10-14 — 1 day — plan directly",
+    "M": "15-20 — 2-3 days — brainstorm first",
+    "L": "21-26 — 4-5 days — brainstorm first",
+    "XL": "27-31 — > 1 sprint — recommend splitting",
+    "XXL": "32-36 — > 1 sprint — must split"
+  },
+  "routing": "brainstorming",
+  "key_reasoning": [
+    { "dimension": "component_scope", "reason": "Backend customer_config component plus frontend constants, validatePassword util, SignUpForm (schema built from runtime value), SignUpPage, appInfo store; cross-repo contract via /v1/config." },
+    { "dimension": "technical_risk", "reason": "Closest pattern is idpProvider/mcpAuthOrigin value settings (backend side is a copy-adapt), but no precedent for a runtime-built Yup schema or loading/error/retry gating of the form. AC enumerates edge cases (loading, failed fetch, server-error re-enable) and existing tests have no template for them, so Technical Risk bumped. Overlap with unmerged EPMCDME-17516 adds rebase risk." },
+    { "dimension": "file_change_estimate", "reason": "About 3 backend files (customer_config, tests) and about 9 frontend files (validation constants, utils/validation, types/auth, SignUpForm, SignUpPage, appInfo/config keys, SignUpForm.test, SignUpPage integration test, testUtils)." },
+    { "dimension": "affected_layers", "reason": "UI, API/config endpoint, Service/store, across two repositories; no DB schema change." }
+  ],
+  "red_flags_applied": [
+    "Technical Risk bumped M to L: AC enumerates edge/error cases (loading, fetch failure, server-rejection re-enable) with no existing test template",
+    "Component Scope: cross-repo shared contract via /v1/config."
+  ],
+  "split_recommendation": null
+}

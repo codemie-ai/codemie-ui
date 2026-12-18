@@ -28,7 +28,6 @@ export const VALIDATION_PATTERNS = {
 
 // Validation constraints
 export const VALIDATION_CONSTRAINTS = {
-  PASSWORD_MIN_LENGTH: 8,
   PASSWORD_REQUIREMENTS_TOTAL: 4,
   USERNAME_MIN_LENGTH: 3,
   USERNAME_MAX_LENGTH: 50,
@@ -44,7 +43,6 @@ export const VALIDATION_MESSAGES = {
   EMAIL_INVALID: 'Email is invalid',
   EMAIL_REQUIRED: 'Email is required',
   PASSWORD_REQUIRED: 'Password is required',
-  PASSWORD_MIN_LENGTH: `Password must be at least ${VALIDATION_CONSTRAINTS.PASSWORD_MIN_LENGTH} characters`,
   PASSWORD_NUMBER: 'Password must contain at least one number',
   PASSWORD_UPPERCASE: 'Password must contain at least one uppercase letter',
   PASSWORD_LOWERCASE: 'Password must contain at least one lowercase letter',
@@ -65,5 +63,10 @@ export const PASSWORD_REQUIREMENT_LABELS = {
   NUMBER: 'Number',
   UPPERCASE: 'Uppercase letter',
   LOWERCASE: 'Lowercase letter',
-  MIN_LENGTH: `Min. ${VALIDATION_CONSTRAINTS.PASSWORD_MIN_LENGTH} characters`,
+  MIN_LENGTH: 'Minimum length',
 }
+
+export const passwordMinLengthMessage = (minLength: number) =>
+  `Password must be at least ${minLength} characters`
+
+export const passwordMinLengthLabel = (minLength: number) => `Min. ${minLength} characters`

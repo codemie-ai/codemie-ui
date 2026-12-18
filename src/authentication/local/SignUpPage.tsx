@@ -13,23 +13,45 @@
 // limitations under the License.
 //
 
-import React from 'react'
+import React, { useEffect, useState } from 'react'
 import { UseFormSetError } from 'react-hook-form'
 import { useNavigate } from 'react-router'
 import { useSnapshot } from 'valtio'
 
 import Button from '@/components/Button'
 import StandaloneLayout from '@/components/Layouts/StandaloneLayout'
+import { appInfoStore } from '@/store/appInfo'
 import { authStore } from '@/store/auth'
 import { SignUpFormData } from '@/types/auth'
 import toaster from '@/utils/toaster'
+import { cn } from '@/utils/utils'
 import { ValidationError } from '@/utils/validationError'
 
 import SignUpForm from '../components/SignUpForm'
 
+const RETRY_MESSAGES = {
+  loading: 'Loading the password requirements...',
+  error: 'Could not load the password requirements. Check your connection and try again.',
+  absent: 'The password setting is not available right now. Try again later.',
+} as const
+
 const SignUpPage: React.FC = () => {
   const navigate = useNavigate()
   const { loading } = useSnapshot(authStore)
+  const appInfo = useSnapshot(appInfoStore)
+  const { status, value: minLength } = appInfo.passwordMinLength
+
+  // Keeps the Retry block on screen while its own attempt is in flight
+  const [retrying, setRetrying] = useState(false)
+
+  useEffect(() => {
+    appInfoStore.fetchPasswordMinLength()
+    return () => appInfoStore.resetPasswordMinLength()
+  }, [])
+
+  useEffect(() => {
+    if (status !== 'loading') setRetrying(false)
+  }, [status])
 
   const handleSignUp = async (data: SignUpFormData, setError: UseFormSetError<SignUpFormData>) => {
     try {
@@ -76,7 +98,44 @@ const SignUpPage: React.FC = () => {
           <p className="text-sm text-text-quaternary">Create an account to get started.</p>
         </div>
 
-        <SignUpForm onSubmit={handleSignUp} isLoading={loading} />
+        {status !== 'ready' && (
+          <div className="mb-6 flex w-[400px] flex-col items-start gap-3">
+            {/* One region stays mounted through every state, so only its text changes */}
+            <p
+              className={cn(
+                'text-sm',
+                status === 'loading' ? 'text-text-quaternary' : 'text-failed-secondary'
+              )}
+              aria-live={status === 'loading' ? 'polite' : 'assertive'}
+              aria-atomic="true"
+            >
+              {RETRY_MESSAGES[status]}
+            </p>
+            {/* aria-disabled, not disabled, keeps keyboard focus on Retry while its request runs */}
+            {(status !== 'loading' || retrying) && (
+              <Button
+                type="secondary"
+                size="medium"
+                className={cn(status === 'loading' && 'opacity-50 cursor-not-allowed')}
+                aria-disabled={status === 'loading' || undefined}
+                onClick={() => {
+                  if (status === 'loading') return
+                  setRetrying(true)
+                  appInfoStore.fetchPasswordMinLength()
+                }}
+              >
+                Retry
+              </Button>
+            )}
+          </div>
+        )}
+
+        <SignUpForm
+          onSubmit={handleSignUp}
+          isLoading={loading}
+          minLength={minLength}
+          status={status}
+        />
       </div>
     </StandaloneLayout>
   )

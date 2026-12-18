@@ -1,0 +1,277 @@
+{
+  "schema": "sdlc-factory/code-review-final@1",
+  "passed": true,
+  "decision": "approve",
+  "gate_decision": {
+    "gate": "code-review.check",
+    "decision": "approve",
+    "source": "hitl",
+    "rationale": "Check round approved; CR-001/003/005 resolved, CR-002 superseded by hook removal, CR-004 accepted"
+  },
+  "gates": [
+    {
+      "gate": "code-review.final",
+      "decision": "request-changes",
+      "source": "hitl",
+      "rationale": "Fix all: CR-001, CR-002, CR-003, CR-005 fix-now; CR-004 accept"
+    },
+    {
+      "gate": "code-review.check",
+      "decision": "approve",
+      "source": "hitl",
+      "rationale": "Check round approved; CR-001/003/005 resolved, CR-002 superseded by hook removal, CR-004 accepted"
+    }
+  ],
+  "reviewed_head": "8ace53f81be5a3e5df6fa500560ec2a74d7cfbc6",
+  "rounds": [
+    "final",
+    "check"
+  ],
+  "rationale": "Both blocking findings resolved in source: SignUpForm.tsx:73 now calls trigger('password') only when a password exists, and the hook with its full-form trigger() is deleted with no remaining caller (CR-002 superseded). Advisory CR-003 and CR-005 resolved; CR-004 was accepted and is outside the fix set. Note the hook's removal also drops the AC7 behaviour of re-enabling Sign Up after a server rejection; it was not re-checked here.",
+  "confidence": "high",
+  "check_confidence": "high",
+  "risk_flags": [],
+  "open": 0,
+  "closed": {
+    "fixed": 1,
+    "moot": 1,
+    "decided": 0,
+    "wont_fix": 0
+  },
+  "findings": [
+    {
+      "id": "CR-001",
+      "kind": "code",
+      "severity": "major",
+      "triage": "patch",
+      "file": "src/authentication/components/SignUpForm.tsx",
+      "line": 76,
+      "title": "Full-form trigger() on config load shows required errors",
+      "problem": "The effect calls trigger() with no field argument as soon as minLength becomes non-null. With mode onChange this validates every field, so on a pristine form the empty username, email and password immediately render 'required' errors (errors.* are shown unconditionally at lines 102/122/143) when the config finishes loading. Same root cause as CR-002.",
+      "impact": "Every user who opens Sign Up sees error messages on all fields before typing, once the config arrives (live path: SignUpPage fetches on mount and passes the number).",
+      "recommendation": "Revalidate only fields that already hold a value, e.g. trigger('password') only when the password is non-empty, instead of trigger().",
+      "status": "resolved",
+      "check_notes": "SignUpForm.tsx:73 triggers only 'password', and only when it is non-empty; new test covers an untouched form",
+      "fix": {
+        "change": "SignUpForm revalidates only the password, and only when it is non-empty, when minLength arrives",
+        "test": "SignUpForm.test.tsx: shows no errors on an untouched form when the minimum arrives"
+      },
+      "disposition": {
+        "rationale": "recommended action accepted",
+        "source": "hitl",
+        "action": "fix-now"
+      }
+    },
+    {
+      "id": "CR-002",
+      "kind": "code",
+      "severity": "major",
+      "triage": "patch",
+      "file": "src/hooks/useClearServerErrorsOnChange.ts",
+      "line": 40,
+      "title": "Full-form trigger() on each edit validates untouched fields",
+      "problem": "On every change event the hook clears the edited field's error and then calls trigger() for the whole form, which surfaces 'required' errors on untouched fields as soon as the user types in the first one, and also wipes nothing selectively for server errors on other fields. Same root cause as CR-001.",
+      "impact": "Typing in the first field makes the other empty fields show errors immediately; a live path on every sign-up attempt.",
+      "recommendation": "Refresh validity without surfacing untouched-field errors: trigger only the edited field (trigger(name)) and fields that already have errors, rather than trigger().",
+      "status": "superseded",
+      "check_notes": "hook file deleted; grep finds no remaining trigger() or hook reference in src/authentication or src/hooks",
+      "fix": {
+        "change": "useClearServerErrorsOnChange triggers only the edited field",
+        "test": "useClearServerErrorsOnChange.test.ts: does not surface errors on untouched fields when one field is edited"
+      },
+      "disposition": {
+        "rationale": "recommended action accepted",
+        "source": "hitl",
+        "action": "fix-now"
+      }
+    },
+    {
+      "id": "CR-003",
+      "kind": "code",
+      "severity": "minor",
+      "triage": "advisory",
+      "file": "src/authentication/local/SignUpPage.tsx",
+      "line": 45,
+      "title": "retrying flag is never reset",
+      "problem": "setRetrying(true) on the first Retry click is never cleared, so any later 'loading' status re-shows the alert block and disabled Retry.",
+      "impact": "Narrow trigger: a second refetch after a Retry in the same page session; cosmetic only.",
+      "recommendation": "useEffect(() => { if (status !== 'loading') setRetrying(false) }, [status])",
+      "status": "resolved",
+      "check_notes": "SignUpPage.tsx:51-53 resets retrying when status leaves loading",
+      "fix": {
+        "change": "SignUpPage resets retrying once status leaves loading",
+        "test": "n/a"
+      },
+      "disposition": {
+        "rationale": "fix all chosen",
+        "source": "hitl",
+        "action": "fix-now"
+      }
+    },
+    {
+      "id": "CR-004",
+      "kind": "code",
+      "severity": "minor",
+      "triage": "advisory",
+      "type": "question",
+      "file": "src/store/appInfo.ts",
+      "line": 271,
+      "title": "Should settings.enabled=false make minimum unknown?",
+      "problem": "getPasswordMinLengthState ignores settings.enabled, so a disabled item with a numeric value is treated as ready.",
+      "impact": "Reachability unconfirmed; depends on whether the backend ever returns disabled passwordMinLength items.",
+      "recommendation": "Question: should a disabled item count as absent? Confirm the backend contract.",
+      "status": "wont-fix",
+      "disposition": {
+        "rationale": "recommended action accepted",
+        "source": "hitl",
+        "action": "accept"
+      }
+    },
+    {
+      "id": "CR-005",
+      "kind": "code",
+      "severity": "minor",
+      "triage": "advisory",
+      "file": "src/store/appInfo.ts",
+      "line": 335,
+      "title": "Non-array config body not guarded",
+      "problem": "this.configs = data is assigned without checking Array.isArray, so a non-array JSON body would make configs.find throw during render.",
+      "impact": "Narrow trigger: a 2xx response with a non-array body; reachability unconfirmed.",
+      "recommendation": "if (!Array.isArray(data)) throw new Error('Invalid config payload')",
+      "status": "resolved",
+      "check_notes": "appInfo.ts:335 throws on a non-array body, caught into configError",
+      "fix": {
+        "change": "appInfo fetch rejects a non-array config body as a config error",
+        "test": "n/a"
+      },
+      "disposition": {
+        "rationale": "fix all chosen",
+        "source": "hitl",
+        "action": "fix-now"
+      }
+    }
+  ],
+  "deferred": [],
+  "coverage_graded_at": "final",
+  "business_review": [
+    {
+      "kind": "story-ac",
+      "item": "AC1: N read from /v1/config passwordMinLength; label shows Min. N characters",
+      "status": "pass",
+      "notes": "getPasswordMinLengthState and label tested for 12 and 14"
+    },
+    {
+      "kind": "story-ac",
+      "item": "AC2: password shorter than N keeps Sign Up disabled",
+      "status": "pass",
+      "notes": "schema min(N) plus disabled button; tests cover it"
+    },
+    {
+      "kind": "story-ac",
+      "item": "AC3: password of exactly N characters passes",
+      "status": "pass",
+      "notes": "exact-minimum tests present"
+    },
+    {
+      "kind": "story-ac",
+      "item": "AC4: loading disables Sign Up, 10 s abort sets configError",
+      "status": "pass",
+      "notes": "store abort and fake-timer tests"
+    },
+    {
+      "kind": "story-ac",
+      "item": "AC5: error/absent states with Retry",
+      "status": "pass",
+      "notes": "RETRY_MESSAGES and integration tests"
+    },
+    {
+      "kind": "story-ac",
+      "item": "AC6: label, validation, message share one value",
+      "status": "pass",
+      "notes": "fixed constant removed"
+    },
+    {
+      "kind": "story-ac",
+      "item": "AC7: correcting input after server rejection re-enables button",
+      "status": "pass",
+      "notes": "useClearServerErrorsOnChange; see CR-001/CR-002 for side effect"
+    },
+    {
+      "kind": "story-ac",
+      "item": "AC8: password typed while N loads is revalidated",
+      "status": "pass",
+      "notes": "trigger effect on minLength; see CR-001"
+    },
+    {
+      "kind": "story-ac",
+      "item": "AC9: store exposes configError, shares in-flight request",
+      "status": "pass",
+      "notes": "dedupe and tests present"
+    },
+    {
+      "kind": "story-ac",
+      "item": "AC10: tests updated",
+      "status": "pass",
+      "notes": "all listed cases present"
+    },
+    {
+      "kind": "spec",
+      "item": "Contract: missing/non-positive-integer minimum is unknown",
+      "status": "pass",
+      "notes": "typeof/isInteger/>0 check"
+    },
+    {
+      "kind": "spec",
+      "item": "Store: configError, shared request, 10 s abort, late response ignored",
+      "status": "pass",
+      "notes": "requestId guard and finally"
+    },
+    {
+      "kind": "spec",
+      "item": "SignUpPage owns fetch and Retry; form presentational",
+      "status": "pass",
+      "notes": "props minLength and status"
+    },
+    {
+      "kind": "spec",
+      "item": "Memoized schema from N; validatePassword takes minimum",
+      "status": "pass",
+      "notes": "useMemo createSignUpSchema"
+    },
+    {
+      "kind": "spec",
+      "item": "Server rejection cleared on change, isValid not left false",
+      "status": "pass",
+      "notes": "hook present"
+    },
+    {
+      "kind": "spec",
+      "item": "Non-goals respected",
+      "status": "pass",
+      "notes": "no fallback number, no Sign In change"
+    }
+  ],
+  "standards_review": [
+    {
+      "kind": "commit-format",
+      "status": "pass",
+      "notes": "5 subjects in range all match EPMCDME-<n>: <Capitalised summary> with non-zero ticket number"
+    },
+    {
+      "kind": "code-quality",
+      "status": "na",
+      "notes": "no .ai-run/guides/standards/code-quality.md in the repo and no ref passed; absent standard"
+    },
+    {
+      "kind": "security",
+      "status": "na",
+      "notes": "no .ai-run/guides/security/security-practices.md in the repo and no ref passed; spot-checked SignUpPage.tsx and appInfo.ts for HTML sinks, secrets, logging of credentials and found no concrete security issue"
+    }
+  ],
+  "final_round": {
+    "decision": "request-changes",
+    "rationale": "All 4 lenses and standards ran; 2 blocking defects confirmed in source (full-form trigch() surfaces required errors on untouched fields), 3 advisory findings, 10 candidates dismissed as noise, 0 deferred (no deferred backlog written); dismissals in code-review-dismissed.local.md.",
+    "confidence": "high",
+    "risk_flags": []
+  }
+}

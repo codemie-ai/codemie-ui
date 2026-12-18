@@ -18,6 +18,7 @@
  */
 export const CONFIG_KEYS = {
   IDP_PROVIDER: 'idpProvider',
+  PASSWORD_MIN_LENGTH: 'passwordMinLength',
   MCP_AUTH_ORIGIN: 'mcpAuthOrigin',
   MCP_AUTH_TIMEOUT_SECONDS: 'mcpAuthTimeoutSeconds',
   BANNER: 'banner',

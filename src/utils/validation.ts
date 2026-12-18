@@ -13,15 +13,32 @@
 // limitations under the License.
 //
 
-import { VALIDATION_PATTERNS, VALIDATION_CONSTRAINTS } from '@/constants/validation'
+import * as Yup from 'yup'
+
+import {
+  VALIDATION_PATTERNS,
+  VALIDATION_CONSTRAINTS,
+  VALIDATION_MESSAGES,
+  passwordMinLengthMessage,
+} from '@/constants/validation'
 import { PasswordValidationResult } from '@/types/auth'
+
+/**
+ * Length in Unicode code points, the way the backend counts it (Python len), so an emoji is one
+ * character here too instead of two UTF-16 units.
+ */
+export const codePointLength = (value: string): number => Array.from(value).length
 
 /**
  * Validates password against all requirements
  * @param password - Password string to validate
+ * @param options.minLength - Backend-configured minimum length; null while unknown (rule unmet)
  * @returns Validation result with individual checks and met count
  */
-export const validatePassword = (password: string): PasswordValidationResult => {
+export const validatePassword = (
+  password: string,
+  { minLength }: { minLength: number | null }
+): PasswordValidationResult => {
   const isEmpty = !password || password.length === 0
 
   // If empty, show all as not met (neutral state)
@@ -40,7 +57,7 @@ export const validatePassword = (password: string): PasswordValidationResult => 
   const hasNumber = VALIDATION_PATTERNS.PASSWORD_NUMBER.test(password)
   const hasUppercase = VALIDATION_PATTERNS.PASSWORD_UPPERCASE.test(password)
   const hasLowercase = VALIDATION_PATTERNS.PASSWORD_LOWERCASE.test(password)
-  const hasMinLength = password.length >= VALIDATION_CONSTRAINTS.PASSWORD_MIN_LENGTH
+  const hasMinLength = minLength !== null && codePointLength(password) >= minLength
 
   const metCount = [hasNumber, hasUppercase, hasLowercase, hasMinLength].filter(Boolean).length
 
@@ -52,4 +69,38 @@ export const validatePassword = (password: string): PasswordValidationResult => 
     metCount,
     total: VALIDATION_CONSTRAINTS.PASSWORD_REQUIREMENTS_TOTAL,
   }
+}
+
+/**
+ * Sign Up schema. The length rule applies only once the backend minimum is known; until then
+ * the form keeps submit blocked through its own status.
+ */
+export const createSignUpSchema = ({ minLength }: { minLength: number | null }) => {
+  const base = Yup.string()
+  const withLength =
+    minLength === null
+      ? base
+      : base.test(
+          'min-code-points',
+          passwordMinLengthMessage(minLength),
+          (value) => codePointLength(value ?? '') >= minLength
+        )
+
+  return Yup.object().shape({
+    username: Yup.string()
+      .trim()
+      .required(VALIDATION_MESSAGES.NAME_REQUIRED)
+      .min(VALIDATION_CONSTRAINTS.USERNAME_MIN_LENGTH, VALIDATION_MESSAGES.USERNAME_MIN_LENGTH)
+      .max(VALIDATION_CONSTRAINTS.USERNAME_MAX_LENGTH, VALIDATION_MESSAGES.USERNAME_MAX_LENGTH)
+      .matches(VALIDATION_PATTERNS.NAME_ALLOWED_CHARS, VALIDATION_MESSAGES.NAME_INVALID_CHARS),
+    email: Yup.string()
+      .max(254, VALIDATION_MESSAGES.EMAIL_INVALID)
+      .matches(VALIDATION_PATTERNS.EMAIL, VALIDATION_MESSAGES.EMAIL_INVALID)
+      .required(VALIDATION_MESSAGES.EMAIL_REQUIRED),
+    password: withLength
+      .matches(VALIDATION_PATTERNS.PASSWORD_NUMBER, VALIDATION_MESSAGES.PASSWORD_NUMBER)
+      .matches(VALIDATION_PATTERNS.PASSWORD_UPPERCASE, VALIDATION_MESSAGES.PASSWORD_UPPERCASE)
+      .matches(VALIDATION_PATTERNS.PASSWORD_LOWERCASE, VALIDATION_MESSAGES.PASSWORD_LOWERCASE)
+      .required(VALIDATION_MESSAGES.PASSWORD_REQUIRED),
+  })
 }

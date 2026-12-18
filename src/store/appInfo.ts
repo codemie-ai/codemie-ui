@@ -24,6 +24,7 @@ import {
 import { RawRelease, Release } from '@/pages/releaseNotes/types'
 import { normalizeRelease } from '@/pages/releaseNotes/utils/normalizeRelease'
 import { profileSettingsStore } from '@/store/userProfileSettings'
+import { withDeadline } from '@/store/utils/deadline'
 import {
   ModelOption,
   LLMRouterOption,
@@ -66,9 +67,23 @@ const getStoredSidebarExpanded = () =>
 const APP_VERSION = '0.0.1'
 export { DEFAULT_FILE_DATASOURCE_MAX_UPLOAD_COUNT, getFileDatasourceMaxUploadCount }
 
+export interface PasswordMinLengthState {
+  status: 'loading' | 'ready' | 'error' | 'absent'
+  value: number | null
+}
+
+const PASSWORD_MIN_LENGTH_TIMEOUT_MS = 10_000
+const PASSWORD_MIN_LENGTH_LOADING: PasswordMinLengthState = { status: 'loading', value: null }
+
+let latestPasswordMinLengthRequestId = 0
+let passwordMinLengthAttempt: AbortController | null = null
+
 export interface AppInfoStoreType {
   configs: ConfigItem[]
   isConfigFetched: boolean
+  passwordMinLength: PasswordMinLengthState
+  fetchPasswordMinLength: () => Promise<PasswordMinLengthState>
+  resetPasswordMinLength: () => void
   fetchCustomerConfig: () => Promise<ConfigItem[]>
   refetchCustomerConfig: () => Promise<ConfigItem[]>
   getIdpProvider: () => string
@@ -240,11 +255,66 @@ export const coreOffApiOptions = (): [{ skipErrorHandling: true }] | [] =>
 export const appInfoStore = proxy<AppInfoStoreType>({
   configs: [],
   isConfigFetched: false,
+  passwordMinLength: PASSWORD_MIN_LENGTH_LOADING,
   navigationExpanded: getStoredNavigationExpanded(),
   sidebarExpanded: getStoredSidebarExpanded(),
   mobileNavigationOpen: false,
   mobileSidebarOpen: false,
   pageSidebarCount: 0,
+
+  // Own request and state with its own deadline, apart from the shared config loader: every call is a
+  // fresh attempt, so a stalled one never blocks the next, and the shared loader's callers are unaffected
+  async fetchPasswordMinLength(): Promise<PasswordMinLengthState> {
+    passwordMinLengthAttempt?.abort()
+    const attempt = new AbortController()
+    passwordMinLengthAttempt = attempt
+    latestPasswordMinLengthRequestId += 1
+    const requestId = latestPasswordMinLengthRequestId
+    this.passwordMinLength = PASSWORD_MIN_LENGTH_LOADING
+
+    let next: PasswordMinLengthState
+    try {
+      const items = await withDeadline(
+        async (deadline) => {
+          deadline.addEventListener('abort', () => attempt.abort(), { once: true })
+          // Sign Up shows its own error and Retry, so the shared client must not add a toast
+          const response = await api.get('v1/config', {
+            signal: attempt.signal,
+            skipErrorHandling: true,
+          })
+          return response.json() as Promise<ConfigItem[]>
+        },
+        PASSWORD_MIN_LENGTH_TIMEOUT_MS,
+        'Password requirements request timed out'
+      )
+      if (!Array.isArray(items)) throw new Error('Invalid config payload')
+      const settings = items.find((c) => c.id === CONFIG_KEYS.PASSWORD_MIN_LENGTH)?.settings
+      const raw: unknown = settings?.enabled === false ? undefined : settings?.value
+      next =
+        typeof raw === 'number' && Number.isInteger(raw) && raw > 0
+          ? { status: 'ready', value: raw }
+          : { status: 'absent', value: null }
+    } catch (error) {
+      // A cancelled or replaced attempt is expected, not a failure
+      if (requestId === latestPasswordMinLengthRequestId) {
+        console.error('Error fetching password requirements:', error)
+      }
+      next = { status: 'error', value: null }
+    } finally {
+      if (passwordMinLengthAttempt === attempt) passwordMinLengthAttempt = null
+    }
+
+    if (requestId === latestPasswordMinLengthRequestId) this.passwordMinLength = next
+    return next
+  },
+
+  // Cancels any attempt still in flight and drops its result, so the next visit starts from loading
+  resetPasswordMinLength() {
+    passwordMinLengthAttempt?.abort()
+    passwordMinLengthAttempt = null
+    latestPasswordMinLengthRequestId += 1
+    this.passwordMinLength = PASSWORD_MIN_LENGTH_LOADING
+  },
 
   getIdpProvider(): string {
     const item = this.configs.find((c) => c.id === CONFIG_KEYS.IDP_PROVIDER)
