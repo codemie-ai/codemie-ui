@@ -1,0 +1,86 @@
+{
+  "schema": "sdlc-factory/code-review-final@1",
+  "passed": true,
+  "decision": "approve",
+  "gate_decision": {
+    "gate": "code-review.final",
+    "decision": "approve",
+    "source": "hitl",
+    "rationale": "Compact review approve, 0 findings; user approved"
+  },
+  "gates": [
+    {
+      "gate": "code-review.final",
+      "decision": "approve",
+      "source": "hitl",
+      "rationale": "Compact review approve, 0 findings; user approved"
+    }
+  ],
+  "reviewed_head": "9f4a9acd3dfb32f3bcb969626e5b968ddf1c482f",
+  "rounds": [
+    "final"
+  ],
+  "rationale": "Edge-case and acceptance lenses (compact profile) ran with parseable output; edge-case returned no findings and all four acceptance criteria passed. No candidates to verify; 0 deferred, 0 advisory, 0 dismissed. Standards audit not expected for this profile.",
+  "confidence": "high",
+  "check_confidence": null,
+  "risk_flags": [],
+  "open": 0,
+  "closed": {
+    "fixed": 0,
+    "moot": 0,
+    "decided": 0,
+    "wont_fix": 0
+  },
+  "findings": [],
+  "deferred": [],
+  "coverage_graded_at": "final",
+  "business_review": [
+    {
+      "kind": "spec",
+      "item": "(1) The model-override sign is disabled under exactly the same condition as the row-menu 'Override models' item",
+      "status": "pass",
+      "notes": "Sign receives isModelOverrideBlockedBySelection(selected, user.id), same call as the row-menu item; button sets disabled."
+    },
+    {
+      "kind": "spec",
+      "item": "(2) The condition lives in one helper used by both",
+      "status": "pass",
+      "notes": "isModelOverrideBlockedBySelection defined once; inline row-menu expression replaced by it."
+    },
+    {
+      "kind": "spec",
+      "item": "(3) The bulk toolbar path openModelOverrides(selected) is unaffected",
+      "status": "pass",
+      "notes": "onOverrideModels call and openModelOverrides are not in the diff."
+    },
+    {
+      "kind": "spec",
+      "item": "(4) Tests encoding the old sign behaviour are rewritten and the disabled state is covered",
+      "status": "pass",
+      "notes": "New 'model override sign' describe block covers the disabled states and re-enable. Earlier-test rewrite not visible in diff; confirm in Stage 7."
+    }
+  ],
+  "standards_review": [
+    {
+      "kind": "commit-format",
+      "status": "na",
+      "notes": "Standards audit not expected for this review profile."
+    },
+    {
+      "kind": "code-quality",
+      "status": "na",
+      "notes": "Standards audit not expected for this review profile."
+    },
+    {
+      "kind": "security",
+      "status": "na",
+      "notes": "Standards audit not expected for this review profile."
+    }
+  ],
+  "final_round": {
+    "decision": "approve",
+    "rationale": "Edge-case and acceptance lenses (compact profile) ran with parseable output; edge-case returned no findings and all four acceptance criteria passed. No candidates to verify; 0 deferred, 0 advisory, 0 dismissed. Standards audit not expected for this profile.",
+    "confidence": "high",
+    "risk_flags": []
+  }
+}

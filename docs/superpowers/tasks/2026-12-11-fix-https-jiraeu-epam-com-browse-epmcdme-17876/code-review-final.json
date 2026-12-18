@@ -1,0 +1,128 @@
+{
+  "schema": "sdlc-factory/code-review-final@1",
+  "passed": true,
+  "decision": "approve",
+  "gate_decision": {
+    "gate": "code-review.final",
+    "decision": "approve",
+    "source": "hitl",
+    "rationale": "User approved compact review: approve, high confidence, 0 findings"
+  },
+  "gates": [
+    {
+      "gate": "code-review.final",
+      "decision": "approve",
+      "source": "hitl",
+      "rationale": "User approved compact review: approve, high confidence, 0 findings"
+    }
+  ],
+  "reviewed_head": "f51fb448a36156f554e7b39f2c4bb62b7a6eb781",
+  "rounds": [
+    "final"
+  ],
+  "rationale": "Compact profile: edge-case and acceptance lenses ran with parseable output; edge-case returned no findings and all 11 acceptance criteria pass. 0 deferred, 0 advisory, 0 dismissed; standards not expected for this profile.",
+  "confidence": "high",
+  "check_confidence": null,
+  "risk_flags": [],
+  "open": 0,
+  "closed": {
+    "fixed": 0,
+    "moot": 0,
+    "decided": 0,
+    "wont_fix": 0
+  },
+  "findings": [],
+  "deferred": [],
+  "coverage_graded_at": "final",
+  "business_review": [
+    {
+      "kind": "story-ac",
+      "item": "Req AC1: sign for overridden models is clickable for an admin",
+      "status": "pass",
+      "notes": "Sign is now a native button; shown only when modelOverrideEnabled (admin plus flag)."
+    },
+    {
+      "kind": "story-ac",
+      "item": "Req AC2: clicking the sign opens the User-Level Model Override popup for that user",
+      "status": "pass",
+      "notes": "onClick calls openModelOverrides([user]) which mounts ProjectMemberModelOverrideModal."
+    },
+    {
+      "kind": "story-ac",
+      "item": "Req AC3: popup shows models selected for the user",
+      "status": "pass",
+      "notes": "Popup receives modelOverrides and modelDefaults for the single user; unchanged code."
+    },
+    {
+      "kind": "story-ac",
+      "item": "Req AC4: consistent with budget override (click opens popup)",
+      "status": "pass",
+      "notes": "Uses stopPropagation like the budget cell."
+    },
+    {
+      "kind": "story-ac",
+      "item": "Req AC5: existing set/edit paths keep working",
+      "status": "pass",
+      "notes": "Only renderModelOverrideCell and its call site changed; row menu and bulk action untouched."
+    },
+    {
+      "kind": "spec",
+      "item": "Spec AC1: focusable button for admin with flag on",
+      "status": "pass",
+      "notes": "button type=button."
+    },
+    {
+      "kind": "spec",
+      "item": "Spec AC2: opens modal for that user titled with name or email",
+      "status": "pass",
+      "notes": "Title is rendered by the unchanged modal from users."
+    },
+    {
+      "kind": "spec",
+      "item": "Spec AC3: popup shows selected models and default model",
+      "status": "pass",
+      "notes": "defaultModel and projectOverrides are passed for a single user."
+    },
+    {
+      "kind": "spec",
+      "item": "Spec AC4: click does not change row selection",
+      "status": "pass",
+      "notes": "e.stopPropagation() in the handler."
+    },
+    {
+      "kind": "spec",
+      "item": "Spec AC5: row menu, bulk action, Apply, Reset unchanged",
+      "status": "pass",
+      "notes": "Not touched by the diff."
+    },
+    {
+      "kind": "spec",
+      "item": "Spec: aria-label, tooltip kept, hover state and pointer cursor",
+      "status": "pass",
+      "notes": "aria-label, data-tooltip attributes and hover/cursor classes present."
+    }
+  ],
+  "standards_review": [
+    {
+      "kind": "commit-format",
+      "status": "na",
+      "notes": "Standards audit not expected for this review profile."
+    },
+    {
+      "kind": "code-quality",
+      "status": "na",
+      "notes": "Standards audit not expected for this review profile."
+    },
+    {
+      "kind": "security",
+      "status": "na",
+      "notes": "Standards audit not expected for this review profile."
+    }
+  ],
+  "final_round": {
+    "decision": "approve",
+    "rationale": "Compact profile: edge-case and acceptance lenses ran with parseable output; edge-case returned no findings and all 11 acceptance criteria pass. 0 deferred, 0 advisory, 0 dismissed; standards not expected for this profile.",
+    "confidence": "high",
+    "risk_flags": []
+  }
+}

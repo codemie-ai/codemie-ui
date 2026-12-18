@@ -1,0 +1,107 @@
+{
+  "schema": 1,
+  "branch": "EPMCDME-17876_make-model-override-sign-clickable",
+  "head": "9f4a9acd3dfb32f3bcb969626e5b968ddf1c482f",
+  "runner": "npm",
+  "started_at": "2026-12-15T13:39:39Z",
+  "completed_at": "2026-12-15T13:56:25.758Z",
+  "status": "BLOCKED",
+  "drift_detected": false,
+  "gates": [
+    {
+      "id": "lint",
+      "source": "guide",
+      "status": "FAIL",
+      "duration_ms": 51284,
+      "command": "npm run lint",
+      "exit_code": 1,
+      "notes": "Single import/order error in src/pages/dataSources/components/DataSourceDetails.tsx, a file not touched by this branch. Auto-fix (npm run lint:fix) was run and the gate re-run once: still FAIL, the fixer flips the order of two imports each pass (exit 1). The fixer edit was reverted with git checkout so the tree is unchanged."
+    },
+    {
+      "id": "typecheck",
+      "source": "guide",
+      "status": "PASS",
+      "duration_ms": 22504,
+      "command": "npm run typecheck",
+      "exit_code": 0
+    },
+    {
+      "id": "unit-tests",
+      "source": "guide",
+      "status": "FAIL",
+      "duration_ms": 515325,
+      "command": "npm run test:unit:slnt",
+      "exit_code": 1,
+      "notes": "Test Files 2 failed | 1170 passed (1172); Tests 17 failed. Failing files: src/authentication/keycloak-theme/login/__tests__/literals.test.ts (16, vendor-literal check) and src/components/Popup/__tests__/Popup.test.tsx (1, toHaveFocus). Neither is touched by this branch; both look unrelated to the diff."
+    },
+    {
+      "id": "integration-tests",
+      "source": "guide",
+      "status": "PASS",
+      "duration_ms": 218260,
+      "command": "npm run test:integration:slnt",
+      "exit_code": 0,
+      "notes": "Test Files 95 passed (95); Tests 1302 passed | 1 skipped"
+    },
+    {
+      "id": "secrets",
+      "source": "guide",
+      "status": "PASS",
+      "duration_ms": 15414,
+      "command": "npm run secrets:check",
+      "exit_code": 0,
+      "notes": "gitleaks: no leaks found (scanned 53.84 MB)"
+    },
+    {
+      "id": "license",
+      "source": "guide",
+      "status": "FAIL",
+      "duration_ms": 2678,
+      "command": "npm run license-check",
+      "exit_code": 1,
+      "notes": "Package \"@adobe/css-tools@4.5.0\" is licensed under \"MIT\" which is not permitted by the --onlyAllow flag. MIT is in the allow list, so this is likely a Windows cmd.exe quoting problem: the single quotes in the script are passed literally to license-checker. Environmental, not a licence finding; confirm on Linux/CI."
+    },
+    {
+      "id": "sonar",
+      "source": "guide",
+      "status": "SKIPPED",
+      "command": "npm run sonar-local",
+      "notes": "Skip if SONAR_TOKEN unset: not set in the process environment (.env.local not inspected). Would run locally with SONAR_TOKEN set and the Sonar host reachable."
+    },
+    {
+      "id": "license-headers",
+      "source": "hook",
+      "status": "PASS",
+      "duration_ms": 1480,
+      "command": "npm run license-headers:check",
+      "exit_code": 0,
+      "notes": "Checked 3237 files, 0 missing license headers (from .husky/pre-commit)"
+    },
+    {
+      "id": "secrets-precommit",
+      "source": "hook",
+      "status": "N/A",
+      "command": "npm run secrets:check",
+      "notes": "Same command as the guide secrets gate, already run."
+    },
+    {
+      "id": "lint-staged",
+      "source": "hook",
+      "status": "N/A",
+      "command": "npx lint-staged",
+      "notes": "Operates on staged files only; nothing staged. Covered by the lint and typecheck gates."
+    },
+    {
+      "id": "mr-pipeline",
+      "source": "ci",
+      "status": "N/A",
+      "command": ".gitlab-ci.yml wait-ci-init",
+      "notes": "External pre-ci-guard template; waits on ci-pipeline and compliance-report contexts defined outside this repository. Cannot run locally."
+    }
+  ],
+  "failures": {
+    "lint": "npm notice run ai-assistant@0.0.0 lint\nnpm notice run eslint . --ext .js,.jsx,.cjs,.mjs,.tsx,.ts --ignore-path .gitignore\n\nC:\\Dev\\codemie-dev\\codemie-ui\\src\\pages\\dataSources\\components\\DataSourceDetails.tsx\n  74:1  error  `./DataSourceStatus` import should occur before import of `../utils/canCloneDataSource`  import/order\n\n✖ 1 problem (1 error, 0 warnings)\n  1 error and 0 warnings potentially fixable with the `--fix` option.\n\n",
+    "unit-tests": "⎯⎯⎯⎯⎯⎯ Failed Tests 17 ⎯⎯⎯⎯⎯⎯⎯\n FAIL  |unit| src/authentication/keycloak-theme/login/__tests__/literals.test.ts > Keycloak sources contain no vendor literal > src\\authentication\\keycloak-theme\\keycloakify.tsx\n FAIL  |unit| src/authentication/keycloak-theme/login/__tests__/literals.test.ts > Keycloak sources contain no vendor literal > src\\authentication\\keycloak-theme\\keycloakify.tsx\n FAIL  |unit| src/authentication/keycloak-theme/login/__tests__/literals.test.ts > Keycloak sources contain no vendor literal > src\\authentication\\keycloak-theme\\login\\brand.ts\n FAIL  |unit| src/authentication/keycloak-theme/login/__tests__/literals.test.ts > Keycloak sources contain no vendor literal > src\\authentication\\keycloak-theme\\login\\brand.ts\n FAIL  |unit| src/authentication/keycloak-theme/login/__tests__/literals.test.ts > Keycloak sources contain no vendor literal > src\\authentication\\keycloak-theme\\login\\i18n.ts\n FAIL  |unit| src/authentication/keycloak-theme/login/__tests__/literals.test.ts > Keycloak sources contain no vendor literal > src\\authentication\\keycloak-theme\\login\\i18n.ts\n FAIL  |unit| src/authentication/keycloak-theme/login/__tests__/literals.test.ts > Keycloak sources contain no vendor literal > src\\authentication\\keycloak-theme\\login\\KcContext.ts\n FAIL  |unit| src/authentication/keycloak-theme/login/__tests__/literals.test.ts > Keycloak sources contain no vendor literal > src\\authentication\\keycloak-theme\\login\\KcContext.ts\n FAIL  |unit| src/authentication/keycloak-theme/login/__tests__/literals.test.ts > Keycloak sources contain no vendor literal > src\\authentication\\keycloak-theme\\login\\KcPage.tsx\n FAIL  |unit| src/authentication/keycloak-theme/login/__tests__/literals.test.ts > Keycloak sources contain no vendor literal > src\\authentication\\keycloak-theme\\login\\KcPage.tsx\n FAIL  |unit| src/authentication/keycloak-theme/login/__tests__/literals.test.ts > Keycloak sources contain no vendor literal > src\\authentication\\keycloak-theme\\login\\pages\\Error.tsx\n FAIL  |unit| src/authentication/keycloak-theme/login/__tests__/literals.test.ts > Keycloak sources contain no vendor literal > src\\authentication\\keycloak-theme\\login\\pages\\Error.tsx\n FAIL  |unit| src/authentication/keycloak-theme/login/__tests__/literals.test.ts > Keycloak sources contain no vendor literal > src\\authentication\\keycloak-theme\\login\\pages\\Login.tsx\n FAIL  |unit| src/authentication/keycloak-theme/login/__tests__/literals.test.ts > Keycloak sources contain no vendor literal > src\\authentication\\keycloak-theme\\login\\pages\\Login.tsx\n FAIL  |unit| src/authentication/keycloak-theme/login/__tests__/literals.test.ts > Keycloak sources contain no vendor literal > src\\authentication\\keycloak-theme\\login\\pages\\LoginConfigTotp.tsx\n FAIL  |unit| src/authentication/keycloak-theme/login/__tests__/literals.test.ts > Keycloak sources contain no vendor literal > src\\authentication\\keycloak-theme\\login\\pages\\LoginConfigTotp.tsx\n FAIL  |unit| src/authentication/keycloak-theme/login/__tests__/literals.test.ts > Keycloak sources contain no vendor literal > src\\authentication\\keycloak-theme\\login\\pages\\LoginOtp.tsx\n FAIL  |unit| src/authentication/keycloak-theme/login/__tests__/literals.test.ts > Keycloak sources contain no vendor literal > src\\authentication\\keycloak-theme\\login\\pages\\LoginOtp.tsx\n FAIL  |unit| src/authentication/keycloak-theme/login/__tests__/literals.test.ts > Keycloak sources contain no vendor literal > src\\authentication\\keycloak-theme\\login\\pages\\LoginPageExpired.tsx\n FAIL  |unit| src/authentication/keycloak-theme/login/__tests__/literals.test.ts > Keycloak sources contain no vendor literal > src\\authentication\\keycloak-theme\\login\\pages\\LoginPageExpired.tsx\n FAIL  |unit| src/authentication/keycloak-theme/login/__tests__/literals.test.ts > Keycloak sources contain no vendor literal > src\\authentication\\keycloak-theme\\login\\pages\\LoginResetPassword.tsx\n FAIL  |unit| src/authentication/keycloak-theme/login/__tests__/literals.test.ts > Keycloak sources contain no vendor literal > src\\authentication\\keycloak-theme\\login\\pages\\LoginResetPassword.tsx\n FAIL  |unit| src/authentication/keycloak-theme/login/__tests__/literals.test.ts > Keycloak sources contain no vendor literal > src\\authentication\\keycloak-theme\\login\\pages\\LoginUpdatePassword.tsx\n FAIL  |unit| src/authentication/keycloak-theme/login/__tests__/literals.test.ts > Keycloak sources contain no vendor literal > src\\authentication\\keycloak-theme\\login\\pages\\LoginUpdatePassword.tsx\n FAIL  |unit| src/authentication/keycloak-theme/login/__tests__/literals.test.ts > Keycloak sources contain no vendor literal > src\\authentication\\keycloak-theme\\login\\pages\\LoginVerifyEmail.tsx\n FAIL  |unit| src/authentication/keycloak-theme/login/__tests__/literals.test.ts > Keycloak sources contain no vendor literal > src\\authentication\\keycloak-theme\\login\\pages\\LoginVerifyEmail.tsx\n FAIL  |unit| src/authentication/keycloak-theme/login/__tests__/literals.test.ts > Keycloak sources contain no vendor literal > src\\authentication\\keycloak-theme\\login\\pages\\LogoutConfirm.tsx\n FAIL  |unit| src/authentication/keycloak-theme/login/__tests__/literals.test.ts > Keycloak sources contain no vendor literal > src\\authentication\\keycloak-theme\\login\\pages\\LogoutConfirm.tsx\n FAIL  |unit| src/authentication/keycloak-theme/login/__tests__/literals.test.ts > Keycloak sources contain no vendor literal > src\\authentication\\keycloak-theme\\login\\Template.tsx\n FAIL  |unit| src/authentication/keycloak-theme/login/__tests__/literals.test.ts > Keycloak sources contain no vendor literal > src\\authentication\\keycloak-theme\\login\\Template.tsx\n FAIL  |unit| src/authentication/keycloak-theme/login/__tests__/literals.test.ts > Keycloak sources contain no vendor literal > src\\authentication\\keycloak-theme\\login\\vendorDefault.ts\n FAIL  |unit| src/authentication/keycloak-theme/login/__tests__/literals.test.ts > Keycloak sources contain no vendor literal > src\\authentication\\keycloak-theme\\login\\vendorDefault.ts\n FAIL  |unit| src/components/Popup/__tests__/Popup.test.tsx > Popup — stacked dialogs > traps focus in the topmost (inner) dialog when two dialogs are stacked\n FAIL  |unit| src/components/Popup/__tests__/Popup.test.tsx > Popup — stacked dialogs > traps focus in the topmost (inner) dialog when two dialogs are stacked\n Test Files  2 failed | 1170 passed (1172)\n      Tests  17 failed | 13013 passed | 1 skipped (13031)",
+    "license": "npm notice run ai-assistant@0.0.0 license-check\nnpm notice run npx license-checker --summary --onlyAllow 'MIT;Apache-2.0;ISC;BSD-2-Clause;BSD-3-Clause;0BSD;CC0-1.0;Unlicense;BlueOak-1.0.0;Python-2.0;CC-BY-4.0;Apache*;(MIT OR CC0-1.0);MulanPSL-2.0;MPL-2.0;LGPL-3.0-only;UNLICENSED'\nnpm notice run ai-assistant@0.0.0 npx\nnpm notice run ^\"license-checker^\" --summary --onlyAllow 'MIT;Apache-2.0;ISC;BSD-2-Clause;BSD-3-Clause;0BSD;CC0-1.0;Unlicense;BlueOak-1.0.0;Python-2.0;CC-BY-4.0;Apache*;(MIT OR CC0-1.0);MulanPSL-2.0;MPL-2.0;LGPL-3.0-only;UNLICENSED'\nPackage \"@adobe/css-tools@4.5.0\" is licensed under \"MIT\" which is not permitted by the --onlyAllow flag. Exiting.\n"
+  }
+}

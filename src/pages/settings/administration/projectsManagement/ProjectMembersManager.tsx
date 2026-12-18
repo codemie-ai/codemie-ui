@@ -72,6 +72,7 @@ import { isEnterpriseEdition } from '@/utils/enterpriseEdition'
 import { getAnalyticsMemberLink } from '@/utils/getAnalyticsMemberLink'
 import { canAccessUsersTab } from '@/utils/permissions'
 import toaster from '@/utils/toaster'
+import { cn } from '@/utils/utils'
 
 import MemberAllocationOverrideModal, {
   MemberAllocationOverrideUpdate,
@@ -228,6 +229,11 @@ const isModelSettingsFilterActive = (
   filter: ModelSettingsFilter
 ): boolean => isUserModelOverrideEnabled && filter !== 'all'
 
+// A single-user model override is blocked while the selection points at anything other than
+// that user: two or more rows, or exactly one row that is somebody else.
+const isModelOverrideBlockedBySelection = (selected: UserListItem[], userId: string): boolean =>
+  selected.length > 1 || (selected.length === 1 && selected[0].id !== userId)
+
 // Stops the row-select click/keydown from bubbling past the actions cell without
 // putting a literal onClick/onKeyDown JSX attribute on the wrapping div.
 const stopRowPropagationProps = {
@@ -335,16 +341,35 @@ const getColumnDefinitions = (
   return columns
 }
 
-const renderModelOverrideCell = (hasOverride: boolean) => {
+const renderModelOverrideCell = (
+  user: UserListItem,
+  hasOverride: boolean,
+  disabled: boolean,
+  onOpen: (members: UserListItem[]) => void
+) => {
   if (!hasOverride) return null
   return (
-    <div className="flex items-center justify-center">
-      <span
-        data-tooltip-id="react-tooltip"
-        data-tooltip-content="This user uses custom models instead of project settings"
+    // The tooltip sits on the wrapper: a disabled button does not fire hover events.
+    <div
+      className="flex items-center justify-center"
+      data-tooltip-id="react-tooltip"
+      data-tooltip-content="This user uses custom models instead of project settings"
+    >
+      <button
+        type="button"
+        aria-label={`Open model override for ${user.name || user.email}`}
+        disabled={disabled}
+        className={cn(
+          'rounded p-1 transition-colors disabled:cursor-not-allowed disabled:opacity-50',
+          !disabled && 'cursor-pointer hover:bg-surface-specific-dropdown-hover'
+        )}
+        onClick={(e) => {
+          e.stopPropagation()
+          onOpen([user])
+        }}
       >
         <AiGenerateSvg className="w-4 h-4 text-icon-primary" />
-      </span>
+      </button>
     </div>
   )
 }
@@ -969,7 +994,12 @@ const ProjectMembersManager: FC<ProjectMembersManagerProps> = ({
         </div>
       ),
       modelOverride: (user: UserListItem) =>
-        renderModelOverrideCell(modelOverrideEnabled[user.id] ?? false),
+        renderModelOverrideCell(
+          user,
+          modelOverrideEnabled[user.id] ?? false,
+          isModelOverrideBlockedBySelection(selected, user.id),
+          openModelOverrides
+        ),
       role: (user: UserListItem) => {
         const currentRole = getUserRole(user)
         const isCurrentUser = currentUser?.userId === user.id
@@ -1052,7 +1082,7 @@ const ProjectMembersManager: FC<ProjectMembersManagerProps> = ({
             icon: <AiGenerateSvg className="w-[18px] h-[18px]" />,
             onClick: () => openModelOverrides([user], false),
             hidden: !isUserModelOverrideEnabled,
-            disabled: selected.length > 1 || (selected.length === 1 && selected[0].id !== user.id),
+            disabled: isModelOverrideBlockedBySelection(selected, user.id),
           },
           {
             title: 'Set project budget as default',

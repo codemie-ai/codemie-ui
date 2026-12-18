@@ -41,12 +41,12 @@ describe('MarketplaceUsesLabel', () => {
     expect(label).toHaveAttribute('data-tooltip-content', '4 total uses')
   })
 
-  it.each([1, 4, 1234])('has an accessible name equal to its visible text for %i', count => {
+  it.each([1, 4, 1234])('has an accessible name equal to its visible text for %i', (count) => {
     render(<MarketplaceUsesLabel count={count} />)
     const status = screen.getByRole('status')
     const visibleText = Array.from(status.childNodes)
-      .filter(node => node.nodeType === Node.TEXT_NODE)
-      .map(node => node.textContent)
+      .filter((node) => node.nodeType === Node.TEXT_NODE)
+      .map((node) => node.textContent)
       .join('')
     expect(status).toHaveAttribute('aria-label', visibleText)
   })

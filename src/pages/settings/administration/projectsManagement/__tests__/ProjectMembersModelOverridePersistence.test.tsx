@@ -714,6 +714,131 @@ describe('ProjectMembersManager — model override persistence', () => {
     expect(screen.queryByTestId('model-override-modal')).not.toBeInTheDocument()
   })
 
+  describe('model override sign', () => {
+    const SIGN_NAME = 'Open model override for Custom User'
+
+    const renderWithOneOverride = async () => {
+      userStore.getUsers = vi
+        .fn()
+        .mockResolvedValue(
+          usersResponse([
+            buildUser('u-1', 'Custom User', 'custom@epam.com'),
+            buildUser('u-2', 'Project User', 'project@epam.com'),
+          ])
+        )
+      userModelOverridesStore.listUserModelOverrides = vi.fn().mockResolvedValue([
+        {
+          id: 'ov-1',
+          user_id: 'u-1',
+          project_name: 'Test Project',
+          allowed_models: ['gpt-4', 'claude-3'],
+          default_model: 'claude-3',
+          created_at: '',
+          updated_at: '',
+        },
+      ])
+
+      const view = render(
+        <ProjectMembersManager project={mockProject} isUserModelOverrideEnabled />
+      )
+      await screen.findByText('Custom User')
+      await screen.findByText('Project User')
+      await waitFor(() => expect(userModelOverridesStore.listUserModelOverrides).toHaveBeenCalled())
+      return view
+    }
+
+    it('renders the sign as a labelled button only for users that have an override', async () => {
+      await renderWithOneOverride()
+
+      expect(await screen.findByRole('button', { name: SIGN_NAME })).toBeInTheDocument()
+      expect(
+        screen.queryByRole('button', { name: 'Open model override for Project User' })
+      ).not.toBeInTheDocument()
+    })
+
+    it('opens the override modal for that user when the sign is clicked', async () => {
+      await renderWithOneOverride()
+
+      fireEvent.click(await screen.findByRole('button', { name: SIGN_NAME }))
+
+      expect(await screen.findByTestId('model-override-modal')).toBeInTheDocument()
+      expect(latestModalProps.users.map((user: { id: string }) => user.id)).toEqual(['u-1'])
+      expect(latestModalProps.defaultModel).toBe('claude-3')
+      expect(latestModalProps.projectOverrides).toMatchObject({
+        'gpt-4': 'enabled',
+        'claude-3': 'enabled',
+      })
+    })
+
+    it('does not change the row selection when the sign is clicked', async () => {
+      const { container } = await renderWithOneOverride()
+      const checkboxes = getRowCheckboxes(container)
+
+      fireEvent.click(await screen.findByRole('button', { name: SIGN_NAME }))
+      await screen.findByTestId('model-override-modal')
+
+      expect(checkboxes[0].checked).toBe(false)
+      expect(checkboxes[1].checked).toBe(false)
+
+      // Control: a click elsewhere in the row does select it, so the assertions above are meaningful.
+      fireEvent.click(screen.getByText('Project User'))
+      expect(checkboxes[1].checked).toBe(true)
+    })
+
+    it('disables the sign when another row is selected', async () => {
+      const { container } = await renderWithOneOverride()
+      const checkboxes = getRowCheckboxes(container)
+      fireEvent.click(checkboxes[1])
+
+      const sign = await screen.findByRole('button', { name: SIGN_NAME })
+      expect(sign).toBeDisabled()
+
+      fireEvent.click(sign)
+
+      expect(screen.queryByTestId('model-override-modal')).not.toBeInTheDocument()
+      expect(checkboxes[0].checked).toBe(false)
+      expect(checkboxes[1].checked).toBe(true)
+    })
+
+    it('disables the sign when more than one row is selected', async () => {
+      const { container } = await renderWithOneOverride()
+      const checkboxes = getRowCheckboxes(container)
+      fireEvent.click(checkboxes[0])
+      fireEvent.click(checkboxes[1])
+
+      const sign = await screen.findByRole('button', { name: SIGN_NAME })
+      expect(sign).toBeDisabled()
+
+      fireEvent.click(sign)
+
+      expect(screen.queryByTestId('model-override-modal')).not.toBeInTheDocument()
+    })
+
+    it('keeps the sign enabled when only its own row is selected', async () => {
+      const { container } = await renderWithOneOverride()
+      fireEvent.click(getRowCheckboxes(container)[0])
+
+      const sign = await screen.findByRole('button', { name: SIGN_NAME })
+      expect(sign).toBeEnabled()
+
+      fireEvent.click(sign)
+      await screen.findByTestId('model-override-modal')
+
+      expect(latestModalProps.users.map((user: { id: string }) => user.id)).toEqual(['u-1'])
+    })
+
+    it('re-enables the sign when the other row is deselected', async () => {
+      const { container } = await renderWithOneOverride()
+      const checkboxes = getRowCheckboxes(container)
+      fireEvent.click(checkboxes[1])
+      expect(await screen.findByRole('button', { name: SIGN_NAME })).toBeDisabled()
+
+      fireEvent.click(checkboxes[1])
+
+      await waitFor(() => expect(screen.getByRole('button', { name: SIGN_NAME })).toBeEnabled())
+    })
+  })
+
   describe('selection after applying from the bulk bar', () => {
     const renderTwoUsers = () => {
       userStore.getUsers = twoUsers()
