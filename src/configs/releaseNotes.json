@@ -1,5 +1,172 @@
 [
   {
+    "version": "2.78.0",
+    "date": "2026-12-21",
+    "sections": [
+      {
+        "code": "highlights",
+        "items": []
+      },
+      {
+        "code": "features",
+        "items": [
+          {
+            "title": "Retry for failed chat turns",
+            "description": "Chat now offers Retry on earlier failed turns and on multi-variant groups.",
+            "issues": [
+              {
+                "key": "EPMCDME-17960",
+                "type": "TASK",
+                "link": "https://jiraeu.epam.com/browse/EPMCDME-17960"
+              }
+            ]
+          },
+          {
+            "title": "Consistent naming case for Datasources and Integrations",
+            "description": "Datasource and Integration names now use consistent letter case across the UI.",
+            "issues": [
+              {
+                "key": "EPMCDME-12093",
+                "type": "IMPROVEMENT",
+                "link": "https://jiraeu.epam.com/browse/EPMCDME-12093"
+              }
+            ]
+          },
+          {
+            "title": "Dependency security updates",
+            "description": "Container dependencies were updated to address known vulnerabilities.",
+            "issues": []
+          }
+        ]
+      },
+      {
+        "code": "fixes",
+        "items": [
+          {
+            "title": "Admin and management page UI fixes",
+            "description": "The Project Audit tab no longer repeats the Actor ID in the Values column. MCP management badges now match the styling used on other pages. The Users management Bulk Actions button is no longer clipped off-screen.",
+            "issues": [
+              {
+                "key": "EPMCDME-19176",
+                "type": "BUG",
+                "link": "https://jiraeu.epam.com/browse/EPMCDME-19176"
+              },
+              {
+                "key": "EPMCDME-18306",
+                "type": "BUG",
+                "link": "https://jiraeu.epam.com/browse/EPMCDME-18306"
+              },
+              {
+                "key": "EPMCDME-18230",
+                "type": "BUG",
+                "link": "https://jiraeu.epam.com/browse/EPMCDME-18230"
+              }
+            ]
+          },
+          {
+            "title": "Toolkit management page rebuilt",
+            "description": "The Toolkit management page now uses the Models management UI, with a tools table, tools enabled by default, a filter and an Enable/Disable menu.",
+            "issues": [
+              {
+                "key": "EPMCDME-18368",
+                "type": "SUB-BUG",
+                "link": "https://jiraeu.epam.com/browse/EPMCDME-18368"
+              }
+            ]
+          },
+          {
+            "title": "Assistant list 500 error",
+            "description": "The assistant list no longer returns a 500 for scope project_with_marketplace when no filters are passed.",
+            "issues": [
+              {
+                "key": "EPMCDME-19156",
+                "type": "BUG",
+                "link": "https://jiraeu.epam.com/browse/EPMCDME-19156"
+              }
+            ]
+          },
+          {
+            "title": "Model override indicator is clickable",
+            "description": "The overridden-model sign now opens the User-Level Model Override popup.",
+            "issues": [
+              {
+                "key": "EPMCDME-17876",
+                "type": "BUG",
+                "link": "https://jiraeu.epam.com/browse/EPMCDME-17876"
+              }
+            ]
+          },
+          {
+            "title": "Workflow editor Retry Policy",
+            "description": "Retry Policy no longer shows stale values after Backspace, and cleared workflow-level values no longer come back after Save.",
+            "issues": [
+              {
+                "key": "EPMCDME-17400",
+                "type": "BUG",
+                "link": "https://jiraeu.epam.com/browse/EPMCDME-17400"
+              }
+            ]
+          },
+          {
+            "title": "Workflow context variables",
+            "description": "Context variables are now resolved reliably in workflows.",
+            "issues": [
+              {
+                "key": "EPMCDME-12619",
+                "type": "BUG",
+                "link": "https://jiraeu.epam.com/browse/EPMCDME-12619"
+              }
+            ]
+          },
+          {
+            "title": "CLI Analytics session labelling",
+            "description": "OpenSpec and Spec Kit sessions are no longer labelled \"Pure chat\".",
+            "issues": [
+              {
+                "key": "EPMCDME-17378",
+                "type": "BUG",
+                "link": "https://jiraeu.epam.com/browse/EPMCDME-17378"
+              }
+            ]
+          },
+          {
+            "title": "Large-file subagent setup delays",
+            "description": "Full-file encoding detection no longer causes long delays when setting up large-file subagents.",
+            "issues": [
+              {
+                "key": "EPMCDME-16938",
+                "type": "BUG",
+                "link": "https://jiraeu.epam.com/browse/EPMCDME-16938"
+              }
+            ]
+          },
+          {
+            "title": "Code Executor security validation",
+            "description": "The validation no longer scans Jinja-rendered JSON data as if it were executable code.",
+            "issues": [
+              {
+                "key": "EPMCDME-15108",
+                "type": "BUG",
+                "link": "https://jiraeu.epam.com/browse/EPMCDME-15108"
+              }
+            ]
+          },
+          {
+            "title": "Registration password length",
+            "description": "The registration form now uses the backend's minimum password length.",
+            "issues": [
+              {
+                "key": "EPMCDME-14251",
+                "type": "BUG",
+                "link": "https://jiraeu.epam.com/browse/EPMCDME-14251"
+              }
+            ]
+          }
+        ]
+      }
+    ]
+  },
+  {
     "version": "2.77.0",
     "date": "2026-12-16",
     "sections": [
