@@ -1,0 +1,101 @@
+{
+  "schema": 1,
+  "branch": "EPMCDME-19131-CodeMinions-Compute-Limits",
+  "head": "f1bd54aa61dc33301baad2fdffb68363a2f85b66",
+  "runner": "npm",
+  "started_at": "2026-12-21T11:09:57Z",
+  "completed_at": "2026-12-21T11:12:17Z",
+  "status": "BLOCKED",
+  "drift_detected": false,
+  "gates": [
+    {
+      "id": "lint",
+      "source": "guide",
+      "status": "PASS",
+      "duration_ms": 26738,
+      "command": "npm run lint",
+      "exit_code": 0
+    },
+    {
+      "id": "typecheck",
+      "source": "guide",
+      "status": "PASS",
+      "duration_ms": 19982,
+      "command": "npm run typecheck",
+      "exit_code": 0
+    },
+    {
+      "id": "unit-tests",
+      "source": "guide",
+      "status": "SKIPPED",
+      "duration_ms": 0,
+      "command": "npm run test:unit:slnt",
+      "exit_code": null,
+      "notes": "run on CI per user. No PASS recorded, so the Step 5 outcome cannot reach PASSED."
+    },
+    {
+      "id": "integration-tests",
+      "source": "guide",
+      "status": "SKIPPED",
+      "duration_ms": 0,
+      "command": "npm run test:integration:slnt",
+      "exit_code": null,
+      "notes": "run on CI per user"
+    },
+    {
+      "id": "secrets",
+      "source": "guide",
+      "status": "N/A",
+      "duration_ms": 0,
+      "command": "npm run secrets:check",
+      "exit_code": null,
+      "notes": "outside the requested scope (user limited this run to lint/format/typecheck gates); run it locally before commit or rely on CI"
+    },
+    {
+      "id": "license",
+      "source": "guide",
+      "status": "N/A",
+      "duration_ms": 0,
+      "command": "npm run license-check",
+      "exit_code": null,
+      "notes": "outside the requested scope (user limited this run to lint/format/typecheck gates)"
+    },
+    {
+      "id": "sonar",
+      "source": "guide",
+      "status": "SKIPPED",
+      "duration_ms": 0,
+      "command": "npm run sonar-local",
+      "exit_code": null,
+      "notes": "run on CI per user. Runs the unit and integration suites and uploads analysis, so it is a test gate"
+    },
+    {
+      "id": "prettier-check",
+      "source": "hook",
+      "status": "PASS",
+      "duration_ms": 754,
+      "command": "npx --no-install prettier --check src/pages/chat/components/CodeMinionNotice.tsx src/store/sendRefusal.ts src/utils/codeminionChat.ts",
+      "exit_code": 0,
+      "notes": "read-only check of the pre-commit lint-staged prettier step; lint-staged itself runs prettier --write and was not run"
+    },
+    {
+      "id": "license-headers",
+      "source": "hook",
+      "status": "N/A",
+      "duration_ms": 0,
+      "command": "npm run license-headers:check",
+      "exit_code": null,
+      "notes": "outside the requested scope (user limited this run to lint/format/typecheck gates); pre-commit hook enforces it"
+    },
+    {
+      "id": "mr-pipeline-wait",
+      "source": "ci",
+      "status": "N/A",
+      "duration_ms": 0,
+      "command": ".gitlab-ci.yml::wait-ci-init (.wait-ci-init-template)",
+      "exit_code": null,
+      "notes": "external pre-ci-guard template that waits on ci-pipeline and compliance-report contexts; cannot run locally"
+    }
+  ],
+  "failures": {}
+}

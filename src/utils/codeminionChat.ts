@@ -68,6 +68,8 @@ export interface CodeMinionDetail {
   failure?: { reason?: string; message?: string } | null
   continue_until?: string | null
   stop_reason?: string | null
+  /** Sent only with `stop_reason: 'limit'`: true when an unapplied answer is stored for the session */
+  answer_saved?: boolean
   recovery?: { snapshot_time?: string | null; recovered_at?: string | null } | null
   /** Host detail text only: it never drives a label, the feed's `reply`/`input` do */
   agent?: {
@@ -76,6 +78,11 @@ export interface CodeMinionDetail {
     input_message_id?: string | null
     open_question_ids?: string[]
   } | null
+}
+
+/** What a stopped session says for a `stop_reason` that has its own text */
+export const STOP_REASON_TEXT: Record<string, string> = {
+  limit: 'The session stopped because a compute limit was reached.',
 }
 
 export const codeminionDetail = (state: ConversationState | null | undefined): CodeMinionDetail => {

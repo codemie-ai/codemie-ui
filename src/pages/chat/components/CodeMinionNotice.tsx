@@ -21,6 +21,7 @@ import {
   type CodeMinionLifecycle,
   codeminionDetail,
   codeminionLifecycle,
+  STOP_REASON_TEXT,
 } from '@/utils/codeminionChat'
 import { formatDateTime } from '@/utils/helpers'
 import { cn } from '@/utils/utils'
@@ -68,21 +69,27 @@ const CodeMinionNotice: FC<CodeMinionNoticeProps> = ({ chat }) => {
   const state = byChat[chat.id]
   const lifecycle = codeminionLifecycle(state)
   if (lifecycle) return renderNotice(lifecycleMessage(lifecycle), STYLES.stopped)
-  if (state?.input !== 'continue' && state?.input !== 'closed') return null
 
   const {
     continue_until: continueUntil,
     stop_reason: stopReason,
+    answer_saved: answerSaved,
     failure,
   } = codeminionDetail(state)
+  const keptUntil = continueUntil
+    ? ' Unpushed work lives only in snapshots and is kept until ' +
+      formatDateTime(continueUntil) +
+      '.'
+    : ''
+  if (stopReason === 'limit') {
+    const saved = answerSaved ? ' Answer saved. It will be used when the session resumes.' : ''
+    return renderNotice(STOP_REASON_TEXT.limit + keptUntil + saved, STYLES.stopped)
+  }
+  if (state?.input !== 'continue' && state?.input !== 'closed') return null
+
   let message: string
   let style = STYLES.stopped
   if (state.input === 'continue') {
-    const keptUntil = continueUntil
-      ? ' Unpushed work lives only in snapshots and is kept until ' +
-        formatDateTime(continueUntil) +
-        '.'
-      : ''
     message = 'The session is stopped. Send a message to continue it.' + keptUntil
   } else if (stopReason === 'revoked') {
     message = 'An administrator stopped this session. It can no longer be continued.'

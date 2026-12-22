@@ -1,0 +1,34 @@
+{
+  "schema": 1,
+  "task": "Add UI handling in codemie-ui for CodeMinions compute-limit quota: limit stop reason, quota warning, admission refusal reasons (project/member concurrency, monthly quota, per-user ceiling), answer submission while quota-stopped, and keep Clear working.",
+  "generated": "2026-12-16T00:00:00Z",
+  "dimensions": {
+    "component_scope":      { "score": 4, "label": "L" },
+    "requirements_clarity": { "score": 4, "label": "L" },
+    "technical_risk":       { "score": 4, "label": "L" },
+    "file_change_estimate": { "score": 3, "label": "M" },
+    "dependencies":         { "score": 1, "label": "XS" },
+    "affected_layers":      { "score": 3, "label": "M" }
+  },
+  "total": 19,
+  "size": "M",
+  "size_legend": {
+    "XS": "6-9 — < half day — plan directly",
+    "S": "10-14 — 1 day — plan directly",
+    "M": "15-20 — 2-3 days — brainstorm first",
+    "L": "21-26 — 4-5 days — brainstorm first",
+    "XL": "27-31 — > 1 sprint — recommend splitting",
+    "XXL": "32-36 — > 1 sprint — must split"
+  },
+  "routing": "brainstorming",
+  "key_reasoning": [
+    { "dimension": "component_scope", "reason": "Touches three UI-side layers: utils (src/utils/codeminionChat.ts state table and stop_reason typing), store (src/store/sendRefusal.ts SEND_REFUSALS seam, chatGeneration._handleRequestError, answer submit path), and chat page components (CodeMinionNotice.tsx, ChatHeader/CodeMinionStatusBadge.tsx, ChatPrompt via useCodeMinionPrompt). Shared codeminion projection helpers are involved, so scored L rather than M." },
+    { "dimension": "requirements_clarity", "reason": "ACs are specific, but several UI behaviours depend on backend contracts not visible in this repo: the exact 422 details.reason strings for the five refusal cases, the reply:input projection for a limit stop and for a stopped session with an open question, the delivery shape of the quota warning (ordinary history entry vs new frame kind), and Clear behaviour on stopped sessions. Multiple open decisions, so L." },
+    { "dimension": "technical_risk", "reason": "No existing precedent for rendering stop_reason 'limit' (only 'revoked' is mapped, and only under input 'closed'), and no test coverage for limit or quota refusals. Answer resubmission must not apply twice, but no client-side idempotency exists in chatGeneration.ts. Rollback is easy, no security-sensitive surface, so L rather than XL." },
+    { "dimension": "file_change_estimate", "reason": "About 7 modified source files across utils, store and pages/chat (codeminionChat.ts, sendRefusal.ts, chatGeneration.ts, CodeMinionNotice.tsx, CodeMinionStatusBadge.tsx, useCodeMinionPrompt.ts, ChatPrompt.tsx), 0 new files expected, and existing tests are not to be written unless requested. Upper edge of M." },
+    { "dimension": "dependencies", "reason": "No new packages; no version or config changes identified. Text remains hardcoded English, so no i18n dependency is added." },
+    { "dimension": "affected_layers", "reason": "UI (chat components), Service/store (refusal handling, answer submit), and the API contract with backend (422 reasons, conversation_state projection). Three distinct layers, standard path, so M." }
+  ],
+  "red_flags_applied": [],
+  "split_recommendation": null
+}

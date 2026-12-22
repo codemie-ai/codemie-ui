@@ -50,6 +50,20 @@ const joinParts = (labels: string[]): string =>
 
 type RefusalText = (details: Record<string, unknown>) => string
 
+/** Limit reasons of a 422 (`details.reason`) the back end sends */
+const LIMIT_REFUSALS: Record<string, RefusalText> = {
+  project_concurrency_limit: () =>
+    'This project already runs the maximum number of CodeMinion sessions at once. Wait for one to finish or stop one, then send again.',
+  member_concurrency_limit: () =>
+    'You already run the maximum number of CodeMinion sessions at once in this project. Wait for one to finish or stop one, then send again.',
+  project_monthly_quota: () =>
+    "This project's monthly CodeMinion compute quota is used up. Sessions can start again when the quota resets.",
+  member_monthly_quota: () =>
+    'Your monthly CodeMinion compute quota in this project is used up. Sessions can start again when the quota resets.',
+  user_session_ceiling: () =>
+    'The installation-wide ceiling on CodeMinion sessions per user has been reached. Close one of your sessions, then send again.',
+}
+
 /**
  * What the back end refuses a send for (`details.reason` of a 422), and what the prompt says about
  * it. Seam: a source with its own refusal reason adds a row here.
@@ -67,6 +81,7 @@ export const SEND_REFUSALS: Record<string, RefusalText> = {
   },
   other_codeminion: () =>
     'This chat already has a CodeMinion. A chat can hold only one CodeMinion; start a new chat to talk to another one.',
+  ...LIMIT_REFUSALS,
 }
 
 const UNPROCESSABLE_STATUS = 422

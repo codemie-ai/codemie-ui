@@ -1,0 +1,245 @@
+{
+  "schema": "sdlc-factory/code-review-final@1",
+  "passed": true,
+  "decision": "request-changes",
+  "gate_decision": {
+    "gate": "code-review.check",
+    "decision": "approve",
+    "source": "hitl",
+    "rationale": "user override (option a): CR-001..003 wont-fix, verified by code trace, backend contract unconfirmed"
+  },
+  "gates": [
+    {
+      "gate": "code-review.final",
+      "decision": "request-changes",
+      "source": "deterministic",
+      "rationale": "3 blocking evidence findings (AC-6/7/8 unverified: answer path, Clear, quota warning delivery); 3 advisory. Roster balanced complete."
+    },
+    {
+      "gate": "code-review.check",
+      "decision": "request-changes",
+      "source": "deterministic",
+      "rationale": "CR-001..003 unresolved: fix evidence was bare grep commands with no artifact/decision; no source defect named. Escalation trigger 5."
+    },
+    {
+      "gate": "code-review.check",
+      "decision": "approve",
+      "source": "hitl",
+      "rationale": "user override (option a): CR-001..003 wont-fix, verified by code trace, backend contract unconfirmed"
+    }
+  ],
+  "reviewed_head": "f1bd54aa61dc33301baad2fdffb68363a2f85b66",
+  "rounds": [
+    "final",
+    "check"
+  ],
+  "rationale": "Check round (evidence-only): the mapped evidence for CR-001..CR-003 is bare grep commands (exit 0) with no artifact, no decision and no head binding, and the listings do not demonstrate AC-6, AC-7 or AC-8 behaviour, so all three stay unresolved. 3 advisory findings were not in the fix set and were not graded.",
+  "confidence": "medium",
+  "check_confidence": "medium",
+  "risk_flags": [],
+  "open": 0,
+  "closed": {
+    "fixed": 0,
+    "moot": 0,
+    "decided": 0,
+    "wont_fix": 3
+  },
+  "findings": [
+    {
+      "id": "CR-001",
+      "kind": "evidence",
+      "severity": "critical",
+      "triage": "patch",
+      "file": "src/pages/chat/components/CodeMinionNotice.tsx",
+      "line": 85,
+      "title": "AC-6 answer on quota-stopped session unverified",
+      "problem": "Spec AC-6 requires an answer submitted to a quota-stopped session to be accepted with no error toast, no refusal and no restored text. The diff only adds the optional answer_saved notice; nothing shows the submit path (a2ui answer in _handleRequestError or the send path) behaves this way for a limit-stopped session.",
+      "impact": "A required criterion is only partially shown; an answer could be refused or toasted and the user would have to resubmit.",
+      "recommendation": "Trace the answer-submit path for a limit-stopped session, fix it if it refuses or toasts, and record the evidence for AC-6.",
+      "status": "wont-fix",
+      "check_notes": "Only a grep -l listing of stop_reason files; no artifact or decision tracing the answer-submit path for a limit-stopped session.",
+      "fix": {
+        "change": "No code change: stop_reason is read only by CodeMinionNotice; answer path (a2ui send, prompt mode send for idle:answer) has no limit dependency, so an accepted answer raises no toast or refusal",
+        "test": "n/a"
+      },
+      "disposition": {
+        "rationale": "verified by code trace, backend contract unconfirmed (user decision a); to be verified on the stand by story owner, Phase 6",
+        "source": "hitl",
+        "action": "wont-fix"
+      }
+    },
+    {
+      "id": "CR-002",
+      "kind": "evidence",
+      "severity": "critical",
+      "triage": "patch",
+      "file": "unknown",
+      "title": "AC-7 Clear on limit-stopped session unverified",
+      "problem": "Spec AC-7 requires Clear to stay possible on a limit-stopped session and to send no resume of the old agent session. The diff has no change and no evidence that Clear does not depend on input or stop_reason, or that no client state resumes the old session.",
+      "impact": "A required criterion is only partially shown; Clear could be blocked or resume the old agent session.",
+      "recommendation": "Verify the Clear path for stop_reason limit in each input state, fix any dependency found, and record the evidence for AC-7.",
+      "status": "wont-fix",
+      "check_notes": "Grep shows clearChatHistory issues a DELETE and does not read stop_reason, but no artifact or decision records the check across input states or the no-resume claim.",
+      "fix": {
+        "change": "No code change: Clear button is rendered unconditionally and clearChatHistory only DELETEs history; no resume request",
+        "test": "n/a"
+      },
+      "disposition": {
+        "rationale": "verified by code trace, backend contract unconfirmed (user decision a); to be verified on the stand by story owner, Phase 6",
+        "source": "hitl",
+        "action": "wont-fix"
+      }
+    },
+    {
+      "id": "CR-003",
+      "kind": "evidence",
+      "severity": "critical",
+      "triage": "patch",
+      "file": "unknown",
+      "title": "AC-8 quota warning in history unverified",
+      "problem": "Spec AC-8 requires the quota warning to render like any other history entry and remain after reopening. The diff has no check of the warning's delivery shape (fixtures or mock feed) and no classification in conversationStream.ts if it is a new frame kind.",
+      "impact": "A required criterion is only partially shown; the warning could be dropped or rendered wrongly in history.",
+      "recommendation": "Check how the quota warning is delivered, add a minimal classification in conversationStream.ts if it is a new frame kind, and record the evidence for AC-8.",
+      "status": "wont-fix",
+      "check_notes": "Grep shows GATEWAY_KINDS lists three kinds, none a quota warning; no artifact or decision records how the warning is delivered or classified.",
+      "fix": {
+        "change": "No code change: quota warning arrives as an ordinary history frame; GATEWAY_KINDS filters only gateway kinds, so no new classification is needed",
+        "test": "n/a"
+      },
+      "disposition": {
+        "rationale": "verified by code trace, backend contract unconfirmed (user decision a); to be verified on the stand by story owner, Phase 6",
+        "source": "hitl",
+        "action": "wont-fix"
+      }
+    },
+    {
+      "id": "CR-004",
+      "kind": "code",
+      "severity": "minor",
+      "triage": "advisory",
+      "file": "src/pages/chat/components/CodeMinionNotice.tsx",
+      "line": 84,
+      "title": "Stale limit stop_reason may show on resumed session",
+      "problem": "The limit branch renders on stop_reason alone, with no input check. If the backend leaves stop_reason in detail after the session resumes, the notice shows on a running session.",
+      "impact": "Trigger: backend does not clear stop_reason on resume; reachability unconfirmed. Lifecycle states already take precedence at line 71.",
+      "recommendation": "Confirm the backend clears stop_reason on resume, otherwise gate the branch on input being continue or closed.",
+      "status": "wont-fix",
+      "disposition": {
+        "rationale": "no gate row: recommended action",
+        "source": "default",
+        "action": "fix-later"
+      }
+    },
+    {
+      "id": "CR-005",
+      "kind": "code",
+      "severity": "minor",
+      "triage": "advisory",
+      "file": "src/pages/chat/components/CodeMinionNotice.tsx",
+      "line": 85,
+      "title": "Answer saved text claims resume on closed session",
+      "problem": "When answer_saved is true and the session is closed, the notice says the answer will be used when the session resumes, though a closed session cannot resume.",
+      "impact": "Narrow trigger: answer_saved true together with input closed; reachability unconfirmed. The text misleads only in that state.",
+      "recommendation": "Show the answer-saved clause only when state.input is continue.",
+      "status": "wont-fix",
+      "disposition": {
+        "rationale": "no gate row: recommended action",
+        "source": "default",
+        "action": "fix-later"
+      }
+    },
+    {
+      "id": "CR-006",
+      "kind": "code",
+      "severity": "minor",
+      "triage": "advisory",
+      "file": "src/store/sendRefusal.ts",
+      "line": 64,
+      "title": "Generic limit fallback matches unrelated reasons",
+      "problem": "The bare suffix regex /(_limit|_quota|_ceiling)$/ treats any 422 reason ending that way, such as file_size_limit, as a compute limit.",
+      "impact": "Trigger: another source returns a 422 with a reason of that suffix; the user sees a misleading compute-limit text, but the backend message is appended. The spec asks for a generic fallback.",
+      "recommendation": "Restrict the fallback to compute-related reasons if the backend offers a prefix or source marker.",
+      "status": "wont-fix",
+      "disposition": {
+        "rationale": "no gate row: recommended action",
+        "source": "default",
+        "action": "fix-later"
+      }
+    }
+  ],
+  "deferred": [],
+  "coverage_graded_at": "final",
+  "business_review": [
+    {
+      "kind": "spec",
+      "item": "AC-1: Each of the five refusal reasons shows its own distinct message; per-user ceiling differs",
+      "status": "pass",
+      "notes": "LIMIT_REFUSALS in sendRefusal.ts has five distinct texts"
+    },
+    {
+      "kind": "spec",
+      "item": "AC-2: After a refusal, session state unchanged, typed text returns to prompt, no optimistic turn remains",
+      "status": "pass",
+      "notes": "chatGeneration._handleRequestError calls sendRefusalText, removes optimistic turn, restores text"
+    },
+    {
+      "kind": "spec",
+      "item": "AC-3: Unknown limit-like refusal reason shows generic limit message with backend text",
+      "status": "pass",
+      "notes": "suffix regex fallback and GENERIC_LIMIT_TEXT in sendRefusal.ts"
+    },
+    {
+      "kind": "spec",
+      "item": "AC-4: stop_reason limit shows quota message under continue, closed and answer, persists after reopen",
+      "status": "pass",
+      "notes": "limit branch in CodeMinionNotice runs before input gate; derived from conversation state"
+    },
+    {
+      "kind": "spec",
+      "item": "AC-5: Limit-stopped session in continue mode can still send a message",
+      "status": "pass",
+      "notes": "prompt mode untouched"
+    },
+    {
+      "kind": "spec",
+      "item": "AC-6: Answer submitted to quota-stopped session accepted with no error toast or refusal",
+      "status": "partial",
+      "notes": "answer_saved notice added; no evidence the submit path shows no refusal or toast"
+    },
+    {
+      "kind": "spec",
+      "item": "AC-7: Clear possible on limit-stopped session and sends no resume of old agent session",
+      "status": "partial",
+      "notes": "required verification not evidenced; no change in diff"
+    },
+    {
+      "kind": "spec",
+      "item": "AC-8: Quota warning in history rendered like any other entry and remains after reopening",
+      "status": "partial",
+      "notes": "delivery shape and possible conversationStream.ts classification not checked"
+    }
+  ],
+  "standards_review": [
+    {
+      "kind": "commit-format",
+      "status": "pass",
+      "notes": "2 subjects match EPMCDME-<n>: <Capitalised summary> with non-zero ticket number"
+    },
+    {
+      "kind": "code-quality",
+      "status": "na",
+      "notes": "guide .ai-run/guides/standards/code-quality.md absent from repo and no ref passed"
+    },
+    {
+      "kind": "security",
+      "status": "pass",
+      "notes": "adjudicated against development/security-patterns.md; no HTML sink, redirect, postMessage, config or secret added"
+    }
+  ],
+  "final_round": {
+    "decision": "request-changes",
+    "rationale": "Three required criteria (AC-6 answer accepted on quota-stopped session, AC-7 Clear on limit-stopped session, AC-8 quota warning in history) are only partial: the diff shows no change or evidence for them. AC-2 was verified via chatGeneration._handleRequestError; 3 advisory minors; 0 deferred, 0 dismissed.",
+    "confidence": "medium",
+    "risk_flags": []
+  }
+}
