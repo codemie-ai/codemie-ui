@@ -20,6 +20,7 @@ import IconDelete from '@/assets/icons/delete.svg?react'
 import Badge from '@/components/Badge'
 import ConfirmationModal from '@/components/ConfirmationModal'
 import { renderProjectNameCell } from '@/components/ProjectNameCell'
+import { renderScopeCell as renderScopeBadge } from '@/components/ScopeBadge'
 import Table from '@/components/Table'
 import { TableProps } from '@/components/Table/Table'
 import { ButtonType, DECIMAL_PAGINATION_OPTIONS } from '@/constants'
@@ -105,7 +106,7 @@ const renderNameCell = (highlightedRow: SavedRowKey | null) => (item: Setting) =
 
 const renderScopeCell = (item: Setting) => (
   <span className="inline-flex items-center gap-1.5">
-    <Badge>{SCOPE_LABEL[item.setting_type]}</Badge>
+    {renderScopeBadge(item.setting_type)}
     {item.setting_type === IntegrationScope.USER && item.is_global && (
       <Badge variant="accent">Global</Badge>
     )}

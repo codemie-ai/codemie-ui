@@ -17,6 +17,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 import { schedulersStore } from '@/store/schedulers'
 import api from '@/utils/api'
+import { IntegrationScope } from '@/utils/integrationScope'
 
 vi.mock('@/utils/api', () => ({
   default: {
@@ -57,7 +58,9 @@ describe('schedulersStore.fetchFilterOptions', () => {
 
     await schedulersStore.fetchFilterOptions()
 
-    expect(api.get).toHaveBeenCalledWith('v1/schedulers/filter-options')
+    expect(api.get).toHaveBeenCalledWith('v1/schedulers/filter-options', {
+      params: { ownerType: 'all' },
+    })
     expect(schedulersStore.filterOptions.resources).toEqual(mockFilterOptionsResponse.resources)
   })
 
@@ -69,5 +72,38 @@ describe('schedulersStore.fetchFilterOptions', () => {
     await schedulersStore.fetchFilterOptions()
 
     expect(schedulersStore.filterOptions.projects).toEqual(mockFilterOptionsResponse.projects)
+  })
+
+  it('forwards scope to the filter-options request', async () => {
+    vi.mocked(api.get).mockResolvedValueOnce({
+      json: () => Promise.resolve(mockFilterOptionsResponse),
+    } as Response)
+
+    await schedulersStore.fetchFilterOptions(IntegrationScope.PROJECT)
+
+    expect(api.get).toHaveBeenCalledWith('v1/schedulers/filter-options', {
+      params: { ownerType: 'project' },
+    })
+  })
+
+  it('keeps the latest options when an earlier request resolves last', async () => {
+    const opts = (name: string) => ({
+      json: () => Promise.resolve({ resources: [], projects: [{ id: name, name }] }),
+    })
+    let resolveFirst: (v: Response) => void = () => {}
+    vi.mocked(api.get)
+      .mockReturnValueOnce(
+        new Promise<Response>((r) => {
+          resolveFirst = r
+        })
+      )
+      .mockResolvedValueOnce(opts('second') as unknown as Response)
+
+    const first = schedulersStore.fetchFilterOptions(IntegrationScope.USER)
+    await schedulersStore.fetchFilterOptions(IntegrationScope.PROJECT)
+    resolveFirst(opts('first') as unknown as Response)
+    await first
+
+    expect(schedulersStore.filterOptions.projects).toEqual([{ id: 'second', name: 'second' }])
   })
 })

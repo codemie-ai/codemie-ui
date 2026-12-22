@@ -1,0 +1,117 @@
+{
+  "schema": "sdlc-factory/code-review-final@1",
+  "passed": true,
+  "decision": "approve",
+  "gate_decision": {
+    "gate": "code-review.final",
+    "decision": "approve",
+    "source": "hitl",
+    "rationale": "User accepted all recommended dispositions; fix set empty"
+  },
+  "gates": [
+    {
+      "gate": "code-review.final",
+      "decision": "approve",
+      "source": "hitl",
+      "rationale": "User accepted all recommended dispositions; fix set empty"
+    }
+  ],
+  "reviewed_head": "977578baeaf2ce232b5386fbdd110129aeb96591",
+  "rounds": [
+    "final"
+  ],
+  "rationale": "No blocking findings; no spec/story existed so acceptance was skipped and confidence is low. 3 advisory findings (inside the findings total), 0 deferred, 12 dismissed as noise or unverifiable; standards guides were absent (rows na, no gap).",
+  "confidence": "low",
+  "check_confidence": null,
+  "risk_flags": [],
+  "open": 0,
+  "closed": {
+    "fixed": 0,
+    "moot": 0,
+    "decided": 0,
+    "wont_fix": 0
+  },
+  "findings": [
+    {
+      "id": "CR-001",
+      "kind": "code",
+      "severity": "minor",
+      "triage": "advisory",
+      "file": "src/pages/schedulers/SchedulersPage.tsx",
+      "line": 86,
+      "title": "First fetch may use user scope before user loads",
+      "problem": "scopeVisible is false while userStore.user is null, so parseScopeFilter coerces a stored project/all scope to user and the first fetch and filter-options request go out with that scope, then repeat once the user resolves.",
+      "impact": "Extra requests and a possible brief list flicker for project-capable users; the stale-response guard keeps the final list correct. Reachability depends on whether the user is loaded before this page mounts (unconfirmed).",
+      "recommendation": "Optionally gate the fetch effects until currentUser is resolved.",
+      "status": "wont-fix",
+      "disposition": {
+        "rationale": "recommended action accepted",
+        "source": "hitl",
+        "action": "fix-later"
+      }
+    },
+    {
+      "id": "CR-002",
+      "kind": "code",
+      "severity": "minor",
+      "triage": "advisory",
+      "type": "question",
+      "file": "src/pages/schedulers/SchedulersPage.tsx",
+      "line": 178,
+      "title": "Enable/Disable shown on rows user cannot manage",
+      "problem": "Edit and Delete are hidden via canManage, but the Enable/Disable menu item has no hidden flag, so a non-admin member sees it on project rows.",
+      "impact": "Intent question: the task only asks to hide Edit/Delete and forbids permission rule changes; the backend decides whether the toggle is allowed. Reachability of the consequence unconfirmed.",
+      "recommendation": "Question: is toggle on project rows intentionally left available to members? If not, add hidden: !canManage.",
+      "status": "wont-fix",
+      "disposition": {
+        "rationale": "recommended action accepted",
+        "source": "hitl",
+        "action": "accept"
+      }
+    },
+    {
+      "id": "CR-003",
+      "kind": "code",
+      "severity": "minor",
+      "triage": "advisory",
+      "file": "src/store/schedulers.ts",
+      "line": 194,
+      "title": "Delete may drop row after swallowed failure",
+      "problem": "deleteScheduler removes the row after awaiting projectSettingsStore/userSettingsStore delete; if those store methods catch their own errors the row is removed from the list although the delete failed.",
+      "impact": "Wrong list state until next fetch; reachability unconfirmed since the delegated store methods were not verified to swallow errors.",
+      "recommendation": "Confirm the delegated delete methods rethrow on failure, or refetch after delete.",
+      "status": "wont-fix",
+      "disposition": {
+        "rationale": "recommended action accepted",
+        "source": "hitl",
+        "action": "fix-later"
+      }
+    }
+  ],
+  "deferred": [],
+  "coverage_graded_at": "final",
+  "business_review": [],
+  "standards_review": [
+    {
+      "kind": "commit-format",
+      "status": "pass",
+      "notes": "4 subjects in range all match EPMCDME-<n>: <Capitalised summary> with non-zero ticket number"
+    },
+    {
+      "kind": "code-quality",
+      "status": "na",
+      "notes": "guide .ai-run/guides/standards/code-quality.md is absent from the repo and no ref passed"
+    },
+    {
+      "kind": "security",
+      "status": "na",
+      "notes": "guide .ai-run/guides/security/security-practices.md is absent from the repo and no ref passed; no concrete security issue examined in source files beyond path list"
+    }
+  ],
+  "final_round": {
+    "decision": "approve",
+    "rationale": "No blocking findings; no spec/story existed so acceptance was skipped and confidence is low. 3 advisory findings (inside the findings total), 0 deferred, 12 dismissed as noise or unverifiable; standards guides were absent (rows na, no gap).",
+    "confidence": "low",
+    "risk_flags": []
+  }
+}

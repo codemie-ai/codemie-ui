@@ -17,20 +17,20 @@ import DeleteSvg from '@/assets/icons/delete.svg?react'
 import EditSvg from '@/assets/icons/edit.svg?react'
 import InfoSvg from '@/assets/icons/info.svg?react'
 import NavigationMore from '@/components/NavigationMore'
-import { IntegrationOption } from '@/constants/integration'
 import { useVueRouter } from '@/hooks/useVueRouter'
 import { Scheduler, schedulersStore } from '@/store/schedulers'
+import { IntegrationScope } from '@/utils/integrationScope'
 
 interface SchedulerRowActionsProps {
   item: Scheduler
-  schedulerType: IntegrationOption
+  canManage: boolean
   onRun: (scheduler: Scheduler) => void
   onDelete: (scheduler: Scheduler) => void
 }
 
 const SchedulerRowActions = ({
   item,
-  schedulerType,
+  canManage,
   onRun,
   onDelete,
 }: SchedulerRowActionsProps) => {
@@ -56,11 +56,12 @@ const SchedulerRowActions = ({
     },
     {
       title: 'Edit',
+      hidden: !canManage,
       icon: <EditSvg />,
       onClick: () =>
         router.push({
           path:
-            schedulerType === IntegrationOption.PROJECT
+            item.scope === IntegrationScope.PROJECT
               ? '/schedulers/project/edit'
               : '/schedulers/user/edit',
           query: {
@@ -72,6 +73,7 @@ const SchedulerRowActions = ({
     },
     {
       title: 'Delete',
+      hidden: !canManage,
       icon: <DeleteSvg />,
       onClick: () => onDelete(item),
     },

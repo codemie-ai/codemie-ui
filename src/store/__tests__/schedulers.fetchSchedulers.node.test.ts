@@ -17,6 +17,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
 
 import { schedulersStore } from '@/store/schedulers'
 import api from '@/utils/api'
+import { IntegrationScope } from '@/utils/integrationScope'
 
 vi.mock('@/utils/api', () => ({
   default: {
@@ -55,5 +56,43 @@ describe('schedulersStore.fetchSchedulers', () => {
     const { params } = vi.mocked(api.get).mock.calls[0][1] as { params: Record<string, unknown> }
     expect(params).not.toHaveProperty('projectId')
     expect(params).not.toHaveProperty('resourceId')
+  })
+
+  it('sends ownerType=all when no scope is set', async () => {
+    await schedulersStore.fetchSchedulers({})
+
+    const { params } = vi.mocked(api.get).mock.calls[0][1] as { params: Record<string, unknown> }
+    expect(params).not.toHaveProperty('scope')
+    expect(params).toHaveProperty('ownerType', 'all')
+  })
+
+  it('sends the scope as ownerType when set', async () => {
+    await schedulersStore.fetchSchedulers({ scope: IntegrationScope.PROJECT })
+
+    expect(api.get).toHaveBeenCalledWith('v1/schedulers', {
+      params: expect.objectContaining({ ownerType: 'project' }),
+    })
+  })
+
+  it('keeps the latest fetch rows when an earlier fetch resolves last', async () => {
+    const page = (name: string) => ({
+      json: async () => ({ ...mockResponse, items: [{ id: name }] }),
+    })
+    let resolveFirst: (v: Response) => void = () => {}
+    vi.mocked(api.get)
+      .mockReturnValueOnce(
+        new Promise<Response>((r) => {
+          resolveFirst = r
+        })
+      )
+      .mockResolvedValueOnce(page('second') as unknown as Response)
+
+    const first = schedulersStore.fetchSchedulers({ scope: IntegrationScope.USER })
+    await schedulersStore.fetchSchedulers({ scope: IntegrationScope.PROJECT })
+    resolveFirst(page('first') as unknown as Response)
+    await first
+
+    expect(schedulersStore.schedulers.map((s) => s.id)).toEqual(['second'])
+    expect(schedulersStore.loading).toBe(false)
   })
 })

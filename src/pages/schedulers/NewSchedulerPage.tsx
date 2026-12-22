@@ -14,6 +14,7 @@
 //
 
 import { useRef } from 'react'
+import { useSnapshot } from 'valtio'
 
 import Button from '@/components/Button'
 import PageLayout from '@/components/Layouts/Layout'
@@ -21,25 +22,40 @@ import Sidebar from '@/components/Sidebar'
 import { ButtonType } from '@/constants'
 import { SCHEDULERS } from '@/constants/routes'
 import { useVueRouter } from '@/hooks/useVueRouter'
-import { userSettingsStore } from '@/store/userSettings'
+import { integrationsStore } from '@/store/integrations'
+import { userStore } from '@/store/user'
 import { navigateBack } from '@/utils/helpers'
+import {
+  IntegrationScope,
+  parseMemberFormScope,
+  parseProjectCapableFormScope,
+} from '@/utils/integrationScope'
 import toaster from '@/utils/toaster'
+import { canUseProjectScope } from '@/utils/user'
 
 import SettingsForm, { SettingsFormRef } from '../integrations/components/SettingsForm/SettingsForm'
 import { getErrorMessage } from '../integrations/utils/getErrorMessage'
 
-const NewUserSchedulerPage = () => {
-  const router = useVueRouter()
+const NewSchedulerPage = () => {
   const formRef = useRef<SettingsFormRef>(null)
+  const {
+    currentRoute: {
+      value: { query },
+    },
+  } = useVueRouter()
+  const { user } = useSnapshot(userStore)
 
-  const createUserScheduler = async (values: Record<string, unknown>) => {
+  const scope = canUseProjectScope(user)
+    ? parseProjectCapableFormScope(query.scope)
+    : parseMemberFormScope()
+
+  const createScheduler = async (values: Record<string, unknown>, formScope: IntegrationScope) => {
     try {
-      await userSettingsStore.createUserSetting(values)
+      await integrationsStore.createSetting(formScope, values)
       toaster.info('Scheduler created successfully')
-      router.push({ name: 'schedulers' })
+      navigateBack(SCHEDULERS)
     } catch (error: any) {
-      const errorText = getErrorMessage(error)
-      toaster.error(errorText)
+      toaster.error(getErrorMessage(error))
     }
   }
 
@@ -53,7 +69,7 @@ const NewUserSchedulerPage = () => {
       <PageLayout
         showBack
         limitWidth
-        title="New User Scheduler"
+        title="New Scheduler"
         onBack={onBack}
         rightContent={
           <div className="flex justify-end items-center gap-4 max-w-xl mx-auto">
@@ -66,18 +82,24 @@ const NewUserSchedulerPage = () => {
           </div>
         }
       >
-        <SettingsForm
-          ref={formRef}
-          onSubmit={createUserScheduler}
-          credentialType="scheduler"
-          hideType={true}
-          hideActions={true}
-          onCredentialValuesChange={() => {}}
-          onCredentialTypeChange={() => {}}
-        />
+        {/* The initial scope depends on the profile, so wait for it before mounting the form. */}
+        {user && (
+          <SettingsForm
+            ref={formRef}
+            onSubmit={createScheduler}
+            showScope
+            scope={scope}
+            settingType={scope}
+            credentialType="scheduler"
+            hideType={true}
+            hideActions={true}
+            onCredentialValuesChange={() => {}}
+            onCredentialTypeChange={() => {}}
+          />
+        )}
       </PageLayout>
     </div>
   )
 }
 
-export default NewUserSchedulerPage
+export default NewSchedulerPage

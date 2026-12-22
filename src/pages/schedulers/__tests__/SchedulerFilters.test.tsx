@@ -77,7 +77,6 @@ describe('SchedulerFilters', () => {
     const { container } = render(
       <SchedulerFilters filterOptions={filterOptions} values={{}} onApply={noop} />
     )
-    await waitFor(() => expect(userStore.getProjects).toHaveBeenCalled())
     // Project is the first multiselect
     openMultiselect(container, 0)
     await waitFor(() => {
@@ -179,5 +178,44 @@ describe('SchedulerFilters', () => {
     expect(labels).toEqual(['All', 'Assistant', 'Workflow', 'Datasource'])
     expect(inputs[0]).toBeChecked()
     expect(inputs.slice(1).every((input) => !input.checked)).toBe(true)
+  })
+
+  it('hides the Scope radio when scope is not available to the user', () => {
+    const { container } = render(
+      <SchedulerFilters filterOptions={filterOptions} values={{}} onApply={noop} />
+    )
+    expect(container.querySelector('input[name="scope"]')).toBeNull()
+  })
+
+  it('renders Scope options All, User, Project with All selected by default', () => {
+    const { container } = render(
+      <SchedulerFilters filterOptions={filterOptions} values={{}} onApply={noop} scopeVisible />
+    )
+    const inputs = Array.from(container.querySelectorAll<HTMLInputElement>('input[name="scope"]'))
+    expect(inputs.map((i) => i.closest('label')?.textContent?.trim())).toEqual([
+      'All',
+      'User',
+      'Project',
+    ])
+    expect(inputs[0]).toBeChecked()
+  })
+
+  it('applies the chosen scope and keeps the other filters', async () => {
+    const onApply = vi.fn()
+    const { container } = render(
+      <SchedulerFilters
+        filterOptions={filterOptions}
+        values={{ status: 'enabled' }}
+        onApply={onApply}
+        scopeVisible
+      />
+    )
+    const inputs = container.querySelectorAll<HTMLInputElement>('input[name="scope"]')
+    fireEvent.click(inputs[2])
+    await waitFor(() => {
+      expect(onApply).toHaveBeenLastCalledWith(
+        expect.objectContaining({ scope: 'project', status: 'enabled' })
+      )
+    })
   })
 })

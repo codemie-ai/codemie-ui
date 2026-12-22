@@ -1,0 +1,15 @@
+{"schema":1,"branch":"EPMCDME-18277-unified-schedulers-list","head":"977578baeaf2ce232b5386fbdd110129aeb96591","runner":"npm","started_at":"2026-12-09T21:00:00Z","completed_at":"2026-12-10T00:00:00Z","status":"BLOCKED","drift_detected":false,
+"gates":[
+{"id":"lint","source":"guide","status":"PASS","duration_ms":145000,"command":"npm run lint","exit_code":0},
+{"id":"typecheck","source":"guide","status":"PASS","duration_ms":93000,"command":"npm run typecheck","exit_code":0},
+{"id":"unit-tests","source":"guide","status":"FAIL","duration_ms":1811000,"command":"npm run test:unit:slnt","exit_code":1,"notes":"Test Files 1 failed | 1102 passed (1103); Tests 16 failed | 12001 passed | 1 skipped. Failing file: src/authentication/keycloak-theme/login/__tests__/literals.test.ts (vendor literal check)."},
+{"id":"integration-tests","source":"guide","status":"PASS","duration_ms":783000,"command":"npm run test:integration:slnt","exit_code":0,"notes":"Test Files 94 passed (94); Tests 1266 passed | 1 skipped"},
+{"id":"secrets","source":"guide","status":"PASS","duration_ms":72000,"command":"npm run secrets:check","exit_code":0,"notes":"'no leaks found' after scanning ~138.81 MB. Script does not print engine name; docker daemon was down and podman running, so detectEngine selects podman."},
+{"id":"license","source":"guide","status":"FAIL","duration_ms":9000,"command":"npm run license-check","exit_code":1,"notes":"Run verbatim under npm default shell (cmd.exe on Windows): single-quoted allow-list is mangled, fails on 'Package @adobe/css-tools@4.5.0 is licensed under MIT which is not permitted'. Re-run with --script-shell=bash exits 0 with a licence summary and empty stderr, so this looks like a Windows quoting artifact, not a real licence violation; CI (Linux) would settle it."},
+{"id":"license-headers","source":"hook","status":"PASS","duration_ms":10000,"command":"npm run license-headers:check","exit_code":0,"notes":"Checked 3112 files, 0 missing"},
+{"id":"sonar","source":"guide","status":"SKIPPED","command":"npm run sonar-local","notes":"SONAR_TOKEN unset"}
+],
+"failures":{
+"unit-tests":"Test Files 1 failed | 1102 passed (1103); Tests 16 failed | 12001 passed. literals.test.ts:61 expect(text).not.toMatch(VENDOR) failed in src/authentication/keycloak-theme/login/__tests__/literals.test.ts",
+"license":"Package \"@adobe/css-tools@4.5.0\" is licensed under \"MIT\" which is not permitted by the --onlyAllow flag. Exiting. (cmd.exe quoting artifact; passes with bash script-shell)"
+}}

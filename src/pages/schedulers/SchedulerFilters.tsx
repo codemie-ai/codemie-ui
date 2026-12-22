@@ -16,7 +16,6 @@
 import React, { useCallback, useMemo } from 'react'
 
 import Filters from '@/components/Filters'
-import ProjectSelector from '@/components/ProjectSelector'
 import {
   SchedulerFilterOptions,
   SchedulerLastRunStatus,
@@ -24,6 +23,12 @@ import {
   SchedulerStatus,
 } from '@/store/schedulers'
 import { FilterDefinition, FilterDefinitionType, FilterOption } from '@/types/filters'
+import {
+  IntegrationScope,
+  SCOPE_ALL,
+  SCOPE_LABEL,
+  ScopeFilterValue,
+} from '@/utils/integrationScope'
 
 export interface SchedulerFilterValues {
   search?: string
@@ -32,15 +37,27 @@ export interface SchedulerFilterValues {
   resourceId?: string[]
   status?: SchedulerStatus | ''
   lastRunStatus?: SchedulerLastRunStatus | ''
+  scope?: ScopeFilterValue
 }
 
 interface Props {
   filterOptions: SchedulerFilterOptions
   values: SchedulerFilterValues
   onApply: (values: SchedulerFilterValues) => void
+  /** The Scope control is offered only to people who can use project scope. */
+  scopeVisible?: boolean
 }
 
+// Enables the dropdown search box; the options are filtered locally.
+const noopFilter = () => {}
+
 const ALL_OPTION: FilterOption = { label: 'All', value: '' }
+
+const SCOPE_OPTIONS: FilterOption[] = [
+  { label: 'All', value: SCOPE_ALL },
+  { label: SCOPE_LABEL[IntegrationScope.USER], value: IntegrationScope.USER },
+  { label: SCOPE_LABEL[IntegrationScope.PROJECT], value: IntegrationScope.PROJECT },
+]
 
 const RESOURCE_TYPE_OPTIONS: FilterOption[] = [
   ALL_OPTION,
@@ -63,14 +80,35 @@ const LAST_RUN_STATUS_OPTIONS: FilterOption[] = [
   { label: 'Never run', value: 'never' },
 ]
 
-const SchedulerFilters: React.FC<Props> = ({ filterOptions, values, onApply }) => {
+const SchedulerFilters: React.FC<Props> = ({
+  filterOptions,
+  values,
+  onApply,
+  scopeVisible = false,
+}) => {
   const resourceOptions: FilterOption[] = useMemo(
     () => filterOptions.resources.map((r) => ({ label: r.name || r.id, value: r.id })),
     [filterOptions.resources]
   )
 
+  const projectOptions: FilterOption[] = useMemo(
+    () => filterOptions.projects.map((p) => ({ label: p.name, value: p.name })),
+    [filterOptions.projects]
+  )
+
   const filterDefinitions: FilterDefinition[] = useMemo(
     () => [
+      ...(scopeVisible
+        ? [
+            {
+              name: 'scope',
+              label: 'Scope',
+              type: FilterDefinitionType.RadioGroup,
+              options: SCOPE_OPTIONS,
+              value: values.scope ?? SCOPE_ALL,
+            },
+          ]
+        : []),
       {
         name: 'resourceType',
         label: 'Resource Type',
@@ -81,8 +119,9 @@ const SchedulerFilters: React.FC<Props> = ({ filterOptions, values, onApply }) =
       {
         name: 'projectId',
         label: 'Project',
-        type: FilterDefinitionType.Custom,
-        options: [],
+        type: FilterDefinitionType.Multiselect,
+        options: projectOptions,
+        config: { onFilter: noopFilter, filterPlaceholder: 'Search projects' },
         value: values.projectId ?? [],
       },
       {
@@ -107,7 +146,7 @@ const SchedulerFilters: React.FC<Props> = ({ filterOptions, values, onApply }) =
         value: values.lastRunStatus ?? '',
       },
     ],
-    [resourceOptions, values]
+    [projectOptions, resourceOptions, values, scopeVisible]
   )
 
   const areFiltersEmpty = useMemo(
@@ -117,8 +156,9 @@ const SchedulerFilters: React.FC<Props> = ({ filterOptions, values, onApply }) =
       !values.projectId?.length &&
       !values.resourceId?.length &&
       !values.status &&
-      !values.lastRunStatus,
-    [values]
+      !values.lastRunStatus &&
+      (!scopeVisible || !values.scope || values.scope === SCOPE_ALL),
+    [values, scopeVisible]
   )
 
   const handleApply = useCallback(
@@ -130,29 +170,10 @@ const SchedulerFilters: React.FC<Props> = ({ filterOptions, values, onApply }) =
         resourceId: raw.resourceId as string[] | undefined,
         status: (raw.status as SchedulerStatus) || undefined,
         lastRunStatus: (raw.lastRunStatus as SchedulerLastRunStatus) || undefined,
+        ...(scopeVisible ? { scope: (raw.scope as ScopeFilterValue) || SCOPE_ALL } : {}),
       })
     },
-    [onApply]
-  )
-
-  const renderCustomFilter = useCallback(
-    (
-      definition: FilterDefinition,
-      value: unknown,
-      updateValue: (value: unknown) => void
-    ): React.ReactNode => {
-      if (definition.name !== 'projectId') return null
-      return (
-        <ProjectSelector
-          multiple
-          fullWidth
-          label=""
-          value={value as string[]}
-          onChange={(v) => updateValue(v)}
-        />
-      )
-    },
-    []
+    [onApply, scopeVisible]
   )
 
   return (
@@ -162,7 +183,6 @@ const SchedulerFilters: React.FC<Props> = ({ filterOptions, values, onApply }) =
       searchPlaceholder="Search schedulers"
       searchValue={values.search ?? ''}
       areFiltersEmpty={areFiltersEmpty}
-      renderCustomFilter={renderCustomFilter}
       onApply={handleApply}
       refreshOnValuesUpdate
     />

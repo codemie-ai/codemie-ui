@@ -42,6 +42,7 @@ export enum FILTER_ENTITY {
   FAVORITES = 'favorites',
   PROJECTS = 'projects',
   INTEGRATIONS = 'integrations',
+  SCHEDULERS = 'schedulers',
 }
 
 export type FilterKeys = {
@@ -100,6 +101,11 @@ const ENTITY_FILTER_KEYS: Record<string, FilterKeys> = {
     simple: ['search', 'created_by', 'scope'],
     boolean: ['is_global'],
     multiple: ['project', 'type'],
+  },
+  [FILTER_ENTITY.SCHEDULERS]: {
+    simple: ['search', 'resourceType', 'status', 'lastRunStatus', 'scope'],
+    boolean: [],
+    multiple: ['projectId', 'resourceId'],
   },
 }
 

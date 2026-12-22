@@ -85,8 +85,7 @@ import LoginSuccessPage from '@/pages/login-success/LoginSuccessPage'
 import ReleaseNotesPage from '@/pages/releaseNotes/ReleaseNotesPage'
 import EditProjectSchedulerPage from '@/pages/schedulers/EditProjectSchedulerPage'
 import EditUserSchedulerPage from '@/pages/schedulers/EditUserSchedulerPage'
-import NewProjectSchedulerPage from '@/pages/schedulers/NewProjectSchedulerPage'
-import NewUserSchedulerPage from '@/pages/schedulers/NewUserSchedulerPage'
+import NewSchedulerPage from '@/pages/schedulers/NewSchedulerPage'
 import SchedulerRunDetailsPage from '@/pages/schedulers/SchedulerRunDetailsPage'
 import SchedulerRunHistoryPage from '@/pages/schedulers/SchedulerRunHistoryPage'
 import SchedulersPage from '@/pages/schedulers/SchedulersPage'
@@ -398,14 +397,17 @@ const schedulerRoutes: RouteObject[] = [
         Component: SchedulersPage,
       },
       {
-        id: 'scheduler-project-new',
-        path: 'schedulers/project/new',
-        Component: NewProjectSchedulerPage,
+        id: 'scheduler-new',
+        path: 'schedulers/new',
+        Component: NewSchedulerPage,
       },
       {
-        id: 'scheduler-user-new',
         path: 'schedulers/user/new',
-        Component: NewUserSchedulerPage,
+        loader: () => redirect('/schedulers/new?scope=user'),
+      },
+      {
+        path: 'schedulers/project/new',
+        loader: () => redirect('/schedulers/new?scope=project'),
       },
       {
         id: 'scheduler-user-edit',

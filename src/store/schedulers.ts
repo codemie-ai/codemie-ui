@@ -15,9 +15,10 @@
 
 import { proxy } from 'valtio'
 
-import { IntegrationOption } from '@/constants/integration'
+import { userSettingsStore } from '@/store/userSettings'
 import { Pagination, PaginationBE } from '@/types/common'
 import api, { DEFAULT_ERROR_MESSAGE } from '@/utils/api'
+import { IntegrationScope, SCOPE_ALL } from '@/utils/integrationScope'
 import toaster from '@/utils/toaster'
 
 export type SchedulerResourceType = 'Assistant' | 'Workflow' | 'Datasource'
@@ -56,6 +57,7 @@ export interface Scheduler {
   schedule: SchedulerSchedule
   isEnabled: boolean
   lastRun: SchedulerLastRun | null
+  scope: IntegrationScope
 }
 
 export interface SchedulersQuery {
@@ -67,7 +69,7 @@ export interface SchedulersQuery {
   resourceId?: string[]
   status?: SchedulerStatus
   lastRunStatus?: SchedulerLastRunStatus
-  ownerType?: IntegrationOption
+  scope?: IntegrationScope
 }
 
 interface SchedulersResponse {
@@ -94,6 +96,9 @@ const defaultPagination: Pagination = {
   totalCount: 0,
 }
 
+let fetchRequestId = 0
+let filterOptionsRequestId = 0
+
 interface SchedulersStoreType {
   schedulers: Scheduler[]
   pagination: Pagination
@@ -101,9 +106,9 @@ interface SchedulersStoreType {
   filterOptions: SchedulerFilterOptions
 
   fetchSchedulers: (query?: SchedulersQuery) => Promise<void>
-  fetchFilterOptions: () => Promise<void>
+  fetchFilterOptions: (scope?: IntegrationScope) => Promise<SchedulerFilterOptions | null>
   toggleScheduler: (id: string, enabled: boolean) => Promise<void>
-  deleteScheduler: (id: string) => Promise<void>
+  deleteScheduler: (scope: IntegrationScope, id: string) => Promise<void>
   runNow: (id: string) => Promise<string>
 }
 
@@ -114,6 +119,8 @@ export const schedulersStore = proxy<SchedulersStoreType>({
   filterOptions: { resources: [], projects: [] },
 
   async fetchSchedulers(query: SchedulersQuery = {}) {
+    fetchRequestId += 1
+    const requestId = fetchRequestId
     schedulersStore.loading = true
     try {
       const params: Record<string, string | number | string[]> = {
@@ -126,10 +133,11 @@ export const schedulersStore = proxy<SchedulersStoreType>({
       if (query.resourceId?.length) params.resourceId = query.resourceId
       if (query.status) params.status = query.status
       if (query.lastRunStatus) params.lastRunStatus = query.lastRunStatus
-      if (query.ownerType) params.ownerType = query.ownerType
+      params.ownerType = query.scope ?? SCOPE_ALL
 
       const response = await api.get('v1/schedulers', { params })
       const data = (await response.json()) as SchedulersResponse
+      if (requestId !== fetchRequestId) return
 
       schedulersStore.schedulers = data.items
       schedulersStore.pagination = {
@@ -139,22 +147,28 @@ export const schedulersStore = proxy<SchedulersStoreType>({
         totalCount: data.pagination.total,
       }
     } catch {
-      toaster.error(DEFAULT_ERROR_MESSAGE)
+      if (requestId === fetchRequestId) toaster.error(DEFAULT_ERROR_MESSAGE)
     } finally {
-      schedulersStore.loading = false
+      if (requestId === fetchRequestId) schedulersStore.loading = false
     }
   },
 
-  async fetchFilterOptions() {
+  async fetchFilterOptions(scope?: IntegrationScope) {
+    filterOptionsRequestId += 1
+    const requestId = filterOptionsRequestId
+    schedulersStore.filterOptions = { resources: [], projects: [] }
     try {
-      const response = await api.get('v1/schedulers/filter-options')
+      const response = await api.get('v1/schedulers/filter-options', {
+        params: { ownerType: scope ?? SCOPE_ALL },
+      })
       const data = (await response.json()) as SchedulerFilterOptionsResponse
-      schedulersStore.filterOptions = {
-        resources: data.resources ?? [],
-        projects: data.projects ?? [],
-      }
+      if (requestId !== filterOptionsRequestId) return null
+      const options = { resources: data.resources ?? [], projects: data.projects ?? [] }
+      schedulersStore.filterOptions = options
+      return options
     } catch {
       toaster.error(DEFAULT_ERROR_MESSAGE)
+      return null
     }
   },
 
@@ -164,16 +178,24 @@ export const schedulersStore = proxy<SchedulersStoreType>({
       const updated = (await response.json()) as Scheduler
       const idx = schedulersStore.schedulers.findIndex((s) => s.id === id)
       if (idx !== -1) {
-        schedulersStore.schedulers[idx] = updated
+        const existing = schedulersStore.schedulers[idx]
+        schedulersStore.schedulers[idx] = {
+          ...existing,
+          ...updated,
+          scope: updated.scope ?? existing.scope,
+        }
       }
     } catch {
       toaster.error(DEFAULT_ERROR_MESSAGE)
     }
   },
 
-  async deleteScheduler(id: string) {
+  async deleteScheduler(scope: IntegrationScope, id: string) {
     try {
-      await api.delete(`v1/settings/user/${id}`)
+      await api.delete(
+        `v1/settings/${scope === IntegrationScope.PROJECT ? 'project' : 'user'}/${id}`
+      )
+      if (scope !== IntegrationScope.PROJECT) userSettingsStore.resetIsSettingsIndexed()
       schedulersStore.schedulers = schedulersStore.schedulers.filter((s) => s.id !== id)
     } catch (err) {
       toaster.error(DEFAULT_ERROR_MESSAGE)
