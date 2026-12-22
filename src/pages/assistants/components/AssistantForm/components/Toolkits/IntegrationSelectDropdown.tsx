@@ -73,6 +73,9 @@ export const IntegrationSelectDropdown = ({
 
   const handleClick = () => {
     selectRef.current?.hide()
+    // The Add button lives in the panel footer, which unmounts with the panel. Move focus to the
+    // select first, so the dialog opened below restores it there when it closes.
+    selectRef.current?.focus()
     onAddSettingClick()
   }
 

@@ -87,7 +87,6 @@ const NewIntegrationPopup: React.FC<NewIntegrationPopupProps> = ({
           disableType={true}
           hideOAuthToggle={hideOAuthToggle}
           hideActions={true}
-          shouldAutofocusInput={true}
         />
       </div>
     </Popup>

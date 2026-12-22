@@ -13,7 +13,7 @@
 // limitations under the License.
 //
 
-import { render, screen, waitFor } from '@testing-library/react'
+import { act, render, screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
@@ -295,6 +295,22 @@ describe('FormGenAIPopup', () => {
       const textarea = screen.getByRole('textbox', { name: 'What should your assistant do?' })
       expect(textarea).toHaveAttribute('aria-invalid', 'true')
       expect(textarea).toHaveAttribute('aria-describedby', alert.getAttribute('id') as string)
+    })
+  })
+
+  describe('focus on open', () => {
+    it('focuses the Close button, not the textarea, after the 100ms window', async () => {
+      renderPopup()
+
+      await waitFor(() => {
+        expect(document.activeElement).toBe(screen.getByRole('button', { name: 'Close' }))
+      })
+      await act(async () => {
+        await vi.advanceTimersByTimeAsync(200)
+      })
+
+      expect(document.activeElement).toBe(screen.getByRole('button', { name: 'Close' }))
+      expect(document.activeElement).not.toBe(screen.getByRole('textbox'))
     })
   })
 })

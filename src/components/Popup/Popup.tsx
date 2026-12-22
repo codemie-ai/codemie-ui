@@ -13,16 +13,15 @@
 // limitations under the License.
 //
 
+import type { CSSTransitionProps } from 'primereact/csstransition'
 import { Dialog } from 'primereact/dialog'
 import React, { ReactNode, useEffect, useId, useRef } from 'react'
-
 import CloseSvg from '@/assets/icons/cross.svg?react'
 import ModalAnnouncerHost from '@/components/appLevel/ToasterAnnouncer/ModalAnnouncerHost'
 import CustomButton from '@/components/Button'
 import { ButtonType } from '@/constants'
 import { FOCUSABLE_SELECTOR, useFocusTrap } from '@/hooks/useFocusTrap'
 import { cn } from '@/utils/utils'
-
 import { useMagicBackground } from './useMagicBackground'
 import { usePopupBusy } from './usePopupBusy'
 import { isPrimeReactSentinel, useTopmostDialog } from './useTopmostDialog'
@@ -64,6 +63,8 @@ export interface PopupProps {
   hideHeader?: boolean
   /** Opens as a full-screen sheet on phones. Defaults to `isFullWidth`. */
   fullScreenOnMobile?: boolean
+  /** Called once the close transition has finished and focus is back on the opener. */
+  onHidden?: () => void
 }
 
 const Popup: React.FC<PopupProps> = ({
@@ -98,6 +99,7 @@ const Popup: React.FC<PopupProps> = ({
   isMagic = false,
   hideHeader = false,
   fullScreenOnMobile,
+  onHidden,
 }) => {
   const headerId = useId()
   const magicBackground = useMagicBackground(isMagic)
@@ -229,6 +231,10 @@ const Popup: React.FC<PopupProps> = ({
       header={renderHeader}
       visible={visible}
       onHide={handleHide}
+      // PrimeReact types require addEndListener, but Dialog supplies its own transition props
+      transitionOptions={
+        onHidden ? ({ onExited: onHidden } as unknown as CSSTransitionProps) : undefined
+      }
       footer={renderFooter}
       closeIcon={hideClose ? '' : <CloseSvg />}
       className={cn(

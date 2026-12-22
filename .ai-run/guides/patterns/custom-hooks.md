@@ -42,7 +42,7 @@
 | Hook | Purpose |
 |------|---------|
 | `useEscapeKey(handler, active)` | ESC keydown listener; auto-removes when `active=false` |
-| `useFocusOnVisible(ref, visible)` | Focus `ref.current` when `visible` flips to `true` |
+| `useFocusOnVisible(ref, visible)` | Focus `ref.current` when `visible` flips to `true`. Not for modals (`Popup` owns modal focus) |
 | `useTheme()` | Returns `{ theme, isDark, setTheme }` |
 | `useSearchParams()` | URL search params read/write |
 | `useDebounceApply()` | Debounced state update utility |
@@ -54,24 +54,21 @@
 
 ## Pattern 1 — Modal State Hook
 
-Co-located with the modal component. Handles state, focus, and close cleanup.
+Co-located with the modal component. Handles state and close cleanup. Focus is `Popup`'s job; do not focus an input on open.
 
 ```ts
 // useMyModal.ts
-import { useState, useCallback, useRef } from 'react'
-import { useFocusOnVisible } from '@/hooks/useFocusOnVisible'
+import { useState, useCallback } from 'react'
 import { useEscapeKey } from '@/hooks/useEscapeKey'
 
 export const useMyModal = (visible: boolean, onHide: () => void) => {
   const [formData, setFormData] = useState({})
-  const inputRef = useRef<HTMLInputElement>(null)
 
   const handleClose = useCallback(() => { setFormData({}); onHide() }, [onHide])
 
-  useFocusOnVisible(inputRef, visible)
   useEscapeKey(handleClose, visible)   // only if custom cleanup needed; Popup has built-in ESC
 
-  return { formData, setFormData, inputRef, handleClose }
+  return { formData, setFormData, handleClose }
 }
 ```
 
@@ -176,12 +173,7 @@ Note: `Popup` already handles ESC internally. Only add `useEscapeKey` when you n
 
 ## useFocusOnVisible Usage
 
-```ts
-import { useFocusOnVisible } from '@/hooks/useFocusOnVisible'
-const inputRef = useRef<HTMLInputElement>(null)
-useFocusOnVisible(inputRef, visible)
-// Then: <Input ref={inputRef} ... />
-```
+Not for modals. `Popup` focuses Close on open and restores focus to the opener on close; calling `useFocusOnVisible` on a modal input competes with that and breaks the focus order. Use it only for non-modal UI that has to take focus when it appears.
 
 ---
 

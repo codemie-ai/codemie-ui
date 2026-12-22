@@ -14,6 +14,7 @@
 //
 
 import { cleanup, render, screen } from '@testing-library/react'
+import userEvent from '@testing-library/user-event'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 
 import { Setting } from '@/types/entity/setting'
@@ -111,5 +112,33 @@ describe('IntegrationSelectDropdown — ariaLabel prop', () => {
       />
     )
     expect(screen.getAllByLabelText('Repository 1 integration')).toHaveLength(1)
+  })
+})
+
+describe('IntegrationSelectDropdown - focus when adding from the open panel', () => {
+  afterEach(cleanup)
+
+  it('moves focus to the select before the add dialog opens', async () => {
+    const user = userEvent.setup()
+    let focusedWhenAdding: Element | null = null
+    const onAddSettingClick = vi.fn(() => {
+      focusedWhenAdding = document.activeElement
+    })
+    const { container } = render(
+      <IntegrationSelectDropdown
+        isAutoMode={false}
+        value={undefined}
+        settingsDefinitions={[{ id: 's1', alias: 'Mine', setting_type: 'user' } as Setting]}
+        ariaLabel="Integration"
+        onChange={vi.fn()}
+        onAddSettingClick={onAddSettingClick}
+      />
+    )
+
+    await user.click(container.querySelector('.p-dropdown') as HTMLElement)
+    await user.click(await screen.findByRole('button', { name: ADD_BUTTON, hidden: true }))
+
+    expect(onAddSettingClick).toHaveBeenCalledTimes(1)
+    expect(focusedWhenAdding).toBe(screen.getByLabelText('Integration'))
   })
 })

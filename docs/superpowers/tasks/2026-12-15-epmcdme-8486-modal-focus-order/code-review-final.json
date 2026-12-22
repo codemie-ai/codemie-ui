@@ -1,0 +1,195 @@
+{
+  "schema": "sdlc-factory/code-review-final@1",
+  "passed": true,
+  "decision": "approve",
+  "gate_decision": {
+    "gate": "code-review.final",
+    "decision": "approve",
+    "source": "hitl",
+    "rationale": "User accepted all recommended: CR-001..003 fix-later (advisory, Back-focus timer cleanup/delay); no blocking findings"
+  },
+  "gates": [
+    {
+      "gate": "code-review.final",
+      "decision": "approve",
+      "source": "hitl",
+      "rationale": "User accepted all recommended: CR-001..003 fix-later (advisory, Back-focus timer cleanup/delay); no blocking findings"
+    }
+  ],
+  "reviewed_head": "995fa2a0676957194a0476a53c0f2e5f419ed5a1",
+  "rounds": [
+    "final"
+  ],
+  "rationale": "Edge-case and acceptance lenses ran; standards audit had no gap (code-quality and security guides absent, rows na). No blocking findings; 3 advisory timer-related findings on the delayed Back focus in NewAssistantPage.tsx; 0 deferred, 0 dismissed. AC10 and AC11 await Stage 7 evidence.",
+  "confidence": "medium",
+  "check_confidence": null,
+  "risk_flags": [],
+  "open": 0,
+  "closed": {
+    "fixed": 0,
+    "moot": 0,
+    "decided": 0,
+    "wont_fix": 0
+  },
+  "findings": [
+    {
+      "id": "CR-001",
+      "kind": "code",
+      "severity": "minor",
+      "triage": "advisory",
+      "file": "src/pages/assistants/NewAssistantPage.tsx",
+      "line": 102,
+      "title": "Pending Back-focus timer fires after reopen",
+      "problem": "handleGenWithAIHide schedules a 300ms setTimeout that is never cleared. If the user reopens the popup via Generate with AI within 300ms of the auto-opened popup closing, the timer still fires.",
+      "impact": "Narrow trigger: reopen within 300ms of close; the timer moves focus to Back while the reopened popup is open. Workaround: user refocuses Close.",
+      "recommendation": "Keep the timeout id in a ref and clearTimeout it in handleGenWithAIClick.",
+      "status": "wont-fix",
+      "disposition": {
+        "rationale": "recommended action accepted",
+        "source": "hitl",
+        "action": "fix-later"
+      }
+    },
+    {
+      "id": "CR-002",
+      "kind": "code",
+      "severity": "minor",
+      "triage": "advisory",
+      "file": "src/pages/assistants/NewAssistantPage.tsx",
+      "line": 102,
+      "title": "Back-focus timer not cleared on unmount",
+      "problem": "The 300ms timeout is not cleared when the page unmounts.",
+      "impact": "Narrow trigger: navigating away within 300ms of closing; a stray focus() could land on an aria-label=Back element of another page. Low likelihood and no data consequence.",
+      "recommendation": "Clear the timeout in a useEffect cleanup.",
+      "status": "wont-fix",
+      "disposition": {
+        "rationale": "recommended action accepted",
+        "source": "hitl",
+        "action": "fix-later"
+      }
+    },
+    {
+      "id": "CR-003",
+      "kind": "code",
+      "severity": "minor",
+      "triage": "advisory",
+      "file": "src/pages/assistants/NewAssistantPage.tsx",
+      "line": 104,
+      "title": "Fixed 300ms delay assumes close animation length",
+      "problem": "Back focus relies on a fixed delay matching Popup's close and restore timing rather than a completion signal.",
+      "impact": "Reachability unconfirmed: if the close transition ever exceeds the delay, Popup's restore could run after Back focus. No trigger established today.",
+      "recommendation": "Prefer an after-hide or transition-end signal if Popup exposes one.",
+      "status": "wont-fix",
+      "disposition": {
+        "rationale": "recommended action accepted",
+        "source": "hitl",
+        "action": "fix-later"
+      }
+    }
+  ],
+  "deferred": [],
+  "coverage_graded_at": "final",
+  "business_review": [
+    {
+      "kind": "spec",
+      "item": "AC1: auto-open Generate Assistant focuses Close, not textarea, including after 100ms",
+      "status": "pass",
+      "notes": "textarea focus timeout removed; integration test covers focus on mount"
+    },
+    {
+      "kind": "spec",
+      "item": "AC2: closing auto-opened modal focuses Back after dialog closed",
+      "status": "pass",
+      "notes": "handleGenWithAIHide focuses Back after delay; tests cover Close, Escape, generate"
+    },
+    {
+      "kind": "spec",
+      "item": "AC3: reopen via Generate with AI focuses Close; close returns to that button",
+      "status": "pass",
+      "notes": "handleGenWithAIClick clears flag so PrimeReact restore is used"
+    },
+    {
+      "kind": "spec",
+      "item": "AC4: Generate/Refine System Instructions with AI focus Close on open; focus returns to trigger",
+      "status": "pass",
+      "notes": "textarea focus removed; restore pinned by Popup.focusRestore tests"
+    },
+    {
+      "kind": "spec",
+      "item": "AC5: System Instructions (hideClose) first focusable on open, returns to trigger",
+      "status": "pass",
+      "notes": "no source change by design; hideClose tests cover open and restore"
+    },
+    {
+      "kind": "spec",
+      "item": "AC6: Add new data source focuses Close, returns to trigger",
+      "status": "pass",
+      "notes": "autoFocus removed in DataSourceForm; EditIndexPopup focus test covers it"
+    },
+    {
+      "kind": "spec",
+      "item": "AC7: Add MCP Server focuses Close, returns to Add button",
+      "status": "pass",
+      "notes": "useFocusOnVisible and firstInputRef removed; MCPServerModal focus test"
+    },
+    {
+      "kind": "spec",
+      "item": "AC8: Create User Integration focuses Close, restores to opener",
+      "status": "pass",
+      "notes": "shouldAutofocusInput removed; NewIntegrationPopup focus test"
+    },
+    {
+      "kind": "spec",
+      "item": "AC9: Close button accessible name remains Close",
+      "status": "pass",
+      "notes": "no rename; asserted in Popup.focusRestore test"
+    },
+    {
+      "kind": "spec",
+      "item": "AC10: Popup.test.tsx focus tests pass unchanged, no Popup.tsx change",
+      "status": "pending-stage-7",
+      "notes": "Popup files untouched; passing result needs test-run evidence"
+    },
+    {
+      "kind": "spec",
+      "item": "AC11: manual keyboard checklist run in real browser before MR",
+      "status": "pending-stage-7",
+      "notes": "manual browser run is execution evidence outside the diff"
+    },
+    {
+      "kind": "spec",
+      "item": "Approach 1: requestIdRef increment in own effect on [isVisible]; textareaRef removed",
+      "status": "pass",
+      "notes": "invalidateStaleRequestsOnOpen effect in both popups"
+    },
+    {
+      "kind": "spec",
+      "item": "Non-goals: no change to Popup, PageLayout, useFocusOnVisible, skills FormGenAIPopup",
+      "status": "pass",
+      "notes": "none appear in the diff"
+    }
+  ],
+  "standards_review": [
+    {
+      "kind": "commit-format",
+      "status": "pass",
+      "notes": "6 subjects in range all match EPMCDME-<n>: <Capitalised summary> with non-zero ticket number"
+    },
+    {
+      "kind": "code-quality",
+      "status": "na",
+      "notes": "guide .ai-run/guides/standards/code-quality.md absent from the repo and no ref passed"
+    },
+    {
+      "kind": "security",
+      "status": "na",
+      "notes": "guide .ai-run/guides/security/security-practices.md absent; no concrete security issue seen from the file list"
+    }
+  ],
+  "final_round": {
+    "decision": "approve",
+    "rationale": "Edge-case and acceptance lenses ran; standards audit had no gap (code-quality and security guides absent, rows na). No blocking findings; 3 advisory timer-related findings on the delayed Back focus in NewAssistantPage.tsx; 0 deferred, 0 dismissed. AC10 and AC11 await Stage 7 evidence.",
+    "confidence": "medium",
+    "risk_flags": []
+  }
+}

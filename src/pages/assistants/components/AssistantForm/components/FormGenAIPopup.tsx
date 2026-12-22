@@ -22,7 +22,7 @@ import Button from '@/components/Button'
 import { Checkbox } from '@/components/form/Checkbox'
 import InfoBox from '@/components/form/InfoBox'
 import Switch from '@/components/form/Switch'
-import Textarea, { TextareaRef } from '@/components/form/Textarea'
+import Textarea from '@/components/form/Textarea'
 import Popup from '@/components/Popup'
 import Spinner from '@/components/Spinner'
 import { ButtonType } from '@/constants'
@@ -33,6 +33,8 @@ interface GenWithAIPopupProps {
   isVisible: boolean
   onHide: () => void
   onGenerated?: (fields: AssistantAIGeneratedFields) => void
+  /** Called once the dialog has finished closing and focus is back on its opener. */
+  onHidden?: () => void
 }
 
 const formSchema = Yup.object({
@@ -41,8 +43,7 @@ const formSchema = Yup.object({
 
 type FormSchema = Yup.InferType<typeof formSchema>
 
-const FormGenAIPopup = ({ isVisible, onHide, onGenerated }: GenWithAIPopupProps) => {
-  const textareaRef = useRef<TextareaRef>(null)
+const FormGenAIPopup = ({ isVisible, onHide, onHidden, onGenerated }: GenWithAIPopupProps) => {
   const requestIdRef = useRef(0)
   const hideTimeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null)
 
@@ -93,15 +94,12 @@ const FormGenAIPopup = ({ isVisible, onHide, onGenerated }: GenWithAIPopupProps)
     }
   }, [])
 
-  useEffect(() => {
-    if (isVisible) requestIdRef.current += 1
-
-    const focusTimeout = setTimeout(() => {
-      textareaRef.current?.focus()
-    }, 100)
-
-    return () => clearTimeout(focusTimeout)
-  }, [isVisible])
+  useEffect(
+    function invalidateStaleRequestsOnOpen() {
+      if (isVisible) requestIdRef.current += 1
+    },
+    [isVisible]
+  )
 
   return (
     <Popup
@@ -109,6 +107,7 @@ const FormGenAIPopup = ({ isVisible, onHide, onGenerated }: GenWithAIPopupProps)
       dismissableMask={false}
       visible={isVisible}
       onHide={handleHide}
+      onHidden={onHidden}
       className="w-[500px]"
       header="Generate Assistant with AI"
     >
@@ -138,7 +137,6 @@ const FormGenAIPopup = ({ isVisible, onHide, onGenerated }: GenWithAIPopupProps)
                   placeholder="For example: I need a project assistant that helps track deadlines, work with Jira and help with business requirements..."
                   aria-label="What should your assistant do?"
                   {...field}
-                  ref={textareaRef}
                 />
               )}
             />

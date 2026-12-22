@@ -150,15 +150,12 @@ Extract complex state/effects into a co-located hook. Keep the component thin.
 
 ```tsx
 // useMyModal.ts
-import { useState, useCallback, useRef } from 'react'
-import { useFocusOnVisible } from '@/hooks/useFocusOnVisible'
+import { useState, useCallback } from 'react'
 
-export const useMyModal = (visible: boolean, onHide: () => void) => {
-  const inputRef = useRef<HTMLInputElement>(null)
+export const useMyModal = (onHide: () => void) => {
   const [data, setData] = useState({})
   const handleClose = useCallback(() => { setData({}); onHide() }, [onHide])
-  useFocusOnVisible(inputRef, visible)
-  return { data, setData, inputRef, handleClose }
+  return { data, setData, handleClose }
 }
 ```
 
@@ -168,10 +165,10 @@ import Popup from '@/components/Popup'
 import { useMyModal } from './useMyModal'
 
 const MyModal = ({ visible, onHide }) => {
-  const { data, inputRef, handleClose } = useMyModal(visible, onHide)
+  const { data, handleClose } = useMyModal(onHide)
   return (
     <Popup visible={visible} onHide={handleClose} header='My Modal' hideFooter>
-      <Input ref={inputRef} value={data.name} />
+      <Input value={data.name} />
     </Popup>
   )
 }
@@ -183,9 +180,9 @@ const MyModal = ({ visible, onHide }) => {
 
 | Requirement | Implementation |
 |-------------|---------------|
-| Auto-focus first input on open | `useFocusOnVisible(inputRef, visible)` — `src/hooks/useFocusOnVisible.ts` |
+| Focus on open | `Popup` focuses the Close button (the first focusable element when there is no Close button). Do not autofocus an input: it runs against `Popup` and breaks the focus order (WCAG 2.4.3). |
 | ESC to close | Built into `Popup`. Only add `useEscapeKey` for custom cleanup logic. |
-| Restore focus on close | `Popup` handles internally |
+| Restore focus on close | `Popup` returns focus to the element that opened it. If the opener unmounts before the dialog closes, move focus to a stable element (the dropdown control, not its panel) before opening the dialog. |
 | Custom ESC handling | `import { useEscapeKey } from '@/hooks/useEscapeKey'` |
 
 ---
@@ -224,7 +221,6 @@ useEffect(() => {
 | `src/hooks/useInFlightGuard.ts` | Re-entry guard for an async submit (`inFlight`, `tryBegin`, `end`) |
 | `src/components/ConfirmationModal/` | Reusable confirmation dialog |
 | `src/hooks/useEscapeKey.ts` | ESC key handler hook |
-| `src/hooks/useFocusOnVisible.ts` | Auto-focus hook |
 
 ---
 

@@ -447,7 +447,6 @@ const DataSourceForm = forwardRef<DataSourceFormRef, Props>((props, ref) => {
                 disabled={!!index}
                 maxLength={50}
                 minLength={4}
-                autoFocus={isPopup}
                 onChange={(e) => {
                   nameManuallyEdited.current = true
                   field.onChange(e)

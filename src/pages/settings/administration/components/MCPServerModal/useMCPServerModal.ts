@@ -14,11 +14,10 @@
 //
 
 import { yupResolver } from '@hookform/resolvers/yup'
-import { useEffect, useRef } from 'react'
+import { useEffect } from 'react'
 import { useForm } from 'react-hook-form'
 
 import { useEscapeKey } from '@/hooks/useEscapeKey'
-import { useFocusOnVisible } from '@/hooks/useFocusOnVisible'
 import { MCPConfig, MCPConfigRequest } from '@/types/entity/mcp'
 import toaster from '@/utils/toaster'
 import { copyToClipboard } from '@/utils/utils'
@@ -61,8 +60,6 @@ export const useMCPServerModal = ({
   onHide,
   onSubmit,
 }: UseMCPServerModalProps) => {
-  const firstInputRef = useRef<HTMLInputElement>(null)
-
   const form = useForm({
     resolver: yupResolver(mcpServerSchema),
     defaultValues: getDefaultFormValues(),
@@ -71,8 +68,6 @@ export const useMCPServerModal = ({
   const { reset, handleSubmit, watch, setValue } = form
   const serverConfig = watch('serverConfig')
   const variables = watch('required_env_vars') || []
-
-  useFocusOnVisible(firstInputRef, visible)
 
   const handleClose = () => {
     reset()
@@ -135,7 +130,6 @@ export const useMCPServerModal = ({
 
   return {
     form,
-    firstInputRef,
     serverConfig,
     variables,
     handleClose,

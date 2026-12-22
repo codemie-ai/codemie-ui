@@ -1,0 +1,35 @@
+{
+  "schema": 1,
+  "task": "Fix keyboard focus order for seven modals (Close focused on open, focus restored on close incl. auto-open on NewAssistantPage) via shared Popup and removal of per-modal autofocus overrides, with unit tests.",
+  "generated": "2026-12-15T00:00:00Z",
+  "dimensions": {
+    "component_scope":      { "score": 5, "label": "XL" },
+    "requirements_clarity": { "score": 4, "label": "L" },
+    "technical_risk":       { "score": 4, "label": "L" },
+    "file_change_estimate": { "score": 4, "label": "L" },
+    "dependencies":         { "score": 1, "label": "XS" },
+    "affected_layers":      { "score": 2, "label": "S" }
+  },
+  "total": 20,
+  "size": "M",
+  "size_legend": {
+    "XS": "6-9 — < half day — plan directly",
+    "S": "10-14 — 1 day — plan directly",
+    "M": "15-20 — 2-3 days — brainstorm first",
+    "L": "21-26 — 4-5 days — brainstorm first",
+    "XL": "27-31 — > 1 sprint — recommend splitting",
+    "XXL": "32-36 — > 1 sprint — must split"
+  },
+  "routing": "brainstorming",
+  "key_reasoning": [
+    { "dimension": "component_scope", "reason": "Shared Popup (used by every modal) plus FormGenAIPopup, SystemPromptGenAIPopup, MCPServerModal hook and NewAssistantPage auto-open path; FormGenAIPopup is also reused on NewSkillPage and workflow AssistantTab." },
+    { "dimension": "requirements_clarity", "reason": "No acceptance criteria; ticket names do not match code ('Close popup' vs 'Close', 'Add new MCP server' vs 'Add MCP Server'); System Instructions modal is hideClose; Back-arrow target for auto-open is not a trigger and needs a design decision." },
+    { "dimension": "technical_risk", "reason": "Closest pattern is Popup's PrimeReact focusElementOnHide restore, which does not cover mount-with-visible=true; no precedent for restoring to a non-trigger element. Wide blast radius on a shared component pinned by existing Popup tests; enumerated edge cases (auto-open, stacked, hideClose, programmatic open) need new test coverage." },
+    { "dimension": "file_change_estimate", "reason": "Approx 6-8 modified source files (Popup, two GenAI popups, MCP modal hook, NewAssistantPage, possibly useFocusOnVisible) plus several test files across components, pages and hooks directories." }
+  ],
+  "red_flags_applied": [
+    "Component Scope bumped from L to XL: touches core shared Popup component used by all modals",
+    "Technical Risk bumped for uncovered edge-case variants (auto-open, hideClose, programmatic open) lacking an existing test template"
+  ],
+  "split_recommendation": null
+}

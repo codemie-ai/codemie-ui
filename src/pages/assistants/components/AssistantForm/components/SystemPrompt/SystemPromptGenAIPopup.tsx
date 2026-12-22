@@ -19,7 +19,7 @@ import { Controller, useForm } from 'react-hook-form'
 import * as Yup from 'yup'
 
 import Button from '@/components/Button'
-import Textarea, { TextareaRef } from '@/components/form/Textarea'
+import Textarea from '@/components/form/Textarea'
 import Popup from '@/components/Popup'
 import Spinner from '@/components/Spinner'
 import { ButtonType } from '@/constants'
@@ -42,9 +42,9 @@ const SystemPromptGenAIPopup = ({
   onHide,
   onSuggestedPrompt,
 }: SystemPromptGenAIPopupProps) => {
-  const textareaRef = useRef<TextareaRef>(null)
   const requestIdRef = useRef(0)
   const hideTimeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null)
+  const pendingSuggestionRef = useRef<string | null>(null)
 
   const [isLoading, setIsLoading] = useState(false)
 
@@ -71,6 +71,14 @@ const SystemPromptGenAIPopup = ({
     }, 500)
   }
 
+  // Deliver the suggestion only once this dialog has closed and returned focus to its opener,
+  // so the dialog the parent opens for it records that opener, not a vanishing element.
+  const handleHidden = () => {
+    const suggestion = pendingSuggestionRef.current
+    pendingSuggestionRef.current = null
+    if (suggestion !== null) onSuggestedPrompt(suggestion)
+  }
+
   useEffect(() => {
     return () => {
       if (hideTimeoutRef.current) clearTimeout(hideTimeoutRef.current)
@@ -88,22 +96,21 @@ const SystemPromptGenAIPopup = ({
         existingPrompt
       )
       if (currentRequestId !== requestIdRef.current) return
+      pendingSuggestionRef.current = prompt.system_prompt
       handleHide()
-      onSuggestedPrompt(prompt.system_prompt)
     } finally {
       setIsLoading(false)
     }
   }
 
-  useEffect(() => {
-    if (isVisible) requestIdRef.current += 1
-
-    const focusTimeout = setTimeout(() => {
-      textareaRef.current?.focus()
-    }, 100)
-
-    return () => clearTimeout(focusTimeout)
-  }, [isVisible])
+  useEffect(
+    function invalidateStaleRequestsOnOpen() {
+      if (!isVisible) return
+      requestIdRef.current += 1
+      pendingSuggestionRef.current = null
+    },
+    [isVisible]
+  )
 
   const isRefinementMode = Boolean(existingPrompt)
   const submitText = isRefinementMode ? 'Refine with AI' : 'Generate with AI'
@@ -134,6 +141,7 @@ const SystemPromptGenAIPopup = ({
       className="w-[500px]"
       footerClassName="border-t-0"
       onHide={handleHide}
+      onHidden={handleHidden}
     >
       {isLoading ? (
         <Spinner inline className="mb-8" />
@@ -151,7 +159,6 @@ const SystemPromptGenAIPopup = ({
                 placeholder={placeholder}
                 aria-label={ariaLabel}
                 {...field}
-                ref={textareaRef}
               />
             )}
           />

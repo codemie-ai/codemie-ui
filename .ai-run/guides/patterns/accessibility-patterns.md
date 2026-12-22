@@ -106,14 +106,9 @@ All components must be keyboard-accessible, screen-reader-friendly, and pass con
 </button>
 ```
 
-### Auto-focus on Modal Open
+### Focus on Modal Open
 
-Use `useFocusOnVisible` — `src/hooks/useFocusOnVisible.ts`:
-```tsx
-const inputRef = useRef<HTMLInputElement>(null)
-useFocusOnVisible(inputRef, visible)
-// <Input ref={inputRef} ... />
-```
+`Popup` focuses its Close button on open (the first focusable element when there is no Close button). Do not add an input autofocus (`useFocusOnVisible`, `autoFocus`, a timed `.focus()`): it competes with `Popup` and breaks the focus order (WCAG 2.4.3).
 
 ### Restore Focus on Modal Close
 

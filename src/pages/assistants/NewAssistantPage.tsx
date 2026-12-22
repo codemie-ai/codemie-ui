@@ -77,6 +77,8 @@ const NewAssistantPage = () => {
       !isCloning &&
       !isFromTemplate
   )
+  // The modal that opens by itself has no opener to return focus to, so closing it lands on "Back".
+  const openedFromInitialState = useRef(isGenWithAIPopupVisible)
 
   let title: string
   const submitLabel = 'Save'
@@ -89,6 +91,24 @@ const NewAssistantPage = () => {
     title = 'Create CodeMinion'
   } else {
     title = 'Create Assistant'
+  }
+
+  const handleGenWithAIHide = () => {
+    setIsGenWithAIPopupVisible(false)
+  }
+
+  // The dialog that opens by itself has no opener to return focus to. Once it has finished
+  // closing and Popup has restored focus, move focus to "Back".
+  const handleGenWithAIHidden = () => {
+    if (!openedFromInitialState.current) return
+
+    openedFromInitialState.current = false
+    document.querySelector<HTMLElement>('[aria-label="Back"]')?.focus()
+  }
+
+  const handleGenWithAIClick = () => {
+    openedFromInitialState.current = false
+    setIsGenWithAIPopupVisible(true)
   }
 
   const handleBack = () => {
@@ -193,7 +213,7 @@ const NewAssistantPage = () => {
               <Button
                 type="magical"
                 disabled={isLoading}
-                onClick={() => setIsGenWithAIPopupVisible(true)}
+                onClick={handleGenWithAIClick}
                 data-onboarding="assistant-generate-ai-btn"
               >
                 <AIGenerateSVG /> Generate with AI
@@ -224,7 +244,8 @@ const NewAssistantPage = () => {
 
         <FormGenAIPopup
           isVisible={isGenWithAIPopupVisible}
-          onHide={() => setIsGenWithAIPopupVisible(false)}
+          onHide={handleGenWithAIHide}
+          onHidden={handleGenWithAIHidden}
           onGenerated={(values) => formRef.current?.addAIGeneratedFields(values)}
         />
 

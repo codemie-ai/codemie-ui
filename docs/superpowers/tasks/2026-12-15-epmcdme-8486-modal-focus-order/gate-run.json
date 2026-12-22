@@ -1,0 +1,95 @@
+{
+  "schema": 1,
+  "branch": "EPMCDME-8486_fix_modal_focus_order",
+  "head": "995fa2a0676957194a0476a53c0f2e5f419ed5a1",
+  "runner": "npm",
+  "started_at": "2026-12-15T14:35:21Z",
+  "completed_at": "2026-12-15T15:10:23Z",
+  "status": "BLOCKED",
+  "drift_detected": false,
+  "gates": [
+    {
+      "id": "lint",
+      "source": "guide",
+      "status": "PASS",
+      "duration_ms": 91000,
+      "command": "npm run lint",
+      "exit_code": 0
+    },
+    {
+      "id": "typecheck",
+      "source": "guide",
+      "status": "PASS",
+      "duration_ms": 52000,
+      "command": "npm run typecheck",
+      "exit_code": 0
+    },
+    {
+      "id": "unit-tests",
+      "source": "guide",
+      "status": "FAIL",
+      "duration_ms": 1140000,
+      "command": "npm run test:unit:slnt",
+      "exit_code": 1,
+      "notes": "Test Files  2 failed | 1180 passed (1182); Tests 17 failed | 13159 passed | 1 skipped (13177)"
+    },
+    {
+      "id": "integration-tests",
+      "source": "guide",
+      "status": "PASS",
+      "duration_ms": 455000,
+      "command": "npm run test:integration:slnt",
+      "exit_code": 0,
+      "notes": "Test Files  97 passed (97); Tests 1318 passed | 1 skipped (1319)"
+    },
+    {
+      "id": "secrets",
+      "source": "guide",
+      "status": "PASS",
+      "duration_ms": 38000,
+      "command": "npm run secrets:check",
+      "exit_code": 0,
+      "notes": "no leaks found"
+    },
+    {
+      "id": "license",
+      "source": "guide",
+      "status": "FAIL",
+      "duration_ms": 6000,
+      "command": "npm run license-check",
+      "exit_code": 1,
+      "notes": "Package @adobe/css-tools@4.5.0 licensed MIT reported not permitted; MIT is in allow list, so likely single-quote handling of --onlyAllow by the Windows npm shell. Environment artifact suspected, unverified."
+    },
+    {
+      "id": "sonar",
+      "source": "guide",
+      "status": "SKIPPED",
+      "duration_ms": 0,
+      "command": "npm run sonar-local",
+      "exit_code": null,
+      "notes": "Skip if: SONAR_TOKEN unset"
+    },
+    {
+      "id": "license-headers",
+      "source": "hook",
+      "status": "PASS",
+      "duration_ms": 2000,
+      "command": "npm run license-headers:check",
+      "exit_code": 0,
+      "notes": "0 missing license headers of 3250"
+    },
+    {
+      "id": "test-harness",
+      "source": "guide",
+      "status": "SKIPPED",
+      "duration_ms": 0,
+      "command": "npm run test-harness",
+      "exit_code": null,
+      "notes": "excluded by user instruction"
+    }
+  ],
+  "failures": {
+    "unit-tests": "2 files failed: src/assets/stylesheets/__tests__/main.test.ts (1 test: reads --font-family-body with GeistMono as the fallback, expected null not to be null); src/authentication/keycloak-theme/login/__tests__/literals.test.ts (16 tests: AssertionError expected '// Copyright 2026 EPAM Systems, Inc. ...' not to match /codemie|epam|ai\\/run/). Both outside modal focus changes.",
+    "license": "Package \"@adobe/css-tools@4.5.0\" is licensed under \"MIT\" which is not permitted by the --onlyAllow flag. Exiting."
+  }
+}

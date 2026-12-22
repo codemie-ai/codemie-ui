@@ -13,8 +13,9 @@
 // limitations under the License.
 //
 
-import { render, screen, waitFor } from '@testing-library/react'
+import { act, render, screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
+import { useState } from 'react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 import SystemPromptGenAIPopup from '../SystemPromptGenAIPopup'
@@ -81,6 +82,30 @@ const renderPopup = (overrides: RenderProps = {}) => {
   return props
 }
 
+// Mirrors the parent: an opener button owns the dialog, and onHide really closes it.
+const OpenerHarness = ({ onSuggestedPrompt }: { onSuggestedPrompt: (prompt: string) => void }) => {
+  const [isVisible, setIsVisible] = useState(false)
+  return (
+    <>
+      <button onClick={() => setIsVisible(true)}>Open refine</button>
+      <SystemPromptGenAIPopup
+        isVisible={isVisible}
+        existingPrompt=""
+        onHide={() => setIsVisible(false)}
+        onSuggestedPrompt={onSuggestedPrompt}
+      />
+    </>
+  )
+}
+
+const openAndGenerate = async () => {
+  const opener = screen.getByRole('button', { name: 'Open refine' })
+  await userEvent.setup().click(opener)
+  await screen.findByRole('dialog')
+  await typeHintAndClickGenerate()
+  return opener
+}
+
 const clickGenerateButton = async (buttonLabel = /Generate with AI/i) => {
   const user = userEvent.setup()
   const generateButton = screen.getByRole('button', { name: buttonLabel })
@@ -115,16 +140,36 @@ describe('SystemPromptGenAIPopup', () => {
       mockGenerateAssistantPromptWithAI.mockResolvedValue({
         system_prompt: GENERATED_SYSTEM_PROMPT,
       })
-      const props = renderPopup()
+      const onSuggestedPrompt = vi.fn()
+      render(<OpenerHarness onSuggestedPrompt={onSuggestedPrompt} />)
 
       // Act
-      await typeHintAndClickGenerate()
+      await openAndGenerate()
 
       // Assert
       await waitFor(() => {
-        expect(props.onSuggestedPrompt).toHaveBeenCalledWith(GENERATED_SYSTEM_PROMPT)
+        expect(onSuggestedPrompt).toHaveBeenCalledWith(GENERATED_SYSTEM_PROMPT)
       })
       expect(screen.queryByLabelText('Loading')).not.toBeInTheDocument()
+    })
+
+    it('delivers the suggestion only after focus is back on the opener', async () => {
+      // Arrange
+      mockGenerateAssistantPromptWithAI.mockResolvedValue({
+        system_prompt: GENERATED_SYSTEM_PROMPT,
+      })
+      const focusedWhenDelivered: Array<Element | null> = []
+      const onSuggestedPrompt = vi.fn(() => {
+        focusedWhenDelivered.push(document.activeElement)
+      })
+      render(<OpenerHarness onSuggestedPrompt={onSuggestedPrompt} />)
+
+      // Act
+      const opener = await openAndGenerate()
+
+      // Assert
+      await waitFor(() => expect(onSuggestedPrompt).toHaveBeenCalledTimes(1))
+      expect(focusedWhenDelivered[0]).toBe(opener)
     })
 
     it('calls onHide to close the popup after a successful API call', async () => {
@@ -294,6 +339,24 @@ describe('SystemPromptGenAIPopup', () => {
       expect(screen.getByText('Refine System Instructions with AI')).toBeInTheDocument()
       expect(screen.getByText(/Add details, comments, or suggestions/i)).toBeInTheDocument()
       expect(screen.getByRole('button', { name: /Refine with AI/i })).toBeInTheDocument()
+    })
+  })
+
+  describe('focus on open', () => {
+    it('focuses the Close button, not the textarea, after the 100ms window', async () => {
+      renderPopup()
+
+      await waitFor(() => {
+        expect(document.activeElement).toBe(screen.getByRole('button', { name: 'Close' }))
+      })
+      await act(async () => {
+        await new Promise((resolve) => {
+          setTimeout(resolve, 200)
+        })
+      })
+
+      expect(document.activeElement).toBe(screen.getByRole('button', { name: 'Close' }))
+      expect(document.activeElement).not.toBe(screen.getByRole('textbox'))
     })
   })
 })

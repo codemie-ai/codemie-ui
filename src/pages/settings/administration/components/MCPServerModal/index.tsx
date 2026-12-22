@@ -43,7 +43,6 @@ interface MCPServerModalProps {
 const MCPServerModal: React.FC<MCPServerModalProps> = (props) => {
   const {
     form,
-    firstInputRef,
     variables,
     handleClose,
     handlePrettifyConfig,
@@ -113,7 +112,6 @@ const MCPServerModal: React.FC<MCPServerModalProps> = (props) => {
               render={({ field }) => (
                 <Input
                   {...field}
-                  ref={firstInputRef}
                   id="name"
                   label="Name"
                   required
