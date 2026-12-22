@@ -26,8 +26,8 @@ const createMyEntityFixture = (overrides: Partial<MyEntity> = {}): MyEntity => (
 import { describe, it, expect, beforeEach } from 'vitest'
 import { screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
-import { renderPage } from '@/test-utils/integration'
-import { mockAPI } from '@/test-utils/integration'
+import { renderPage } from '@/tests/renderPage'
+import { mockAPI } from '@/tests/mockApi'
 import { mockRouterState } from '@/hooks/__mocks__/useVueRouter'
 
 describe('[ComponentName] - [Action Description]', () => {
@@ -346,7 +346,7 @@ describe('[ComponentName] - Open Modal and Confirm', () => {
 ## Context Menu Test
 
 ```typescript
-import { clickMenuOption } from '@/test-utils/component-interactions'
+import { clickMenuOption } from '@/tests/component-interactions'
 
 describe('[ComponentName] - Context Menu Actions', () => {
   const user = userEvent.setup()

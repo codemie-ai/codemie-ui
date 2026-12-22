@@ -20,7 +20,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
 
 import { marketplaceManagementStore } from '@/store/marketplaceManagement'
 import { userStore } from '@/store/user'
-import { cleanupDeleteFixture } from '@/test-utils/fixtures/marketplace'
+import { cleanupDeleteFixture } from '@/tests/fixtures/marketplace'
 
 import MarketplaceCleanupPage from '../MarketplaceCleanupPage'
 import MarketplaceManagementLayout from '../marketplaceManagement/MarketplaceManagementLayout'

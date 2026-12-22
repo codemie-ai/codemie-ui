@@ -17,7 +17,8 @@ import { fireEvent, screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { beforeEach, describe, expect, it } from 'vitest'
 
-import { mockAPI, renderPage } from '@/test-utils/integration'
+import { mockAPI } from '@/tests/mockApi'
+import { renderPage } from '@/tests/renderPage'
 import { SkillVisibility } from '@/types/entity/skill'
 
 const createSkillFixture = (overrides: Record<string, unknown> = {}) => ({
@@ -54,7 +55,7 @@ describe('SkillsListPage - Project tab - Pagination', () => {
 
   it('shows next page of project skills when pagination button is clicked', async () => {
     mockAPI('GET', 'v1/skills', {
-      data: createSkills(25, 'Project'),
+      data: createSkills(12, 'Project'),
       pagination: { page: 0, per_page: 12, pages: 3, total: 25 },
     })
 
@@ -66,7 +67,7 @@ describe('SkillsListPage - Project tab - Pagination', () => {
     })
 
     mockAPI('GET', 'v1/skills', {
-      data: createSkills(25, 'Project').slice(12, 24),
+      data: createSkills(24, 'Project').slice(12),
       pagination: { page: 1, per_page: 12, pages: 3, total: 25 },
     })
 
@@ -80,7 +81,7 @@ describe('SkillsListPage - Project tab - Pagination', () => {
 
   it('reloads project skills when per-page selection changes', async () => {
     mockAPI('GET', 'v1/skills', {
-      data: createSkills(25, 'Project'),
+      data: createSkills(12, 'Project'),
       pagination: { page: 0, per_page: 12, pages: 3, total: 25 },
     })
 
@@ -126,7 +127,7 @@ describe('SkillsListPage - Project tab - Pagination', () => {
 
   it('Previous page button absent on first page for project tab', async () => {
     mockAPI('GET', 'v1/skills', {
-      data: createSkills(25, 'Project'),
+      data: createSkills(12, 'Project'),
       pagination: { page: 0, per_page: 12, pages: 3, total: 25 },
     })
 
@@ -144,7 +145,7 @@ describe('SkillsListPage - Project tab - Pagination', () => {
     // API response's pagination.page — so the last page must be reached via a real
     // click, not just mocked on initial load.
     mockAPI('GET', 'v1/skills', {
-      data: createSkills(25, 'Project'),
+      data: createSkills(12, 'Project'),
       pagination: { page: 0, per_page: 12, pages: 3, total: 25 },
     })
 
@@ -179,7 +180,7 @@ describe('SkillsListPage - Marketplace tab - Pagination', () => {
 
   it('shows next page of marketplace skills when pagination button is clicked', async () => {
     mockAPI('GET', 'v1/skills', {
-      data: createSkills(25, 'Marketplace', SkillVisibility.PUBLIC),
+      data: createSkills(12, 'Marketplace', SkillVisibility.PUBLIC),
       pagination: { page: 0, per_page: 12, pages: 3, total: 25 },
     })
 
@@ -191,7 +192,7 @@ describe('SkillsListPage - Marketplace tab - Pagination', () => {
     })
 
     mockAPI('GET', 'v1/skills', {
-      data: createSkills(25, 'Marketplace', SkillVisibility.PUBLIC).slice(12, 24),
+      data: createSkills(24, 'Marketplace', SkillVisibility.PUBLIC).slice(12),
       pagination: { page: 1, per_page: 12, pages: 3, total: 25 },
     })
 
@@ -205,7 +206,7 @@ describe('SkillsListPage - Marketplace tab - Pagination', () => {
 
   it('reloads marketplace skills when per-page selection changes', async () => {
     mockAPI('GET', 'v1/skills', {
-      data: createSkills(25, 'Marketplace', SkillVisibility.PUBLIC),
+      data: createSkills(12, 'Marketplace', SkillVisibility.PUBLIC),
       pagination: { page: 0, per_page: 12, pages: 3, total: 25 },
     })
 
@@ -258,7 +259,7 @@ describe('SkillsListPage - Marketplace tab - Pagination', () => {
 
   it('Previous page button absent on first page for marketplace tab', async () => {
     mockAPI('GET', 'v1/skills', {
-      data: createSkills(25, 'Marketplace', SkillVisibility.PUBLIC),
+      data: createSkills(12, 'Marketplace', SkillVisibility.PUBLIC),
       pagination: { page: 0, per_page: 12, pages: 3, total: 25 },
     })
 
@@ -275,7 +276,7 @@ describe('SkillsListPage - Marketplace tab - Pagination', () => {
     // "Current page" is local component state (starts at 0) — reach the last page
     // via a real click rather than mocking pagination.page on initial load.
     mockAPI('GET', 'v1/skills', {
-      data: createSkills(25, 'Marketplace', SkillVisibility.PUBLIC),
+      data: createSkills(12, 'Marketplace', SkillVisibility.PUBLIC),
       pagination: { page: 0, per_page: 12, pages: 3, total: 25 },
     })
 
@@ -313,7 +314,7 @@ describe('SkillsListPage - Favorites tab - Pagination', () => {
   it('shows next page of favorite skills when pagination button is clicked', async () => {
     mockFavoritesFeatureFlag()
     mockAPI('GET', 'v1/preferences/test-user-id/favorites/skills', {
-      data: createSkills(25, 'Favorite'),
+      data: createSkills(12, 'Favorite'),
       page: 0,
       per_page: 12,
       pages: 3,
@@ -328,7 +329,7 @@ describe('SkillsListPage - Favorites tab - Pagination', () => {
     })
 
     mockAPI('GET', 'v1/preferences/test-user-id/favorites/skills', {
-      data: createSkills(25, 'Favorite').slice(12, 24),
+      data: createSkills(24, 'Favorite').slice(12),
       page: 1,
       per_page: 12,
       pages: 3,
@@ -346,7 +347,7 @@ describe('SkillsListPage - Favorites tab - Pagination', () => {
   it('reloads favorite skills when per-page selection changes', async () => {
     mockFavoritesFeatureFlag()
     mockAPI('GET', 'v1/preferences/test-user-id/favorites/skills', {
-      data: createSkills(25, 'Favorite'),
+      data: createSkills(12, 'Favorite'),
       page: 0,
       per_page: 12,
       pages: 3,
@@ -403,7 +404,7 @@ describe('SkillsListPage - Favorites tab - Pagination', () => {
   it('Previous page button absent on first page for favorites tab', async () => {
     mockFavoritesFeatureFlag()
     mockAPI('GET', 'v1/preferences/test-user-id/favorites/skills', {
-      data: createSkills(25, 'Favorite'),
+      data: createSkills(12, 'Favorite'),
       page: 0,
       per_page: 12,
       pages: 3,
@@ -424,7 +425,7 @@ describe('SkillsListPage - Favorites tab - Pagination', () => {
     // via a real click rather than mocking pagination.page on initial load.
     mockFavoritesFeatureFlag()
     mockAPI('GET', 'v1/preferences/test-user-id/favorites/skills', {
-      data: createSkills(25, 'Favorite'),
+      data: createSkills(12, 'Favorite'),
       page: 0,
       per_page: 12,
       pages: 3,

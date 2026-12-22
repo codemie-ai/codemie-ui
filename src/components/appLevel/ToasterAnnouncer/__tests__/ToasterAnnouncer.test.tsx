@@ -21,7 +21,7 @@ import { AnnouncerHostProvider } from '../AnnouncerHostContext'
 import ModalAnnouncerHost from '../ModalAnnouncerHost'
 import ToasterAnnouncer from '../ToasterAnnouncer'
 
-// The global setupTests mock stubs @/utils/toaster; we need the real one for this suite so the
+// The global tests/setup/moduleMocks.tsx mock stubs @/utils/toaster; we need the real one for this suite so the
 // component's registration actually plugs into the module's announcer slot.
 vi.unmock('@/utils/toaster')
 

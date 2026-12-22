@@ -21,7 +21,8 @@ import { mockRouterState, replace } from '@/hooks/__mocks__/useVueRouter'
 import { INITIAL_WORKFLOWS_FILTERS } from '@/pages/workflows/constants'
 import { preferencesStore } from '@/store/preferences'
 import { workflowsStore } from '@/store/workflows'
-import { mockAPI, renderPage } from '@/test-utils/integration'
+import { mockAPI } from '@/tests/mockApi'
+import { renderPage } from '@/tests/renderPage'
 
 import {
   createWorkflowFixture,

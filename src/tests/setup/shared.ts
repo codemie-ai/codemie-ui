@@ -13,17 +13,19 @@
 // limitations under the License.
 //
 
-import { vi } from 'vitest'
+import './console'
+import './browserGlobals'
+import './network'
+import './moduleMocks'
+import './performancePatches'
 
-// Shared singleton imported by both setupTests.tsx (to wire the global fetch mock) and
-// test-utils/integration.tsx (to expose mockAPI / navigate to test files).
-// Module caching guarantees both files get the same Map and vi.fn() instance.
+import '@testing-library/jest-dom'
+import { cleanup } from '@testing-library/react'
+import { afterEach, beforeAll } from 'vitest'
 
-export interface RegistryEntry {
-  factory: (body?: unknown) => Response
-  params?: Record<string, unknown>
-}
+// Testing Library registers both hooks itself, but on import, which happens only once per worker.
+beforeAll(() => {
+  Object.assign(globalThis, { IS_REACT_ACT_ENVIRONMENT: true })
+})
 
-export const requestRegistry = new Map<string, RegistryEntry>()
-
-export const navigate = vi.fn()
+afterEach(() => cleanup())

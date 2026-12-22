@@ -13,35 +13,17 @@
 // limitations under the License.
 //
 
-
 import type { Environment } from 'vitest/runtime'
 import { builtinEnvironments } from 'vitest/runtime'
 
-// Custom Vitest environment for integration tests.
-//
-// React Router v7's navigate() creates a Request object with an AbortSignal:
-//   new Request(url, { signal: new AbortController().signal })
-//
-// Node.js's built-in Request (via undici) validates the signal against the
-// AbortSignal class that was in globalThis when undici was first loaded.
-// JSDOM replaces globalThis.AbortController with its own implementation,
-// so the signal created by React Router fails undici's instanceof check.
-//
-// Fix: capture the native Node.js AbortController/AbortSignal before JSDOM
-// overrides them, then restore them after JSDOM setup completes.
-
+/** jsdom with Node's AbortController: React Router passes its signal to Node's Request, which rejects jsdom's. */
 const integrationEnvironment: Environment = {
   name: 'jsdom-integration',
   viteEnvironment: 'client',
-  async setup(global: any, options: any) {
-    const NativeAbortController = global.AbortController
-    const NativeAbortSignal = global.AbortSignal
-
+  async setup(global, options) {
+    const { AbortController, AbortSignal } = global
     const { teardown } = await builtinEnvironments.jsdom.setup(global, options)
-
-    global.AbortController = NativeAbortController
-    global.AbortSignal = NativeAbortSignal
-
+    Object.assign(global, { AbortController, AbortSignal })
     return { teardown }
   },
 }

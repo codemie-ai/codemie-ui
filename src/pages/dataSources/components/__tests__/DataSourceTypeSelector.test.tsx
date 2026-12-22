@@ -22,7 +22,7 @@ import {
   findAutocompleteOption,
   getAutocomplete,
   openAutocompleteDropdown,
-} from '@/test-utils/component-interactions/autocomplete'
+} from '@/tests/component-interactions/autocomplete'
 
 import DataSourceTypeSelector from '../DataSourceTypeSelector'
 

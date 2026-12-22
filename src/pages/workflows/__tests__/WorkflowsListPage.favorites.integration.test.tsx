@@ -18,7 +18,8 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 import { mockRouterState } from '@/hooks/__mocks__/useVueRouter'
 import { preferencesStore } from '@/store/preferences'
-import { mockAPI, renderPage } from '@/test-utils/integration'
+import { mockAPI } from '@/tests/mockApi'
+import { renderPage } from '@/tests/renderPage'
 
 import {
   createWorkflowFixture,
@@ -272,7 +273,7 @@ describe('WorkflowsListPage - Integration', () => {
       const user = setupUser()
       mockFavoritesFeatureFlag()
       mockAPI('GET', 'v1/preferences/test-user-id/favorites/workflows', {
-        data: createWorkflows(25, 'Favorite'),
+        data: createWorkflows(12, 'Favorite'),
         page: 0,
         per_page: 12,
         pages: 3,
@@ -287,7 +288,7 @@ describe('WorkflowsListPage - Integration', () => {
       })
 
       mockAPI('GET', 'v1/preferences/test-user-id/favorites/workflows', {
-        data: createWorkflows(25, 'Favorite').slice(12, 24),
+        data: createWorkflows(24, 'Favorite').slice(12),
         page: 1,
         per_page: 12,
         pages: 3,
@@ -307,7 +308,7 @@ describe('WorkflowsListPage - Integration', () => {
     it('reloads favorite workflows when per-page selection changes', async () => {
       mockFavoritesFeatureFlag()
       mockAPI('GET', 'v1/preferences/test-user-id/favorites/workflows', {
-        data: createWorkflows(25, 'Favorite'),
+        data: createWorkflows(12, 'Favorite'),
         page: 0,
         per_page: 12,
         pages: 3,
@@ -363,7 +364,7 @@ describe('WorkflowsListPage - Integration', () => {
     it('Previous page button absent on first page for favorites', async () => {
       mockFavoritesFeatureFlag()
       mockAPI('GET', 'v1/preferences/test-user-id/favorites/workflows', {
-        data: createWorkflows(25, 'Favorite'),
+        data: createWorkflows(12, 'Favorite'),
         page: 0,
         per_page: 12,
         pages: 3,
@@ -388,7 +389,7 @@ describe('WorkflowsListPage - Integration', () => {
       const user = setupUser()
       mockFavoritesFeatureFlag()
       mockAPI('GET', 'v1/preferences/test-user-id/favorites/workflows', {
-        data: createWorkflows(25, 'Favorite'),
+        data: createWorkflows(12, 'Favorite'),
         page: 0,
         per_page: 12,
         pages: 3,

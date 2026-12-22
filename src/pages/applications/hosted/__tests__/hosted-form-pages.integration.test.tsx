@@ -18,7 +18,7 @@ import { type InitialEntry, MemoryRouter, Route, Routes } from 'react-router'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
 import { userStore } from '@/store/user'
-import { navigate } from '@/test-utils/_mock-state'
+import { navigate } from '@/tests/mockApi'
 
 import EditHostedApplicationPage from '../EditHostedApplicationPage'
 import { hostedRoutes } from '../hostedRoutes'
@@ -64,7 +64,7 @@ const app = {
   shared: false,
   user_abilities: ['read', 'write'],
 }
-// useNavigate is the shared `navigate` spy (setupTests); the pages never leave the rendered route.
+// useNavigate is the shared `navigate` spy (tests/setup/moduleMocks.tsx); the pages never leave the rendered route.
 
 const renderNew = (entry: InitialEntry = '/apps/new') =>
   render(

@@ -22,8 +22,8 @@ import { favoritesStore } from '@/store/favorites'
 import { hostedApplicationsStore } from '@/store/hostedApplications'
 import { preferencesStore } from '@/store/preferences'
 import { userStore } from '@/store/user'
-import { mockAPI } from '@/test-utils/integration'
-import { requestUrl } from '@/test-utils/requestUrl'
+import { mockAPI } from '@/tests/mockApi'
+import { requestUrl } from '@/tests/requestUrl'
 
 import HostedApplicationFavoritesPage from '../HostedApplicationFavoritesPage'
 

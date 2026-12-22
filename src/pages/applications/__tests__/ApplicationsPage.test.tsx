@@ -88,7 +88,7 @@ describe('Applications area shell', () => {
     hosted.capabilities = { view: false }
     renderAt('/apps/shared')
     expect(screen.getByText('platform only')).toBeInTheDocument()
-    // useNavigate is a shared spy in unit tests (setupTests).
+    // useNavigate is a shared spy in unit tests (tests/setup/moduleMocks.tsx).
     await waitFor(() =>
       expect(useNavigate()).toHaveBeenCalledWith('/apps/platform', { replace: true })
     )

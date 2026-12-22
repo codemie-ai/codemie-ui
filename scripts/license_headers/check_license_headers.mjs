@@ -71,6 +71,7 @@ const EXCLUDE_FILES = new Set([
   'tsconfig.node.json',
   'vite.config.ts',
   'vite.config.js',
+  'vitest.config.ts',
   '.eslintrc.js',
   '.eslintrc.cjs',
   '.prettierrc',

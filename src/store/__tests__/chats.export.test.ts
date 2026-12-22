@@ -18,7 +18,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { chatsStore } from '@/store/chats'
 import api from '@/utils/api'
 
-// setupTests.unit.ts already mocks @/utils/api globally. We spy on the shared
+// tests/setup/unit.ts already mocks @/utils/api globally. We spy on the shared
 // mock object so downloadFileStream can be intercepted without triggering real
 // HTTP requests, while sanitizeFileName remains the real implementation.
 

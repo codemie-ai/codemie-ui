@@ -19,7 +19,8 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
 
 import { mockRouterState } from '@/hooks/__mocks__/useVueRouter'
 import { appInfoStore } from '@/store/appInfo'
-import { mockAPI, renderPage } from '@/test-utils/integration'
+import { mockAPI } from '@/tests/mockApi'
+import { renderPage } from '@/tests/renderPage'
 
 vi.mock('@/utils/featureFlags', async (importOriginal) => {
   const original = await importOriginal<typeof import('@/utils/featureFlags')>()

@@ -22,6 +22,8 @@ import type { ChatMessage, Conversation } from '@/types/entity/conversation'
 import { ThoughtAuthorType } from '@/types/entity/conversation'
 import type { MCPAuthGateServer } from '@/types/entity/mcpAuth'
 
+import { finishStreamsAfterEach } from './fixtures/streams'
+
 const mockStream = vi.fn()
 const mockPost = vi.fn().mockResolvedValue({})
 const mockPut = vi.fn()
@@ -155,6 +157,8 @@ const createRequest = (): ChatRequest =>
     toolsConfig: [],
     outputSchema: null,
   } as ChatRequest)
+
+finishStreamsAfterEach()
 
 describe('chatGenerationStore', () => {
   beforeEach(async () => {

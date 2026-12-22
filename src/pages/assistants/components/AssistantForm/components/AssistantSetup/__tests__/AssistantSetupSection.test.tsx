@@ -16,7 +16,7 @@
 import { render, screen } from '@testing-library/react'
 import { useForm } from 'react-hook-form'
 import { createMemoryRouter, RouterProvider } from 'react-router'
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it, onTestFinished } from 'vitest'
 
 import type { AssistantFormSchema } from '@/pages/assistants/components/AssistantForm/AssistantForm'
 import { getSectionVisibility } from '@/pages/assistants/components/AssistantForm/sectionVisibility'
@@ -68,6 +68,7 @@ const Harness = ({ type }: { type?: string }) => {
 
 const renderSection = (type?: string) => {
   const router = createMemoryRouter([{ path: '/', element: <Harness type={type} /> }])
+  onTestFinished(() => router.dispose())
   return render(<RouterProvider router={router} />)
 }
 

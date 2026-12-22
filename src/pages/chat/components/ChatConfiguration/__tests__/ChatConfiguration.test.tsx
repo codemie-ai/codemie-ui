@@ -16,7 +16,7 @@
 import { act, fireEvent, render, screen } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
-import { mockMobileLayout } from '@/test-utils/mobileLayout'
+import { mockMobileLayout } from '@/tests/mobileLayout'
 import { Assistant } from '@/types/entity/assistant'
 import { Conversation } from '@/types/entity/conversation'
 

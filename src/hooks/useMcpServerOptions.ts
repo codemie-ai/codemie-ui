@@ -52,7 +52,7 @@ export const useMcpServerOptions = (selectedIds: string[] = []) => {
 
     if (missing.length > 0) {
       Promise.allSettled(
-        missing.map((id) => mcpStore.getCachedConfig(id) ?? mcpStore.getConfig(id))
+        missing.map((id) => Promise.resolve(mcpStore.getCachedConfig(id) ?? mcpStore.getConfig(id)))
       ).then((results) => {
         if (cancelled) return
         const names: Record<string, string> = {}

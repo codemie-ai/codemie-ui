@@ -20,7 +20,8 @@ import { favoritesStore } from '@/store/favorites'
 import { mcpStore } from '@/store/mcp'
 import { preferencesStore } from '@/store/preferences'
 import { projectDisplayNamesStore } from '@/store/projectDisplayNames'
-import { mockAPI, renderPage } from '@/test-utils/integration'
+import { mockAPI } from '@/tests/mockApi'
+import { renderPage } from '@/tests/renderPage'
 import { SkillVisibility } from '@/types/entity/skill'
 
 describe('SkillsListPage - Integration', () => {

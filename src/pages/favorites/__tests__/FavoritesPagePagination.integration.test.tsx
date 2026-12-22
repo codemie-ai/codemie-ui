@@ -18,8 +18,9 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 import { favoritesStore } from '@/store/favorites'
 import { preferencesStore } from '@/store/preferences'
-import { mockAPI, renderPage } from '@/test-utils/integration'
-import { requestUrl } from '@/test-utils/requestUrl'
+import { mockAPI } from '@/tests/mockApi'
+import { renderPage } from '@/tests/renderPage'
+import { requestUrl } from '@/tests/requestUrl'
 
 const createAssistantFixture = (overrides: Record<string, unknown> = {}) => ({
   id: 'assistant-1',
@@ -88,21 +89,21 @@ describe('FavoritesPage - Pagination (narrowed for assistants, skills and workfl
 
   it('never shows pagination controls and always fetches fixed page=0&per_page=12 for the "all" view', async () => {
     mockAPI('GET', 'v1/preferences/test-user-id/favorites/assistants', {
-      data: createItems(createAssistantFixture, 25, 'Assistant'),
+      data: createItems(createAssistantFixture, 13, 'Assistant'),
       page: 0,
       per_page: 12,
       pages: 3,
       total: 25,
     })
     mockAPI('GET', 'v1/preferences/test-user-id/favorites/skills', {
-      data: createItems(createSkillFixture, 25, 'Skill'),
+      data: createItems(createSkillFixture, 13, 'Skill'),
       page: 0,
       per_page: 12,
       pages: 3,
       total: 25,
     })
     mockAPI('GET', 'v1/preferences/test-user-id/favorites/workflows', {
-      data: createItems(createWorkflowFixture, 25, 'Workflow'),
+      data: createItems(createWorkflowFixture, 13, 'Workflow'),
       page: 0,
       per_page: 12,
       pages: 3,
@@ -119,7 +120,7 @@ describe('FavoritesPage - Pagination (narrowed for assistants, skills and workfl
       // array to the store) — asserting item 13 is absent would assert behavior the
       // page doesn't implement. The only real guarantee is that pagination controls
       // never appear and the fetch always requests the fixed page=0&per_page=12.
-      expect(screen.getByText('Assistant 25')).toBeInTheDocument()
+      expect(screen.getByText('Assistant 13')).toBeInTheDocument()
     })
 
     expect(screen.queryByRole('button', { name: 'Page 2' })).not.toBeInTheDocument()
@@ -133,7 +134,7 @@ describe('FavoritesPage - Pagination (narrowed for assistants, skills and workfl
 
   it('never shows pagination controls and always fetches fixed page=0&per_page=12 for the "assistant" view', async () => {
     mockAPI('GET', 'v1/preferences/test-user-id/favorites/assistants', {
-      data: createItems(createAssistantFixture, 25, 'Assistant'),
+      data: createItems(createAssistantFixture, 13, 'Assistant'),
       page: 0,
       per_page: 12,
       pages: 3,
@@ -145,7 +146,7 @@ describe('FavoritesPage - Pagination (narrowed for assistants, skills and workfl
     await waitFor(() => {
       expect(screen.getByText('Assistant 1')).toBeInTheDocument()
       // See note in the "all" view test above — no client-side slicing exists.
-      expect(screen.getByText('Assistant 25')).toBeInTheDocument()
+      expect(screen.getByText('Assistant 13')).toBeInTheDocument()
     })
 
     expect(screen.queryByRole('button', { name: 'Page 2' })).not.toBeInTheDocument()
@@ -159,7 +160,7 @@ describe('FavoritesPage - Pagination (narrowed for assistants, skills and workfl
 
   it('never shows pagination controls and always fetches fixed page=0&per_page=12 for the "skill" view', async () => {
     mockAPI('GET', 'v1/preferences/test-user-id/favorites/skills', {
-      data: createItems(createSkillFixture, 25, 'Skill'),
+      data: createItems(createSkillFixture, 13, 'Skill'),
       page: 0,
       per_page: 12,
       pages: 3,
@@ -172,7 +173,7 @@ describe('FavoritesPage - Pagination (narrowed for assistants, skills and workfl
     await waitFor(() => {
       expect(screen.getByText('Skill 1')).toBeInTheDocument()
       // See note in the "all" view test above — no client-side slicing exists.
-      expect(screen.getByText('Skill 25')).toBeInTheDocument()
+      expect(screen.getByText('Skill 13')).toBeInTheDocument()
     })
 
     expect(screen.queryByRole('button', { name: 'Page 2' })).not.toBeInTheDocument()
@@ -186,7 +187,7 @@ describe('FavoritesPage - Pagination (narrowed for assistants, skills and workfl
 
   it('never shows pagination controls and always fetches fixed page=0&per_page=12 for the "workflow" view', async () => {
     mockAPI('GET', 'v1/preferences/test-user-id/favorites/workflows', {
-      data: createItems(createWorkflowFixture, 25, 'Workflow'),
+      data: createItems(createWorkflowFixture, 13, 'Workflow'),
       page: 0,
       per_page: 12,
       pages: 3,
@@ -198,7 +199,7 @@ describe('FavoritesPage - Pagination (narrowed for assistants, skills and workfl
     await waitFor(() => {
       expect(screen.getByText('Workflow 1')).toBeInTheDocument()
       // See note in the "all" view test above — no client-side slicing exists.
-      expect(screen.getByText('Workflow 25')).toBeInTheDocument()
+      expect(screen.getByText('Workflow 13')).toBeInTheDocument()
     })
 
     expect(screen.queryByRole('button', { name: 'Page 2' })).not.toBeInTheDocument()

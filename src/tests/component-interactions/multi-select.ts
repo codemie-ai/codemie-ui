@@ -20,9 +20,6 @@ import { matchesIdentifier } from './helpers'
 
 import type { ComponentIdentifier, InteractionOptions } from './types'
 
-/**
- * Finds a MultiSelect component by label or placeholder (async with waitFor)
- */
 export async function getMultiSelect(
   identifier: ComponentIdentifier,
   options?: InteractionOptions
@@ -30,9 +27,6 @@ export async function getMultiSelect(
   return waitFor(() => getMultiSelectSync(identifier), options)
 }
 
-/**
- * Finds a MultiSelect component by label or placeholder (sync, throws if not found)
- */
 export function getMultiSelectSync(identifier: ComponentIdentifier): HTMLElement {
   const byAriaLabel = findByAriaLabel(identifier)
   if (byAriaLabel) return byAriaLabel
@@ -69,9 +63,6 @@ function findByLabelText(identifier: ComponentIdentifier): HTMLElement | null {
   return null
 }
 
-/**
- * Opens a MultiSelect dropdown by clicking the label
- */
 export async function openMultiSelectDropdown(
   element: HTMLElement,
   user?: ReturnType<typeof userEvent.setup>
@@ -85,30 +76,22 @@ export async function openMultiSelectDropdown(
 
   await userInstance.click(label)
 
-  // Wait for panel to appear
   await waitFor(() => {
     const panel = document.querySelector('.p-multiselect-panel')
     if (!panel) throw new Error('MultiSelect panel did not open')
   })
 }
 
-/**
- * Closes the currently open dropdown via Escape key
- */
 export async function closeDropdown(user?: ReturnType<typeof userEvent.setup>): Promise<void> {
   const userInstance = user ?? userEvent.setup()
   await userInstance.keyboard('{Escape}')
 
-  // Wait for panel to disappear
   await waitFor(() => {
     const panel = document.querySelector('.p-multiselect-panel')
     if (panel) throw new Error('Dropdown did not close')
   })
 }
 
-/**
- * Finds an option in the currently open MultiSelect panel by text
- */
 export async function findMultiSelectOption(
   optionText: string,
   options?: InteractionOptions
@@ -117,7 +100,6 @@ export async function findMultiSelectOption(
     const panel = document.querySelector('.p-multiselect-panel')
     if (!panel) throw new Error('MultiSelect panel is not open')
 
-    // Find all option items in the panel
     const items = panel.querySelectorAll('.p-multiselect-item')
 
     for (const item of Array.from(items)) {
@@ -130,9 +112,6 @@ export async function findMultiSelectOption(
   }, options)
 }
 
-/**
- * High-level helper: Opens MultiSelect, selects options, and closes dropdown
- */
 export async function selectMultiSelectOptions(
   identifier: ComponentIdentifier,
   optionLabels: string[],

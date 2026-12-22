@@ -360,7 +360,7 @@ describe('useMCPManagement - refetch after save', () => {
   })
 })
 
-// Unit tests mock valtio's useSnapshot to a pass-through (see src/setupTests.unit.ts), so a raw
+// Unit tests mock valtio's useSnapshot to a pass-through (see tests/setup/unit.ts), so a raw
 // mcpStore mutation does not itself trigger a re-render; rerender() forces the hook to re-read
 // the store, which is enough to prove the derivation logic below.
 describe('useMCPManagement details panel', () => {

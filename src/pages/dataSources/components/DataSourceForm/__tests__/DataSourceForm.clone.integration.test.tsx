@@ -17,13 +17,13 @@ import { act, render, screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { createRef } from 'react'
 import { createMemoryRouter, RouterProvider } from 'react-router'
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, onTestFinished, vi } from 'vitest'
 
 import { MASKED_VALUE } from '@/constants/settings'
 import { UnsavedChangesProvider } from '@/hooks/useUnsavedChangesWarning'
 import { dataSourceStore } from '@/store/dataSources'
 import { userStore } from '@/store/user'
-import { mockAPI } from '@/test-utils/integration'
+import { mockAPI } from '@/tests/mockApi'
 import { DataSourceDetailsResponse } from '@/types/entity/dataSource'
 
 import DataSourceForm, { DataSourceFormRef } from '../DataSourceForm'
@@ -95,6 +95,7 @@ const renderClone = (cloneFrom: DataSourceDetailsResponse) => {
     ],
     { initialEntries: ['/'] }
   )
+  onTestFinished(() => router.dispose())
   render(<RouterProvider router={router} />)
   return ref
 }

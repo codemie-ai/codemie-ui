@@ -17,6 +17,8 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 import { type ChatMessage, type Conversation, MessageStatus } from '@/types/entity/conversation'
 
+import { finishStreamsAfterEach } from './fixtures/streams'
+
 const mockStream = vi.fn()
 const mockPost = vi.fn()
 const mockPut = vi.fn()
@@ -99,6 +101,8 @@ const createChat = (historyItem: ChatMessage, isWorkflow = false): Conversation 
     history: [[historyItem]],
     isWorkflow,
   } as unknown as Conversation)
+
+finishStreamsAfterEach()
 
 describe('chatGenerationStore._sendRequest response-dispatch failures', () => {
   beforeEach(async () => {

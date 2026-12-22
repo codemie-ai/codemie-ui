@@ -49,6 +49,7 @@ import {
   thought,
   turnFrames,
 } from './fixtures/conversationFeed'
+import { finishStreamsAfterEach } from './fixtures/streams'
 
 const mockChatsStore = vi.hoisted(() => ({
   currentChat: null as any,
@@ -129,6 +130,8 @@ const flush = () =>
   })
 
 let client: ReturnType<typeof createEventsClient>
+
+finishStreamsAfterEach()
 
 describe('conversation events routed by concern', () => {
   beforeEach(() => {

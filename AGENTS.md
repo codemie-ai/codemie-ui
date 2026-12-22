@@ -74,7 +74,7 @@ from the same source tree.
 | Install dependencies | `.ai-run/guides/quality-gates.md` | `package.json`, `package-lock.json` | Run before trusting any other gate. |
 | Lint and format | `.ai-run/guides/quality-gates.md` | `package.json` scripts, `biome.json` | Load the guide for the exact command and skip policy. |
 | Type-check | `.ai-run/guides/quality-gates.md` | `package.json` scripts, `tsconfig.json` | |
-| Tests and coverage | `.ai-run/guides/testing/testing-patterns.md` | `package.json` scripts, `vite.config.ts` (`test.projects`) | Only run or write tests when explicitly requested. |
+| Tests and coverage | `.ai-run/guides/testing/testing-patterns.md` | `package.json` scripts, `vitest.config.ts` (`test.projects`) | Only run or write tests when explicitly requested. |
 | Licence and secret checks | `.ai-run/guides/quality-gates.md` | `package.json` scripts, `.gitleaks.toml` | Read the output, not the exit code. |
 | Run the app, Docker, Keycloak theme | `README.md` | `package.json` scripts, Dockerfiles | Human-facing setup lives in the README. |
 | Fixing a reported CVE or scanner finding | `.ai-run/guides/security/README.md` | `package.json`, Dockerfiles, git history | Covers dependency surfaces, image rebuild, verification, MR handoff. |

@@ -20,7 +20,7 @@ import { filesStore } from '@/store/files'
 import api, { artifactFileName } from '@/utils/api'
 import toaster from '@/utils/toaster'
 
-// setupTests.unit.ts already mocks @/utils/api globally — api.get/post/etc are
+// tests/setup/unit.ts already mocks @/utils/api globally — api.get/post/etc are
 // vi.fn(), but downloadFileStream is bound to the real implementation. We spy
 // on the shared mock object so both the test and filesStore.ts see the same spy.
 // postMultipart isn't part of that global mock, so uploadWorkflowIcon's own

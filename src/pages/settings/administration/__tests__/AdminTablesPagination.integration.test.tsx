@@ -17,8 +17,8 @@ import { fireEvent, screen } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 import { appInfoStore } from '@/store/appInfo'
-import { requestRegistry } from '@/test-utils/_mock-state'
-import { mockAPI, renderPage } from '@/test-utils/integration'
+import { mockAPI, requestRegistry } from '@/tests/mockApi'
+import { renderPage } from '@/tests/renderPage'
 
 // Allow MCPManagementPage to render: bypass the appInfoStore feature-flag check.
 vi.mock('@/hooks/useFeatureFlags', async (importOriginal) => {

@@ -20,9 +20,6 @@ import { matchesIdentifier } from './helpers'
 
 import type { ComponentIdentifier, InteractionOptions } from './types'
 
-/**
- * Finds a Select (Dropdown) component by label or placeholder (async with waitFor)
- */
 export async function getSelect(
   identifier: ComponentIdentifier,
   options?: InteractionOptions
@@ -30,9 +27,6 @@ export async function getSelect(
   return waitFor(() => getSelectSync(identifier), options)
 }
 
-/**
- * Finds a Select (Dropdown) component by label or placeholder (sync, throws if not found)
- */
 export function getSelectSync(identifier: ComponentIdentifier): HTMLElement {
   const byLabelText = findSelectByLabelText(identifier)
   if (byLabelText) return byLabelText
@@ -80,9 +74,6 @@ function findSelectByPlaceholder(identifier: ComponentIdentifier): HTMLElement |
   return null
 }
 
-/**
- * Opens a Select dropdown
- */
 export async function openSelectDropdown(
   element: HTMLElement,
   user?: ReturnType<typeof userEvent.setup>
@@ -91,16 +82,12 @@ export async function openSelectDropdown(
 
   await userInstance.click(element)
 
-  // Wait for panel to appear
   await waitFor(() => {
     const panel = document.querySelector('.p-dropdown-panel')
     if (!panel) throw new Error('Select panel did not open')
   })
 }
 
-/**
- * Finds an option in the currently open Select panel by text
- */
 export async function findSelectOption(
   optionText: string,
   options?: InteractionOptions
@@ -121,9 +108,6 @@ export async function findSelectOption(
   }, options)
 }
 
-/**
- * High-level helper: Opens Select, selects option, and closes dropdown
- */
 export async function selectDropdownOption(
   identifier: ComponentIdentifier,
   optionLabel: string,
@@ -137,28 +121,23 @@ export async function selectDropdownOption(
   const option = await findSelectOption(optionLabel, options)
   await userInstance.click(option)
 
-  // Wait for panel to close
   await waitFor(() => {
     const panel = document.querySelector('.p-dropdown-panel')
     if (panel) throw new Error('Dropdown did not close after selection')
   })
 }
 
-/**
- * Gets the currently selected value from a Select
- */
 export async function getSelectedDropdownValue(
   identifier: ComponentIdentifier,
   options?: InteractionOptions
 ): Promise<string | null> {
   const element = await getSelect(identifier, options)
 
-  // Find the input element that displays the selected value
   const input = element.querySelector('.p-dropdown-label')
   if (!input) return null
 
   const text = input.textContent?.trim()
-  // PrimeReact shows "empty" placeholder when nothing is selected
+  // PrimeReact renders "empty" when nothing is selected.
   if (!text || text === 'empty') return null
 
   return text

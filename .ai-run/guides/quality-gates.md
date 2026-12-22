@@ -25,6 +25,8 @@ Run order is fastest-to-slowest.
 ### typecheck
 
 **Run**: `npm run typecheck`
+**Compiler**: native TypeScript 7 (`@typescript/native`, an alias of the official `typescript` package); `typescript` stays 5.x for tools that need its JavaScript API
+**Notes**: Keep `--checkers 1`. Parallel checkers split the files between them, some inferred types depend on that split, and adding a file can then report a false error.
 **Pass**: exit code 0, no output
 **Fail**: non-zero exit with TS error lines
 
@@ -73,7 +75,7 @@ The Husky pre-commit hook runs these automatically on every `git commit`:
 
 | Gate | Command | Notes |
 |---|---|---|
-| Staged file lint/format | `npx lint-staged` | Runs prettier and `biome check --write` on staged code files, then `tsc --noEmit` over the whole project, and adds missing licence headers under `src/` (`package.json::lint-staged`) |
+| Staged file lint/format | `npx lint-staged` | Runs prettier and `biome check --write` on staged code files, then `npm run typecheck` over the whole project, and adds missing licence headers under `src/` (`package.json::lint-staged`) |
 | License headers | `npm run license-headers:check` | Checks all source files for license header |
 | Secret detection | `npm run secrets:check` | Scans for accidentally committed secrets |
 

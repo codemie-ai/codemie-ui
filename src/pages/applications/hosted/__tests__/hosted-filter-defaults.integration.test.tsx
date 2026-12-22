@@ -209,7 +209,7 @@ it('drops Shared and Status when the tab leaves My apps', async () => {
 it.each(['project', 'marketplace', 'shared'] as const)(
   'opens the create page from the %s tab and tells it where to return',
   (scope) => {
-    // useNavigate is a shared spy (setupTests).
+    // useNavigate is a shared spy (tests/setup/moduleMocks.tsx).
     const opened = renderHook(() => useHostedApplicationCatalog(), {
       wrapper: ({ children }) => (
         <MemoryRouter initialEntries={['/apps/' + scope]}>{children}</MemoryRouter>

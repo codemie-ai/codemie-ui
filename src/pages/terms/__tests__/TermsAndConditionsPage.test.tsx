@@ -19,7 +19,7 @@ import {
   RouterProvider,
   useRouteError,
 } from 'react-router'
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, onTestFinished, vi } from 'vitest'
 
 import TermsAndConditionsPage from '../TermsAndConditionsPage'
 
@@ -86,6 +86,7 @@ describe('TermsAndConditionsPage', () => {
       { initialEntries: ['/terms-and-conditions'] }
     )
 
+    onTestFinished(() => router.dispose())
     render(<RouterProvider router={router} />)
 
     expect(await screen.findByText('Page Not Found')).toBeInTheDocument()

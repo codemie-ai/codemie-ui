@@ -18,8 +18,9 @@ import userEvent from '@testing-library/user-event'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 import { mockRouterState } from '@/hooks/__mocks__/useVueRouter'
-import { clickMenuOption } from '@/test-utils/component-interactions'
-import { mockAPI, renderPage } from '@/test-utils/integration'
+import { clickMenuOption } from '@/tests/component-interactions'
+import { mockAPI } from '@/tests/mockApi'
+import { renderPage } from '@/tests/renderPage'
 import type {
   ExtendedWorkflowExecution,
   Workflow,

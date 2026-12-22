@@ -33,7 +33,7 @@ const { mockStore, mockReplace, mockPush } = vi.hoisted(() => ({
 
 vi.mock('@/store/user', () => ({ userStore: mockStore }))
 
-// Real storage (setupTests.unit mocks it) so the unmount flush is observable in localStorage.
+// Real storage (tests/setup/unit.ts mocks it) so the unmount flush is observable in localStorage.
 vi.mock('@/utils/storage', async (importOriginal) => importOriginal())
 
 vi.mock('@/hooks/useVueRouter', () => ({

@@ -13,8 +13,8 @@
 // limitations under the License.
 //
 
-// Import order matters: @/test-utils/integration must evaluate BEFORE @/store/* imports.
-import '@/test-utils/integration'
+// Import order matters: @/tests/mockApi must evaluate BEFORE @/store/* imports.
+import '@/tests/mockApi'
 import { render, screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { MemoryRouter } from 'react-router'

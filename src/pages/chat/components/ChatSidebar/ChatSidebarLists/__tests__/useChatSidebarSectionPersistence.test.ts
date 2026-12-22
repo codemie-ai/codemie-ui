@@ -22,7 +22,7 @@ import {
 } from '../useChatSidebarSectionPersistence'
 
 // Backs the mocked storage module with an in-memory record, so getObject/put behave like the
-// real localStorage-backed implementation instead of the setupTests.unit.ts stub (which always
+// real localStorage-backed implementation instead of the tests/setup/unit.ts stub (which always
 // returns []) — this is what lets the second test prove a genuine round trip.
 const backingStore = vi.hoisted(() => new Map<string, unknown>())
 

@@ -58,7 +58,7 @@ export const useMcpFilterValidation = (
     }
 
     Promise.allSettled(
-      ids.map((id) => mcpStore.getCachedConfig(id) ?? mcpStore.getConfig(id))
+      ids.map((id) => Promise.resolve(mcpStore.getCachedConfig(id) ?? mcpStore.getConfig(id)))
     ).then((results) => {
       if (cancelled) return
       const hasNotFound = results.some(

@@ -35,7 +35,7 @@ const RAW_DATE_API =
 const isTestFile = (path: string) =>
   /(^|\/)__tests__\//.test(path) ||
   /\.(test|spec)\.[jt]sx?$/.test(path) ||
-  /(^|\/)setupTests[^/]*$/.test(path)
+  path.startsWith('src/tests/')
 
 describe('date formatting guard', () => {
   it.each([

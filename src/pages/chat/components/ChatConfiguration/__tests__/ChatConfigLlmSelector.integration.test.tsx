@@ -20,7 +20,7 @@ import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 
 import { appInfoStore } from '@/store/appInfo'
 import { chatsStore } from '@/store/chats'
-import { mockAPI } from '@/test-utils/integration'
+import { mockAPI } from '@/tests/mockApi'
 
 import ChatPromptLlmSelector from '../../ChatPrompt/ChatPromptLlmSelector'
 import ChatConfigLlmSelector from '../ChatConfigLlmSelector'

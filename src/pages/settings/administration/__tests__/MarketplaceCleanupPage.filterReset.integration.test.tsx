@@ -18,13 +18,13 @@ import { MemoryRouter, useLocation } from 'react-router'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
 import { marketplaceManagementStore } from '@/store/marketplaceManagement'
-import { cleanupDeleteFixture } from '@/test-utils/fixtures/marketplace'
-import { mockAPI } from '@/test-utils/integration'
+import { cleanupDeleteFixture } from '@/tests/fixtures/marketplace'
+import { mockAPI } from '@/tests/mockApi'
 
 import MarketplaceCleanupPage from '../MarketplaceCleanupPage'
 
 // Integration test on purpose (real Valtio reactivity, only the API mocked
-// — see setupTests.unit.ts vs setupTests.integration.ts): the bug needs the
+// — see tests/setup/unit.ts vs tests/setup/integration.ts): the bug needs the
 // real store->render->URL-effect chain and react-router's `startTransition`
 // lag, neither of which the unit-test valtio mock exposes.
 

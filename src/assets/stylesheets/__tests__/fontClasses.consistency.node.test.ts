@@ -2,7 +2,7 @@ import { readFileSync } from 'node:fs'
 import { resolve } from 'node:path'
 import { describe, it, expect } from 'vitest'
 
-import { listSourceFiles, readSource } from '@/test-utils/listSourceFiles'
+import { listSourceFiles, readSource } from '@/tests/listSourceFiles'
 
 const tailwindConfig = readFileSync(resolve(__dirname, '../../../../tailwind.config.ts'), 'utf-8')
 

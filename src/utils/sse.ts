@@ -36,7 +36,7 @@ export interface SseHandlers {
  * and an event with no data is dropped. A body that ends mid-event drops that event.
  */
 export const readSse = async (
-  body: ReadableStream<Uint8Array>,
+  body: ReadableStream<BufferSource>,
   { onEvent, onRetry, onActivity }: SseHandlers
 ): Promise<void> => {
   const reader = body.pipeThrough(new TextDecoderStream()).getReader()

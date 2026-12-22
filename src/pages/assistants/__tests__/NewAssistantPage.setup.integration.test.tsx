@@ -18,7 +18,8 @@ import userEvent from '@testing-library/user-event'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
 import { appInfoStore } from '@/store/appInfo'
-import { mockAPI, renderPage } from '@/test-utils/integration'
+import { mockAPI } from '@/tests/mockApi'
+import { renderPage } from '@/tests/renderPage'
 
 import { prepareNewAssistantPage, userWithProject } from './NewAssistantPage.fixtures'
 
@@ -37,6 +38,11 @@ vi.mock('@/components/HelpLauncher', () => ({ HelpPanel: () => null }))
 
 describe('NewAssistantPage - Integration', () => {
   let user: ReturnType<typeof userEvent.setup>
+
+  const paste = async (field: HTMLElement, text: string) => {
+    await user.click(field)
+    await user.paste(text)
+  }
 
   beforeEach(() => {
     user = userEvent.setup()
@@ -57,9 +63,9 @@ describe('NewAssistantPage - Integration', () => {
         expect(screen.getByText('test-project')).toBeInTheDocument()
       })
 
-      await user.type(screen.getByPlaceholderText('Name*'), 'My Assistant')
-      await user.type(screen.getByPlaceholderText(/description/i), 'A useful assistant')
-      await user.type(screen.getByPlaceholderText(/system instructions/i), 'You are helpful')
+      await paste(screen.getByPlaceholderText('Name*'), 'My Assistant')
+      await paste(screen.getByPlaceholderText(/description/i), 'A useful assistant')
+      await paste(screen.getByPlaceholderText(/system instructions/i), 'You are helpful')
 
       await user.click(screen.getByRole('switch', { name: 'Shared with project' }))
 
@@ -83,7 +89,7 @@ describe('NewAssistantPage - Integration', () => {
         expect(screen.getByText('Create Assistant')).toBeInTheDocument()
       })
 
-      await user.type(await screen.findByPlaceholderText('Name*'), 'My Jira Bot')
+      await paste(await screen.findByPlaceholderText('Name*'), 'My Jira Bot')
 
       await waitFor(() => {
         expect(screen.getByPlaceholderText('Unique human-readable identifier')).toHaveValue(
@@ -105,12 +111,12 @@ describe('NewAssistantPage - Integration', () => {
         expect(screen.getByText('test-project')).toBeInTheDocument()
       })
 
-      await user.type(screen.getByPlaceholderText('Name*'), 'My Assistant')
-      await user.type(screen.getByPlaceholderText(/description/i), 'A useful assistant')
-      await user.type(screen.getByPlaceholderText(/system instructions/i), 'You are helpful')
+      await paste(screen.getByPlaceholderText('Name*'), 'My Assistant')
+      await paste(screen.getByPlaceholderText(/description/i), 'A useful assistant')
+      await paste(screen.getByPlaceholderText(/system instructions/i), 'You are helpful')
 
       await user.click(screen.getByRole('button', { name: 'Add conversation starter' }))
-      await user.type(
+      await paste(
         screen.getByRole('textbox', { name: 'Conversation starter 2' }),
         'How can you help?'
       )
@@ -166,7 +172,7 @@ describe('NewAssistantPage - Integration', () => {
       })
 
       const logoInput = await screen.findByPlaceholderText('https://example.com/logo.jpg')
-      await user.type(logoInput, 'not-a-valid-url')
+      await paste(logoInput, 'not-a-valid-url')
       await user.click(screen.getByPlaceholderText('Name*'))
 
       await waitFor(() => {
@@ -187,9 +193,9 @@ describe('NewAssistantPage - Integration', () => {
         expect(screen.getByText('test-project')).toBeInTheDocument()
       })
 
-      await user.type(screen.getByPlaceholderText('Name*'), 'My Assistant')
-      await user.type(screen.getByPlaceholderText(/description/i), 'A useful assistant')
-      await user.type(screen.getByPlaceholderText(/system instructions/i), 'You are helpful')
+      await paste(screen.getByPlaceholderText('Name*'), 'My Assistant')
+      await paste(screen.getByPlaceholderText(/description/i), 'A useful assistant')
+      await paste(screen.getByPlaceholderText(/system instructions/i), 'You are helpful')
 
       await user.type(screen.getByTestId('assistant-temperature-input'), '0.7')
       await user.type(screen.getByPlaceholderText('0-1'), '0.9')
@@ -220,9 +226,9 @@ describe('NewAssistantPage - Integration', () => {
         expect(screen.getByText('test-project')).toBeInTheDocument()
       })
 
-      await user.type(screen.getByPlaceholderText('Name*'), 'My Assistant')
-      await user.type(screen.getByPlaceholderText(/description/i), 'A useful assistant')
-      await user.type(screen.getByPlaceholderText(/system instructions/i), 'You are helpful')
+      await paste(screen.getByPlaceholderText('Name*'), 'My Assistant')
+      await paste(screen.getByPlaceholderText(/description/i), 'A useful assistant')
+      await paste(screen.getByPlaceholderText(/system instructions/i), 'You are helpful')
 
       await user.click(screen.getByRole('button', { name: 'Save' }))
 
@@ -477,9 +483,9 @@ describe('NewAssistantPage - Integration', () => {
           expect(screen.getByText('test-project')).toBeInTheDocument()
         })
 
-        await user.type(screen.getByPlaceholderText('Name*'), 'My Assistant')
-        await user.type(screen.getByPlaceholderText(/description/i), 'A useful assistant')
-        await user.type(screen.getByPlaceholderText(/system instructions/i), 'You are helpful')
+        await paste(screen.getByPlaceholderText('Name*'), 'My Assistant')
+        await paste(screen.getByPlaceholderText(/description/i), 'A useful assistant')
+        await paste(screen.getByPlaceholderText(/system instructions/i), 'You are helpful')
 
         const effortSelect = screen.getByRole('button', { name: 'Effort' })
         await user.click(effortSelect)
@@ -515,9 +521,9 @@ describe('NewAssistantPage - Integration', () => {
           expect(screen.getByText('test-project')).toBeInTheDocument()
         })
 
-        await user.type(screen.getByPlaceholderText('Name*'), 'My Assistant')
-        await user.type(screen.getByPlaceholderText(/description/i), 'A useful assistant')
-        await user.type(screen.getByPlaceholderText(/system instructions/i), 'You are helpful')
+        await paste(screen.getByPlaceholderText('Name*'), 'My Assistant')
+        await paste(screen.getByPlaceholderText(/description/i), 'A useful assistant')
+        await paste(screen.getByPlaceholderText(/system instructions/i), 'You are helpful')
 
         await user.click(screen.getByRole('button', { name: 'Save' }))
 

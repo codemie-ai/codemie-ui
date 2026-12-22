@@ -17,12 +17,22 @@ import { screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
-import { mockAPI, navigate, renderPage } from '@/test-utils/integration'
+import { mockAPI, navigate } from '@/tests/mockApi'
+import { renderPage } from '@/tests/renderPage'
 import toaster from '@/utils/toaster'
 
 const TEST_EMAIL = 'test@example.com'
 const TEST_PASSWORD = 'password123'
 const TEST_WRONG_PASSWORD = 'wrongpassword'
+
+const paste = async (
+  user: ReturnType<typeof userEvent.setup>,
+  field: HTMLElement,
+  text: string
+) => {
+  await user.click(field)
+  await user.paste(text)
+}
 
 describe('SignInPage — Integration', () => {
   // jsdom defines location.assign as non-configurable and non-writable, so vi.spyOn cannot
@@ -51,8 +61,8 @@ describe('SignInPage — Integration', () => {
     const user = userEvent.setup()
     renderPage('/auth/sign-in')
 
-    await user.type(screen.getByLabelText('Email address'), TEST_EMAIL)
-    await user.type(screen.getByLabelText('Password'), password)
+    await paste(user, screen.getByLabelText('Email address'), TEST_EMAIL)
+    await paste(user, screen.getByLabelText('Password'), password)
 
     await waitFor(() =>
       expect(screen.getByRole('button', { name: 'Sign in to your account' })).not.toBeDisabled()
@@ -113,8 +123,8 @@ describe('SignInPage — Integration', () => {
     const user = userEvent.setup()
     renderPage('/auth/sign-in?next=%2Fassistants%2Fmarketplace%2Ffoo%3Fref%3Dshare')
 
-    await user.type(screen.getByLabelText('Email address'), TEST_EMAIL)
-    await user.type(screen.getByLabelText('Password'), TEST_PASSWORD)
+    await paste(user, screen.getByLabelText('Email address'), TEST_EMAIL)
+    await paste(user, screen.getByLabelText('Password'), TEST_PASSWORD)
 
     await waitFor(() =>
       expect(screen.getByRole('button', { name: 'Sign in to your account' })).not.toBeDisabled()
@@ -134,8 +144,8 @@ describe('SignInPage — Integration', () => {
     const user = userEvent.setup()
     renderPage('/auth/sign-in?next=%2Fassistants')
 
-    await user.type(screen.getByLabelText('Email address'), TEST_EMAIL)
-    await user.type(screen.getByLabelText('Password'), TEST_PASSWORD)
+    await paste(user, screen.getByLabelText('Email address'), TEST_EMAIL)
+    await paste(user, screen.getByLabelText('Password'), TEST_PASSWORD)
 
     await waitFor(() =>
       expect(screen.getByRole('button', { name: 'Sign in to your account' })).not.toBeDisabled()
@@ -178,8 +188,8 @@ describe('SignInPage — Integration', () => {
     const user = userEvent.setup()
     renderPage('/auth/sign-in?next=%2F%2Fevil.com')
 
-    await user.type(screen.getByLabelText('Email address'), TEST_EMAIL)
-    await user.type(screen.getByLabelText('Password'), TEST_PASSWORD)
+    await paste(user, screen.getByLabelText('Email address'), TEST_EMAIL)
+    await paste(user, screen.getByLabelText('Password'), TEST_PASSWORD)
 
     await waitFor(() =>
       expect(screen.getByRole('button', { name: 'Sign in to your account' })).not.toBeDisabled()
@@ -199,8 +209,8 @@ describe('SignInPage — Integration', () => {
     const user = userEvent.setup()
     renderPage('/auth/sign-in?next=%2Fapi%2Fv1%2Fauth%2Flogin%2F54619')
 
-    await user.type(screen.getByLabelText('Email address'), TEST_EMAIL)
-    await user.type(screen.getByLabelText('Password'), TEST_PASSWORD)
+    await paste(user, screen.getByLabelText('Email address'), TEST_EMAIL)
+    await paste(user, screen.getByLabelText('Password'), TEST_PASSWORD)
 
     await waitFor(() =>
       expect(screen.getByRole('button', { name: 'Sign in to your account' })).not.toBeDisabled()

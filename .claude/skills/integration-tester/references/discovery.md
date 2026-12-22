@@ -285,8 +285,7 @@ Flow 5: Search Filter Applied
      (filters param is URL-encoded JSON: `{"name":"test"}`)
   5. `router.push({ path: '/workflows/all', query: { page: '1', name: 'test' } })`
 - **Assertions**:
-  - Wait for debounce: `await new Promise(r => setTimeout(r, 1100))`
-  - API called: `expect(fetch).toHaveBeenCalledWith(expect.stringContaining('filters=%7B%22name%22%3A%22test%22%7D'), ...)`
+  - API called after the debounce: `await waitFor(() => expect(fetch).toHaveBeenCalledWith(expect.stringContaining('filters=%7B%22name%22%3A%22test%22%7D'), ...))`
   - URL updated: `expect(mockRouterState.push).toHaveBeenCalledWith(expect.objectContaining({ query: { name: 'test', page: '1' } }))`
   - Results rendered: `expect(screen.getByText('Matching Workflow')).toBeInTheDocument()`
 - **Error Path** (no results):

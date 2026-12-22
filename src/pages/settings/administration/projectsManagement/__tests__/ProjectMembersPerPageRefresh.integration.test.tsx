@@ -21,8 +21,8 @@ import ProjectDetailsPage from '@/pages/settings/administration/ProjectDetailsPa
 import { appInfoStore } from '@/store/appInfo'
 import { projectsStore } from '@/store/projects'
 import { userStore } from '@/store/user'
-// Import order matters: @/test-utils/integration must evaluate BEFORE @/store/* imports.
-import { mockAPI } from '@/test-utils/integration'
+// Import order matters: @/tests/mockApi must evaluate BEFORE @/store/* imports.
+import { mockAPI } from '@/tests/mockApi'
 
 // The global useVueRouter mock has empty params/name; give the page its Members route.
 vi.mock('@/hooks/useVueRouter', async (importOriginal) => {

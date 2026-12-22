@@ -17,7 +17,7 @@ import { renderHook } from '@testing-library/react'
 import { beforeEach, describe, expect, it } from 'vitest'
 
 import { appInfoStore } from '@/store/appInfo'
-import { mockMobileLayout } from '@/test-utils/mobileLayout'
+import { mockMobileLayout } from '@/tests/mobileLayout'
 
 import { useSidebarOffsetClass } from '../useSidebarOffsetClass'
 

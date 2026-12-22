@@ -23,7 +23,7 @@ import {
   cleanupDuplicateFixture,
   cleanupVerifiedFixture,
   firstCleanupRow,
-} from '@/test-utils/fixtures/marketplace'
+} from '@/tests/fixtures/marketplace'
 
 import MarketplaceCleanupPage, { getColumnTooltips } from '../MarketplaceCleanupPage'
 import { verdictKindLabel } from '../marketplaceManagement/components/ReasonChip'

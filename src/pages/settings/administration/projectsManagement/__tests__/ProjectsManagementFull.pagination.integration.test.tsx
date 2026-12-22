@@ -128,7 +128,7 @@ beforeEach(() => {
 })
 
 describe('ProjectsManagementFull — pagination deduplication', () => {
-  // Unit tests cannot cover this: setupTests.unit replaces useSnapshot with the identity
+  // Unit tests cannot cover this: tests/setup/unit.ts replaces useSnapshot with the identity
   // function, so a store write never re-renders and the page-dependent effect never re-runs.
   // The duplicate only appears with real Valtio reactivity.
   const respondWithPage = (page: number, perPage = 10) => {

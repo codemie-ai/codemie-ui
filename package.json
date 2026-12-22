@@ -7,7 +7,7 @@
     "dev": "vite",
     "build": "npm run typecheck && vite build",
     "build:prod": "npm run typecheck && vite build",
-    "typecheck": "node --max-old-space-size=4096 node_modules/typescript/bin/tsc --noEmit --incremental --tsBuildInfoFile node_modules/.cache/tsc/tsconfig.tsbuildinfo",
+    "typecheck": "node node_modules/@typescript/native/bin/tsc --noEmit --checkers 1",
     "generate:types": "node scripts/generate-marketplace-types.mjs",
     "generate:types:refresh": "node scripts/generate-marketplace-types.mjs --refresh",
     "test": "vitest run",
@@ -111,6 +111,7 @@
     "@types/react": "19.2.18",
     "@types/react-dom": "19.2.4",
     "@types/react-syntax-highlighter": "15.5.13",
+    "@typescript/native": "npm:typescript@7.1.2",
     "@vitejs/plugin-react": "6.1.1",
     "@vitest/coverage-v8": "5.0.2",
     "autoprefixer": "10.4.21",
@@ -167,7 +168,7 @@
     "*.{js,jsx,ts,tsx,cjs,mjs}": [
       "prettier --write",
       "biome check --write --no-errors-on-unmatched",
-      "bash -c 'tsc --noEmit'"
+      "bash -c 'npm run typecheck'"
     ],
     "src/**/*.{js,jsx,ts,tsx,cjs,mjs}": [
       "node scripts/license_headers/check_license_headers.mjs --fix"

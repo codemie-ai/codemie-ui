@@ -14,7 +14,7 @@
 //
 
 import { matchRoutes } from 'react-router'
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, onTestFinished, vi } from 'vitest'
 
 import { FEATURE_FLAGS } from '@/constants/featureFlags'
 import { WOKRFLOW_EXECUTIONS } from '@/constants/routes'
@@ -33,9 +33,15 @@ beforeEach(() => {
   mockAppInfoStore.isConfigFetched = false
 })
 
+const importRoutes = async () => {
+  const { router, routes } = await import('@/router')
+  onTestFinished(() => router.dispose())
+  return routes
+}
+
 describe('workflowRoutes - WOKRFLOW_EXECUTIONS optional executionId', () => {
   it('matches the bare executions-list path with no executionId param', async () => {
-    const { routes } = await import('@/router')
+    const routes = await importRoutes()
     const matches = matchRoutes(routes, '/workflows/wf-123/workflow-executions')
 
     expect(matches?.at(-1)?.route.id).toBe(WOKRFLOW_EXECUTIONS)
@@ -44,7 +50,7 @@ describe('workflowRoutes - WOKRFLOW_EXECUTIONS optional executionId', () => {
   }, 120000)
 
   it('still matches the path with an executionId param', async () => {
-    const { routes } = await import('@/router')
+    const routes = await importRoutes()
     const matches = matchRoutes(routes, '/workflows/wf-123/workflow-executions/exec-1')
 
     expect(matches?.at(-1)?.route.id).toBe(WOKRFLOW_EXECUTIONS)
@@ -61,7 +67,7 @@ describe('router', () => {
     // flag gate is enforced reactively by FeatureGuard at render time, not by omitting the route.
     mockAppInfoStore.configs = []
     mockAppInfoStore.isConfigFetched = false
-    const { routes } = await import('@/router')
+    const routes = await importRoutes()
     const ids = routes.find((r) => r.id === 'root')!.children!.map((r) => r.id)
     expect(ids).toEqual(
       expect.arrayContaining([
@@ -75,7 +81,7 @@ describe('router', () => {
 
   it('guards the new CodeMinion route with features:codeminions', async () => {
     // Integration tests bypass FeatureGuard globally, so the route wiring is pinned here
-    const { routes } = await import('@/router')
+    const routes = await importRoutes()
     const { FeatureGuard } = await import('@/components/FeatureGuard')
     type AppRoute = (typeof routes)[number]
     const findRoute = (list: AppRoute[], id: string): AppRoute | undefined =>
@@ -92,7 +98,7 @@ describe('router', () => {
   }, 120000)
 
   it('no longer serves a CodeMinions enablement admin route: the switch lives in the project modal', async () => {
-    const { routes } = await import('@/router')
+    const routes = await importRoutes()
     type AppRoute = (typeof routes)[number]
     const findPath = (list: AppRoute[], path: string): AppRoute | undefined =>
       list.reduce<AppRoute | undefined>(
@@ -109,7 +115,7 @@ describe('router', () => {
     it('still registers dataSourceRoutes when no retrieval flag is enabled', async () => {
       mockAppInfoStore.configs = []
       mockAppInfoStore.isConfigFetched = true
-      const { routes } = await import('@/router')
+      const routes = await importRoutes()
       const ids = routes.find((r) => r.id === 'root')!.children!.map((r) => r.id)
       expect(ids).toEqual(expect.arrayContaining(['data-sources', 'create-data-source']))
     }, 120000)
@@ -117,7 +123,7 @@ describe('router', () => {
     it('registers dataSourceRoutes when one retrieval flag is enabled', async () => {
       mockAppInfoStore.configs = [{ id: 'features:datasources', settings: { enabled: true } }]
       mockAppInfoStore.isConfigFetched = true
-      const { routes } = await import('@/router')
+      const routes = await importRoutes()
       const ids = routes.find((r) => r.id === 'root')!.children!.map((r) => r.id)
       expect(ids).toEqual(expect.arrayContaining(['data-sources', 'create-data-source']))
     }, 120000)

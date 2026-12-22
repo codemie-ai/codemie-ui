@@ -19,9 +19,9 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
 
 import { DEFAULT_DATE_FORMAT_ID } from '@/constants/dateFormats'
 import { marketplaceManagementStore } from '@/store/marketplaceManagement'
-// setupTests replaces useNavigate() with this shared spy.
-import { navigate } from '@/test-utils/_mock-state'
-import { overviewFixture } from '@/test-utils/fixtures/marketplace'
+import { overviewFixture } from '@/tests/fixtures/marketplace'
+// tests/setup/moduleMocks.tsx replaces useNavigate() with this shared spy.
+import { navigate } from '@/tests/mockApi'
 import { setDateFormat } from '@/utils/dateFormatPreference'
 
 import MarketplaceOverviewPage, { GATE_COLUMNS } from '../MarketplaceOverviewPage'
@@ -55,7 +55,7 @@ vi.mock('@/utils/toaster', () => ({
 
 /**
  * GET /overview, captured verbatim from a live backend — see
- * src/test-utils/fixtures/marketplace/README.md. The previous literal here invented
+ * src/tests/fixtures/marketplace/README.md. The previous literal here invented
  * `cleanup_reasons: { LOW_QUALITY, POLICY_VIOLATION }`, neither of which is a
  * member of the backend's CleanupReason enum (F-44).
  */

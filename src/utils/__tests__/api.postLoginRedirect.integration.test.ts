@@ -16,7 +16,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 import { appInfoStore } from '@/store/appInfo'
-import { mockAPI } from '@/test-utils/integration'
+import { mockAPI } from '@/tests/mockApi'
 import api from '@/utils/api'
 
 describe('api.handleSessionExpired — postLoginRedirect integration', () => {

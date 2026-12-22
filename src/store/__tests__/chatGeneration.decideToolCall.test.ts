@@ -23,6 +23,7 @@ import api from '@/utils/api'
 import toaster from '@/utils/toaster'
 
 import { conversationState, createEventsClient } from './fixtures/conversationFeed'
+import { finishStreamsAfterEach } from './fixtures/streams'
 import {
   assistantDecision,
   decideAck,
@@ -157,6 +158,8 @@ const flush = () =>
   new Promise((resolve) => {
     setTimeout(resolve, 0)
   })
+
+finishStreamsAfterEach()
 
 describe('chatGenerationStore.decideToolCall', () => {
   let chatGenerationStore: typeof import('@/store/chatGeneration').chatGenerationStore

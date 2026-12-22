@@ -17,9 +17,10 @@ import { fireEvent, screen, waitFor, within } from '@testing-library/react'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { clearSpendingCache } from '@/pages/settings/administration/usersManagement/components/UserProjectSpendingTable'
 import { userStore } from '@/store/user'
-import { getSelectedDropdownValue, selectDropdownOption } from '@/test-utils/component-interactions'
+import { getSelectedDropdownValue, selectDropdownOption } from '@/tests/component-interactions'
 // Import order matters: see UsersManagementSpending.integration.test.tsx.
-import { mockAPI, renderPage } from '@/test-utils/integration'
+import { mockAPI } from '@/tests/mockApi'
+import { renderPage } from '@/tests/renderPage'
 import toaster from '@/utils/toaster'
 
 const USERS_PATH = '/settings/administration/users'

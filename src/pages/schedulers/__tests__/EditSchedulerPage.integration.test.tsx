@@ -18,7 +18,8 @@ import { beforeEach, describe, expect, it } from 'vitest'
 
 import { mockRouterState } from '@/hooks/__mocks__/useVueRouter'
 import { userStore } from '@/store/user'
-import { mockAPI, renderPage } from '@/test-utils/integration'
+import { mockAPI } from '@/tests/mockApi'
+import { renderPage } from '@/tests/renderPage'
 
 const scheduler = {
   id: 'sch-1',

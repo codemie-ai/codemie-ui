@@ -17,7 +17,8 @@ import { screen, waitFor } from '@testing-library/react'
 import { expect, vi } from 'vitest'
 
 import { appInfoStore } from '@/store/appInfo'
-import { mockAPI, renderPage } from '@/test-utils/integration'
+import { mockAPI } from '@/tests/mockApi'
+import { renderPage } from '@/tests/renderPage'
 import { navigateBack } from '@/utils/helpers'
 import toaster from '@/utils/toaster'
 

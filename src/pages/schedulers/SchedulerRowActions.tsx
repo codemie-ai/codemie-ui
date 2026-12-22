@@ -28,12 +28,7 @@ interface SchedulerRowActionsProps {
   onDelete: (scheduler: Scheduler) => void
 }
 
-const SchedulerRowActions = ({
-  item,
-  canManage,
-  onRun,
-  onDelete,
-}: SchedulerRowActionsProps) => {
+const SchedulerRowActions = ({ item, canManage, onRun, onDelete }: SchedulerRowActionsProps) => {
   const router = useVueRouter()
 
   const menuItems = [

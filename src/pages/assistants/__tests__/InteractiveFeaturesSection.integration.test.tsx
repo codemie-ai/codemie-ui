@@ -19,7 +19,8 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
 
 import { SUPPORTED_COMPONENTS } from '@/a2ui/config'
 import { mockRouterState } from '@/hooks/__mocks__/useVueRouter'
-import { mockAPI, renderPage } from '@/test-utils/integration'
+import { mockAPI } from '@/tests/mockApi'
+import { renderPage } from '@/tests/renderPage'
 
 const INTERACTIVE_FLAG = { id: 'features:interactiveElements', settings: { enabled: true } }
 

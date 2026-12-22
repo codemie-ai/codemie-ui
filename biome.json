@@ -381,9 +381,7 @@
         "**/__mocks__/**",
         "**/*.test.{ts,tsx,js}",
         "**/*.spec.*",
-        "**/setupTests*.{ts,tsx}",
-        "vitest-env-*.ts",
-        "src/test-utils/**",
+        "src/tests/**",
         "scripts/**",
         "mock-server/**"
       ],

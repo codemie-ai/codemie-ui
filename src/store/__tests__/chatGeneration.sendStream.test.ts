@@ -31,6 +31,7 @@ import {
   thought,
   turnFrames,
 } from './fixtures/conversationFeed'
+import { finishStreamsAfterEach } from './fixtures/streams'
 
 const mockChatsStore = vi.hoisted(() => ({
   currentChat: null as any,
@@ -123,6 +124,8 @@ const flush = () =>
     setTimeout(resolve, 0)
   })
 
+finishStreamsAfterEach()
+
 describe('send stream is the whole turn', () => {
   beforeEach(() => {
     vi.clearAllMocks()
@@ -134,6 +137,7 @@ describe('send stream is the whole turn', () => {
   })
 
   afterEach(() => {
+    vi.useRealTimers()
     conversationEventsStore.detach(CHAT_ID)
   })
 
@@ -258,6 +262,18 @@ describe('send stream is the whole turn', () => {
       expect(message.inProgress).toBe(true)
       expect(message.stream).toBeNull()
       expect(message.thoughts?.[0]).toMatchObject({ id: 't-1' })
+    })
+
+    it('stops typing into the empty live buffer', async () => {
+      vi.useFakeTimers()
+      vi.mocked(api.stream).mockResolvedValue(thoughtLine() as never)
+
+      await sendRequest(sentEntry(type))
+      // The attached events listener keeps its own silence timer
+      conversationEventsStore.detach(CHAT_ID)
+      await vi.advanceTimersByTimeAsync(60_000)
+
+      expect(vi.getTimerCount()).toBe(0)
     })
 
     it('keeps a live buffer that holds text', async () => {

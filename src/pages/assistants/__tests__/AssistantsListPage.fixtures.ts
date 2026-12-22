@@ -47,5 +47,5 @@ export const createAssistants = (count: number, namePrefix: string) =>
     })
   )
 
-// The global fetch mock in setupTests.tsx returns user_id: 'test-user-id' for v1/user.
+// The global fetch mock in tests/setup/network.ts returns user_id: 'test-user-id' for v1/user.
 export const ownedOverrides = { created_by: { id: 'test-user-id', name: 'Test User' } }

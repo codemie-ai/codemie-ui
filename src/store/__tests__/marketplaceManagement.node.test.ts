@@ -16,7 +16,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 import { marketplaceManagementStore } from '@/store/marketplaceManagement'
-import { overviewFixture } from '@/test-utils/fixtures/marketplace'
+import { overviewFixture } from '@/tests/fixtures/marketplace'
 
 const mockApiGet = vi.fn()
 const mockApiPost = vi.fn()

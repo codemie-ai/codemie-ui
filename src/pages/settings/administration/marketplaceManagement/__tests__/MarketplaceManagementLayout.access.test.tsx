@@ -20,7 +20,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
 
 import { marketplaceManagementStore } from '@/store/marketplaceManagement'
 import { userStore } from '@/store/user'
-import { navigate } from '@/test-utils/_mock-state'
+import { navigate } from '@/tests/mockApi'
 
 import MarketplaceManagementLayout from '../MarketplaceManagementLayout'
 

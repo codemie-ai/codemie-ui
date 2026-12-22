@@ -19,7 +19,7 @@ import { readSse, type SseEvent } from '@/utils/sse'
 
 /** A body that sends these chunks one by one */
 const body = (...chunks: string[]) =>
-  new ReadableStream<Uint8Array>({
+  new ReadableStream<BufferSource>({
     start(controller) {
       const encoder = new TextEncoder()
       chunks.forEach((chunk) => controller.enqueue(encoder.encode(chunk)))

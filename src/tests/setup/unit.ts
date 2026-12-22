@@ -13,15 +13,10 @@
 // limitations under the License.
 //
 
-// Unit-test-specific mocks loaded on top of setupTests.tsx.
-// Integration tests do NOT load this file — they use real Valtio reactivity
-// and real stores, with only the API layer mocked.
+import './shared'
 
 import { vi } from 'vitest'
 
-// Insulate unit tests from the global fetch mock in setupTests.tsx.
-// The module mock intercepts api.get/post/etc before fetch is reached,
-// so unit tests stay fast and isolated.
 vi.mock('@/utils/api', async (importOriginal) => {
   const mod = await importOriginal<typeof import('@/utils/api')>()
   return {
@@ -43,24 +38,17 @@ vi.mock('@/utils/api', async (importOriginal) => {
   }
 })
 
-vi.mock('@/utils/storage', async () => {
-  return {
-    default: {
-      getObject: vi.fn().mockReturnValue([]),
-      get: vi.fn().mockReturnValue([]),
-      put: vi.fn(),
-      remove: vi.fn(),
-    },
-  }
-})
+vi.mock('@/utils/storage', () => ({
+  default: {
+    getObject: vi.fn().mockReturnValue([]),
+    get: vi.fn().mockReturnValue([]),
+    put: vi.fn(),
+    remove: vi.fn(),
+  },
+}))
 
-// Mock valtio — unit tests use a synchronous snapshot simulation (no real reactivity).
-// Integration tests unmock this to get real Valtio proxy behaviour.
-vi.mock('valtio', async () => {
-  const actual = await vi.importActual('valtio')
-  return {
-    ...actual,
-    useSnapshot: vi.fn().mockImplementation((store) => store),
-    subscribe: vi.fn().mockImplementation(() => () => {}),
-  }
-})
+vi.mock('valtio', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('valtio')>()),
+  useSnapshot: vi.fn().mockImplementation((store) => store),
+  subscribe: vi.fn().mockImplementation(() => () => {}),
+}))

@@ -2876,7 +2876,10 @@ export const chatGenerationStore = proxy<ChatGenerationStoreType>({
   _endedStream(historyItem, _reader, isWorkflow, state) {
     if (state.receivedFinalChunk || isWorkflow) return state.response
     const stream = historyItem.stream as Stream | null
-    if (stream && !stream.getStream() && !stream.streamBuffer) historyItem.stream = null
+    if (stream && !stream.getStream() && !stream.streamBuffer) {
+      stream.finish()
+      historyItem.stream = null
+    }
     keptEntries.mark(historyItem, state.startTime ?? new Date(), state.chatId)
     return state.response
   },

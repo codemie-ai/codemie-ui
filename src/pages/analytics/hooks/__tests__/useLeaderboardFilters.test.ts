@@ -23,7 +23,7 @@ import { useLeaderboardFilters } from '../useLeaderboardFilters'
 const mockUserStore = vi.hoisted(() => ({ user: null as { userId: string } | null }))
 
 vi.mock('@/store/user', () => ({ userStore: mockUserStore }))
-// Real storage (setupTests.unit mocks it) so reads and writes hit localStorage.
+// Real storage (tests/setup/unit.ts mocks it) so reads and writes hit localStorage.
 vi.mock('@/utils/storage', async (importOriginal) => importOriginal())
 
 const STORAGE_KEY = 'user-1_filters_analytics_leaderboard'

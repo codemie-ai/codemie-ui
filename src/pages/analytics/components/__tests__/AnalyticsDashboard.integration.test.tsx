@@ -15,7 +15,7 @@
 
 import { fireEvent, render, screen } from '@testing-library/react'
 import { createMemoryRouter, RouterProvider } from 'react-router'
-import { describe, expect, it, vi } from 'vitest'
+import { describe, expect, it, onTestFinished, vi } from 'vitest'
 
 import AnalyticsDashboardComponent from '../AnalyticsDashboard'
 
@@ -103,6 +103,7 @@ describe('AnalyticsDashboardComponent integration', () => {
       [{ path: '/analytics', element: <AnalyticsDashboardComponent {...minimalProps} /> }],
       { initialEntries: ['/analytics?time_period=last_hour&tab=insights'] }
     )
+    onTestFinished(() => router.dispose())
     render(<RouterProvider router={router} />)
     fireEvent.click(screen.getByText('CLI Insights'))
     const params = new URLSearchParams(router.state.location.search)

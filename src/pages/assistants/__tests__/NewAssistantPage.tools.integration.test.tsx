@@ -18,7 +18,8 @@ import userEvent from '@testing-library/user-event'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 import { mockRouterState } from '@/hooks/__mocks__/useVueRouter'
-import { mockAPI, renderPage } from '@/test-utils/integration'
+import { mockAPI } from '@/tests/mockApi'
+import { renderPage } from '@/tests/renderPage'
 import * as featureFlags from '@/utils/featureFlags'
 
 import {
@@ -43,6 +44,11 @@ vi.mock('@/components/HelpLauncher', () => ({ HelpPanel: () => null }))
 
 describe('NewAssistantPage - Integration', () => {
   let user: ReturnType<typeof userEvent.setup>
+
+  const paste = async (field: HTMLElement, text: string) => {
+    await user.click(field)
+    await user.paste(text)
+  }
 
   beforeEach(() => {
     user = userEvent.setup()
@@ -86,9 +92,9 @@ describe('NewAssistantPage - Integration', () => {
       await waitFor(() => {
         expect(screen.getByText('test-project')).toBeInTheDocument()
       })
-      await user.type(screen.getByPlaceholderText('Name*'), 'My Assistant')
-      await user.type(screen.getByPlaceholderText(/description/i), 'A useful assistant')
-      await user.type(screen.getByPlaceholderText(/system instructions/i), 'You are helpful')
+      await paste(screen.getByPlaceholderText('Name*'), 'My Assistant')
+      await paste(screen.getByPlaceholderText(/description/i), 'A useful assistant')
+      await paste(screen.getByPlaceholderText(/system instructions/i), 'You are helpful')
       await user.click(screen.getByRole('button', { name: 'Save' }))
     }
 
@@ -292,9 +298,9 @@ describe('NewAssistantPage - Integration', () => {
         expect(screen.getByText('test-project')).toBeInTheDocument()
       })
 
-      await user.type(screen.getByPlaceholderText('Name*'), 'My Assistant')
-      await user.type(screen.getByPlaceholderText(/description/i), 'A useful assistant')
-      await user.type(screen.getByPlaceholderText(/system instructions/i), 'You are helpful')
+      await paste(screen.getByPlaceholderText('Name*'), 'My Assistant')
+      await paste(screen.getByPlaceholderText(/description/i), 'A useful assistant')
+      await paste(screen.getByPlaceholderText(/system instructions/i), 'You are helpful')
 
       await user.click(screen.getByRole('button', { name: 'Save' }))
 
@@ -368,9 +374,9 @@ describe('NewAssistantPage - Integration', () => {
         expect(screen.getByText('test-project')).toBeInTheDocument()
       })
 
-      await user.type(screen.getByPlaceholderText('Name*'), 'My Assistant')
-      await user.type(screen.getByPlaceholderText(/description/i), 'A useful assistant')
-      await user.type(screen.getByPlaceholderText(/system instructions/i), 'You are helpful')
+      await paste(screen.getByPlaceholderText('Name*'), 'My Assistant')
+      await paste(screen.getByPlaceholderText(/description/i), 'A useful assistant')
+      await paste(screen.getByPlaceholderText(/system instructions/i), 'You are helpful')
 
       await user.click(screen.getByRole('button', { name: 'Save' }))
 
@@ -443,9 +449,9 @@ describe('NewAssistantPage - Integration', () => {
         expect(screen.getByText('test-project')).toBeInTheDocument()
       })
 
-      await user.type(screen.getByPlaceholderText('Name*'), 'My Assistant')
-      await user.type(screen.getByPlaceholderText(/description/i), 'A useful assistant')
-      await user.type(screen.getByPlaceholderText(/system instructions/i), 'You are helpful')
+      await paste(screen.getByPlaceholderText('Name*'), 'My Assistant')
+      await paste(screen.getByPlaceholderText(/description/i), 'A useful assistant')
+      await paste(screen.getByPlaceholderText(/system instructions/i), 'You are helpful')
 
       await user.click(screen.getByRole('button', { name: 'Save' }))
 

@@ -878,12 +878,10 @@ describe('conversationEventsStore.refreshState', () => {
   describe('a failed state read', () => {
     beforeEach(() => {
       vi.useFakeTimers()
-      vi.spyOn(crypto, 'getRandomValues').mockImplementation(
-        <T extends ArrayBufferView | null>(array: T) => {
-          ;(array as unknown as Uint32Array)[0] = 0
-          return array
-        }
-      )
+      vi.spyOn(crypto, 'getRandomValues').mockImplementation(<T>(array: T) => {
+        ;(array as unknown as Uint32Array)[0] = 0
+        return array
+      })
     })
 
     afterEach(() => {
@@ -1137,12 +1135,10 @@ describe('conversationEventsStore resync and 503', () => {
   let current: Conversation
   /** The jitter's random value, fixed */
   const randomAt = (value: number) =>
-    vi
-      .spyOn(crypto, 'getRandomValues')
-      .mockImplementation(<T extends ArrayBufferView | null>(array: T) => {
-        ;(array as unknown as Uint32Array)[0] = value
-        return array
-      })
+    vi.spyOn(crypto, 'getRandomValues').mockImplementation(<T>(array: T) => {
+      ;(array as unknown as Uint32Array)[0] = value
+      return array
+    })
 
   beforeEach(() => {
     vi.useFakeTimers()
@@ -1952,13 +1948,11 @@ describe('conversationEventsStore resync and 503', () => {
 
     it('keeps jitter at the cap: two random values give two waits', async () => {
       let call = 0
-      vi.spyOn(crypto, 'getRandomValues').mockImplementation(
-        <T extends ArrayBufferView | null>(array: T) => {
-          call += 1
-          ;(array as unknown as Uint32Array)[0] = call % 2 ? 0 : 2 ** 32 - 1
-          return array
-        }
-      )
+      vi.spyOn(crypto, 'getRandomValues').mockImplementation(<T>(array: T) => {
+        call += 1
+        ;(array as unknown as Uint32Array)[0] = call % 2 ? 0 : 2 ** 32 - 1
+        return array
+      })
 
       const waits = await waitsOnRepeated503s()
 

@@ -16,10 +16,8 @@
 import { screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
-
-import { requestRegistry } from '@/test-utils/_mock-state'
-import { getAutocomplete, selectAutocompleteOption } from '@/test-utils/component-interactions'
-import { mockAPI } from '@/test-utils/integration'
+import { getAutocomplete, selectAutocompleteOption } from '@/tests/component-interactions'
+import { mockAPI, requestRegistry } from '@/tests/mockApi'
 import { navigateBack } from '@/utils/helpers'
 import toaster from '@/utils/toaster'
 

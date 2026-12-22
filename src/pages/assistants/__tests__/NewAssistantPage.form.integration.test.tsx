@@ -19,7 +19,8 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
 
 import { mockRouterState } from '@/hooks/__mocks__/useVueRouter'
 import { appInfoStore } from '@/store/appInfo'
-import { mockAPI, renderPage } from '@/test-utils/integration'
+import { mockAPI } from '@/tests/mockApi'
+import { renderPage } from '@/tests/renderPage'
 import toaster from '@/utils/toaster'
 
 import {
@@ -45,6 +46,11 @@ vi.mock('@/components/HelpLauncher', () => ({ HelpPanel: () => null }))
 
 describe('NewAssistantPage - Integration', () => {
   let user: ReturnType<typeof userEvent.setup>
+
+  const paste = async (field: HTMLElement, text: string) => {
+    await user.click(field)
+    await user.paste(text)
+  }
 
   beforeEach(() => {
     user = userEvent.setup()
@@ -230,9 +236,9 @@ describe('NewAssistantPage - Integration', () => {
         expect(screen.getByText('test-project')).toBeInTheDocument()
       })
 
-      await user.type(screen.getByPlaceholderText('Name*'), 'My New Assistant')
-      await user.type(screen.getByPlaceholderText(/description/i), 'A useful assistant')
-      await user.type(
+      await paste(screen.getByPlaceholderText('Name*'), 'My New Assistant')
+      await paste(screen.getByPlaceholderText(/description/i), 'A useful assistant')
+      await paste(
         screen.getByPlaceholderText(/system instructions/i),
         'You are a helpful assistant'
       )
@@ -278,7 +284,7 @@ describe('NewAssistantPage - Integration', () => {
       })
 
       // Clone mode blanks the name field (see buildTemplate in NewAssistantPage.tsx) — fill it in.
-      await user.type(screen.getByPlaceholderText('Name*'), 'Cloned Assistant')
+      await paste(screen.getByPlaceholderText('Name*'), 'Cloned Assistant')
 
       await user.click(screen.getByRole('button', { name: 'Save' }))
 
@@ -312,9 +318,9 @@ describe('NewAssistantPage - Integration', () => {
         expect(screen.getByText('test-project')).toBeInTheDocument()
       })
 
-      await user.type(screen.getByPlaceholderText('Name*'), 'My Assistant')
-      await user.type(screen.getByPlaceholderText(/description/i), 'A useful assistant')
-      await user.type(screen.getByPlaceholderText(/system instructions/i), 'You are helpful')
+      await paste(screen.getByPlaceholderText('Name*'), 'My Assistant')
+      await paste(screen.getByPlaceholderText(/description/i), 'A useful assistant')
+      await paste(screen.getByPlaceholderText(/system instructions/i), 'You are helpful')
 
       await user.click(screen.getByRole('button', { name: 'Save' }))
 
@@ -441,7 +447,7 @@ describe('NewAssistantPage - Integration', () => {
       })
 
       const dialog = getDialog()
-      await user.type(
+      await paste(
         within(dialog).getByRole('textbox', { name: /What should your assistant do/i }),
         'A project management assistant'
       )
@@ -478,7 +484,7 @@ describe('NewAssistantPage - Integration', () => {
         await waitFor(() => expect(screen.getByRole('dialog')).toBeInTheDocument())
 
         const dialog = getDialog()
-        await user.type(
+        await paste(
           within(dialog).getByRole('textbox', { name: /What should your assistant do/i }),
           'Test prompt'
         )
@@ -526,7 +532,7 @@ describe('NewAssistantPage - Integration', () => {
       const includeToolsSwitch = within(dialog).getByRole('switch', { name: /Include tools/i })
       await user.click(includeToolsSwitch)
 
-      await user.type(
+      await paste(
         within(dialog).getByRole('textbox', { name: /What should your assistant do/i }),
         'Test'
       )
@@ -639,7 +645,7 @@ describe('NewAssistantPage - Integration', () => {
       })
 
       const nameInput = screen.getByPlaceholderText('Name*')
-      await user.type(nameInput, 'Cloned Assistant')
+      await paste(nameInput, 'Cloned Assistant')
 
       await user.click(screen.getByRole('button', { name: 'Save' }))
 
@@ -728,11 +734,8 @@ describe('NewAssistantPage - Integration', () => {
         expect(screen.getByText('Create Assistant')).toBeInTheDocument()
       })
 
-      await user.type(await screen.findByPlaceholderText('Name*'), 'Jira Assistant')
-      await user.type(
-        await screen.findByPlaceholderText(/description/i),
-        'A Jira management assistant'
-      )
+      await paste(await screen.findByPlaceholderText('Name*'), 'Jira Assistant')
+      await paste(await screen.findByPlaceholderText(/description/i), 'A Jira management assistant')
 
       // [0] = page header button, [1] = system instructions toolbar button
       const genButtons = await screen.findAllByRole('button', { name: /Generate with AI/i })
@@ -743,7 +746,7 @@ describe('NewAssistantPage - Integration', () => {
       })
 
       const dialog = getDialog()
-      await user.type(
+      await paste(
         within(dialog).getByLabelText(/Provide a description of your assistant's goals/i),
         'A Jira project management assistant'
       )
@@ -791,8 +794,8 @@ describe('NewAssistantPage - Integration', () => {
         expect(screen.getByText('Create Assistant')).toBeInTheDocument()
       })
 
-      await user.type(await screen.findByPlaceholderText('Name*'), 'Variable Assistant')
-      await user.type(
+      await paste(await screen.findByPlaceholderText('Name*'), 'Variable Assistant')
+      await paste(
         await screen.findByPlaceholderText(/description/i),
         'An assistant using variables'
       )
@@ -835,9 +838,9 @@ describe('NewAssistantPage - Integration', () => {
         expect(screen.getByText('test-project')).toBeInTheDocument()
       })
 
-      await user.type(screen.getByPlaceholderText('Name*'), 'Image Gen Assistant')
-      await user.type(screen.getByPlaceholderText(/description/i), 'Generates images')
-      await user.type(
+      await paste(screen.getByPlaceholderText('Name*'), 'Image Gen Assistant')
+      await paste(screen.getByPlaceholderText(/description/i), 'Generates images')
+      await paste(
         screen.getByPlaceholderText(/system instructions/i),
         'You generate images on request'
       )
@@ -912,12 +915,12 @@ describe('NewAssistantPage - Integration', () => {
       await waitFor(() => {
         expect(screen.getByText('test-project')).toBeInTheDocument()
       })
-      await user.type(screen.getByPlaceholderText('Name*'), 'My Minion')
-      await user.type(screen.getByPlaceholderText(/description/i), 'Codes for me')
+      await paste(screen.getByPlaceholderText('Name*'), 'My Minion')
+      await paste(screen.getByPlaceholderText(/description/i), 'Codes for me')
       // A new CodeMinion starts with no repository rows
       expect(screen.queryByLabelText('Repository 1 URL')).not.toBeInTheDocument()
       await user.click(screen.getByRole('button', { name: 'Add repository' }))
-      await user.type(
+      await paste(
         screen.getByLabelText('Repository 1 URL'),
         'https://gitlab.example.com/grp/app.git'
       )

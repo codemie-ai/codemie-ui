@@ -49,7 +49,7 @@ const { mockUserStore, mockBudgetsStore } = vi.hoisted(() => ({
   },
 }))
 
-// setupTests.tsx globally mocks @/hooks/useVueRouter for every test; this suite needs the
+// tests/setup/moduleMocks.tsx globally mocks @/hooks/useVueRouter for every test; this suite needs the
 // real hook (per plan) so resolve()/findRouteObject() actually walk the mocked router routes.
 vi.unmock('@/hooks/useVueRouter')
 

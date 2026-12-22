@@ -17,7 +17,8 @@ import { waitFor } from '@testing-library/react'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
 import { userStore } from '@/store/user'
-import { mockAPI, renderPage } from '@/test-utils/integration'
+import { mockAPI } from '@/tests/mockApi'
+import { renderPage } from '@/tests/renderPage'
 import { setFilters } from '@/utils/filters'
 
 const CATEGORY = 'c1'

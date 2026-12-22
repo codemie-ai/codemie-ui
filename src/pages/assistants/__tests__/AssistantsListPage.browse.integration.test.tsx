@@ -21,8 +21,9 @@ import { mockRouterState } from '@/hooks/__mocks__/useVueRouter'
 import { appInfoStore } from '@/store/appInfo'
 import { preferencesStore } from '@/store/preferences'
 import { projectDisplayNamesStore } from '@/store/projectDisplayNames'
-import { selectMultiSelectOptions } from '@/test-utils/component-interactions'
-import { mockAPI, renderPage } from '@/test-utils/integration'
+import { selectMultiSelectOptions } from '@/tests/component-interactions'
+import { mockAPI } from '@/tests/mockApi'
+import { renderPage } from '@/tests/renderPage'
 
 import {
   createAssistantFixture,

@@ -15,14 +15,7 @@
 
 import type { AssistantRow } from '@/store/marketplaceManagement'
 
-/**
- * Three synthetic `AssistantRow` objects covering the three reachable
- * marketplace statuses so page-level tests can assert on the status column,
- * row-action menus, and bulk-action guard without a live backend.
- *
- * Values are deterministic literals — no epoch timestamps that vary with
- * Date.now() — so snapshots comparing them stay stable across runs.
- */
+/** One row for each marketplace status that the page can show. */
 export const assistantsSeededFixture: AssistantRow[] = [
   {
     assistant_id: 'a-verified',

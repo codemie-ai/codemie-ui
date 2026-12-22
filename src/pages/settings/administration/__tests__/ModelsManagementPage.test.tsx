@@ -19,7 +19,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { UnsavedChangesProvider } from '@/hooks/useUnsavedChangesWarning'
 import { adminModelsStore } from '@/store/adminModels'
 import { appInfoStore } from '@/store/appInfo'
-import { selectMultiSelectOptions } from '@/test-utils/component-interactions'
+import { selectMultiSelectOptions } from '@/tests/component-interactions'
 import { AdminGlobalDefaultResponse, AdminModel } from '@/types/entity/adminModel'
 import toaster from '@/utils/toaster'
 

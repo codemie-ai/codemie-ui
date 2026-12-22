@@ -21,7 +21,8 @@ import { FEATURE_FLAGS } from '@/constants/featureFlags'
 import { mockRouterState } from '@/hooks/__mocks__/useVueRouter'
 import { integrationsStore } from '@/store/integrations'
 import { userStore } from '@/store/user'
-import { mockAPI, renderPage } from '@/test-utils/integration'
+import { mockAPI } from '@/tests/mockApi'
+import { renderPage } from '@/tests/renderPage'
 
 const mockToaster = vi.hoisted(() => ({ error: vi.fn(), info: vi.fn(), success: vi.fn() }))
 vi.mock('@/utils/toaster', () => ({ default: mockToaster }))

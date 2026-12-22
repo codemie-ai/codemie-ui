@@ -22,7 +22,8 @@ import { mockRouterState } from '@/hooks/__mocks__/useVueRouter'
 import { appInfoStore } from '@/store/appInfo'
 import { assistantsStore } from '@/store/assistants'
 import { marketplaceManagementStore } from '@/store/marketplaceManagement'
-import { mockAPI, renderPage } from '@/test-utils/integration'
+import { mockAPI } from '@/tests/mockApi'
+import { renderPage } from '@/tests/renderPage'
 
 describe('EditAssistantPage - Integration', () => {
   beforeEach(() => {

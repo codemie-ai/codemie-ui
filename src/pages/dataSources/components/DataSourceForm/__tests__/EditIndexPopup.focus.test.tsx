@@ -17,12 +17,12 @@ import { act, render, screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { useState } from 'react'
 import { createMemoryRouter, RouterProvider } from 'react-router'
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, onTestFinished, vi } from 'vitest'
 
 import { UnsavedChangesProvider } from '@/hooks/useUnsavedChangesWarning'
 import { dataSourceStore } from '@/store/dataSources'
 import { userStore } from '@/store/user'
-import { mockAPI } from '@/test-utils/integration'
+import { mockAPI } from '@/tests/mockApi'
 
 import EditIndexPopup from '../EditIndexPopup'
 
@@ -58,6 +58,7 @@ const renderHarness = () => {
   const router = createMemoryRouter([{ path: '/', element: <Harness /> }], {
     initialEntries: ['/'],
   })
+  onTestFinished(() => router.dispose())
   render(<RouterProvider router={router} />)
 }
 

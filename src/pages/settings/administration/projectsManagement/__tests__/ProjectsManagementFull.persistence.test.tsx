@@ -28,7 +28,7 @@ vi.mock('@/utils/api', () => ({
   default: { get: vi.fn() },
 }))
 
-// Real storage (setupTests.unit mocks it) so the filters survive a remount.
+// Real storage (tests/setup/unit.ts mocks it) so the filters survive a remount.
 vi.mock('@/utils/storage', async (importOriginal) => importOriginal())
 
 vi.mock('@/hooks/useVueRouter', () => ({

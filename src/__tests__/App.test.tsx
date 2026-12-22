@@ -16,7 +16,7 @@
 import { render, screen } from '@testing-library/react'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
-import { mockMobileLayout } from '@/test-utils/mobileLayout'
+import { mockMobileLayout } from '@/tests/mobileLayout'
 
 import App from '../App'
 

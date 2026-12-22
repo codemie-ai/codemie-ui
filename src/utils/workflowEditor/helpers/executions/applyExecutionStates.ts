@@ -31,6 +31,11 @@ type ApplyExecutionStatesParams = {
   debug: { showExecutionPath: boolean }
 }
 
+const getHandleIds = (handles: unknown): Set<string> => {
+  if (!Array.isArray(handles)) return new Set()
+  return new Set(handles.map((handle) => handle?.id).filter((id) => typeof id === 'string'))
+}
+
 export function applyExecutionStates({
   edges,
   nodes,
@@ -67,24 +72,9 @@ export function applyExecutionStates({
     node.data.status = statesStatusMap.get(node.id) ?? null
     node.data.handlesStatusMap = handlesStatusMap
 
-    // Extract handles from node data if they exist
-    const handles = node.data?.handles
-    const executedHandleSet = new Set<string>()
-
-    if (handles && Array.isArray(handles)) {
-      for (const handle of handles) {
-        if (typeof handle === 'object' && handle !== null && 'id' in handle) {
-          const handleId = handle.id
-          if (typeof handleId === 'string') {
-            executedHandleSet.add(handleId)
-          }
-        }
-      }
-    }
-
     node.data.debug = {
       showExecutionPath: debug.showExecutionPath,
-      executedHandles: executedHandleSet,
+      executedHandles: getHandleIds(node.data?.handles),
     }
   }
 

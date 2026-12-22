@@ -18,7 +18,7 @@ import { MemoryRouter } from 'react-router'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 import { marketplaceManagementStore } from '@/store/marketplaceManagement'
-import { assistantsSeededFixture } from '@/test-utils/fixtures/marketplace/assistantsSeededFixture'
+import { assistantsSeededFixture } from '@/tests/fixtures/marketplace/assistantsSeededFixture'
 
 import MarketplaceAssistantsPage from '../MarketplaceAssistantsPage'
 

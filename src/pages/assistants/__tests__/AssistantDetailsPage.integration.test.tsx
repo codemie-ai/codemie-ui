@@ -22,7 +22,8 @@ import { history } from '@/hooks/appLevel/useHistoryStack'
 import { router as hashRouter, routes } from '@/router'
 import { preferencesStore } from '@/store/preferences'
 import { userSettingsStore } from '@/store/userSettings'
-import { mockAPI, renderPage } from '@/test-utils/integration'
+import { mockAPI } from '@/tests/mockApi'
+import { renderPage } from '@/tests/renderPage'
 
 type AppRoute = (typeof routes)[number]
 

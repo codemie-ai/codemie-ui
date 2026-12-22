@@ -88,7 +88,7 @@ vi.mock('../hooks/useAnalyticsFilters', async (importOriginal) => {
   return { useAnalyticsFilters: mockUseAnalyticsFilters }
 })
 
-// Real storage (setupTests.unit mocks it) so persistence survives a remount.
+// Real storage (tests/setup/unit.ts mocks it) so persistence survives a remount.
 vi.mock('@/utils/storage', async (importOriginal) => importOriginal())
 
 vi.mock('../components/AnalyticsDashboard', () => ({

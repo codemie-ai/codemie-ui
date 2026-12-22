@@ -13,7 +13,7 @@
 // limitations under the License.
 //
 
-import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 import { AssistantType } from '@/constants/assistants'
 import { chatGenerationStore } from '@/store/chatGeneration'
@@ -130,6 +130,9 @@ const attachAndDispatch = (frames: ReturnType<typeof frame>[]) => {
     turnFrames(REF, 2, [{ ...setupStep(), frame_id: 'setup:0' }, ...frames], 'gateway')
   )
 }
+
+// An open connection reloads the chat after 45 s of silence, in the middle of a later test file.
+afterEach(() => conversationEventsStore.detach(CHAT_ID))
 
 describe('gateway frames in the tab that sent the message', () => {
   beforeEach(() => {

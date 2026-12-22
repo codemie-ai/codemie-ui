@@ -17,7 +17,8 @@ import userEvent from '@testing-library/user-event'
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 
 import { mockRouterState } from '@/hooks/__mocks__/useVueRouter'
-import { mockAPI, renderPage } from '@/test-utils/integration'
+import { mockAPI } from '@/tests/mockApi'
+import { renderPage } from '@/tests/renderPage'
 
 const SWITCH_LABEL = /Hide tool outputs from end users/
 

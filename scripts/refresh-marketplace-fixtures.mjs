@@ -15,7 +15,7 @@
 //
 
 /**
- * Re-capture `src/test-utils/fixtures/marketplace/*.json` from a LIVE backend.
+ * Re-capture `src/tests/fixtures/marketplace/*.json` from a LIVE backend.
  *
  *   npm run fixtures:refresh
  *
@@ -64,7 +64,7 @@ import path from 'path'
 import { fileURLToPath } from 'url'
 
 const HERE = path.dirname(fileURLToPath(import.meta.url))
-const FIXTURE_DIR = path.resolve(HERE, '../src/test-utils/fixtures/marketplace')
+const FIXTURE_DIR = path.resolve(HERE, '../src/tests/fixtures/marketplace')
 
 const argv = process.argv.slice(2)
 const arg = (name) => {

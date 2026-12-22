@@ -23,6 +23,26 @@ interface AnalysisSummaryProps {
   contextsCount: number
 }
 
+const pluralize = (count: number, noun: string) => (count > 1 ? `${noun}s` : noun)
+
+const describeRecommendations = (count: number, noun: string) =>
+  `${count} ${pluralize(count, noun)} ${pluralize(count, 'recommendation')}`
+
+const buildMessage = ({ fieldsCount, toolsCount, contextsCount }: AnalysisSummaryProps) => {
+  const parts: string[] = []
+
+  if (fieldsCount > 0) {
+    parts.push(`${fieldsCount} ${pluralize(fieldsCount, 'field')} that can be improved`)
+  }
+  if (toolsCount > 0) parts.push(describeRecommendations(toolsCount, 'tool'))
+  if (contextsCount > 0) parts.push(describeRecommendations(contextsCount, 'datasource'))
+
+  if (parts.length === 0) return ''
+  if (parts.length === 1) return `Identified ${parts[0]}.`
+  if (parts.length === 2) return `Identified ${parts[0]} and ${parts[1]}.`
+  return `Identified ${parts[0]}, ${parts[1]}, and ${parts[2]}.`
+}
+
 const AnalysisSummary: React.FC<AnalysisSummaryProps> = ({
   fieldsCount,
   toolsCount,
@@ -51,41 +71,6 @@ const AnalysisSummary: React.FC<AnalysisSummaryProps> = ({
     )
   }
 
-  const buildMessage = () => {
-    const parts: string[] = []
-
-    if (fieldsCount > 0) {
-      parts.push(`${fieldsCount} field${fieldsCount > 1 ? 's' : ''} that can be improved`)
-    }
-
-    if (toolsCount > 0) {
-      parts.push(
-        `${toolsCount} tool${toolsCount > 1 ? 's' : ''} recommendation${toolsCount > 1 ? 's' : ''}`
-      )
-    }
-
-    if (contextsCount > 0) {
-      parts.push(
-        `${contextsCount} datasource${contextsCount > 1 ? 's' : ''} recommendation${
-          contextsCount > 1 ? 's' : ''
-        }`
-      )
-    }
-
-    if (parts.length === 0) return ''
-
-    if (parts.length === 1) {
-      return `Identified ${parts[0]}.`
-    }
-
-    if (parts.length === 2) {
-      return `Identified ${parts[0]} and ${parts[1]}.`
-    }
-
-    // parts.length === 3
-    return `Identified ${parts[0]}, ${parts[1]}, and ${parts[2]}.`
-  }
-
   return (
     <div className="bg-magical-button rounded-lg p-4">
       <div className="flex items-start gap-2 mb-2">
@@ -93,8 +78,8 @@ const AnalysisSummary: React.FC<AnalysisSummaryProps> = ({
         <h3 className="text-base font-semibold text-white">Analysis Summary</h3>
       </div>
       <p className="text-sm text-white text-opacity-90 leading-relaxed">
-        {buildMessage()} Review the suggestions below and apply the ones most relevant for your
-        assistant.
+        {buildMessage({ fieldsCount, toolsCount, contextsCount })} Review the suggestions below and
+        apply the ones most relevant for your assistant.
       </p>
     </div>
   )

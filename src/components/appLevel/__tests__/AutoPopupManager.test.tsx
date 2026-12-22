@@ -18,7 +18,7 @@ import { BrowserRouter, UIMatch, useMatches } from 'react-router'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 import { HelpPageId } from '@/constants/helpLinks'
-import { mockMobileLayout } from '@/test-utils/mobileLayout'
+import { mockMobileLayout } from '@/tests/mobileLayout'
 
 import AutoPopupManager from '../AutoPopupManager'
 

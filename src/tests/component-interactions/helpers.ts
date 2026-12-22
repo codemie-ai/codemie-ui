@@ -15,18 +15,6 @@
 
 import type { ComponentIdentifier } from './types'
 
-/**
- * Matches text against an identifier (string or regex)
- *
- * @param text - The text to match against
- * @param identifier - String (exact or substring match) or RegExp pattern
- * @returns true if the text matches the identifier
- *
- * @example
- * matchesIdentifier('Save Changes', 'Save') // true
- * matchesIdentifier('Save Changes', /save/i) // true
- * matchesIdentifier('Delete', 'Save') // false
- */
 export function matchesIdentifier(text: string, identifier: ComponentIdentifier): boolean {
   if (typeof identifier === 'string') {
     return text === identifier || text.includes(identifier)

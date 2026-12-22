@@ -104,7 +104,7 @@ export const onboardingStore = proxy<OnboardingStoreType>({
 
     // Evaluate all conditions upfront — only allowed steps participate in the flow
     const conditionResults = await Promise.all(
-      flow.steps.map((step) => (step.condition ? step.condition() : Promise.resolve(true)))
+      flow.steps.map((step) => Promise.resolve(step.condition ? step.condition() : true))
     )
     const allowedSteps = flow.steps.filter((_, i) => conditionResults[i])
 

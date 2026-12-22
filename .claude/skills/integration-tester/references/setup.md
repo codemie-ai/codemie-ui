@@ -1,8 +1,8 @@
 # Integration Test Infrastructure Reference
 
-## Global Setup (setupTests.tsx)
+## Global Setup
 
-Location: `src/test-utils/setupTests.tsx`
+Location: `src/tests/setup/`
 
 ### Global Mocks
 
@@ -244,7 +244,7 @@ mockAPI('GET', 'v1/preferences/test-user-id/favorites/assistants', {...})
 renderPage('/assistants/favorites')
 ```
 
-**Why**: `useInitialDataFetch` calls multiple APIs, but setupTests.tsx provides defaults for most (like v1/user → `{ applications: [] }`). Only mock when you need specific data or the default breaks your test.
+**Why**: `useInitialDataFetch` calls multiple APIs, but `src/tests/setup/network.ts` provides defaults for most (like v1/user → `{ applications: [] }`). Only mock when you need specific data or the default breaks your test.
 
 ### 3. Sample Existing Tests First
 
@@ -293,12 +293,12 @@ renderPage('/page')
 
 ## mockAPI Helper
 
-Location: `src/test-utils/integration.ts`
+Location: `src/tests/mockApi.ts`
 
 ### Basic Usage
 
 ```typescript
-import { mockAPI } from '@/test-utils/integration'
+import { mockAPI } from '@/tests/mockApi'
 
 // GET request
 mockAPI('GET', 'v1/endpoint', { data: [...] })
@@ -377,12 +377,12 @@ vi.spyOn(global, 'fetch').mockRejectedValueOnce(
 
 ## renderPage Helper
 
-Location: `src/test-utils/integration.ts`
+Location: `src/tests/renderPage.tsx`
 
 ### Usage
 
 ```typescript
-import { renderPage } from '@/test-utils/integration'
+import { renderPage } from '@/tests/renderPage'
 
 // Render route without params
 renderPage('/assistants')
@@ -419,7 +419,7 @@ await waitFor(() => {
 
 ## Component Interaction Utilities
 
-Location: `src/test-utils/component-interactions/`
+Location: `src/tests/component-interactions/`
 
 Reusable helpers for interacting with PrimeReact components in integration tests.
 
@@ -428,7 +428,7 @@ Reusable helpers for interacting with PrimeReact components in integration tests
 #### Menu Interactions
 
 ```typescript
-import { clickMenuOption } from '@/test-utils/component-interactions'
+import { clickMenuOption } from '@/tests/component-interactions'
 
 // Opens a context menu and clicks a menu item
 const user = userEvent.setup()
@@ -443,7 +443,7 @@ await clickMenuOption('Actions', 'Edit', user, { timeout: 5000 })
 #### MultiSelect Interactions
 
 ```typescript
-import { selectMultiSelectOptions } from '@/test-utils/component-interactions'
+import { selectMultiSelectOptions } from '@/tests/component-interactions'
 
 // Select multiple options from a MultiSelect dropdown
 const user = userEvent.setup()
@@ -458,7 +458,7 @@ await selectMultiSelectOptions('Tags', ['tag1'], { user, closeAfter: false })
 #### Select (Dropdown) Interactions
 
 ```typescript
-import { selectDropdownOption, getSelectedDropdownValue } from '@/test-utils/component-interactions'
+import { selectDropdownOption, getSelectedDropdownValue } from '@/tests/component-interactions'
 
 // Select single option from dropdown
 const user = userEvent.setup()
@@ -475,7 +475,7 @@ expect(value).toBe('Project 1')
 
 When you find repeated interaction patterns:
 
-1. Create new file in `src/test-utils/component-interactions/`
+1. Create new file in `src/tests/component-interactions/`
 2. Export utilities from `index.ts`
 3. Add JSDoc with examples
 4. Document here in setup.md

@@ -17,7 +17,7 @@ import { act, cleanup, renderHook } from '@testing-library/react'
 import { afterEach, describe, expect, it } from 'vitest'
 
 import { matchesMobileLayout, useIsMobileLayout } from '@/hooks/useIsMobileLayout'
-import { mockMobileLayout } from '@/test-utils/mobileLayout'
+import { mockMobileLayout } from '@/tests/mobileLayout'
 
 describe('useIsMobileLayout', () => {
   let restoreLayout = () => {}

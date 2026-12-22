@@ -16,7 +16,7 @@
 import { render, screen } from '@testing-library/react'
 import { describe, expect, it } from 'vitest'
 
-import { entityDetailWithVerdictFixture } from '@/test-utils/fixtures/marketplace'
+import { entityDetailWithVerdictFixture } from '@/tests/fixtures/marketplace'
 import type { AuditConfigResponse } from '@/types/generated/marketplaceManagement'
 
 import AuditResultsTab from '../AuditResultsTab'

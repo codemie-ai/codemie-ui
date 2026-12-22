@@ -17,7 +17,7 @@ import { fireEvent, screen } from '@testing-library/react'
 import type { UserEvent } from '@testing-library/user-event'
 import { FEATURE_FLAGS } from '@/constants/featureFlags'
 import { appInfoStore } from '@/store/appInfo'
-import { selectDropdownOption } from '@/test-utils/component-interactions'
+import { selectDropdownOption } from '@/tests/component-interactions'
 
 export const INPUT_CONTRACT_PLACEHOLDER = 'Expected input format (JSON Schema)'
 export const OUTPUT_CONTRACT_PLACEHOLDER = 'Expected output format (JSON Schema)'
@@ -27,7 +27,7 @@ export const INPUT_SCHEMA = '{"type":"object","properties":{"a":{"type":"string"
 export const OUTPUT_SCHEMA = '{"type":"object","properties":{"b":{"type":"number"}}}'
 
 /**
- * Turns the workflow contracts flag on, as the platform config would. `setupTests.tsx` resets
+ * Turns the workflow contracts flag on, as the platform config would. `tests/setup/integration.ts` resets
  * `appInfoStore.configs` after every test, so call it in `beforeEach`.
  */
 export const enableWorkflowContracts = () => {

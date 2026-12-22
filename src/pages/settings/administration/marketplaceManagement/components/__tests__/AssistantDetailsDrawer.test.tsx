@@ -23,7 +23,7 @@ import {
   entityDetailSimilarFixture,
   entityDetailWithVerdictFixture,
   entityPromptFixture,
-} from '@/test-utils/fixtures/marketplace'
+} from '@/tests/fixtures/marketplace'
 import type { AuditConfigResponse } from '@/types/generated/marketplaceManagement'
 
 import AssistantDetailsDrawer from '../AssistantDetailsDrawer'

@@ -19,7 +19,8 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
 
 import { mockRouterState } from '@/hooks/__mocks__/useVueRouter'
 import { preferencesStore } from '@/store/preferences'
-import { mockAPI, renderPage } from '@/test-utils/integration'
+import { mockAPI } from '@/tests/mockApi'
+import { renderPage } from '@/tests/renderPage'
 
 import { createAssistantFixture, createAssistants } from './AssistantsListPage.fixtures'
 
@@ -338,7 +339,7 @@ describe('AssistantsListPage - Integration', () => {
     it('shows next page of favorite assistants when pagination button is clicked', async () => {
       mockFavoritesFeatureFlag()
       mockAPI('GET', 'v1/preferences/test-user-id/favorites/assistants', {
-        data: createAssistants(25, 'Favorite'),
+        data: createAssistants(12, 'Favorite'),
         page: 0,
         per_page: 12,
         pages: 3,
@@ -353,7 +354,7 @@ describe('AssistantsListPage - Integration', () => {
       })
 
       mockAPI('GET', 'v1/preferences/test-user-id/favorites/assistants', {
-        data: createAssistants(25, 'Favorite').slice(12, 24),
+        data: createAssistants(24, 'Favorite').slice(12),
         page: 1,
         per_page: 12,
         pages: 3,
@@ -373,7 +374,7 @@ describe('AssistantsListPage - Integration', () => {
     it('reloads favorite assistants when per-page selection changes', async () => {
       mockFavoritesFeatureFlag()
       mockAPI('GET', 'v1/preferences/test-user-id/favorites/assistants', {
-        data: createAssistants(25, 'Favorite'),
+        data: createAssistants(12, 'Favorite'),
         page: 0,
         per_page: 12,
         pages: 3,
@@ -429,7 +430,7 @@ describe('AssistantsListPage - Integration', () => {
     it('Previous page button absent on first page for favorites', async () => {
       mockFavoritesFeatureFlag()
       mockAPI('GET', 'v1/preferences/test-user-id/favorites/assistants', {
-        data: createAssistants(25, 'Favorite'),
+        data: createAssistants(12, 'Favorite'),
         page: 0,
         per_page: 12,
         pages: 3,

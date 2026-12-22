@@ -18,7 +18,8 @@ import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 
 import { schedulerRunsStore } from '@/store/schedulerRuns'
 import { schedulersStore } from '@/store/schedulers'
-import { mockAPI, renderPage } from '@/test-utils/integration'
+import { mockAPI } from '@/tests/mockApi'
+import { renderPage } from '@/tests/renderPage'
 
 const mockRunsResponse = {
   items: [

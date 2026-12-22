@@ -8,24 +8,21 @@ version: 0.5.0
 
 Write production-ready integration tests by discovering complete user flows: **User action → Store → API → State → UI update**.
 
-## Scope: One Page = One Test File
+**Read `.ai-run/guides/testing/testing-patterns.md` first.** It owns the rules for all tests: levels, mocks, speed, queries.
+This skill only adds how to find the flows of a page. If the two disagree, the guide wins.
 
-**Integration tests cover ENTIRE PAGES, not page fragments.**
+## Scope: The User Flows of One Page
 
 - **Target**: A complete page component (e.g., `UserListPage`, `DashboardPage`)
-- **Output**: One test file per page: `[PageName].integration.test.tsx`
-- **Coverage**: All user flows within that page (navigation, CRUD operations, filters, modals, etc.)
+- **Output**: `[PageName].integration.test.tsx`
+- **Coverage**: The page's user flows (navigation, CRUD operations, filters, modals, etc.), each once
 
-**Do NOT**:
-- Split one page into multiple test files
-- Test individual components in isolation (that's unit testing)
-- Test shared components separately (test them through page usage)
-
-**Example**:
-- ✅ `UserListPage.integration.test.tsx` covers: list loading, tabs, create, edit, delete, filters, modals
-- ❌ `UserCard.test.tsx`, `UserFilters.test.tsx`, `UserActions.test.tsx` (too granular)
-
-**Why**: Integration tests validate complete user journeys. Splitting by component breaks the flow and misses integration bugs.
+**Choose the level for each flow before writing it** (guide § Choose the Level First). A page test costs about 14 times as
+much as a component test:
+- Routing, layout, several components and the API together → page test with `renderPage`
+- One component with its store → `render(<Component />)` in an `.integration.test.tsx` file
+- Variants of a filter, a validation rule, a label or an ability → component or logic test
+- Already covered at a lower level → no test here
 
 ---
 
@@ -201,12 +198,8 @@ describe('PageName - Integration', () => {
 
 **Special cases**:
 
-- **Debounced filters**: 
-  ```typescript
-  await user.type(input, 'text')
-  await new Promise(resolve => setTimeout(resolve, 1100)) // Wait debounce
-  ```
-  Search component for debounce timing first.
+- **Debounced filters**: never sleep. Wait for the request or the new row with `waitFor` / `findBy*`; they return as soon
+  as the debounce is over.
 
 - **Toast messages**: DON'T test unless critical. Existing tests skip toast verification - follow their pattern.
 
@@ -224,35 +217,12 @@ describe('PageName - Integration', () => {
 
 ---
 
-### 3.5. Cross-Check: Did You Write Tests for ALL Flows?
+### 3.5. Cross-Check: Is Every Flow Covered?
 
-**MANDATORY: Before Step 4, verify coverage.**
+Go through the flow numbers in `.codemie/integration-test-plan-[Component].md`. Each one needs a named test that would
+fail if the flow broke, at any level. Several flows may share one test when they are steps of the same visit to the page.
 
-This is where most incomplete test suites happen - you write tests for the "interesting" flows (modals, complex interactions) but skip "boring" flows (simple filters, display-only assertions).
-
-**Coverage verification steps:**
-
-1. **Open test plan**: `.codemie/integration-test-plan-[Component].md`
-2. **Count total flows**: Grep for `^#### Flow ` headers → note the highest flow number (e.g., "Flow 35" means 35 flows)
-3. **List all flow numbers**: 1, 2, 3, ... N
-4. **For each flow number, find the corresponding test**:
-   - Open your test file
-   - Search for the test that covers that flow (match by test description or behavior)
-   - Mark it as ✓ covered
-5. **Identify missing flows**: Which flow numbers have no corresponding test?
-6. **Write tests for missing flows NOW** (don't defer to "later")
-
-**Common gaps to watch for:**
-- Simple filter flows (project filter, shared filter) - often in plan but not tested
-- Display-only assertions (description shown, badge shown) - less "interesting" so often skipped
-- Error paths (API errors, validation errors) - tedious but necessary
-- Edge cases at end of plan (pagination, URL query params) - easy to forget
-
-**Quality gate**: Every flow number in the plan must have a test. Count(tests) ≥ Count(flows).
-
-If you have 35 flows in the plan, you need at least 35 tests (some flows may need multiple tests for error paths).
-
-**If you find missing flows**: Write them now before proceeding to Step 4. Do not rationalize ("that flow is covered by another test") - write explicit tests.
+Easy to forget: error paths (API and validation errors), pagination and URL query params.
 
 ---
 
@@ -397,9 +367,7 @@ Before marking complete, verify this checklist:
 
 - [ ] **All tests pass** (100% pass rate, no failures)
 - [ ] **No `.only()` remaining** (all tests run in final suite)
-- [ ] **Coverage target met**: Run `npx vitest run --coverage src/pages/[Page]/__tests__/*.integration.test.tsx`
-  - Target: 70%+ branch coverage
-  - All HIGH priority flows from test plan covered
+- [ ] **Flows covered**: every flow of the plan has its test (Step 3.5). Don't measure coverage here, CI counts unit tests only
 - [ ] **Test file organized**: Proper `describe` blocks, minimal comments
 - [ ] **Cleanup temp files**: `rm .codemie/integration-test-plan-[Component].md` (if no longer needed)
 
@@ -428,7 +396,7 @@ Integration tests complete for [Component]:
 7. ❌ **Not grouping tests in describe blocks** → Always group by feature area
 8. ❌ **Creating failure analysis reports** → Just keep fixing tests until green
 9. ❌ **Missing required API response fields** → Trace store parsing to find required fields
-10. ❌ **Not waiting for debounced actions** → Search for debounce timing first
+10. ❌ **Sleeping for debounced actions** → `waitFor` the request or the result
 11. ❌ **Fixing individual tests before pattern analysis** → Group errors first, fix patterns, then individuals
 12. ❌ **Using `Record<string, any>` in fixture overrides** → Use `Partial<EntityType>` for type safety and IDE completion
 13. ❌ **Section comment decorators** (`// ─── Section Name ───`) → Use `describe()` blocks for grouping instead

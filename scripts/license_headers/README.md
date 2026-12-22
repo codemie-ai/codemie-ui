@@ -123,7 +123,7 @@ The following are automatically excluded:
 
 **Configuration files** (lacking creative content):
 - `package.json`, `package-lock.json`
-- `tsconfig.json`, `vite.config.ts`
+- `tsconfig.json`, `vite.config.ts`, `vitest.config.ts`
 - `.eslintrc.*`, `.prettierrc`
 - `tailwind.config.js`, `postcss.config.js`
 

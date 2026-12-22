@@ -75,6 +75,70 @@ export interface NodeExecutionData {
   findings?: NodeFindings
 }
 
+const createBoundaryState = (
+  id: string,
+  status: WorkflowExecutionStatus,
+  executionId: string,
+  precedingStateIds: string[] | null
+): ExtendedWorkflowExecutionState => ({
+  id,
+  name: id,
+  status,
+  resolvedId: id,
+  date: null,
+  update_date: null,
+  execution_id: executionId,
+  task: null,
+  started_at: null,
+  completed_at: null,
+  output: null,
+  error: null,
+  thoughts: [],
+  preceding_state_ids: precedingStateIds,
+  state_id: id,
+})
+
+/** A succeeded START state in front, followed by the first executed state. */
+const addStartState = (
+  executionStates: ExtendedWorkflowExecutionState[]
+): ExtendedWorkflowExecutionState[] => {
+  const hasStart = executionStates.some((s) => s.resolvedId === START_NODE_ID)
+  if (executionStates.length === 0 || hasStart) return [...executionStates]
+
+  const firstState = executionStates.find(
+    (s) => !s.preceding_state_ids || s.preceding_state_ids.length === 0
+  )
+  return [
+    createBoundaryState(START_NODE_ID, 'Succeeded', executionStates[0].execution_id || '', null),
+    ...executionStates.map((s) =>
+      s.id === firstState?.id ? { ...s, preceding_state_ids: [START_NODE_ID] } : s
+    ),
+  ]
+}
+
+/** The END state, once the execution is over and a parent of the END node was executed. */
+const createEndState = (
+  executionStates: ExtendedWorkflowExecutionState[],
+  configStates: StateConfiguration[],
+  overallStatus: WorkflowExecutionStatus | null | undefined
+): ExtendedWorkflowExecutionState | null => {
+  const isOver =
+    overallStatus && !isRunningLikeWorkflowStatus(overallStatus) && overallStatus !== 'Interrupted'
+  if (!isOver) return null
+
+  const executedIds = new Set(executionStates.map((s) => s.resolvedId))
+  const hasExecutedParent = findParents(END_NODE_ID, configStates).some((id) => executedIds.has(id))
+  if (executedIds.has(END_NODE_ID) || !hasExecutedParent) return null
+
+  const lastStateId = executionStates.findLast((s) => s.resolvedId !== START_NODE_ID)?.resolvedId
+  return createBoundaryState(
+    END_NODE_ID,
+    overallStatus,
+    executionStates[0]?.execution_id || '',
+    lastStateId ? [lastStateId] : null
+  )
+}
+
 /**
  * Hook for managing workflow execution data (statuses, iterations, active state)
  * Provides a unified interface for execution-related features
@@ -127,97 +191,12 @@ export const useWorkflowEditorExecution = ({
         }
       }
 
-      // Inject START and END nodes into execution states
-      let enhancedExecutionStates = [...executionStates]
-
-      // 1. Always add START node with 'Succeeded' status (when execution is enabled)
-      if (executionStates.length > 0) {
-        const startNodeExists = executionStates.some((s) => s.resolvedId === START_NODE_ID)
-        if (!startNodeExists) {
-          // Find the first executed state (one with null or empty preceding_state_ids)
-          const firstState = executionStates.find(
-            (s) => !s.preceding_state_ids || s.preceding_state_ids.length === 0
-          )
-
-          // Add START node
-          const startNode: ExtendedWorkflowExecutionState = {
-            id: START_NODE_ID,
-            name: START_NODE_ID,
-            status: 'Succeeded' as WorkflowExecutionStatus,
-            resolvedId: START_NODE_ID,
-            date: null,
-            update_date: null,
-            execution_id: executionStates[0]?.execution_id || '',
-            task: null,
-            started_at: null,
-            completed_at: null,
-            output: null,
-            error: null,
-            thoughts: [],
-            preceding_state_ids: null,
-            state_id: START_NODE_ID,
-          }
-
-          // Update first state to point to START
-          if (firstState) {
-            enhancedExecutionStates = enhancedExecutionStates.map((s) =>
-              s.id === firstState.id ? { ...s, preceding_state_ids: [START_NODE_ID] } : s
-            )
-          }
-
-          enhancedExecutionStates = [startNode, ...enhancedExecutionStates]
-        }
-      }
-
-      // 2. Add END node when execution has terminal status and parents have status
-      const shouldAddEndNode =
-        overallExecutionStatus &&
-        !isRunningLikeWorkflowStatus(overallExecutionStatus) &&
-        overallExecutionStatus !== 'Interrupted'
-
-      if (shouldAddEndNode && executionStates.length > 0) {
-        const endNodeExists = executionStates.some((s) => s.resolvedId === END_NODE_ID)
-        if (!endNodeExists) {
-          // Find parents of END_NODE_ID
-          const endNodeParents = findParents(END_NODE_ID, configStates)
-          // Check if any parent has execution status
-          const stateNamesSet = new Set(executionStates.map((s) => s.resolvedId))
-          const hasParentWithStatus = endNodeParents.some((parentId) => stateNamesSet.has(parentId))
-
-          if (hasParentWithStatus) {
-            const lastState = enhancedExecutionStates
-              .filter((s) => s.resolvedId !== START_NODE_ID)
-              ?.at(-1)
-
-            enhancedExecutionStates = [
-              ...enhancedExecutionStates,
-              {
-                id: END_NODE_ID,
-                name: END_NODE_ID,
-                status: overallExecutionStatus,
-                resolvedId: END_NODE_ID,
-                date: null,
-                update_date: null,
-                execution_id: executionStates[0]?.execution_id || '',
-                task: null,
-                started_at: null,
-                completed_at: null,
-                output: null,
-                error: null,
-                thoughts: [],
-                preceding_state_ids: lastState?.resolvedId ? [lastState.resolvedId] : null,
-                state_id: END_NODE_ID,
-              } as ExtendedWorkflowExecutionState,
-            ]
-          }
-        }
-      }
-
+      const endState = createEndState(executionStates, configStates, overallExecutionStatus)
       const result = applyExecutionStates({
         nodes,
         edges,
         configStates,
-        executionStates: enhancedExecutionStates,
+        executionStates: [...addStartState(executionStates), ...(endState ? [endState] : [])],
         debug: { showExecutionPath: false },
       })
 

@@ -16,7 +16,7 @@
 import { screen } from '@testing-library/react'
 
 import { mockRouterState } from '@/hooks/__mocks__/useVueRouter'
-import { mockAPI } from '@/test-utils/integration'
+import { mockAPI } from '@/tests/mockApi'
 
 // handleGenerateClick uses try/finally (no catch); a rejected API promise propagates
 // out of react-hook-form's handleSubmit as an unhandled rejection. Tests that

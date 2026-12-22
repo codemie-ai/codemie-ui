@@ -18,7 +18,7 @@ import userEvent from '@testing-library/user-event'
 import { createRef } from 'react'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
-import { selectDropdownOption } from '@/test-utils/component-interactions'
+import { selectDropdownOption } from '@/tests/component-interactions'
 import type { WorkflowConfiguration } from '@/types/workflowEditor/configuration'
 import { updateAdvancedConfig } from '@/utils/workflowEditor/actions/config/updateAdvancedConfig'
 

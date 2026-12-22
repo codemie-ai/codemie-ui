@@ -15,7 +15,7 @@
 
 import { describe, expect, it } from 'vitest'
 
-import { listSourceFiles, readSource, stripComments } from '@/test-utils/listSourceFiles'
+import { listSourceFiles, readSource, stripComments } from '@/tests/listSourceFiles'
 
 // A brand that sets effects.gradients to "none" removes every background gradient. A component that draws a
 // gradient image has to call useGradientsEnabled() (brand and Custom Appearance) or areBrandGradientsEnabled()

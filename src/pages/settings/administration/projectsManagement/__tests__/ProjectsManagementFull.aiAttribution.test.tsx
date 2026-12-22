@@ -45,7 +45,7 @@ vi.mock('@/utils/api', () => ({
   default: { get: vi.fn() },
 }))
 
-// Real storage (setupTests.unit mocks it) so a stored filter is read on mount.
+// Real storage (tests/setup/unit.ts mocks it) so a stored filter is read on mount.
 vi.mock('@/utils/storage', async (importOriginal) => importOriginal())
 
 vi.mock('@/hooks/useFeatureFlags', () => ({

@@ -136,21 +136,19 @@ npm run sonar-local          # Run shared local SonarQube check
 
 ### Test workers and timeouts
 
-- **Workers are capped at 3** (`maxWorkers` in `vite.config.ts`). Vitest sizes its pool from
-  the host's cores, and the CI pod only requests 2 CPUs — an uncapped run spawned dozens of
-  jsdom workers that starved each other. The cap applies to all three projects,
-  since they share one pool.
-- **Locally the cap is 3 too**, so a full run on a many-core machine is slower. Override it
-  per run: `npx vitest run --maxWorkers=8`.
-- **3 is an estimate from the pod resources, not a measurement.** Tune it by the CI step
-  duration; raise it if the pod gets more CPU.
+- **In CI, 3 workers run at a time**, each with a memory limit of 576 MB (`isCI` in `vitest.config.ts`).
+  Vitest sizes its pool from the host's cores, so without the cap it starts dozens of jsdom workers that
+  starve each other. The memory limit keeps the run within the 3 GB of the pod. The config recognises CI
+  by `CI` or `KUBERNETES_SERVICE_HOST`, because the pipeline doesn't set `CI`.
+- **Locally, half of the CPU cores are used** and there is no memory limit. Override the number per run:
+  `npx vitest run --maxWorkers=4`. To run with the CI limits, set `CI=true`.
 - **`test:coverage` collects coverage from the `jsdom` and `node` projects only.** Integration
   tests run in a separate pass without instrumentation, which is ~3× faster.
-- **`jsdom` and `node` reuse workers across test files** (`isolate: false`), so tests must not
-  leave state behind — see `.ai-run/guides/testing/testing-patterns.md` § Shared Workers.
+- **Workers are reused across test files** (`isolate: false`), so tests must not leave state
+  behind — see `.ai-run/guides/testing/testing-patterns.md` § Shared Workers.
 - **Compiled modules are cached** in `node_modules/.vitest-cache` (`fsModuleCache`). Clear it with
   `npx vitest --clearCache` if results look stale.
-- **Test timeout is 30 s** (`CI_COVERAGE_TEST_TIMEOUT_MS` in `vite.config.ts`) to absorb
+- **Test timeout is 30 s** (`TEST_TIMEOUT_MS` in `vitest.config.ts`) to absorb
   coverage overhead in CI. A test that times out only in CI is not a code bug — see
   `.ai-run/guides/testing/testing-patterns.md` § Tests Failing in CI but Passing Locally.
 

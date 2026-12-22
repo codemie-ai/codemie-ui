@@ -20,7 +20,7 @@ import storage from '@/utils/storage'
 
 import { readPromptDraft, useChatPromptDraft } from '../useChatPromptDraft'
 
-// @/utils/storage is globally mocked in setupTests.unit.ts as a default export:
+// @/utils/storage is globally mocked in tests/setup/unit.ts as a default export:
 // { getObject: vi.fn(), get: vi.fn(), put: vi.fn(), remove: vi.fn() }
 
 describe('readPromptDraft', () => {

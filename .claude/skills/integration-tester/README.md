@@ -29,10 +29,6 @@ renderPage('/auth/sign-in')
 ## How to invoke
 
 ```
-# Coverage-driven — measures branch coverage on changed files, writes tests where Branch < 70%
-/integration-tester
-
-# Explicit target — skip coverage, write tests for a specific page
 /integration-tester SignInPage
 /integration-tester ProvidersManagementPage
 ```
@@ -57,14 +53,15 @@ src/pages/settings/administration/
 
 | File | Purpose |
 |------|---------|
-| `src/test-utils/_mock-state.ts` | Shared `requestRegistry` Map and `navigate` vi.fn() singleton |
-| `src/setupTests.tsx` | Global setup — stubs `global.fetch`, mocks `useNavigate`, browser globals |
-| `src/test-utils/integration.tsx` | `mockAPI()`, `navigate`, `renderPage()` — everything tests import |
+| `src/tests/mockApi.ts` | `mockAPI()` and the `navigate` spy |
+| `src/tests/renderPage.tsx` | `renderPage()` |
+| `src/tests/setup/` | Global setup: stubs `global.fetch` (`network.ts`), mocks `useNavigate` (`moduleMocks.tsx`), browser globals |
 
 ### `mockAPI` — mock API calls per test
 
 ```tsx
-import { mockAPI, navigate, renderPage } from '@/test-utils/integration'
+import { mockAPI, navigate } from '@/tests/mockApi'
+import { renderPage } from '@/tests/renderPage'
 
 // Standard response (status 200)
 mockAPI('GET', 'v1/providers', [{ id: '1', name: 'AWS' }])
@@ -80,8 +77,9 @@ mockAPI('GET', 'v1/providers', [{ id: '1' }], { page: 0, active: 'true' })
 ```
 
 **Matching rules:**
-- No params → prefix match: `v1/providers` matches `v1/providers?page=0&...` but NOT `v1/providers/user`
-- Object 4th arg → exact match: path + all specified params must match
+- No params → the whole path must match, the query string is ignored: `v1/providers` matches `v1/providers?page=0&...` but NOT `v1/providers/user`
+- Object 4th arg → path + all specified params must match, the request may have more
+- One entry per method and path: a second call replaces the first, even with other params
 
 > ⚠️ **Factory functions removed.** The old `mockRequest(method, url, (body) => computed)` pattern no longer exists. For dynamic responses, use `vi.spyOn(global, 'fetch')` in that specific test.
 
@@ -90,7 +88,7 @@ Registry is cleared automatically in `afterEach` — no manual cleanup needed.
 ### `navigate` — assert router calls
 
 ```tsx
-import { navigate } from '@/test-utils/integration'
+import { navigate } from '@/tests/mockApi'
 
 // After user action:
 await waitFor(() => expect(navigate).toHaveBeenCalledWith('/dashboard'))
@@ -102,7 +100,7 @@ await waitFor(() => expect(navigate).toHaveBeenCalledWith('/auth/sign-in'))
 ### `renderPage` — render with full router context
 
 ```tsx
-import { renderPage } from '@/test-utils/integration'
+import { renderPage } from '@/tests/renderPage'
 
 // Pass the route path — uses real route config (createMemoryRouter)
 renderPage('/settings/providers')
@@ -121,7 +119,8 @@ import { screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { describe, it, expect } from 'vitest'
 
-import { mockAPI, navigate, renderPage } from '@/test-utils/integration'
+import { mockAPI, navigate } from '@/tests/mockApi'
+import { renderPage } from '@/tests/renderPage'
 
 describe('MyPage — Integration', () => {
   const user = userEvent.setup()
@@ -165,10 +164,6 @@ npm run test:integration
 
 # Specific file
 npm test -- ProvidersManagementPage.integration
-
-# Coverage on changed files (vs main)
-npx vitest run --coverage --changed main
-
-# Coverage on a specific test file (for pages already merged to main)
-npx vitest run --coverage src/pages/PATH/__tests__/Page.integration.test.tsx
 ```
+
+CI and Sonar count coverage from unit tests only, so integration tests don't raise it.

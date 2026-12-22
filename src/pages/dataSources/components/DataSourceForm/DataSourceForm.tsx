@@ -237,7 +237,9 @@ const DataSourceForm = forwardRef<DataSourceFormRef, Props>((props, ref) => {
       })
       return
     }
-    const results = await Promise.all(childSubmitHandlers.map((handler) => handler()))
+    const results = await Promise.all(
+      childSubmitHandlers.map((handler) => Promise.resolve(handler()))
+    )
     if (results.some((result) => result === false)) return
     const childValues = Object.assign({}, ...results)
     await createIndex({ ...values, ...childValues })

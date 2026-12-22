@@ -16,7 +16,7 @@
 import { act, render, screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { createMemoryRouter, RouterProvider } from 'react-router'
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, onTestFinished, vi } from 'vitest'
 
 import { routes } from '@/router'
 import { appInfoStore } from '@/store/appInfo'
@@ -26,8 +26,9 @@ import {
   openAutocompleteDropdown,
   selectAutocompleteOption,
   selectDropdownOption,
-} from '@/test-utils/component-interactions'
-import { mockAPI, renderPage } from '@/test-utils/integration'
+} from '@/tests/component-interactions'
+import { mockAPI } from '@/tests/mockApi'
+import { renderPage } from '@/tests/renderPage'
 import { navigateBack } from '@/utils/helpers'
 import toaster from '@/utils/toaster'
 
@@ -88,13 +89,22 @@ const selectGoogleDocsType = async (user: ReturnType<typeof userEvent.setup>) =>
   await selectAutocompleteOption('Datasource Type', 'Google', { user })
 }
 
+const paste = async (
+  user: ReturnType<typeof userEvent.setup>,
+  field: HTMLElement,
+  text: string
+) => {
+  await user.click(field)
+  await user.paste(text)
+}
+
 const selectConfluenceType = async (user: ReturnType<typeof userEvent.setup>) => {
   await selectAutocompleteOption('Datasource Type', 'Confluence', { user })
 }
 
 // Pre-mark the data sources page as visited so AutoPopupManager does not open the
-// "Guided Tour Available" first-time popup mid-test: it takes focus, and the rest of
-// a user.type() then goes to its Close button. Key format: {userId}_{VISITED_PAGES_KEY}
+// "Guided Tour Available" first-time popup mid-test: it takes focus, and text entered
+// next goes to its Close button. Key format: {userId}_{VISITED_PAGES_KEY}
 beforeEach(() => {
   localStorage.setItem('test-user-id_onboarding-visited-pages', JSON.stringify(['datasources']))
 })
@@ -132,11 +142,11 @@ describe('DataSourceCreatePage - Google Docs Integration', () => {
 
     const nameInput = screen.getByRole('textbox', { name: 'Name' })
     await user.clear(nameInput)
-    await user.type(nameInput, 'My Google Source')
+    await paste(user, nameInput, 'My Google Source')
 
     const descInput = screen.getByRole('textbox', { name: 'Description' })
     await user.clear(descInput)
-    await user.type(descInput, 'A Google Docs datasource')
+    await paste(user, descInput, 'A Google Docs datasource')
 
     await user.click(screen.getByRole('button', { name: 'Save' }))
 
@@ -221,6 +231,7 @@ describe('DataSourceCreatePage — Unsaved Changes Guard', () => {
     const router = createMemoryRouter(routes, {
       initialEntries: ['/data-sources/create'],
     })
+    onTestFinished(() => router.dispose())
     render(<RouterProvider router={router} />)
 
     await waitForFormReady()
@@ -241,13 +252,14 @@ describe('DataSourceCreatePage — Unsaved Changes Guard', () => {
     const router = createMemoryRouter(routes, {
       initialEntries: ['/data-sources/create'],
     })
+    onTestFinished(() => router.dispose())
     render(<RouterProvider router={router} />)
 
     await waitForFormReady()
 
     // Edit the description field so the form is genuinely dirty
     const descInput = screen.getByRole('textbox', { name: 'Description' })
-    await user.type(descInput, 'user-entered description')
+    await paste(user, descInput, 'user-entered description')
 
     // Navigate away with a dirty form
     await act(async () => {
@@ -344,7 +356,7 @@ describe('DataSourceCreatePage - xWiki', () => {
 
     const descInput = screen.getByRole('textbox', { name: 'Description' })
     await user.clear(descInput)
-    await user.type(descInput, 'An xWiki datasource')
+    await paste(user, descInput, 'An xWiki datasource')
 
     await user.click(screen.getByRole('button', { name: 'Save' }))
 
@@ -370,14 +382,14 @@ describe('DataSourceCreatePage - xWiki', () => {
 
     const nameInput = screen.getByRole('textbox', { name: 'Name' })
     await user.clear(nameInput)
-    await user.type(nameInput, 'my-xwiki-source')
+    await paste(user, nameInput, 'my-xwiki-source')
 
     const descInput = screen.getByRole('textbox', { name: 'Description' })
     await user.clear(descInput)
-    await user.type(descInput, 'An xWiki datasource')
+    await paste(user, descInput, 'An xWiki datasource')
 
-    await user.type(screen.getByRole('textbox', { name: 'Space' }), 'KB')
-    await user.type(screen.getByRole('textbox', { name: 'Wiki (optional)' }), 'xwiki')
+    await paste(user, screen.getByRole('textbox', { name: 'Space' }), 'KB')
+    await paste(user, screen.getByRole('textbox', { name: 'Wiki (optional)' }), 'xwiki')
 
     await user.click(screen.getByRole('button', { name: 'Save' }))
 
@@ -429,13 +441,13 @@ describe('DataSourceCreatePage - xWiki', () => {
 
     const nameInput = screen.getByRole('textbox', { name: 'Name' })
     await user.clear(nameInput)
-    await user.type(nameInput, 'scheduled-xwiki')
+    await paste(user, nameInput, 'scheduled-xwiki')
 
     const descInput = screen.getByRole('textbox', { name: 'Description' })
     await user.clear(descInput)
-    await user.type(descInput, 'A scheduled xWiki datasource')
+    await paste(user, descInput, 'A scheduled xWiki datasource')
 
-    await user.type(screen.getByRole('textbox', { name: 'Space' }), 'KB')
+    await paste(user, screen.getByRole('textbox', { name: 'Space' }), 'KB')
 
     await selectDropdownOption('Expression', 'Daily at midnight', { user })
 
@@ -527,13 +539,13 @@ describe('DataSourceCreatePage - xWiki', () => {
 
     const nameInput = screen.getByRole('textbox', { name: 'Name' })
     await user.clear(nameInput)
-    await user.type(nameInput, 'blank-wiki-source')
+    await paste(user, nameInput, 'blank-wiki-source')
 
     const descInput = screen.getByRole('textbox', { name: 'Description' })
     await user.clear(descInput)
-    await user.type(descInput, 'An xWiki datasource with no wiki set')
+    await paste(user, descInput, 'An xWiki datasource with no wiki set')
 
-    await user.type(screen.getByRole('textbox', { name: 'Space' }), 'KB')
+    await paste(user, screen.getByRole('textbox', { name: 'Space' }), 'KB')
 
     await user.click(screen.getByRole('button', { name: 'Save' }))
 
@@ -620,8 +632,8 @@ describe('DataSourceCreatePage - File datasource mp4 rejection', () => {
     await waitFor(() => {
       expect(screen.getByText('test-project')).toBeInTheDocument()
     })
-    await user.type(screen.getByRole('textbox', { name: 'Name' }), 'my-files')
-    await user.type(screen.getByRole('textbox', { name: 'Description' }), 'A file datasource')
+    await paste(user, screen.getByRole('textbox', { name: 'Name' }), 'my-files')
+    await paste(user, screen.getByRole('textbox', { name: 'Description' }), 'A file datasource')
     await user.upload(
       screen.getByLabelText('Select files to upload'),
       new File(['x'], 'doc.pdf', { type: 'application/pdf' })

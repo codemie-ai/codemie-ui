@@ -17,7 +17,8 @@ import { act, screen, waitFor } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 import { mockRouterState } from '@/hooks/__mocks__/useVueRouter'
-import { mockAPI, renderPage } from '@/test-utils/integration'
+import { mockAPI } from '@/tests/mockApi'
+import { renderPage } from '@/tests/renderPage'
 import type { ExtendedWorkflowExecution, Workflow } from '@/types/entity/workflow'
 
 describe('WorkflowDetailsPage - Resume Banner (Integration)', () => {

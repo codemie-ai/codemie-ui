@@ -19,11 +19,7 @@ import { MemoryRouter } from 'react-router'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
 import { marketplaceManagementStore } from '@/store/marketplaceManagement'
-import {
-  cleanupDeleteFixture,
-  facetsFixture,
-  overviewFixture,
-} from '@/test-utils/fixtures/marketplace'
+import { cleanupDeleteFixture, facetsFixture, overviewFixture } from '@/tests/fixtures/marketplace'
 
 import MarketplaceAssistantsPage from '../MarketplaceAssistantsPage'
 import MarketplaceCleanupPage from '../MarketplaceCleanupPage'

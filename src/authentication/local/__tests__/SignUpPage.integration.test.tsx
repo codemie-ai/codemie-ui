@@ -19,7 +19,8 @@ import { afterEach, beforeEach, describe, expect, it, type Mock, vi } from 'vite
 
 import { appInfoStore } from '@/store/appInfo'
 import { authStore } from '@/store/auth'
-import { mockAPI, navigate, renderPage } from '@/test-utils/integration'
+import { mockAPI, navigate } from '@/tests/mockApi'
+import { renderPage } from '@/tests/renderPage'
 import toaster from '@/utils/toaster'
 import { ValidationError } from '@/utils/validationError'
 
@@ -63,6 +64,15 @@ const stubConfigFetch = (impl: (init?: RequestInit) => Promise<Response>) => {
   return handler
 }
 
+const paste = async (
+  user: ReturnType<typeof userEvent.setup>,
+  field: HTMLElement,
+  text: string
+) => {
+  await user.click(field)
+  await user.paste(text)
+}
+
 const getCreateButton = () => screen.getByRole('button', { name: 'Create account' })
 
 const showRequirements = async (user: ReturnType<typeof userEvent.setup>) => {
@@ -84,8 +94,8 @@ describe('SignUpPage — Integration', () => {
     const user = userEvent.setup()
     renderPage('/auth/sign-up')
 
-    await user.type(screen.getByLabelText('Username'), TEST_USERNAME)
-    await user.type(screen.getByLabelText('Email address'), TEST_EMAIL)
+    await paste(user, screen.getByLabelText('Username'), TEST_USERNAME)
+    await paste(user, screen.getByLabelText('Email address'), TEST_EMAIL)
     await user.type(screen.getByLabelText('Password'), TEST_VALID_PASSWORD)
 
     await waitFor(() =>
@@ -168,8 +178,8 @@ describe('SignUpPage — Integration', () => {
 
   describe('backend password minimum length', () => {
     const fillAll = async (user: ReturnType<typeof userEvent.setup>, value: string) => {
-      await user.type(screen.getByLabelText('Username'), TEST_USERNAME)
-      await user.type(screen.getByLabelText('Email address'), TEST_EMAIL)
+      await paste(user, screen.getByLabelText('Username'), TEST_USERNAME)
+      await paste(user, screen.getByLabelText('Email address'), TEST_EMAIL)
       await user.type(screen.getByLabelText('Password'), value)
     }
 

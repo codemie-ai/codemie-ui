@@ -20,8 +20,8 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { mockRouterState, replace } from '@/hooks/__mocks__/useVueRouter'
 import { integrationsStore } from '@/store/integrations'
 import { userStore } from '@/store/user'
-import { requestRegistry } from '@/test-utils/_mock-state'
-import { mockAPI, renderPage } from '@/test-utils/integration'
+import { mockAPI, requestRegistry } from '@/tests/mockApi'
+import { renderPage } from '@/tests/renderPage'
 
 const mockToaster = vi.hoisted(() => ({
   error: vi.fn(),

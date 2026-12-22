@@ -20,7 +20,8 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { MARKETPLACE_STATUS } from '@/constants/assistants'
 import { mockRouterState } from '@/hooks/__mocks__/useVueRouter'
 import { preferencesStore } from '@/store/preferences'
-import { mockAPI, renderPage } from '@/test-utils/integration'
+import { mockAPI } from '@/tests/mockApi'
+import { renderPage } from '@/tests/renderPage'
 
 import {
   createAssistantFixture,

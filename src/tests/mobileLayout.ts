@@ -19,13 +19,9 @@ import { MOBILE_LAYOUT_MEDIA_QUERY } from '@/constants/mobileLayout'
 
 type ChangeListener = () => void
 
-/**
- * Makes the global `window.matchMedia` mock (desktop by default, see setupTests) report the
- * mobile layout. `setMobile` crosses the breakpoint like a window resize, notifying subscribers;
- * `restore` puts the desktop mock back.
- */
+/** `setMobile` crosses the breakpoint like a window resize. `restore` puts the default desktop layout back. */
 export const mockMobileLayout = (isMobile = true) => {
-  const matchMedia = vi.mocked(window.matchMedia)
+  const matchMedia = vi.mocked(globalThis.matchMedia)
   const desktopImplementation = matchMedia.getMockImplementation()
   const listeners = new Set<ChangeListener>()
   let matches = isMobile

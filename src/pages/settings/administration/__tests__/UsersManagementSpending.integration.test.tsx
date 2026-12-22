@@ -18,11 +18,12 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { clearSpendingCache } from '@/pages/settings/administration/usersManagement/components/UserProjectSpendingTable'
 import { analyticsStore } from '@/store/analytics'
 import { appInfoStore } from '@/store/appInfo'
-// Import order matters: @/test-utils/integration must evaluate BEFORE @/store/analytics.
+// Import order matters: @/tests/renderPage must evaluate BEFORE @/store/analytics.
 // Entering the module graph through @/store/analytics triggers the circular chain
 // @/store/analytics → @/utils/api → @/store (barrel), which leaves the barrel's re-exported
 // userStore undefined and crashes SessionExpiredPopup (useSnapshot(undefined)) on every render.
-import { mockAPI, renderPage } from '@/test-utils/integration'
+import { mockAPI } from '@/tests/mockApi'
+import { renderPage } from '@/tests/renderPage'
 
 const maintainerUser = {
   user_id: 'maintainer-1',

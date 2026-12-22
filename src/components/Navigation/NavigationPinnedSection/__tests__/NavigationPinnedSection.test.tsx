@@ -18,7 +18,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
 
 import NavigationPinnedSection from '../NavigationPinnedSection'
 
-// Unmock the component — it is globally stubbed in setupTests.tsx
+// Unmock the component — it is globally stubbed in tests/setup/moduleMocks.tsx
 vi.unmock('@/components/Navigation/NavigationPinnedSection/NavigationPinnedSection')
 
 // Mock PinnedRow to avoid deep dependency chain

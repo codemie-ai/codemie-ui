@@ -16,7 +16,7 @@
 import { act, cleanup, render, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { createMemoryRouter, RouterProvider } from 'react-router'
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, onTestFinished, vi } from 'vitest'
 
 import { FEATURE_FLAGS } from '@/constants/featureFlags'
 import { replace } from '@/hooks/useVueRouter'
@@ -24,7 +24,7 @@ import AnalyticsPage from '@/pages/analytics/AnalyticsPage'
 import { appInfoStore } from '@/store/appInfo'
 import { usageAttributionStore } from '@/store/usageAttribution'
 import { userStore } from '@/store/user'
-import { mockAPI } from '@/test-utils/integration'
+import { mockAPI } from '@/tests/mockApi'
 import { TimePeriod } from '@/types/analytics'
 import type { User } from '@/types/entity/user'
 import type { UaAnalysisInfo, UaErrorBody, UaSettingsSchema } from '@/types/usageAttribution'
@@ -87,7 +87,7 @@ const SCHEMA: UaSettingsSchema = {
   },
 }
 
-// The global fetch stub of setupTests (mockAPI and its defaults). vi.spyOn on it would return the stub itself, so
+// The global fetch stub of tests/setup/network.ts (mockAPI and its defaults). vi.spyOn on it would return the stub itself, so
 // one endpoint is answered differently by wrapping its implementation, which afterEach puts back.
 const fetchStub = vi.mocked(globalThis.fetch)
 const stubImplementation = fetchStub.getMockImplementation()!
@@ -385,6 +385,7 @@ describe('UsageAttributionTab — a shared settings link', () => {
     const router = createMemoryRouter([{ path: '/analytics', element: <AnalyticsPage /> }], {
       initialEntries: [`/analytics${search}`],
     })
+    onTestFinished(() => router.dispose())
     return render(<RouterProvider router={router} />)
   }
 

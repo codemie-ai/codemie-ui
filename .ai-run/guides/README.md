@@ -54,8 +54,8 @@ One entry point; it routes onward.
 
 | Condition | Read |
 |---|---|
-| Writing a unit or integration test | [`testing/testing-patterns.md`](testing/testing-patterns.md) |
-| Deciding which layer should cover a behaviour, or what the external harness covers | [`testing/qa-strategy.md`](testing/qa-strategy.md) |
+| Writing a unit or integration test, or deciding which level a behaviour needs | [`testing/testing-patterns.md`](testing/testing-patterns.md) |
+| Finding out what the external harness covers | [`testing/qa-strategy.md`](testing/qa-strategy.md) |
 | Looking for what is currently untested | [`testing/qa-strategy.md`](testing/qa-strategy.md) § Finding what is untested |
 
 ## Onboarding content

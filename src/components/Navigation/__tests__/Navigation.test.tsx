@@ -18,7 +18,7 @@ import { BrowserRouter } from 'react-router'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 import { hostedApplicationsStore } from '@/store/hostedApplications'
-import { mockMobileLayout } from '@/test-utils/mobileLayout'
+import { mockMobileLayout } from '@/tests/mobileLayout'
 
 import Navigation from '../Navigation'
 

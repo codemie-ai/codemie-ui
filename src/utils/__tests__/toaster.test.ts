@@ -17,7 +17,7 @@ import escapeHtml from 'lodash/escape'
 import Toastify from 'toastify-js'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
-// setupTests.tsx mocks the whole toaster module for every other suite. Undo it here — this suite
+// tests/setup/moduleMocks.tsx mocks the whole toaster module for every other suite. Undo it here — this suite
 // exercises the real toaster implementation.
 vi.unmock('@/utils/toaster')
 

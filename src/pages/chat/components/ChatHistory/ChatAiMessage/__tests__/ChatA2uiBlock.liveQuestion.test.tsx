@@ -16,7 +16,7 @@
 import { act, render, screen } from '@testing-library/react'
 import { FC } from 'react'
 import { useSnapshot } from 'valtio'
-import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 import { A2UI_PROTOCOL_VERSION, CATALOG_ID } from '@/a2ui/config'
 import { AssistantType } from '@/constants/assistants'
@@ -179,6 +179,9 @@ const sentLines = (message: ChatMessage) =>
 
 const blocked = () =>
   screen.getByTestId('a2ui-surface-fieldset').className.includes('pointer-events-none')
+
+// An open connection reloads the chat after 45 s of silence, in the middle of a later test file.
+afterEach(() => conversationEventsStore.detach(CHAT_ID))
 
 describe('CodeMinion question form in the tab that sent the message', () => {
   beforeEach(() => {

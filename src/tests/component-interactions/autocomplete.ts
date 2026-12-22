@@ -20,9 +20,6 @@ import { matchesIdentifier } from './helpers'
 
 import type { ComponentIdentifier, InteractionOptions } from './types'
 
-/**
- * Finds an Autocomplete component by label or placeholder (async with waitFor)
- */
 export async function getAutocomplete(
   identifier: ComponentIdentifier,
   options?: InteractionOptions
@@ -30,9 +27,6 @@ export async function getAutocomplete(
   return waitFor(() => getAutocompleteSync(identifier), options)
 }
 
-/**
- * Finds an Autocomplete component by label or placeholder (sync, throws if not found)
- */
 export function getAutocompleteSync(identifier: ComponentIdentifier): HTMLElement {
   const byLabelText = findAutocompleteByLabelText(identifier)
   if (byLabelText) return byLabelText
@@ -77,9 +71,6 @@ function findAutocompleteByPlaceholder(identifier: ComponentIdentifier): HTMLEle
   return null
 }
 
-/**
- * Opens an Autocomplete dropdown by clicking the input (triggers focus → auto-search)
- */
 export async function openAutocompleteDropdown(
   element: HTMLElement,
   user?: ReturnType<typeof userEvent.setup>
@@ -91,7 +82,6 @@ export async function openAutocompleteDropdown(
 
   await userInstance.click(input)
 
-  // PrimeReact sets aria-expanded="true" on the input when the panel is open
   await waitFor(() => {
     const inp = element.querySelector('.p-autocomplete-input')
     if (inp?.getAttribute('aria-expanded') !== 'true') {
@@ -100,9 +90,6 @@ export async function openAutocompleteDropdown(
   })
 }
 
-/**
- * Finds an option in the currently open Autocomplete panel by text
- */
 export async function findAutocompleteOption(
   optionText: string,
   options?: InteractionOptions
@@ -111,7 +98,7 @@ export async function findAutocompleteOption(
     const panel = document.querySelector('.p-autocomplete-panel')
     if (!panel) throw new Error('Autocomplete panel is not open')
 
-    // PrimeReact's passthrough preset overrides base classes; items are identified by data-pc-section
+    // The passthrough preset replaces PrimeReact's item classes.
     const items = panel.querySelectorAll('[data-pc-section="item"]')
 
     for (const item of Array.from(items)) {
@@ -124,9 +111,6 @@ export async function findAutocompleteOption(
   }, options)
 }
 
-/**
- * High-level helper: Opens Autocomplete, selects an option, waits for panel to close
- */
 export async function selectAutocompleteOption(
   identifier: ComponentIdentifier,
   optionLabel: string,
@@ -140,8 +124,7 @@ export async function selectAutocompleteOption(
   const option = await findAutocompleteOption(optionLabel, options)
   await userInstance.click(option)
 
-  // PrimeReact sets aria-expanded="false" on the input when the panel closes
-  // (the panel element stays in the DOM with display:none, so checking existence is unreliable)
+  // The closed panel stays in the DOM, so its presence says nothing.
   await waitFor(() => {
     const inp = element.querySelector('.p-autocomplete-input')
     if (inp?.getAttribute('aria-expanded') === 'true') {
@@ -150,9 +133,6 @@ export async function selectAutocompleteOption(
   })
 }
 
-/**
- * Types into an Autocomplete input to filter suggestions
- */
 export async function typeInAutocomplete(
   identifier: ComponentIdentifier,
   text: string,
@@ -168,9 +148,6 @@ export async function typeInAutocomplete(
   await userInstance.type(input, text)
 }
 
-/**
- * Gets the current text value displayed in the Autocomplete input
- */
 export async function getAutocompleteInputValue(
   identifier: ComponentIdentifier,
   options?: InteractionOptions

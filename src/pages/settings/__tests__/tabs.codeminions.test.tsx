@@ -45,7 +45,7 @@ vi.mock('@/components/Layouts/Layout', () => ({
   },
 }))
 
-// setupTests stubs SettingsLayout globally; this file needs the real one
+// tests/setup/moduleMocks.tsx stubs SettingsLayout globally; this file needs the real one
 vi.unmock('@/pages/settings/components/SettingsLayout')
 
 vi.mock('@/assets/icons/lightning.svg?react', () => ({ default: () => null }))

@@ -17,6 +17,8 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
 
 import type { ChatMessage, Conversation } from '@/types/entity/conversation'
 
+import { finishStreamsAfterEach } from './fixtures/streams'
+
 const mockStream = vi.fn()
 const mockPost = vi.fn()
 const mockPut = vi.fn()
@@ -107,6 +109,8 @@ const handleChunk = async (
   const { chatGenerationStore } = await import('@/store/chatGeneration')
   return chatGenerationStore._handleChunk(historyItem, JSON.stringify(chunk))
 }
+
+finishStreamsAfterEach()
 
 describe('chatGenerationStore._handleChunk terminal-chunk outcome', () => {
   beforeEach(async () => {
