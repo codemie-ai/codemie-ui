@@ -1,0 +1,34 @@
+{
+  "schema": 1,
+  "task": "EPMCDME-19144 slice 1 (AC1): show conversation starters authoring for CodeMinion setup via a starter-specific visibility rule, show saved starters on new CodeMinion chat, and fill an editable draft (no send) on click.",
+  "generated": "2026-12-15T00:00:00Z",
+  "dimensions": {
+    "component_scope":      { "score": 3, "label": "M" },
+    "requirements_clarity": { "score": 3, "label": "M" },
+    "technical_risk":       { "score": 2, "label": "S" },
+    "file_change_estimate": { "score": 2, "label": "S" },
+    "dependencies":         { "score": 1, "label": "XS" },
+    "affected_layers":      { "score": 2, "label": "S" }
+  },
+  "total": 13,
+  "size": "S",
+  "size_legend": {
+    "XS": "6-9 — < half day — plan directly",
+    "S": "10-14 — 1 day — plan directly",
+    "M": "15-20 — 2-3 days — brainstorm first",
+    "L": "21-26 — 4-5 days — brainstorm first",
+    "XL": "27-31 — > 1 sprint — recommend splitting",
+    "XXL": "32-36 — > 1 sprint — must split"
+  },
+  "routing": "writing-plans",
+  "key_reasoning": [
+    { "dimension": "component_scope", "reason": "Touches the assistant form visibility map (AssistantForm.tsx getSectionVisibility), AssistantSetupSection.tsx (ConversationStartersField), and the new-chat starters path (ChatPage.tsx / ChatPromptStarters.tsx). Three UI components, one layer; the change is a new key in an existing map, not a new abstraction." },
+    { "dimension": "requirements_clarity", "reason": "AC1 is specific (starter-only visibility, saved starters on new CodeMinion chat, click fills draft and sends nothing). Open points: the CodeMinion new-chat path (hasHistory, CodeMinionNotice in the same pane) is unverified in the code, and the starter rule's exact feature-table key name is a design choice." },
+    { "dimension": "technical_risk", "reason": "Closest existing pattern is getSectionVisibility with the assistantFields key and the ChatPromptStarters click-to-draft path; both exist and are tested. No security or performance surface. Additive change; rollback is trivial. No bump from the two auto-bump rules: no edge-case table is enumerated in AC1." },
+    { "dimension": "file_change_estimate", "reason": "About 3 source files modified (AssistantForm.tsx, AssistantSetupSection.tsx, plus likely useAssistantFeatures.ts or ChatPage.tsx) and about 3 test files modified (AssistantSetupSection.test.tsx, ChatPromptStarters or ChatPage integration test, useAssistantFeatures.test.ts). Zero new files, two directories (pages/assistants, pages/chat)." },
+    { "dimension": "dependencies", "reason": "No new packages or config changes." },
+    { "dimension": "affected_layers", "reason": "UI only (assistant form and chat page). No API, service or persistence change; backend conversation_starters contract is unchanged." }
+  ],
+  "red_flags_applied": [],
+  "split_recommendation": null
+}

@@ -13,11 +13,12 @@
 // limitations under the License.
 //
 
-import { render, screen } from '@testing-library/react'
+import { fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
 import { chatsStore } from '@/store/chats'
 import { ChatMessage } from '@/types/entity/conversation'
+import { copyRichTextToClipboard } from '@/utils/utils'
 
 import ChatAiMessageActions from '../ChatAiMessageActions'
 
@@ -32,16 +33,33 @@ vi.mock('@/hooks/useVueRouter', () => ({
   useVueRouter: () => ({ resolve: () => ({ href: '#' }) }),
 }))
 
+vi.mock('@/utils/utils', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('@/utils/utils')>()),
+  copyRichTextToClipboard: vi.fn(),
+}))
+
 // Siblings not under test here
-vi.mock('@/components/NavigationMore', () => ({ default: () => null }))
+vi.mock('@/components/NavigationMore', () => ({
+  default: ({ items }: { items: { title: string; onClick: () => void }[] }) => (
+    <div>
+      {items.map((item) => (
+        <button key={item.title} onClick={item.onClick}>
+          {item.title}
+        </button>
+      ))}
+    </div>
+  ),
+}))
 vi.mock('../MessageFeedbackActions/MessageFeedbackActions', () => ({ default: () => null }))
 vi.mock('../../ChatHistoryControls', () => ({ default: () => null }))
 
-const renderActions = (message: Partial<ChatMessage> = {}) =>
+const DEFAULT_INDEXES = { historyIndex: 0, messageIndex: 0 }
+
+const renderActions = (message: Partial<ChatMessage> = {}, indexes = DEFAULT_INDEXES) =>
   render(
     <ChatAiMessageActions
       isEditing={false}
-      indexes={{ historyIndex: 0, messageIndex: 0 }}
+      indexes={indexes}
       message={{ response: 'hi', ...message } as ChatMessage}
       totalMessages={1}
       onCancelEditing={vi.fn()}
@@ -94,5 +112,43 @@ describe('ChatAiMessageActions', () => {
 
     renderActions({ assistantId: 'cm-1' })
     expect(screen.queryByRole('button', { name: 'Edit message' })).toBeNull()
+  })
+
+  it('copies the answer text only, without tool output or attachments', async () => {
+    setAssistantType('codeminion')
+    renderActions({
+      response: 'final answer',
+      thoughts: [{ id: 't1', author_name: 'Bash', message: 'SECRET-TOOL-OUTPUT' }],
+      fileNames: ['SECRET-ATTACHMENT.txt'],
+    } as unknown as Partial<ChatMessage>)
+
+    fireEvent.click(screen.getByRole('button', { name: 'Copy message' }))
+
+    await waitFor(() => expect(copyRichTextToClipboard).toHaveBeenCalled())
+    const [html, plain] = vi.mocked(copyRichTextToClipboard).mock.calls[0]
+    expect(plain).toBe('final answer')
+    expect(`${html}${plain}`).not.toContain('SECRET-TOOL-OUTPUT')
+    expect(`${html}${plain}`).not.toContain('SECRET-ATTACHMENT')
+  })
+
+  it.each([
+    ['an answer after a standalone note', { response: 'hi' }, { historyIndex: 3, messageIndex: 1 }],
+    ['a turn with no answer', { response: '' }, { historyIndex: 2, messageIndex: 0 }],
+  ])('exports %s by its own history and message index', (_name, message, indexes) => {
+    setAssistantType('codeminion')
+    const exportFn = vi.fn().mockResolvedValue(false)
+    ;(
+      chatsStore as unknown as { exportConversationAIMessage: unknown }
+    ).exportConversationAIMessage = exportFn
+    renderActions(message as Partial<ChatMessage>, indexes)
+
+    fireEvent.click(screen.getByRole('button', { name: 'Export to PDF' }))
+
+    expect(exportFn).toHaveBeenCalledWith(
+      'chat-1',
+      indexes.historyIndex,
+      indexes.messageIndex,
+      'pdf'
+    )
   })
 })

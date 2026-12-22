@@ -18,12 +18,17 @@ import React from 'react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 import { PREMIUM_MODEL_TOOLTIP } from '@/components/PremiumModelBadge'
+import { AssistantType } from '@/constants/assistants'
+import { modelPresentation } from '@/pages/chat/hooks/chatKindPolicy'
 import type { LLMRouterOption, ModelOption } from '@/types/entity/configuration'
 import { Conversation } from '@/types/entity/conversation'
+import toaster from '@/utils/toaster'
 
 import ChatPromptLlmSelector from '../ChatPromptLlmSelector'
 
 vi.hoisted(() => vi.resetModules())
+
+const CODEMINION = modelPresentation([{ type: AssistantType.CODEMINION }], true)
 
 const { mockChatsStore, mockAppInfoStore, mockProjectsStore, mockOverlayHide, mockTruncation } =
   vi.hoisted(() => {
@@ -86,6 +91,7 @@ vi.mock('@/hooks/useIsTruncated', () => ({
 vi.mock('@/utils/toaster', () => ({
   default: {
     success: vi.fn(),
+    info: vi.fn(),
   },
 }))
 
@@ -952,5 +958,97 @@ describe('ChatPromptLlmSelector — project filtering', () => {
     // The trigger should still show the selected model
     const trigger = screen.getByRole('button', { name: /GPT-4/ })
     expect(trigger).toBeInTheDocument()
+  })
+})
+
+describe('ChatPromptLlmSelector — CodeMinion chat', () => {
+  // The Default row is selected though the trigger shows the effective model
+  const expectDefaultRowSelected = () => {
+    const defaultRow = screen.getByRole('option', { name: 'Default' })
+    const pickedRow = screen.getByRole('option', { name: /Claude-2/ })
+    expect(defaultRow.querySelector('[data-testid="llm-option-check"]')!.className).not.toContain(
+      'invisible'
+    )
+    expect(pickedRow.querySelector('[data-testid="llm-option-check"]')!.className).toContain(
+      'invisible'
+    )
+  }
+
+  beforeEach(() => {
+    vi.clearAllMocks()
+    mockChatsStore.updateChat = vi.fn()
+    mockAppInfoStore.getLLMModels = vi.fn()
+    Element.prototype.scrollIntoView = vi.fn()
+  })
+
+  it('shows the effective model when no model was picked, and no Recommended label', () => {
+    mockChatsStore.currentChat = {
+      ...mockChat,
+      llmModel: null,
+      effectiveModel: 'claude-2',
+    } as unknown as Conversation
+    render(<ChatPromptLlmSelector presentation={CODEMINION} />)
+
+    expect(screen.getByRole('button', { name: 'Claude-2' })).toBeInTheDocument()
+    expect(screen.queryByText('Recommended')).not.toBeInTheDocument()
+    expectDefaultRowSelected()
+  })
+
+  it('shows the picked model over the effective one', () => {
+    mockChatsStore.currentChat = {
+      ...mockChat,
+      llmModel: 'gpt-3.5-turbo',
+      effectiveModel: 'claude-2',
+    } as unknown as Conversation
+    render(<ChatPromptLlmSelector presentation={CODEMINION} />)
+
+    expect(screen.getByRole('button', { name: 'GPT-3.5' })).toBeInTheDocument()
+  })
+
+  it('keeps the Recommended label in a regular chat', () => {
+    mockChatsStore.currentChat = {
+      ...mockChat,
+      effectiveModel: 'claude-2',
+    } as unknown as Conversation
+    render(<ChatPromptLlmSelector />)
+
+    expect(screen.getByText('Recommended')).toBeInTheDocument()
+  })
+
+  it('shows no effective model in a chat that mixes a CodeMinion with other assistants', () => {
+    mockChatsStore.currentChat = {
+      ...mockChat,
+      llmModel: null,
+      effectiveModel: 'claude-2',
+    } as unknown as Conversation
+    render(<ChatPromptLlmSelector />)
+
+    expect(screen.getByRole('button', { name: 'Default' })).toBeInTheDocument()
+  })
+
+  it('choosing Default clears the pick', () => {
+    mockChatsStore.currentChat = {
+      ...mockChat,
+      llmModel: 'gpt-3.5-turbo',
+      effectiveModel: 'gpt-3.5-turbo',
+    } as unknown as Conversation
+    render(<ChatPromptLlmSelector presentation={CODEMINION} />)
+
+    fireEvent.click(screen.getByRole('option', { name: 'Default' }))
+
+    expect(mockChatsStore.updateChat).toHaveBeenCalledWith('chat-123', { llmModel: null })
+  })
+
+  it('keeps an unavailable pick with no toast and names it by its raw id', () => {
+    mockChatsStore.currentChat = {
+      ...mockChat,
+      llmModel: 'hidden-model',
+      effectiveModel: 'claude-2',
+    } as unknown as Conversation
+    render(<ChatPromptLlmSelector presentation={CODEMINION} />)
+
+    expect(screen.getByRole('button', { name: 'hidden-model' })).toBeInTheDocument()
+    expect(mockChatsStore.updateChat).not.toHaveBeenCalled()
+    expect(toaster.info).not.toHaveBeenCalled()
   })
 })

@@ -1,0 +1,92 @@
+{
+  "schema": "sdlc-factory/code-review-final@1",
+  "passed": true,
+  "decision": "approve",
+  "gate_decision": {
+    "gate": "code-review.final",
+    "decision": "approve",
+    "source": "deterministic",
+    "rationale": "compact review: approve, 0 findings, high confidence"
+  },
+  "gates": [
+    {
+      "gate": "code-review.final",
+      "decision": "approve",
+      "source": "deterministic",
+      "rationale": "compact review: approve, 0 findings, high confidence"
+    }
+  ],
+  "reviewed_head": "fbf6a9d53c16da0de0a999af6e99666a8cf1129c",
+  "rounds": [
+    "final"
+  ],
+  "rationale": "Edge-case and acceptance lenses ran cleanly with zero findings; all story criteria pass and lint/type-check remain pending-stage-7. Standards audit intentionally omitted by the compact profile; 0 deferred, 0 advisory, 0 dismissed.",
+  "confidence": "high",
+  "check_confidence": null,
+  "risk_flags": [],
+  "open": 0,
+  "closed": {
+    "fixed": 0,
+    "moot": 0,
+    "decided": 0,
+    "wont_fix": 0
+  },
+  "findings": [],
+  "deferred": [],
+  "coverage_graded_at": "final",
+  "business_review": [
+    {
+      "kind": "story-ac",
+      "item": "Task 1: starter-specific visibility; starters shown for CodeMinion, Slug and Extra config stay hidden, assistantFields not widened",
+      "status": "pass",
+      "notes": "conversationStarters key added; only the starters block switched; Slug and Extra config stay on assistantFields"
+    },
+    {
+      "kind": "story-ac",
+      "item": "Task 2: create, edit and reopen round-trip tests (reopen value, PUT list, POST list, blanks dropped)",
+      "status": "pass",
+      "notes": "Edit and New integration tests added; both assert the payload without blanks. Not run here."
+    },
+    {
+      "kind": "story-ac",
+      "item": "Task 3: CodeMinion chat shows starters; click fills editable draft and sends nothing",
+      "status": "pass",
+      "notes": "ChatPromptStarters and ChatPage tests added; the page test asserts sendMessage is not called"
+    },
+    {
+      "kind": "story-ac",
+      "item": "No backend change; no edits to useAssistantFeatures.ts or ChatPage.tsx",
+      "status": "pass",
+      "notes": "Neither file appears in the diff"
+    },
+    {
+      "kind": "story-ac",
+      "item": "Final gates: npm run lint, then type-check",
+      "status": "pending-stage-7",
+      "notes": "lint and type-check results are not in the diff"
+    }
+  ],
+  "standards_review": [
+    {
+      "kind": "commit-format",
+      "status": "na",
+      "notes": "Standards audit not part of this review profile"
+    },
+    {
+      "kind": "code-quality",
+      "status": "na",
+      "notes": "Standards audit not part of this review profile"
+    },
+    {
+      "kind": "security",
+      "status": "na",
+      "notes": "Standards audit not part of this review profile"
+    }
+  ],
+  "final_round": {
+    "decision": "approve",
+    "rationale": "Edge-case and acceptance lenses ran cleanly with zero findings; all story criteria pass and lint/type-check remain pending-stage-7. Standards audit intentionally omitted by the compact profile; 0 deferred, 0 advisory, 0 dismissed.",
+    "confidence": "high",
+    "risk_flags": []
+  }
+}

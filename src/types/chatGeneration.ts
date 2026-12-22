@@ -83,7 +83,8 @@ export interface ChatRequest {
   text: string | null
   contentRaw: string
   file_names: string[]
-  llmModel: string | null
+  /** Absent: the server keeps its stored model; null: Default, picked in this tab */
+  llmModel?: string | null
   history: HistoryMessage[] | string
   historyIndex: number | null
   mcpServerSingleUsage: boolean

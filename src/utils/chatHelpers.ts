@@ -30,6 +30,7 @@ import type {
   ThoughtBackend,
 } from '@/types/entity/conversation'
 import { isCodeMinionMessage } from '@/utils/codeminionChat'
+import { readModelState } from '@/utils/codeminionChatContract'
 import { minionAssistantSupportsFiles } from '@/utils/minionAssistantSupportsFiles'
 import { getStopKind, getStopNodeName } from '@/utils/workflowStopPayload'
 
@@ -39,6 +40,7 @@ export const transformChatBEtoFE = (chatBE: ChatBackend): Conversation => {
     id: chatBE.id,
     name: chatBE.conversation_name,
     llmModel: chatBE.llm_model,
+    ...readModelState(chatBE),
     enableImageGeneration: chatBE.enable_image_generation,
     imageGenerationModel: chatBE.image_generation_model,
     isWorkflow: chatBE.is_workflow_conversation ?? chatBE.is_workflow ?? false,

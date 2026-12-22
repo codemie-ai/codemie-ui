@@ -16,6 +16,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 import { CHAT_POLL_INTERVAL_MS, MAX_CHAT_POLL_ATTEMPTS } from '@/constants/chats'
+import { FEATURE_FLAGS } from '@/constants/featureFlags'
 import {
   assistantRef,
   conversationState,
@@ -24,9 +25,14 @@ import {
   turnFrames,
 } from '@/store/__tests__/fixtures/conversationFeed'
 import { pausedHistoryItemBackend } from '@/store/__tests__/fixtures/toolCallResume.fixtures'
+import { appInfoStore } from '@/store/appInfo'
 import { chatGenerationStore } from '@/store/chatGeneration'
 import { conversationEventsStore } from '@/store/conversationEvents'
-import { createConversationStreamClient } from '@/store/conversationStream'
+import {
+  createConversationStreamClient,
+  cursorCovered,
+  pendingDecisionsStore,
+} from '@/store/conversationStream'
 import { responseReadyStore } from '@/store/responseReady'
 import api from '@/utils/api'
 import storage from '@/utils/storage'
@@ -62,6 +68,7 @@ vi.mock('@/store/user', () => ({ userStore: mockUserStore }))
 describe('pollIncompleteChat and stopChatGeneration', () => {
   beforeEach(() => {
     vi.clearAllMocks()
+    appInfoStore.isConfigFetched = true
     vi.useFakeTimers()
     chatsStore.chats = []
     chatsStore.openedChatsHistory = []
@@ -258,6 +265,8 @@ describe('pollIncompleteChat and stopChatGeneration', () => {
 
       const pending = chatsStore.getChat('chat-old', { onlyIfStillShown: true, saveAsRecent: true })
       chatsStore.currentChat = shownChat('chat-new')
+      // The read starts once the config is known
+      await vi.advanceTimersByTimeAsync(0)
       land()
 
       await expect(pending).resolves.toBeUndefined()
@@ -274,6 +283,8 @@ describe('pollIncompleteChat and stopChatGeneration', () => {
       const pending = chatsStore.getChat('chat-back', { onlyIfStillShown: true })
       chatsStore.currentChat = shownChat('chat-other')
       chatsStore.currentChat = shownChat('chat-back')
+      // The read starts once the config is known
+      await vi.advanceTimersByTimeAsync(0)
       land()
 
       await expect(pending).resolves.toMatchObject({ id: 'chat-back' })
@@ -285,6 +296,8 @@ describe('pollIncompleteChat and stopChatGeneration', () => {
       const land = pendingRead('chat-default')
 
       const pending = chatsStore.getChat('chat-default')
+      // The read starts once the config is known
+      await vi.advanceTimersByTimeAsync(0)
       land()
 
       await expect(pending).resolves.toMatchObject({ id: 'chat-default' })
@@ -954,13 +967,15 @@ describe('pollIncompleteChat and stopChatGeneration', () => {
       const shown = () => chatsStore.currentChat!.history.flat().at(-1)!
 
       /** Opens the chat live with the poll stopped, then runs poll attempts up to `attempts` */
-      const startPoll = async (attempts = 1) => {
+      const startPoll = async (attempts = 1, keepStream = false) => {
         const client = createEventsClient()
         client.state.mockResolvedValue(conversationState('running'))
         conversationEventsStore.setClient(client)
         vi.mocked(api.get).mockResolvedValueOnce(running as any)
         await chatsStore.getChat(CHAT)
         await vi.advanceTimersByTimeAsync(0)
+        // The held connect's silence timer is not a poll timer: these tests count the poll's own
+        if (!keepStream) conversationEventsStore.detach(CHAT)
         chatsStore.stopChatCompletionPoll(CHAT)
         vi.mocked(api.get).mockResolvedValue(running as any)
         chatsStore.pollIncompleteChat(CHAT, true)
@@ -1010,7 +1025,7 @@ describe('pollIncompleteChat and stopChatGeneration', () => {
       })
 
       it('is dropped when a frame lands while the body is read', async () => {
-        const land = await startPoll()
+        const land = await startPoll(1, true)
         conversationEventsStore._dispatch(
           CHAT,
           turnFrames(assistantRef('req-1'), 1, [frame({ generated_chunk: 'Hel' })])
@@ -1023,7 +1038,7 @@ describe('pollIncompleteChat and stopChatGeneration', () => {
       })
 
       it('is dropped when the stream detaches after a frame landed', async () => {
-        const land = await startPoll()
+        const land = await startPoll(1, true)
         conversationEventsStore._dispatch(
           CHAT,
           turnFrames(assistantRef('req-1'), 1, [frame({ generated_chunk: 'Hel' })])
@@ -1061,6 +1076,39 @@ describe('pollIncompleteChat and stopChatGeneration', () => {
         expect(shown().inProgress).toBe(false)
         expect(vi.getTimerCount()).toBe(0)
       })
+
+      it.each([
+        ['keeps the spinner while the stream holds a cursor', 'carriesTurns', true, true],
+        ['keeps the spinner while a connected stream holds a cursor', 'isConnected', true, true],
+        [
+          'clears the spinner when a disconnected stream backs nothing',
+          'isConnected',
+          false,
+          false,
+        ],
+      ] as const)(
+        '%s after a drop at the last attempt',
+        async (_name, method, backs, inProgress) => {
+          const land = await startPoll(MAX_CHAT_POLL_ATTEMPTS)
+          conversationEventsStore._dispatch(
+            CHAT,
+            turnFrames(assistantRef('req-1'), 1, [frame({ generated_chunk: 'Hel' })])
+          )
+          conversationEventsStore.detach(CHAT)
+          const cursor = vi
+            .spyOn(conversationEventsStore, 'lastEventId')
+            .mockReturnValue('cursor-1')
+          const spied = vi.spyOn(conversationEventsStore, method).mockReturnValue(backs)
+
+          await land(running.json ? await running.json() : undefined)
+          cursor.mockRestore()
+          spied.mockRestore()
+
+          expect(shown().inProgress).toBe(inProgress)
+          // A kept spinner leaves no poll timer behind
+          if (inProgress) expect(vi.getTimerCount()).toBe(0)
+        }
+      )
 
       describe('a poll chain against Stop, delete and reopen', () => {
         /** What Stop does to the shown reply */
@@ -1199,7 +1247,7 @@ describe('pollIncompleteChat and stopChatGeneration', () => {
       conversationEventsStore._dispatch(CHAT, conversationState('running'))
       vi.mocked(api.get).mockResolvedValueOnce(running as any)
 
-      await vi.runOnlyPendingTimersAsync()
+      await vi.advanceTimersByTimeAsync(CHAT_POLL_INTERVAL_MS)
 
       expect(chatGets()).toBe(3)
     })
@@ -1226,12 +1274,25 @@ describe('history reads that stall after the headers (AC7)', () => {
   }
   const chatGets = () =>
     vi.mocked(api.get).mock.calls.filter(([url]) => url === `v1/conversations/${CHAT}`).length
+  const liveBody = (extra: Record<string, unknown> = {}, assistantType = 'codeminion') => ({
+    json: () =>
+      Promise.resolve({
+        id: CHAT,
+        conversation_name: 'Live',
+        is_workflow_conversation: false,
+        assistant_data: [{ assistant_id: 'a1', assistant_type: assistantType }],
+        history: [{ historyIndex: 0, message: 'Hi', date: '2026-12-07T12:00:00Z' }],
+        ...extra,
+      }),
+  })
 
   beforeEach(() => {
     vi.clearAllMocks()
     vi.mocked(api.get).mockReset()
     vi.useFakeTimers()
     vi.spyOn(console, 'error').mockImplementation(() => undefined)
+    appInfoStore.configs = [{ id: FEATURE_FLAGS.CODEMINIONS, settings: { enabled: true } }] as never
+    appInfoStore.isConfigFetched = true
     chatsStore.chats = []
     chatsStore.openedChatsHistory = []
     chatsStore.currentChat = null
@@ -1253,6 +1314,278 @@ describe('history reads that stall after the headers (AC7)', () => {
 
     expect(await outcome).toBe(`History read timed out after ${STALL_MS} ms`)
     expect(vi.mocked(api.get).mock.calls[0][1]).toEqual({ signal: expect.any(AbortSignal) })
+  })
+
+  it('getChat hands the live cursor and approvals to refreshState, and none when absent', async () => {
+    const refresh = vi.spyOn(conversationEventsStore, 'refreshState').mockResolvedValue(undefined)
+    const decisions = [{ id: 'd1' }]
+    const wrapped = decisions.map((item) => ({ type: 'decision', item }))
+    vi.mocked(api.get).mockResolvedValue(
+      liveBody({ live: { cursor: 'c-1', decisions: wrapped } }) as any
+    )
+
+    await chatsStore.getChat(CHAT)
+    expect(refresh).toHaveBeenLastCalledWith(expect.anything(), {
+      cursor: 'c-1',
+      approvals: decisions,
+    })
+
+    chatsStore.currentChat = null
+    chatsStore.openedChatsHistory = []
+    vi.mocked(api.get).mockResolvedValue(liveBody() as any)
+    await chatsStore.getChat(CHAT)
+    expect(refresh).toHaveBeenLastCalledWith(expect.anything(), undefined)
+    refresh.mockRestore()
+  })
+
+  it('getChat seeds no cursor when the cached in-progress transcript was kept, but keeps the approvals', async () => {
+    const refresh = vi.spyOn(conversationEventsStore, 'refreshState').mockResolvedValue(undefined)
+    const decisions = [{ id: 'd1' }]
+    chatsStore.openedChatsHistory = [
+      {
+        id: CHAT,
+        history: [[{ inProgress: true, response: 'partial' }]],
+        assistantData: [{ id: 'a1', type: 'codeminion' }],
+      },
+    ] as any
+    vi.mocked(api.get).mockResolvedValueOnce(
+      liveBody({
+        live: { cursor: 'c-1', decisions: decisions.map((item) => ({ type: 'decision', item })) },
+      }) as any
+    )
+
+    await chatsStore.getChat(CHAT)
+
+    expect(refresh).toHaveBeenLastCalledWith(expect.anything(), {
+      cursor: null,
+      approvals: decisions,
+    })
+    refresh.mockRestore()
+  })
+
+  it('a cached regular chat and a poll are read without include_live, and a response without live seeds nothing', async () => {
+    const refresh = vi.spyOn(conversationEventsStore, 'refreshState').mockResolvedValue(undefined)
+    chatsStore.openedChatsHistory = [
+      { id: CHAT, history: [], assistantData: [{ id: 'a1', type: 'regular' }] },
+    ] as any
+    vi.mocked(api.get).mockResolvedValueOnce(liveBody({}, 'regular') as any)
+
+    await chatsStore.getChat(CHAT)
+
+    expect(vi.mocked(api.get).mock.calls[0][1]).toEqual({ signal: expect.any(AbortSignal) })
+    expect(refresh).toHaveBeenLastCalledWith(expect.anything(), undefined)
+    refresh.mockRestore()
+
+    vi.mocked(api.get).mockClear()
+    vi.mocked(api.get).mockResolvedValue(finished as any)
+    chatsStore.currentChat = { id: CHAT, history: [[{ inProgress: true }]] } as any
+    chatsStore.pollIncompleteChat(CHAT, true)
+    await vi.advanceTimersByTimeAsync(1)
+
+    expect(vi.mocked(api.get).mock.calls[0][1]).toEqual({ signal: expect.any(AbortSignal) })
+  })
+
+  describe('a seeded cursor backs the transcript only while the stream is live (AR-6)', () => {
+    const openChat = () =>
+      ({ id: CHAT, history: [[{ inProgress: true, message: 'cached' }]] } as any)
+    const answered = {
+      json: () =>
+        Promise.resolve({
+          id: CHAT,
+          conversation_name: 'Answered',
+          is_workflow_conversation: false,
+          history: [
+            { historyIndex: 0, message: 'Hi', date: '2026-12-07T12:00:00Z' },
+            { historyIndex: 0, message: 'Done', assistantId: 'a1', date: '2026-12-07T12:00:01Z' },
+          ],
+        }),
+    }
+    const shownMessage = () => chatsStore.currentChat!.history[0][0].message
+    const downStream = async () => {
+      chatsStore.currentChat = openChat()
+      const client = createEventsClient()
+      client.events.mockRejectedValue(Object.assign(new Error('Bad gateway'), { status: 502 }))
+      conversationEventsStore.setClient(client)
+      conversationEventsStore.attach(chatsStore.currentChat!, 'c-1')
+      await vi.advanceTimersByTimeAsync(0)
+    }
+
+    afterEach(() => {
+      conversationEventsStore.detach(CHAT)
+      conversationEventsStore.setClient(createConversationStreamClient())
+      vi.mocked(api.get).mockReset()
+    })
+
+    it('replaces an incomplete chat when the events stream answers 502 and no frame landed', async () => {
+      await downStream()
+      expect(conversationEventsStore.lastEventId(CHAT)).toBe('c-1')
+      expect(conversationEventsStore.isConnected(CHAT)).toBe(false)
+      vi.mocked(api.get).mockResolvedValue(finished as any)
+
+      chatsStore.pollIncompleteChat(CHAT)
+      await vi.advanceTimersByTimeAsync(CHAT_POLL_INTERVAL_MS)
+
+      expect(api.get).toHaveBeenCalledTimes(1)
+      expect(shownMessage()).not.toBe('cached')
+    })
+
+    it('reads the state once when the poll finds the turn finished and the stream cannot be reached (B1)', async () => {
+      await downStream()
+      const settle = vi.spyOn(conversationEventsStore, 'settleState').mockResolvedValue(undefined)
+      vi.mocked(api.get).mockResolvedValue(answered as any)
+
+      chatsStore.pollIncompleteChat(CHAT)
+      await vi.advanceTimersByTimeAsync(CHAT_POLL_INTERVAL_MS)
+
+      expect(settle).toHaveBeenCalledTimes(1)
+      expect(settle).toHaveBeenCalledWith(expect.objectContaining({ id: CHAT }))
+      settle.mockRestore()
+    })
+
+    it('reads no state when the poll finishes a chat that has no events listener', async () => {
+      chatsStore.currentChat = openChat()
+      const settle = vi.spyOn(conversationEventsStore, 'settleState').mockResolvedValue(undefined)
+      vi.mocked(api.get).mockResolvedValue(answered as any)
+
+      chatsStore.pollIncompleteChat(CHAT)
+      await vi.advanceTimersByTimeAsync(CHAT_POLL_INTERVAL_MS)
+
+      expect(settle).not.toHaveBeenCalled()
+      settle.mockRestore()
+    })
+
+    it('leaves the transcript while the events stream is connected', async () => {
+      chatsStore.currentChat = openChat()
+      const client = createEventsClient()
+      client.events.mockResolvedValue(new Response(new ReadableStream()))
+      conversationEventsStore.setClient(client)
+      conversationEventsStore.attach(chatsStore.currentChat!, 'c-1')
+      await vi.advanceTimersByTimeAsync(0)
+      expect(conversationEventsStore.isConnected(CHAT)).toBe(true)
+      vi.mocked(api.get).mockResolvedValue(finished as any)
+
+      chatsStore.pollIncompleteChat(CHAT)
+      await vi.advanceTimersByTimeAsync(CHAT_POLL_INTERVAL_MS)
+
+      expect(api.get).not.toHaveBeenCalled()
+      expect(shownMessage()).toBe('cached')
+    })
+
+    describe('a poll install re-seeds the stream from the snapshot', () => {
+      const runningBody = (extra: Record<string, unknown>, assistantType: string) => ({
+        json: () =>
+          Promise.resolve({
+            id: CHAT,
+            conversation_name: 'Running',
+            is_workflow_conversation: false,
+            assistant_data: [{ assistant_id: 'a1', assistant_type: assistantType }],
+            history: [
+              { historyIndex: 0, message: 'Hi', date: '2026-12-07T12:00:00Z' },
+              {
+                historyIndex: 0,
+                message: 'Working',
+                assistantId: 'a1',
+                date: '2026-12-07T12:00:01Z',
+                in_progress: true,
+              },
+            ],
+            ...extra,
+          }),
+      })
+      const decisionItem = { item_id: 'd1', requested_by: { kind: 'tool', id: 's', name: 'S' } }
+
+      it.each([
+        [
+          'a live body',
+          'codeminion',
+          { live: { cursor: 'c-seed', decisions: [{ type: 'decision', item: decisionItem }] } },
+          true,
+          true,
+          null,
+        ],
+        ['a regular body', 'regular', {}, false, false, null],
+        [
+          'a live body at the cursor the stream already holds',
+          'codeminion',
+          { live: { cursor: 'c-seed', decisions: [] } },
+          true,
+          false,
+          'c-seed',
+        ],
+      ])('%s', async (_name, assistantType, extra, live, reseeded, ownCursor) => {
+        chatsStore.currentChat = {
+          ...openChat(),
+          assistantData: [{ id: 'a1', type: assistantType }],
+        } as any
+        chatsStore.openedChatsHistory = [chatsStore.currentChat!]
+        const client = createEventsClient()
+        // A stream seeded from its own cursor is still connecting: its connect has not answered
+        if (!ownCursor) client.events.mockResolvedValue(new Response(new ReadableStream()))
+        client.state.mockResolvedValue(conversationState('running'))
+        conversationEventsStore.setClient(client)
+        // A stream with no cursor of its own: the poll is not held
+        conversationEventsStore.attach(chatsStore.currentChat!, ownCursor ?? undefined)
+        await vi.advanceTimersByTimeAsync(0)
+        expect(conversationEventsStore.isConnected(CHAT)).toBe(!ownCursor)
+        vi.mocked(api.get).mockResolvedValue(runningBody(extra, assistantType) as any)
+        const detach = vi.spyOn(conversationEventsStore, 'detach')
+
+        chatsStore.pollIncompleteChat(CHAT)
+        await vi.advanceTimersByTimeAsync(CHAT_POLL_INTERVAL_MS)
+
+        expect(api.get).toHaveBeenCalledTimes(1)
+        if (live) {
+          expect(vi.mocked(api.get).mock.calls[0][1]).toMatchObject({
+            params: { include_live: true },
+          })
+        }
+        if (reseeded) {
+          expect(client.state).toHaveBeenCalledTimes(1)
+          expect(client.events).toHaveBeenCalledTimes(2)
+          expect((client.events.mock.calls[1] as unknown[])[1]).toBe('c-seed')
+          expect(pendingDecisionsStore.list(CHAT).map((item) => item.item_id)).toEqual(['d1'])
+          chatsStore.currentChat!.history.flat().forEach((entry) => {
+            expect(cursorCovered.has(CHAT, entry)).toBe(true)
+          })
+        } else {
+          if (!live) {
+            expect(vi.mocked(api.get).mock.calls[0][1]).toEqual({ signal: expect.any(AbortSignal) })
+          }
+          expect(detach).not.toHaveBeenCalled()
+          expect(client.state).not.toHaveBeenCalled()
+          expect(client.events).toHaveBeenCalledTimes(1)
+        }
+        detach.mockRestore()
+      })
+    })
+
+    it('leaves the transcript once a frame landed, though the stream is down again', async () => {
+      await downStream()
+      conversationEventsStore.noteTurnCarried(CHAT)
+      vi.mocked(api.get).mockResolvedValue(finished as any)
+
+      chatsStore.pollIncompleteChat(CHAT)
+      await vi.advanceTimersByTimeAsync(CHAT_POLL_INTERVAL_MS)
+
+      expect(api.get).not.toHaveBeenCalled()
+      expect(shownMessage()).toBe('cached')
+    })
+  })
+
+  it('a poll snapshot read while a frame lands is dropped, never installed behind it', async () => {
+    chatsStore.currentChat = {
+      id: CHAT,
+      history: [[{ inProgress: true, message: 'cached' }]],
+    } as any
+    vi.mocked(api.get).mockImplementation(async () => {
+      conversationEventsStore.noteTurnCarried(CHAT)
+      return finished as any
+    })
+
+    chatsStore.pollIncompleteChat(CHAT)
+    await vi.advanceTimersByTimeAsync(CHAT_POLL_INTERVAL_MS)
+
+    expect(chatsStore.currentChat!.history[0][0].message).toBe('cached')
   })
 
   it('a poll whose body stalls retries through the backoff', async () => {

@@ -15,7 +15,7 @@
 
 import { render, screen, waitFor } from '@testing-library/react'
 import userEvent, { UserEvent } from '@testing-library/user-event'
-import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 import { ABSENT_VALUE_MARKER } from '@/constants'
 import { conversationStateStore } from '@/store/conversationState'
@@ -212,6 +212,10 @@ const FLAG_ON = [{ id: 'features:codeminions', settings: { enabled: true } }] as
 const RUNNING = { reply: 'running', can_stop: true, input: 'message', sources: {} }
 
 describe('ChatHeader', () => {
+  afterEach(() => {
+    mockAppInfoStore.configs = []
+  })
+
   it('shows no CodeMinion status badge in a plain assistant chat', () => {
     mockChatsStore.currentChat = mockSingleAssistantChat
 
@@ -268,6 +272,28 @@ describe('ChatHeader', () => {
   })
 
   let user: UserEvent
+
+  it('words Clear for the agent session in a chat started with a CodeMinion', async () => {
+    mockAppInfoStore.configs = FLAG_ON
+    mockChatsStore.currentChat = mockCodeMinionChat
+    const clicker = userEvent.setup()
+
+    render(<ChatHeader />)
+    await clicker.click(screen.getByRole('button', { name: 'Clear Chat' }))
+
+    expect(screen.getByText(/new agent session/i)).toBeInTheDocument()
+  })
+
+  it('words Clear as for a regular chat when the chat started with an assistant and a CodeMinion joined', async () => {
+    mockAppInfoStore.configs = FLAG_ON
+    mockChatsStore.currentChat = mockMixedChat
+    const clicker = userEvent.setup()
+
+    render(<ChatHeader />)
+    await clicker.click(screen.getByRole('button', { name: 'Clear Chat' }))
+
+    expect(screen.queryByText(/new agent session/i)).not.toBeInTheDocument()
+  })
 
   beforeEach(() => {
     user = userEvent.setup()

@@ -546,6 +546,33 @@ describe('EditAssistantPage - Integration', () => {
       await screen.findByRole('group', { name: 'Repositories' })
     }
 
+    it('codeminion edit reopens saved starters and PUTs the edited list without blanks', async () => {
+      mockAPI('PUT', 'v1/assistants/asst-123', { message: 'Updated' })
+      await openCodeminion()
+      mockAPI('GET', 'v1/assistants/id/asst-123', {
+        ...codeminionFixture(),
+        conversation_starters: ['Fix the build'],
+      })
+      cleanup()
+      renderPage('/assistants/asst-123/edit')
+      await screen.findByRole('group', { name: 'Repositories' })
+
+      expect(screen.getByRole('textbox', { name: 'Conversation starter 1' })).toHaveValue(
+        'Fix the build'
+      )
+
+      await userEvent.click(screen.getByRole('button', { name: 'Add conversation starter' }))
+      await userEvent.click(screen.getByRole('button', { name: 'Add conversation starter' }))
+      await userEvent.type(
+        screen.getByRole('textbox', { name: 'Conversation starter 2' }),
+        'Add tests'
+      )
+      await userEvent.click(screen.getByRole('button', { name: 'Save' }))
+
+      await waitFor(() => expect(putBody()).toBeDefined())
+      expect(putBody().conversation_starters).toEqual(['Fix the build', 'Add tests'])
+    })
+
     it('codeminion edit shows no Refine with AI button in the header', async () => {
       await openCodeminion()
 

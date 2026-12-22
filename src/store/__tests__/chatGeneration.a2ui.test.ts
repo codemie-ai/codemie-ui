@@ -34,7 +34,12 @@ const mockChatsStore = {
   openedChatsHistory: [] as Conversation[],
   updateChatListItem: vi.fn(),
   updateChat: vi.fn(),
+  awaitPendingSave: vi.fn(),
+  isModelPickedHere: vi.fn(() => false),
+  markModelPickedHere: vi.fn(),
+  clearModelPickedHere: vi.fn(),
   getChat: vi.fn(),
+  takeServerHistory: vi.fn(),
   findChat: vi.fn(),
   getConversationName: vi.fn(),
   refreshWorkflowExecutionIds: vi.fn(),
@@ -434,5 +439,40 @@ describe('a2ui optimistic rollback on error', () => {
     expect(mockChatsStore.currentChat.history).toHaveLength(1)
     expect(mockChatsStore.currentChat.history[0][0]).toBe(formTurn)
     expect(mockToasterError).toHaveBeenCalled()
+  })
+
+  it('a stale a2ui answer detaches the stream, then takes the server history instead of a plain reload', async () => {
+    const { chatGenerationStore } = await import('@/store/chatGeneration')
+    const { conversationEventsStore } = await import('@/store/conversationStream')
+    const detach = vi.spyOn(conversationEventsStore, 'detach').mockImplementation(() => undefined)
+    mockChatsStore.takeServerHistory.mockResolvedValue(undefined)
+    const chip = createHistoryItem({
+      role: 'User',
+      request: 'name: Ada',
+      a2uiAction: {
+        version: A2UI_PROTOCOL_VERSION,
+        action: { name: 'approve', surfaceId: 's1' },
+      },
+      inProgress: true,
+    })
+    const chat = { id: 'chat-1', history: [[chip]] } as unknown as Conversation
+    mockChatsStore.currentChat = chat
+
+    await chatGenerationStore._handleRequestError(
+      chip,
+      {
+        status: 409,
+        error: { message: 'Reset.', details: { reason: 'stale_after_reset' } },
+      },
+      new Date(),
+      chat
+    )
+
+    expect(detach).toHaveBeenCalledWith('chat-1')
+    expect(mockChatsStore.takeServerHistory).toHaveBeenCalledWith('chat-1')
+    expect(mockChatsStore.getChat).not.toHaveBeenCalled()
+    expect(detach.mock.invocationCallOrder[0]).toBeLessThan(
+      mockChatsStore.takeServerHistory.mock.invocationCallOrder[0]
+    )
   })
 })

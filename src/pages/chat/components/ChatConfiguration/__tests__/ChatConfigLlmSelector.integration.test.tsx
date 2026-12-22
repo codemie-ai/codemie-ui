@@ -79,6 +79,7 @@ describe('ChatConfigLlmSelector model availability', () => {
       },
     })
     appInfoStore.configs = [{ id: 'idpProvider', settings: { value: 'local' } }]
+    appInfoStore.isConfigFetched = true
     appInfoStore.llmModels = []
     appInfoStore.llmRouters = []
     appInfoStore.projectLlmModels = {}

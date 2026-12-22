@@ -79,6 +79,15 @@ describe('ExportConversationPopup', () => {
     await waitFor(() => expect(mockChatsStore.exportChat).toHaveBeenCalledWith('pdf', false))
   })
 
+  it('whole-chat export passes exactly the format and the tool-outputs flag, once', async () => {
+    render(<ExportConversationPopup isVisible={true} onHide={mockOnHide} />)
+    await userEvent.click(screen.getByRole('radio', { name: 'DOCX' }))
+    await userEvent.click(screen.getByRole('button', { name: 'Export' }))
+
+    await waitFor(() => expect(mockChatsStore.exportChat).toHaveBeenCalledTimes(1))
+    expect(mockChatsStore.exportChat.mock.calls[0]).toEqual(['docx', false])
+  })
+
   it('exports JSON without the tool-outputs flag even though the checkbox displays as checked', async () => {
     render(<ExportConversationPopup isVisible={true} onHide={mockOnHide} />)
     await userEvent.click(screen.getByRole('button', { name: 'Export' }))

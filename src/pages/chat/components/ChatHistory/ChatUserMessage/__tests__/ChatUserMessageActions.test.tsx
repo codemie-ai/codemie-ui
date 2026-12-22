@@ -13,11 +13,12 @@
 // limitations under the License.
 //
 
-import { render, screen } from '@testing-library/react'
+import { fireEvent, render, screen } from '@testing-library/react'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
 import { chatsStore } from '@/store/chats'
 import { ChatMessage } from '@/types/entity/conversation'
+import { copyRichTextToClipboard, copyToClipboard } from '@/utils/utils'
 
 import ChatUserMessageActions from '../ChatUserMessageActions'
 
@@ -26,16 +27,26 @@ vi.mock('@/store/chats', async () => {
   return { chatsStore: proxy({ currentChat: null as unknown }) }
 })
 
+vi.mock('@/utils/utils', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('@/utils/utils')>()),
+  copyToClipboard: vi.fn(),
+  copyRichTextToClipboard: vi.fn(),
+}))
+
 vi.mock('@/store/chatGeneration', () => ({
   chatGenerationStore: { deleteChatMessage: vi.fn() },
 }))
 
-const renderActions = (message: Partial<ChatMessage> = {}) =>
+const renderActions = (
+  message: Partial<ChatMessage> = {},
+  requestRaw: string | undefined = undefined
+) =>
   render(
     <ChatUserMessageActions
       message={message as ChatMessage}
       isEditing={false}
       request="hello"
+      requestRaw={requestRaw}
       historyIndex={0}
       onCancelEditing={vi.fn()}
       onConfirmEditing={vi.fn()}
@@ -54,6 +65,7 @@ const setAssistantType = (type: string) => {
 
 describe('ChatUserMessageActions', () => {
   beforeEach(() => {
+    vi.clearAllMocks()
     ;(chatsStore as { currentChat: unknown }).currentChat = null
   })
 
@@ -95,5 +107,27 @@ describe('ChatUserMessageActions', () => {
     expect(screen.queryByRole('button', { name: 'Edit message' })).toBeNull()
     expect(screen.queryByRole('button', { name: 'Resend message' })).toBeNull()
     expect(screen.queryByRole('button', { name: 'Delete message' })).toBeNull()
+  })
+
+  it('copies the displayed formatting of a prompt, sanitized, with the plain text beside it', () => {
+    renderActions({}, '<p><strong>hello</strong><img src=x onerror=alert(1)></p>')
+
+    fireEvent.click(screen.getByRole('button', { name: 'Copy message' }))
+
+    expect(copyRichTextToClipboard).toHaveBeenCalledWith(
+      '<p><strong>hello</strong><img src="x"></p>',
+      'hello',
+      'Message copied to clipboard'
+    )
+    expect(copyToClipboard).not.toHaveBeenCalled()
+  })
+
+  it('copies a prompt without rich content as plain text', () => {
+    renderActions()
+
+    fireEvent.click(screen.getByRole('button', { name: 'Copy message' }))
+
+    expect(copyToClipboard).toHaveBeenCalledWith('hello', 'Message copied to clipboard')
+    expect(copyRichTextToClipboard).not.toHaveBeenCalled()
   })
 })

@@ -74,7 +74,7 @@ const renderSection = (type?: string) => {
 const onboarding = (name: string) => document.querySelector(`[data-onboarding="${name}"]`)
 
 describe('AssistantSetupSection', () => {
-  it('codeminion shows only its fields', () => {
+  it('codeminion shows only its fields and the conversation starters', () => {
     renderSection('codeminion')
 
     expect(screen.getByPlaceholderText('https://example.com/logo.jpg')).toBeInTheDocument()
@@ -89,7 +89,7 @@ describe('AssistantSetupSection', () => {
     expect(screen.queryByText('LLM model')).not.toBeInTheDocument()
 
     expect(screen.queryByLabelText('Slug')).not.toBeInTheDocument()
-    expect(onboarding('assistant-conversation-starters-field')).not.toBeInTheDocument()
+    expect(onboarding('assistant-conversation-starters-field')).toBeInTheDocument()
     expect(onboarding('assistant-extra-config-accordion')).not.toBeInTheDocument()
     expect(screen.queryByPlaceholderText('30000')).not.toBeInTheDocument()
   })

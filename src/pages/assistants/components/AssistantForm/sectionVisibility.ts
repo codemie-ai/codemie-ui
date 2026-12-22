@@ -19,6 +19,8 @@ import type { AssistantFeatures } from '@/pages/chat/hooks/useAssistantFeatures'
 export const getSectionVisibility = (features: AssistantFeatures) => ({
   /** Slug, conversation starters and the Extra configuration accordion */
   assistantFields: features.assistantConfig,
+  /** Conversation starters alone: a CodeMinion shows them though `assistantConfig` hides Slug and Extra configuration */
+  conversationStarters: features.assistantConfig || features.codeminionConfig,
   /** The model next to the CodeMinion's agent instead of inside Extra configuration */
   modelInline: features.codeminionConfig,
   interactiveFeatures: features.assistantConfig,

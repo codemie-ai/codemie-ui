@@ -97,6 +97,11 @@ const acceptsRetry = (
   return hasInput && !isChatRetrying && !chat.history.flat().some((item) => item.inProgress)
 }
 
+// A shared page is read-only: it never asks its viewer to sign in
+const holdsAuthPrompt = (prompt: ChatAuthPrompt, isSharedPage: boolean): boolean =>
+  !isSharedPage &&
+  Boolean(prompt.mcpRows?.length || prompt.gitlab || prompt.jira || prompt.confluence)
+
 const ChatAiMessage: FC<ChatAiMessageProps> = ({
   indexes,
   message,
@@ -324,9 +329,7 @@ const ChatAiMessage: FC<ChatAiMessageProps> = ({
     jira: message.jiraAuthPrompt ?? undefined,
     confluence: message.confluenceAuthPrompt ?? undefined,
   }
-  const hasAuthPrompt = Boolean(
-    authPrompt.mcpRows?.length || authPrompt.gitlab || authPrompt.jira || authPrompt.confluence
-  )
+  const hasAuthPrompt = holdsAuthPrompt(authPrompt, !!isSharedPage)
   const stopNote = (() => {
     if (message.supersededExecutionTurn) return null
     if (!isResumableStop(message.executionStatus, message.stopKind)) return null
@@ -365,6 +368,7 @@ const ChatAiMessage: FC<ChatAiMessageProps> = ({
   // The chat's latest entry waits on the user while it holds the open CodeMinion question's card
   const { byChat: stateByChat } = useSnapshot(conversationStateStore)
   const openQuestion =
+    !isSharedPage &&
     isLastHistoryItem &&
     !!currentChat &&
     !!openQuestionTarget(currentChat, stateByChat[currentChat.id])
@@ -499,7 +503,7 @@ const ChatAiMessage: FC<ChatAiMessageProps> = ({
             data-testid="chat-stop-note"
           >
             {stopNote}
-            {message.stopKind === 'mcp' && (
+            {message.stopKind === 'mcp' && !isSharedPage && (
               <Button
                 type={ButtonType.SECONDARY}
                 size={ButtonSize.SMALL}

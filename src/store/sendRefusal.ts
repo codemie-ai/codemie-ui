@@ -16,7 +16,11 @@
 import { proxy } from 'valtio'
 
 import type { Conversation } from '@/types/entity/conversation'
-import { workspaceErrorDetails } from '@/utils/workspaceErrorDetails'
+import {
+  STALE_AFTER_RESET,
+  typedRefusal,
+  workspaceErrorDetails,
+} from '@/utils/workspaceErrorDetails'
 
 /** A refused send: the inline message under the prompt, and the text and file ids to put back into it */
 export interface SendRefusal {
@@ -69,6 +73,9 @@ const UNPROCESSABLE_STATUS = 422
 
 /** The listed refusal text of a rejected send, or null when the error is not a listed refusal */
 export const sendRefusalText = (error: any): string | null => {
+  const typed = typedRefusal(error)
+  // A stale tab reloads the chat instead of keeping its turn, so it is no inline refusal
+  if (typed && typed.code !== STALE_AFTER_RESET) return typed.text
   const details = workspaceErrorDetails(error, UNPROCESSABLE_STATUS)
   if (!details) return null
   const { reason } = details

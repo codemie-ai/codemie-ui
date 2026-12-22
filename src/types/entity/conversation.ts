@@ -19,7 +19,11 @@
 import type { A2uiActionEnvelope, A2uiDataModel, A2uiEnvelope } from '@/a2ui/types'
 import type { ImportSourceKind } from '@/constants/chatImportSources'
 import type { UserAbility } from '@/types//common'
-import type { FrameOrigin } from '@/types/entity/conversationStream'
+import type {
+  ConversationState,
+  DecisionItem,
+  FrameOrigin,
+} from '@/types/entity/conversationStream'
 import type { MCPAuthGateServer } from '@/types/entity/mcpAuth'
 import type { WorkflowExecutionStatus } from '@/types/entity/workflow'
 import type { ConfluenceConnectRequired } from '@/utils/confluenceAuth'
@@ -259,6 +263,8 @@ export interface Conversation {
   id: string
   name?: string
   llmModel?: string | null
+  /** The model the chat actually runs on, set by the backend; display only, never sent */
+  effectiveModel?: string | null
   enableImageGeneration?: boolean | null
   imageGenerationModel?: string | null
   folder?: string
@@ -387,6 +393,7 @@ export interface ChatBackend {
   id: string
   conversation_name: string
   llm_model?: string
+  effective_model?: string | null
   enable_image_generation?: boolean | null
   image_generation_model?: string | null
   folder?: string
@@ -401,6 +408,12 @@ export interface ChatBackend {
   import_source?: string | null
   tool_call_policy?: string | null
   project?: string | null
+  /** Sent only on a history read with `include_live`, and only for a chat that has a live feed */
+  live?: {
+    cursor?: string | null
+    decisions?: DecisionItem[]
+    state?: ConversationState
+  } | null
 }
 
 export interface StreamChunk {

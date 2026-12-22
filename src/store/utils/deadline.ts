@@ -38,3 +38,6 @@ export const withDeadline = <T>(
       .finally(() => clearTimeout(timer))
   })
 }
+
+/** A history read (headers and body), or the wait for the config before one, that takes longer rejects, so a stall cannot hold a chat */
+export const HISTORY_READ_TIMEOUT_MS = 30_000

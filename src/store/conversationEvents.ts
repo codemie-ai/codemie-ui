@@ -27,10 +27,12 @@ import toaster from '@/utils/toaster'
 import { refreshWorkspaceFor } from './agentWorkspace'
 import { chatGenerationStore, closeProcessSteps } from './chatGeneration'
 import { chatsStore } from './chats'
+import { codeMinionsEnabledNow } from './codeMinionsFlag'
 import { appliedFrames, conversationPlacement } from './conversationPlacement'
 import { conversationStateStore } from './conversationState'
 import {
   conversationEventsStore,
+  cursorCovered,
   isLive,
   keptEntries,
   sendEnded,
@@ -38,6 +40,7 @@ import {
   stopPhase,
 } from './conversationStream'
 import { clearOldRuntimeLock } from './oldRuntimeLock'
+import { resetEpoch } from './resetEpoch'
 import { DeadlineError } from './utils/deadline'
 
 /**
@@ -61,6 +64,7 @@ const isAtRest = (state: ConversationState): boolean =>
 const applyConversationState = (chat: Conversation, state: ConversationState) => {
   const previousKind = codeminionLifecycle(conversationStateStore.get(chat.id))?.kind
   conversationStateStore.apply(chat.id, state)
+  if (codeMinionsEnabledNow()) resetEpoch.observeState(chat.id, state.reset_epoch)
   // Only a recovered session ends the old-runtime refusal the workspace may have set for this chat
   const kind = codeminionLifecycle(state)?.kind
   if (kind === 'recovered' && previousKind !== 'recovered') clearOldRuntimeLock(chat.id)
@@ -212,7 +216,9 @@ const applyTurnFrames = (chat: Conversation, item: TurnFramesItem) => {
 
   const placed = conversationPlacement.place(chat.id, ref, (entry) => {
     if (!seen.has(entry)) {
-      if (conversationPlacement.wasAppended(entry)) clearEntry(entry)
+      if (conversationPlacement.wasAppended(entry) && !cursorCovered.has(chat.id, entry)) {
+        clearEntry(entry)
+      }
       setLive(entry)
     }
     seen.add(entry)
@@ -223,7 +229,7 @@ const applyTurnFrames = (chat: Conversation, item: TurnFramesItem) => {
 
   if (entry !== loaded) setLive(entry)
   else if (!seen.has(entry) && isOpenTurn(entry)) {
-    if (!isFedWithIds(entry)) clearEntry(entry)
+    if (!isFedWithIds(entry) && !cursorCovered.has(chat.id, entry)) clearEntry(entry)
     setLive(entry)
   }
   seen.add(entry)
@@ -277,6 +283,9 @@ conversationEventsStore.setHandlers({
    * Not while a send or decide stream of this tab feeds the chat, nor for a workflow chat.
    */
   ownedLocally: (chatId) => Boolean(chatGenerationStore.chatAbortControllers[chatId]),
+
+  isTranscriptFollowed: (chatId) =>
+    conversationEventsStore.carriesTurns(chatId) || conversationEventsStore.ownedLocally(chatId),
 
   reconcile: (chat) => {
     const shown = isShown(chat.id) ? chatsStore.currentChat : null

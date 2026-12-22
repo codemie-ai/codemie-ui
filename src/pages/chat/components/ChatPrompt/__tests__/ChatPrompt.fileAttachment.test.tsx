@@ -107,6 +107,7 @@ vi.mock('../../../hooks/useFilePaste', () => ({
   },
 }))
 vi.mock('../../../hooks/useAssistantFeatures', () => ({
+  useCodeMinionsEnabled: () => false,
   useAssistantFeatures: (...args: unknown[]) => mockUseAssistantFeatures(...args),
 }))
 

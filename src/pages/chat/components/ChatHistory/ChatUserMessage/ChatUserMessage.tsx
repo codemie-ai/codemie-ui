@@ -242,6 +242,7 @@ const ChatUserMessage: FC<ChatUserMessageProps> = ({ message, indexes, onSubmit 
         <ChatUserMessageActions
           isEditing={isEditing}
           request={request}
+          requestRaw={requestRaw}
           message={message}
           canSubmit={canSubmit}
           historyIndex={indexes.historyIndex}

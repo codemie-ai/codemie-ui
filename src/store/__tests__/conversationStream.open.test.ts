@@ -15,6 +15,7 @@
 
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
+import { appInfoStore } from '@/store/appInfo'
 import { chatGenerationStore } from '@/store/chatGeneration'
 import { chatsStore } from '@/store/chats'
 import { conversationEventsStore } from '@/store/conversationEvents'
@@ -103,6 +104,7 @@ describe('opening a conversation while an assistant reply is generating', () => 
   beforeEach(() => {
     vi.clearAllMocks()
     chatsStore.openedChatsHistory = []
+    appInfoStore.isConfigFetched = true
     chatsStore.currentChat = null
     chatGenerationStore.chatAbortControllers = {}
     events.mockImplementation(async () => eventsResponse())

@@ -13,7 +13,9 @@
 // limitations under the License.
 //
 import { act, fireEvent, render, screen } from '@testing-library/react'
-import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+
+import { appInfoStore } from '@/store/appInfo'
 
 import ChatPrompt from '../ChatPrompt'
 
@@ -182,7 +184,10 @@ vi.mock('../ChatPromptFileUpload', async () => {
   }
 })
 vi.mock('../ChatPromptDatasourcesButton', () => ({ default: () => null }))
-vi.mock('../ChatPromptLlmSelector', () => ({ default: () => null }))
+const mockLlmSelector = vi.hoisted(() => vi.fn((_props: Record<string, unknown>) => null))
+vi.mock('../ChatPromptLlmSelector', () => ({
+  default: (props: Record<string, unknown>) => mockLlmSelector(props),
+}))
 vi.mock('../ChatPromptSkillsButton', () => ({ default: () => null }))
 vi.mock('../ChatPromptStarters', () => ({ default: () => null }))
 vi.mock('../ChatPromptVoiceRecorder', () => ({ default: () => null }))
@@ -336,6 +341,17 @@ describe('ChatPrompt after a refused send', () => {
     expect(mockEditorSetContent).toHaveBeenCalledWith('Hello agent')
   })
 
+  it('restores the typed text of a chat that is not created yet, whose id is empty', () => {
+    mockChatsStore.currentChat = { ...chat(), id: '' }
+    const { rerender } = render(<ChatPrompt />)
+
+    mockRefusalStore.byChat = { '': REFUSAL }
+    act(() => rerender(<ChatPrompt />))
+
+    expect(screen.getByRole('alert')).toHaveTextContent(REFUSAL.text)
+    expect(screen.getByTestId('editor')).toHaveValue('Hello agent')
+  })
+
   it('does not overwrite text typed after the refusal', () => {
     const { rerender } = render(<ChatPrompt />)
     typeMessage('Something else')
@@ -383,5 +399,41 @@ describe('ChatPrompt after a refused send', () => {
     render(<ChatPrompt />)
 
     expect(screen.queryByRole('alert')).not.toBeInTheDocument()
+  })
+})
+
+describe('ChatPrompt model selector wiring', () => {
+  const minion = { id: 'cm-1', name: 'M', type: 'codeminion' }
+  const regular = { id: 'a-1', name: 'A', type: 'codemie' }
+  const lastProps = () => mockLlmSelector.mock.calls.at(-1)?.[0]
+
+  beforeEach(() => {
+    vi.clearAllMocks()
+    mockStateStore.byChat = {}
+    mockConnectionStore.connected = {}
+    mockDrafts.clear()
+    appInfoStore.configs = [{ id: 'features:codeminions', settings: { enabled: true } }] as never[]
+  })
+
+  afterEach(() => {
+    appInfoStore.configs = []
+  })
+
+  it.each([
+    {
+      name: 'tells the selector that every assistant is a CodeMinion',
+      assistantData: [minion],
+      showsEffectiveModel: true,
+    },
+    {
+      name: 'does not tell it so for a chat mixing a CodeMinion with another assistant',
+      assistantData: [regular, minion],
+      showsEffectiveModel: false,
+    },
+  ])('$name', ({ assistantData, showsEffectiveModel }) => {
+    mockChatsStore.currentChat = { ...chat(), assistantData }
+    render(<ChatPrompt />)
+
+    expect(lastProps()).toMatchObject({ presentation: { showsEffectiveModel } })
   })
 })

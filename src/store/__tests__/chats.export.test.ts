@@ -127,5 +127,39 @@ describe('chatsStore export methods', () => {
         'message_export.pptx'
       )
     })
+
+    it.each(['json', 'pdf', 'docx'])(
+      'whole-chat %s export targets the chat export endpoint',
+      async (format) => {
+        const spy = vi.spyOn(api, 'downloadFileStream').mockResolvedValue(true)
+        chatsStore.currentChat = {
+          id: 'c9',
+          name: 'Notes',
+          assistantIds: [],
+          assistantData: [],
+          history: [],
+        }
+
+        await chatsStore.exportChat(format)
+
+        expect(spy).toHaveBeenCalledWith(
+          `v1/conversations/c9/export?export_format=${format}`,
+          undefined,
+          `Notes.${format}`
+        )
+      }
+    )
+
+    it('targets the exact history and message index, including a later turn', async () => {
+      const spy = vi.spyOn(api, 'downloadFileStream').mockResolvedValue(true)
+
+      await chatsStore.exportConversationAIMessage('c9', 4, 0, 'docx')
+
+      expect(spy).toHaveBeenCalledWith(
+        'v1/conversations/c9/history/4/0/export?export_format=docx',
+        undefined,
+        'message_export.docx'
+      )
+    })
   })
 })

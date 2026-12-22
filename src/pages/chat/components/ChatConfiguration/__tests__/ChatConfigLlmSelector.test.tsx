@@ -13,15 +13,19 @@
 // limitations under the License.
 //
 
-import { fireEvent, render, screen } from '@testing-library/react'
+import { act, fireEvent, render, screen } from '@testing-library/react'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
+import { AssistantType } from '@/constants/assistants'
+import { modelPresentation } from '@/pages/chat/hooks/chatKindPolicy'
 import type { ModelOption } from '@/types/entity/configuration'
 import { Conversation } from '@/types/entity/conversation'
 
 import ChatConfigLlmSelector from '../ChatConfigLlmSelector'
 
 vi.hoisted(() => vi.resetModules())
+
+const CODEMINION = modelPresentation([{ type: AssistantType.CODEMINION }], true)
 
 const { mockChatsStore, mockAppInfoStore } = vi.hoisted(() => {
   return {
@@ -274,5 +278,90 @@ describe('ChatConfigLlmSelector', () => {
     expect(row?.querySelector('[data-testid="llm-option-meta"]')?.textContent).toContain(
       'Deprecated'
     )
+  })
+
+  describe('in a chat of CodeMinions only', () => {
+    const minionChat = (extra: Record<string, unknown>) =>
+      ({ ...mockChatNoModel, effectiveModel: 'gpt-4', ...extra } as unknown as Conversation)
+
+    beforeEach(() => {
+      const models = [
+        { label: 'GPT-4', value: 'gpt-4', isDefault: true },
+        { label: 'Claude-2', value: 'claude-2', isDefault: false },
+      ]
+      mockChatsStore.filteredModelsProjectId = 'project-456'
+      mockChatsStore.filteredModels = models
+      mockChatsStore.filteredRouters = []
+    })
+
+    it.each([
+      {
+        name: 'selects the Default row named after the effective model',
+        extra: {},
+        label: 'Default (GPT-4)',
+      },
+      {
+        name: 'shows a picked model as itself',
+        extra: { llmModel: 'claude-2' },
+        label: 'Claude-2',
+      },
+    ])('$name, with no Recommended', ({ extra, label }) => {
+      mockChatsStore.currentChat = minionChat(extra)
+      const { container } = render(<ChatConfigLlmSelector presentation={CODEMINION} />)
+
+      expect(container.querySelector('.p-multiselect-label')).toHaveTextContent(label)
+      expect(screen.queryByText(/Recommended/)).not.toBeInTheDocument()
+    })
+
+    it('falls back to the global model list, then the raw id, for the Default label', () => {
+      mockChatsStore.filteredModels = []
+      mockAppInfoStore.llmModels = [{ label: 'Claude-2', value: 'claude-2' }] as ModelOption[]
+      mockChatsStore.currentChat = minionChat({ effectiveModel: 'claude-2' })
+      const { container, unmount } = render(<ChatConfigLlmSelector presentation={CODEMINION} />)
+      expect(container.querySelector('.p-multiselect-label')).toHaveTextContent(
+        'Default (Claude-2)'
+      )
+      unmount()
+
+      mockChatsStore.currentChat = minionChat({ effectiveModel: 'mystery-model' })
+      const second = render(<ChatConfigLlmSelector presentation={CODEMINION} />)
+      expect(second.container.querySelector('.p-multiselect-label')).toHaveTextContent(
+        'Default (mystery-model)'
+      )
+    })
+
+    it('keeps a pick the project list no longer has, as a regular chat would clear it', async () => {
+      mockChatsStore.currentChat = minionChat({ llmModel: 'revoked-model' })
+      const kept = render(<ChatConfigLlmSelector presentation={CODEMINION} />)
+      await act(async () => {})
+      expect(mockChatsStore.updateChat).not.toHaveBeenCalled()
+      kept.unmount()
+
+      render(<ChatConfigLlmSelector />)
+      await vi.waitFor(() => expect(mockChatsStore.updateChat).toHaveBeenCalled())
+    })
+
+    it('shows plain Default when not every assistant is a CodeMinion', () => {
+      mockChatsStore.currentChat = minionChat({})
+      const { container } = render(<ChatConfigLlmSelector />)
+
+      expect(container.querySelector('.p-multiselect-label')).toHaveTextContent(/^Default$/)
+    })
+  })
+})
+
+describe('ChatConfigLlmSelector — model list from the stores', () => {
+  it('lists the app models for a chat without a project, with no prop', () => {
+    mockChatsStore.currentChat = {
+      ...mockChat,
+      projectId: undefined,
+      llmModel: 'claude-2',
+    } as unknown as Conversation
+    mockAppInfoStore.llmModels = [{ label: 'Claude-2', value: 'claude-2' }] as ModelOption[]
+    mockAppInfoStore.llmRouters = []
+
+    const { container } = render(<ChatConfigLlmSelector />)
+
+    expect(container.querySelector('.p-multiselect-label')).toHaveTextContent('Claude-2')
   })
 })

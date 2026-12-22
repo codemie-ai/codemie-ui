@@ -17,10 +17,13 @@ import { FC, useEffect, useRef } from 'react'
 import { useSnapshot } from 'valtio'
 
 import CrossSvg from '@/assets/icons/cross.svg?react'
-import { AssistantType } from '@/constants/assistants'
 import { useFocusOnVisible } from '@/hooks/useFocusOnVisible'
 import { useIsMobileLayout } from '@/hooks/useIsMobileLayout'
-import { useAssistantFeatures } from '@/pages/chat/hooks/useAssistantFeatures'
+import { codeMinionKind, modelPresentation } from '@/pages/chat/hooks/chatKindPolicy'
+import {
+  useAssistantFeatures,
+  useCodeMinionsEnabled,
+} from '@/pages/chat/hooks/useAssistantFeatures'
 import { useChatContext } from '@/pages/chat/hooks/useChatContext'
 import { chatsStore } from '@/store/chats'
 
@@ -41,11 +44,10 @@ const ChatConfiguration: FC<ChatConfigurationProps> = ({ showNewIntegrationPopup
   const { currentChat } = useSnapshot(chatsStore)
   const isMobileLayout = useIsMobileLayout()
   const assistantFeatures = useAssistantFeatures(currentChat?.assistantData ?? [])
+  const presentation = modelPresentation(currentChat?.assistantData, useCodeMinionsEnabled())
   // The switch governs the tools assistants only: CodeMinions never take part in its AND rule
   const chatAssistants = currentChat?.assistantData ?? []
-  const toolsAssistants = chatAssistants.filter(
-    (assistant) => assistant.type !== AssistantType.CODEMINION
-  )
+  const toolsAssistants = chatAssistants.filter((assistant) => !codeMinionKind([assistant]).any)
   const toolsFeatures = useAssistantFeatures(toolsAssistants)
   const hasCodeMinion = toolsAssistants.length < chatAssistants.length
   const showHideToolOutputs = toolsFeatures.tools && (!hasCodeMinion || toolsAssistants.length > 0)
@@ -99,7 +101,9 @@ const ChatConfiguration: FC<ChatConfigurationProps> = ({ showNewIntegrationPopup
                 showHideToolOutputs) && (
                 <>
                   <h3 className="font-semibold mb-3">General</h3>
-                  {assistantFeatures.modelSelector && <ChatConfigLlmSelector />}
+                  {assistantFeatures.modelSelector && (
+                    <ChatConfigLlmSelector presentation={presentation} />
+                  )}
                   {assistantFeatures.skills && <ChatConfigSkillsSelector />}
                   <ChatConfigContextSelector />
                   {assistantFeatures.imageGeneration && <ChatConfigImageGeneration />}

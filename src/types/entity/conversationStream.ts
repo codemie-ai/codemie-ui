@@ -93,6 +93,8 @@ export interface ConversationState {
   input: string
   /** The strongest stop phase across sources (`stopping` > `after_step`); null when no stop is pending */
   stop_phase?: ConversationStopPhase | null
+  /** Rises when the conversation's history is emptied; a higher value than the last seen means reload */
+  reset_epoch?: number
   sources: Record<string, ConversationSourceState>
 }
 

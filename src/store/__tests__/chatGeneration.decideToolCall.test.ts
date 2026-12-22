@@ -39,6 +39,8 @@ const mockChatsStore = vi.hoisted(() => ({
   openedChatsHistory: [] as any[],
   updateChatListItem: vi.fn(),
   refreshTurnFiles: vi.fn(() => Promise.resolve()),
+  getChat: vi.fn(),
+  takeServerHistory: vi.fn(),
 }))
 
 vi.mock('valtio', () => ({ proxy: vi.fn((obj) => obj), ref: vi.fn((v) => v) }))
@@ -450,6 +452,65 @@ describe('chatGenerationStore.decideToolCall', () => {
     expect(findStep(chat, s5FirstPendingId).interrupted).toBe(true)
     expect(client.decide).toHaveBeenCalledTimes(1)
     expect(spy).not.toHaveBeenCalled()
+  })
+
+  it('a decision refused with stale_after_reset shows the backend text and reloads the chat', async () => {
+    const chat = makeBatchChat()
+    setup(chat)
+    const detach = vi.spyOn(conversationEventsStore, 'detach')
+    client.decide.mockRejectedValueOnce({
+      status: 409,
+      message: 'This chat was reset in another tab.',
+      error: {
+        message: 'This chat was reset in another tab.',
+        details: { reason: 'stale_after_reset' },
+      },
+    })
+
+    await expect(
+      chatGenerationStore.decideToolCall(s5FirstPendingId, ToolCallAction.ALLOW)
+    ).rejects.toBeTruthy()
+
+    expect(toaster.error).toHaveBeenCalledWith('This chat was reset in another tab.')
+    expect(mockChatsStore.takeServerHistory).toHaveBeenCalledWith(CHAT_ID)
+    expect(mockChatsStore.getChat).not.toHaveBeenCalled()
+    expect(detach).toHaveBeenCalledWith(CHAT_ID)
+    expect(detach.mock.invocationCallOrder[0]).toBeLessThan(
+      mockChatsStore.takeServerHistory.mock.invocationCallOrder[0]
+    )
+  })
+
+  it('a failing reload after stale_after_reset keeps the original decide error', async () => {
+    const chat = makeBatchChat()
+    setup(chat)
+    vi.spyOn(console, 'error').mockImplementation(() => {})
+    mockChatsStore.takeServerHistory.mockRejectedValueOnce(new Error('reload failed'))
+    const refusal = {
+      status: 409,
+      message: 'This chat was reset in another tab.',
+      error: {
+        message: 'This chat was reset in another tab.',
+        details: { reason: 'stale_after_reset' },
+      },
+    }
+    client.decide.mockRejectedValueOnce(refusal)
+
+    await expect(
+      chatGenerationStore.decideToolCall(s5FirstPendingId, ToolCallAction.ALLOW)
+    ).rejects.toBe(refusal)
+  })
+
+  it('an ordinary refused decision does not reload the chat', async () => {
+    const chat = makeBatchChat()
+    setup(chat)
+    client.decide.mockRejectedValueOnce({ status: 409, message: 'No longer pending' })
+
+    await expect(
+      chatGenerationStore.decideToolCall(s5FirstPendingId, ToolCallAction.ALLOW)
+    ).rejects.toBeTruthy()
+
+    expect(mockChatsStore.getChat).not.toHaveBeenCalled()
+    expect(mockChatsStore.takeServerHistory).not.toHaveBeenCalled()
   })
 
   it('Stop during a resumed turn aborts the decide stream and posts stop', async () => {

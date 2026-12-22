@@ -13,7 +13,7 @@
 // limitations under the License.
 //
 
-import { render, screen, waitFor } from '@testing-library/react'
+import { fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 import { AUTH_CALLBACK_HINT_MESSAGE } from '@/hooks/useAuthCallbackListener'
@@ -57,6 +57,7 @@ const { mockChatsStore, mockChatGenerationStore, mockUseAuthCallbackListener } =
     currentChat: null as Conversation | null,
     getChat: vi.fn(),
     getModelsForCurrentChat: vi.fn(),
+    sendMessage: vi.fn(),
   },
   mockChatGenerationStore: {
     markPromptAuthSuccess: vi.fn(),
@@ -152,11 +153,19 @@ vi.mock('../components/CodeMinionNotice', () => ({
 }))
 
 vi.mock('../components/ChatPrompt/ChatPrompt', async () => {
-  const { useContext } = await import('react')
+  const { useContext, useEffect, useState } = await import('react')
   const { ChatContext } = await import('../hooks/useChatContext')
-  const ChatPromptProbe = () => {
+  const ChatPromptProbe = ({ externalPrompt }: { externalPrompt?: string }) => {
     const context = useContext(ChatContext)
-    return <div data-testid="chat-prompt" data-can-attach={String(context?.canAttachFiles)} />
+    const [draft, setDraft] = useState('')
+    useEffect(() => {
+      if (externalPrompt) setDraft(externalPrompt)
+    }, [externalPrompt])
+    return (
+      <div data-testid="chat-prompt" data-can-attach={String(context?.canAttachFiles)}>
+        <textarea aria-label="Prompt" value={draft} onChange={(e) => setDraft(e.target.value)} />
+      </div>
+    )
   }
   return { default: ChatPromptProbe }
 })
@@ -315,6 +324,36 @@ describe('ChatPage', () => {
 
     expect(screen.queryByTestId('chat-history')).not.toBeInTheDocument()
     expect(screen.getByTestId('premium-tip-slot')).toBeInTheDocument()
+  })
+
+  it('a starter click on a new CodeMinion chat fills an editable draft and sends nothing', () => {
+    mockChatsStore.currentChat = {
+      id: 'chat-1',
+      history: [],
+      assistantIds: ['assistant-1'],
+      assistantData: [
+        {
+          id: 'assistant-1',
+          name: 'Minion',
+          iconUrl: null,
+          type: 'codeminion',
+          conversationStarters: ['Fix the build'],
+        },
+      ],
+      initialAssistantId: 'assistant-1',
+      isWorkflow: false,
+    } as unknown as Conversation
+
+    render(<ChatPage />)
+
+    expect(screen.getByTestId('codeminion-notice')).toBeInTheDocument()
+    fireEvent.click(screen.getByRole('button', { name: 'Fix the build' }))
+
+    const prompt = screen.getByRole('textbox', { name: 'Prompt' })
+    expect(prompt).toHaveValue('Fix the build')
+    fireEvent.change(prompt, { target: { value: 'Fix the build now' } })
+    expect(prompt).toHaveValue('Fix the build now')
+    expect(mockChatsStore.sendMessage).not.toHaveBeenCalled()
   })
 
   it('mounts the session notice on every chat: it shows only what a session view holds', () => {

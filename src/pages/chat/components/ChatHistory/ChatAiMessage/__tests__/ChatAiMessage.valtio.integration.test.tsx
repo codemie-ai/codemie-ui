@@ -53,7 +53,7 @@ const mockFeed = vi.hoisted(() => ({
 }))
 vi.mock('@/store/appInfo', async () => {
   const { proxy } = await vi.importActual<typeof import('valtio')>('valtio')
-  return { appInfoStore: proxy({ configs: [] }) }
+  return { appInfoStore: proxy({ configs: [], isConfigFetched: true }) }
 })
 vi.mock('@/store/assistants', () => ({ assistantsStore: {} }))
 vi.mock('@/store/user', () => ({ userStore: { user: null } }))

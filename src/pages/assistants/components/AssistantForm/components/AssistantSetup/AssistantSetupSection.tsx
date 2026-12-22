@@ -59,7 +59,7 @@ interface AssistantSetupSectionProps {
   isCompactView?: boolean
   visibility: Pick<
     SectionVisibility,
-    'assistantFields' | 'modelInline' | 'aiGeneration' | 'codeminion'
+    'assistantFields' | 'conversationStarters' | 'modelInline' | 'aiGeneration' | 'codeminion'
   >
 }
 
@@ -235,7 +235,7 @@ const AssistantSetupSection = ({
             />
           </div>
 
-          {visibility.assistantFields && (
+          {visibility.conversationStarters && (
             <div data-onboarding="assistant-conversation-starters-field">
               <Controller
                 name="conversation_starters"

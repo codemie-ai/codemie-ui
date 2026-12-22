@@ -26,6 +26,8 @@ export interface SseHandlers {
   onEvent: (event: SseEvent) => void
   /** A `retry:` field: the reconnection delay the server asks for, in ms */
   onRetry?: (ms: number) => void
+  /** Called for every chunk the body delivers, comments and retry hints included */
+  onActivity?: () => void
 }
 
 /**
@@ -35,7 +37,7 @@ export interface SseHandlers {
  */
 export const readSse = async (
   body: ReadableStream<Uint8Array>,
-  { onEvent, onRetry }: SseHandlers
+  { onEvent, onRetry, onActivity }: SseHandlers
 ): Promise<void> => {
   const reader = body.pipeThrough(new TextDecoderStream()).getReader()
   let buffer = ''
@@ -71,6 +73,7 @@ export const readSse = async (
     // biome-ignore lint/performance/noAwaitInLoops: each chunk continues the previous one's partial line
     const { done, value } = await reader.read()
     if (done) break
+    onActivity?.()
     buffer += value
     const lines = buffer.split(/\r\n|\r|\n/)
     buffer = lines.pop() ?? ''

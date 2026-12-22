@@ -175,6 +175,30 @@ describe('ChatPromptStarters', () => {
     expect(onStarterClick).toHaveBeenCalledWith('Q1')
   })
 
+  it('shows a CodeMinion chat starter and reports the click once', () => {
+    mockChatsStore.currentChat = {
+      id: 'chat-1',
+      isWorkflow: false,
+      assistantIds: ['entity-1'],
+      assistantData: [
+        {
+          id: 'entity-1',
+          name: 'Minion',
+          iconUrl: null,
+          type: 'codeminion',
+          conversationStarters: ['Fix the build'],
+        },
+      ],
+    } as never
+    const onStarterClick = vi.fn()
+
+    render(<ChatPromptStarters onStarterClick={onStarterClick} />)
+
+    fireEvent.click(screen.getByRole('button', { name: 'Fix the build' }))
+    expect(onStarterClick).toHaveBeenCalledTimes(1)
+    expect(onStarterClick).toHaveBeenCalledWith('Fix the build')
+  })
+
   it('renders no starter buttons for a workflow with empty conversation starters', async () => {
     mockChatsStore.currentChat = {
       id: 'chat-1',

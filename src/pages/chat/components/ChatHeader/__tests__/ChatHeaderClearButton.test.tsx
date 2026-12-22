@@ -13,34 +13,28 @@
 // limitations under the License.
 //
 
-import { render, screen, waitFor } from '@testing-library/react'
+import { act, render, screen, waitFor } from '@testing-library/react'
 import userEvent, { UserEvent } from '@testing-library/user-event'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
+import { AssistantType } from '@/constants/assistants'
+import { clearPolicy } from '@/pages/chat/hooks/chatKindPolicy'
+import { chatsStore } from '@/store/chats'
 import { Conversation } from '@/types/entity/conversation'
+import api from '@/utils/api'
 
 import ChatHeaderClearButton from '../ChatHeaderClearButton'
 
 vi.hoisted(() => vi.resetModules())
 
-const { mockChatsStore } = vi.hoisted(() => {
-  return {
-    mockChatsStore: {
-      currentChat: null as Conversation | null,
-      clearChatHistory: vi.fn(),
-    },
-  }
-})
+const CODEMINION = clearPolicy([{ id: 'a1', type: AssistantType.CODEMINION }], 'a1', true)
+const REGULAR = clearPolicy([], null, true)
 
-vi.mock('valtio', () => ({
-  proxy: (obj: any) => obj,
-  useSnapshot: vi.fn(() => mockChatsStore),
-  subscribe: vi.fn(),
-}))
+vi.unmock('valtio')
 
-vi.mock('@/store/chats', () => ({
-  chatsStore: mockChatsStore,
-}))
+const ok = { json: async () => ({}) } as any
+const spyDelete = () => vi.spyOn(api, 'delete')
+const spyClear = () => vi.spyOn(chatsStore, 'clearChatHistory')
 
 const mockChat = {
   id: 'chat-123',
@@ -51,11 +45,16 @@ const mockChat = {
 
 describe('ChatHeaderClearButton', () => {
   let user: UserEvent
+  let del: ReturnType<typeof spyDelete>
+  let clear: ReturnType<typeof spyClear>
 
   beforeEach(() => {
     user = userEvent.setup()
-    vi.clearAllMocks()
-    mockChatsStore.currentChat = mockChat
+    vi.restoreAllMocks()
+    chatsStore.currentChat = { ...mockChat }
+    del = spyDelete().mockResolvedValue(ok)
+    clear = spyClear()
+    vi.spyOn(chatsStore, 'getChat').mockResolvedValue(undefined)
   })
 
   it('renders clear button', () => {
@@ -120,7 +119,7 @@ describe('ChatHeaderClearButton', () => {
     const confirmButton = screen.getByRole('button', { name: /^clear$/i })
     await user.click(confirmButton)
 
-    expect(mockChatsStore.clearChatHistory).toHaveBeenCalledWith('chat-123')
+    expect(clear).toHaveBeenCalledWith('chat-123')
   })
 
   it('closes modal after confirming', async () => {
@@ -132,6 +131,75 @@ describe('ChatHeaderClearButton', () => {
 
     await waitFor(() => {
       expect(screen.queryByText('Clear conversation')).not.toBeInTheDocument()
+    })
+  })
+
+  it('closes when another chat is shown', async () => {
+    render(<ChatHeaderClearButton policy={CODEMINION} />)
+    await user.click(screen.getByRole('button', { name: 'Clear Chat' }))
+    expect(screen.getByText('Clear conversation')).toBeInTheDocument()
+
+    act(() => {
+      chatsStore.currentChat = { ...mockChat, id: 'chat-456' }
+    })
+
+    await waitFor(() => {
+      expect(screen.queryByText('Clear conversation')).not.toBeInTheDocument()
+    })
+  })
+
+  describe.each([
+    ['a CodeMinion', CODEMINION],
+    ['a regular', REGULAR],
+  ])('for %s chat', (_, policy) => {
+    it('confirms and closes at once while the DELETE is still pending, with no progress or error', async () => {
+      del.mockReturnValue(new Promise<any>(() => {}))
+      render(<ChatHeaderClearButton policy={policy} />)
+      await user.click(screen.getByRole('button', { name: 'Clear Chat' }))
+      expect(screen.queryByRole('status')).not.toBeInTheDocument()
+
+      await user.click(screen.getByRole('button', { name: /^clear$/i }))
+
+      await waitFor(() => {
+        expect(screen.queryByText('Clear conversation')).not.toBeInTheDocument()
+      })
+      expect(clear).toHaveBeenCalledWith('chat-123')
+      expect(screen.queryByRole('alert')).not.toBeInTheDocument()
+      expect(screen.queryByRole('status')).not.toBeInTheDocument()
+    })
+
+    it('shows no Retry or progress when the DELETE fails, and reopens clean', async () => {
+      del.mockRejectedValueOnce({ status: 500 })
+      const logged = vi.spyOn(console, 'error').mockImplementation(() => {})
+      render(<ChatHeaderClearButton policy={policy} />)
+      await user.click(screen.getByRole('button', { name: 'Clear Chat' }))
+      await user.click(screen.getByRole('button', { name: /^clear$/i }))
+      await waitFor(() => {
+        expect(screen.queryByText('Clear conversation')).not.toBeInTheDocument()
+      })
+      await waitFor(() => {
+        expect(logged).toHaveBeenCalledWith('Chat history not cleared:', { status: 500 })
+      })
+
+      await user.click(screen.getByRole('button', { name: 'Clear Chat' }))
+
+      expect(screen.queryByRole('alert')).not.toBeInTheDocument()
+      expect(screen.queryByRole('status')).not.toBeInTheDocument()
+      expect(screen.queryByRole('button', { name: /retry/i })).not.toBeInTheDocument()
+      expect(screen.getByRole('button', { name: /^clear$/i })).toBeEnabled()
+      expect(screen.getByRole('button', { name: /cancel/i })).toBeEnabled()
+    })
+  })
+
+  describe('for a CodeMinion', () => {
+    it('says what Clear does to a CodeMinion chat', async () => {
+      render(<ChatHeaderClearButton policy={CODEMINION} />)
+      await user.click(screen.getByRole('button'))
+
+      expect(screen.getByText(/history is emptied/i)).toBeInTheDocument()
+      expect(screen.getByText(/new agent session/i)).toBeInTheDocument()
+      expect(screen.getByText(/sandbox files stay/i)).toBeInTheDocument()
+      expect(screen.getByText(/share link stays/i)).toBeInTheDocument()
     })
   })
 })

@@ -16,6 +16,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 import { AssistantType } from '@/constants/assistants'
+import { appInfoStore } from '@/store/appInfo'
 import { chatGenerationStore } from '@/store/chatGeneration'
 import { conversationEventsStore } from '@/store/conversationEvents'
 import { conversationStateStore } from '@/store/conversationState'
@@ -125,6 +126,7 @@ const flush = () =>
 describe('send stream is the whole turn', () => {
   beforeEach(() => {
     vi.clearAllMocks()
+    appInfoStore.isConfigFetched = true
     client = createEventsClient()
     client.state.mockResolvedValue(conversationState('idle'))
     conversationEventsStore.setClient(client)

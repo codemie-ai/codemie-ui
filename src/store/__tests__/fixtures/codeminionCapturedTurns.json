@@ -1,0 +1,134 @@
+{
+  "comment": "Frames of two real live turns, captured on the local stand (the sending tab: the send stream, then the events stream). plain: send stream, no source. tool: closing frame from the events stream.",
+  "plain": {
+    "frames": [
+      {
+        "thought": {
+          "id": "agent:text:98",
+          "author_type": "Agent",
+          "author_name": "Agent",
+          "message": "hi",
+          "in_progress": true
+        },
+        "generated_chunk": "",
+        "generated": null,
+        "last": false
+      },
+      {
+        "thought": {
+          "id": "agent:text:98",
+          "author_type": "Agent",
+          "author_name": "Agent",
+          "message": " there",
+          "in_progress": true
+        },
+        "generated_chunk": "",
+        "generated": null,
+        "last": false
+      },
+      {
+        "thought": null,
+        "generated_chunk": "",
+        "generated": "hi there",
+        "last": true
+      }
+    ],
+    "expected": {
+      "answer": "hi there",
+      "thoughtIds": []
+    }
+  },
+  "tool": {
+    "frames": [
+      {
+        "thought": {
+          "id": "agent:call_pog2TmWBaAQCoHBCaKupFghq",
+          "author_type": "Tool",
+          "author_name": "Tool",
+          "message": "",
+          "in_progress": true
+        },
+        "generated_chunk": "",
+        "generated": null,
+        "last": false
+      },
+      {
+        "thought": {
+          "id": "agent:call_qTz38YsatiOqMYQ9tVV756mw",
+          "author_type": "Tool",
+          "author_name": "Tool",
+          "message": "```console\n0\n```",
+          "in_progress": true
+        },
+        "generated_chunk": "",
+        "generated": null,
+        "last": false
+      },
+      {
+        "thought": {
+          "id": "agent:text:121",
+          "author_type": "Agent",
+          "author_name": "Agent",
+          "message": "`ls` output: *(no files)*\n\n",
+          "in_progress": true
+        },
+        "generated_chunk": "",
+        "generated": null,
+        "last": false
+      },
+      {
+        "thought": {
+          "id": "agent:text:121",
+          "author_type": "Agent",
+          "author_name": "Agent",
+          "message": "There are **0** files in `/var/work/workspace`.",
+          "in_progress": true
+        },
+        "generated_chunk": "",
+        "generated": null,
+        "last": false
+      },
+      {
+        "thought": null,
+        "generated_chunk": "",
+        "generated": "`ls` output: *(no files)*\n\nThere are **0** files in `/var/work/workspace`.",
+        "last": true
+      }
+    ],
+    "expected": {
+      "answer": "`ls` output: *(no files)*\n\nThere are **0** files in `/var/work/workspace`.",
+      "thoughtIds": [
+        "agent:call_pog2TmWBaAQCoHBCaKupFghq",
+        "agent:call_qTz38YsatiOqMYQ9tVV756mw"
+      ]
+    }
+  },
+  "passive": {
+    "comment": "A tab that only follows the live feed: its entry already holds the stored answer (fetched history) when the text thought and the closing frame arrive from the events stream (source agent).",
+    "initialResponse": "apple",
+    "frames": [
+      {
+        "thought": {
+          "id": "agent:text:153",
+          "author_type": "Agent",
+          "author_name": "Agent",
+          "message": "apple",
+          "in_progress": true
+        },
+        "generated_chunk": "",
+        "generated": null,
+        "last": false
+      },
+      {
+        "thought": null,
+        "generated_chunk": "",
+        "generated": "apple",
+        "last": true
+      }
+    ],
+    "expected": {
+      "answer": "apple",
+      "thoughtIds": []
+    }
+  }
+}

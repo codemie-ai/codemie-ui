@@ -935,6 +935,52 @@ describe('NewAssistantPage - Integration', () => {
       expect(postBody().tool_permissions).toMatchObject({ tool_call_policy: 'approve_for_me' })
     })
 
+    it('codeminion route POSTs the conversation starters and drops blank rows', async () => {
+      mockRouterState.currentRoute.value = {
+        path: '/assistants/codeminion/new',
+        name: 'new-codeminion',
+        params: {},
+        query: {},
+        hash: '',
+      }
+      mockAPI('GET', 'v1/config', CODEMINION_FLAG_ON)
+      mockAPI('GET', 'v1/user', userWithProject)
+      mockAPI('GET', 'v1/llm_models', [
+        {
+          base_name: 'claude-sonnet',
+          label: 'Claude Sonnet',
+          default: true,
+          provider: 'anthropic',
+        },
+      ])
+      mockAPI('POST', 'v1/assistants', { id: 'new-id', assistantId: 'new-id' })
+
+      renderPage('/assistants/codeminion/new')
+
+      await screen.findByRole('group', { name: 'Repositories' })
+      await waitFor(() => {
+        expect(screen.getByText('test-project')).toBeInTheDocument()
+      })
+      await user.type(screen.getByPlaceholderText('Name*'), 'My Minion')
+      await user.type(screen.getByPlaceholderText(/description/i), 'Codes for me')
+      await user.click(screen.getByRole('button', { name: 'Add repository' }))
+      await user.type(
+        screen.getByLabelText('Repository 1 URL'),
+        'https://gitlab.example.com/grp/app.git'
+      )
+      await user.type(
+        screen.getByRole('textbox', { name: 'Conversation starter 1' }),
+        'Fix the build'
+      )
+      // A blank second row must not reach the payload
+      await user.click(screen.getByRole('button', { name: 'Add conversation starter' }))
+
+      await user.click(screen.getByRole('button', { name: 'Save' }))
+
+      await waitFor(() => expect(postBody()).toBeDefined())
+      expect(postBody().conversation_starters).toEqual(['Fix the build'])
+    })
+
     it('clone of a codeminion is refused', async () => {
       mockRouterState.currentRoute.value = {
         path: '/assistants/assistant-1/clone',

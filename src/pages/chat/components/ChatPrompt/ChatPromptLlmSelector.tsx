@@ -22,6 +22,12 @@ import ChevronDownSvg from '@/assets/icons/chevron-down.svg?react'
 import PremiumModelBadge, { PREMIUM_MODEL_TOOLTIP } from '@/components/PremiumModelBadge'
 import SearchableCombobox, { ComboboxItem } from '@/components/SearchableCombobox'
 import { useIsTruncated } from '@/hooks/useIsTruncated'
+import {
+  ModelPresentation,
+  REGULAR_PRESENTATION,
+  resolveShownModel,
+} from '@/pages/chat/hooks/chatKindPolicy'
+import { useChatModelList } from '@/pages/chat/hooks/useChatModelList'
 import { appInfoStore } from '@/store/appInfo'
 import { chatsStore } from '@/store/chats'
 import { projectsStore } from '@/store/projects'
@@ -33,6 +39,8 @@ import { cn } from '@/utils/utils'
 
 interface ChatPromptLlmSelectorProps {
   disabled?: boolean
+  /** How the chat presents its default model */
+  presentation?: ModelPresentation
 }
 
 type LlmValue = string | null
@@ -160,7 +168,10 @@ const ModelOptionRow: FC<{
   )
 }
 
-const ChatPromptLlmSelector: FC<ChatPromptLlmSelectorProps> = ({ disabled = false }) => {
+const ChatPromptLlmSelector: FC<ChatPromptLlmSelectorProps> = ({
+  disabled = false,
+  presentation = REGULAR_PRESENTATION,
+}) => {
   const [search, setSearch] = useState('')
   const [projectDefaultModelId, setProjectDefaultModelId] = useState<string | null>(null)
   const triggerRef = useRef<HTMLButtonElement>(null)
@@ -169,14 +180,13 @@ const ChatPromptLlmSelector: FC<ChatPromptLlmSelectorProps> = ({ disabled = fals
   // call can't overwrite state after a later call has already started or finished.
   const dropdownFetchTokenRef = useRef(0)
 
-  const { llmModels, llmRouters, getLLMModels } = useSnapshot(appInfoStore)
+  const { getLLMModels } = useSnapshot(appInfoStore)
+  const { currentChat, updateChat } = useSnapshot(chatsStore)
   const {
-    currentChat,
-    filteredModels: projectFilteredModels,
-    filteredRouters: projectFilteredRouters,
-    filteredModelsProjectId,
-    updateChat,
-  } = useSnapshot(chatsStore)
+    models: modelsToDisplay,
+    routers: routersToDisplay,
+    ready: hasCurrentProjectModels,
+  } = useChatModelList()
 
   // Only fetch global models when there is no project context.
   // For project chats we must display project-scoped models only.
@@ -219,23 +229,6 @@ const ChatPromptLlmSelector: FC<ChatPromptLlmSelectorProps> = ({ disabled = fals
     }
   }, [currentChat?.projectId])
 
-  const projectId = currentChat?.projectId
-  const hasCurrentProjectModels = !projectId || filteredModelsProjectId === projectId
-
-  // Wait for this project's lists; the store may still contain the previous project's lists.
-  // IMPORTANT: never fall back to global model list for project chats.
-  const modelsToDisplay = useMemo(() => {
-    if (projectId) return hasCurrentProjectModels ? projectFilteredModels : []
-    return llmModels
-  }, [projectId, hasCurrentProjectModels, projectFilteredModels, llmModels])
-
-  // Routers get the same project-scoped treatment as models: a project that disables a
-  // router must hide it here too, not just in the Models tab checklist.
-  const routersToDisplay = useMemo(() => {
-    if (projectId) return hasCurrentProjectModels ? projectFilteredRouters : []
-    return llmRouters
-  }, [projectId, hasCurrentProjectModels, projectFilteredRouters, llmRouters])
-
   // A selectable project default takes precedence over the platform default, including routers.
   const recommendedModel = useMemo(() => {
     const models = modelsToDisplay.filter((model) => !model.status || model.status === 'enabled')
@@ -254,22 +247,25 @@ const ChatPromptLlmSelector: FC<ChatPromptLlmSelectorProps> = ({ disabled = fals
       null
     )
   }, [modelsToDisplay, routersToDisplay, projectDefaultModelId])
-  const defaultRouter = recommendedModel?.isRouter ? recommendedModel : null
-  const defaultModel = recommendedModel?.isRouter ? null : recommendedModel
+  const offered = presentation.offersRecommended ? recommendedModel : null
+  const defaultRouter = offered?.isRouter ? offered : null
+  const defaultModel = offered?.isRouter ? null : offered
 
+  const shownModel = resolveShownModel(currentChat, presentation)
   const selectedModel = useMemo(() => {
-    if (!currentChat?.llmModel) return null
+    if (!shownModel) return null
     return (
-      modelsToDisplay.find((m) => m.value === currentChat.llmModel) ??
-      routersToDisplay.find((r) => r.value === currentChat.llmModel) ??
+      modelsToDisplay.find((m) => m.value === shownModel) ??
+      routersToDisplay.find((r) => r.value === shownModel) ??
       null
     )
-  }, [currentChat?.llmModel, modelsToDisplay, routersToDisplay])
+  }, [shownModel, modelsToDisplay, routersToDisplay])
 
   // A model (or router) the project's model settings hid after it was picked would
   // otherwise read as "Default" here while the backend quietly ran a different model;
   // say so and clear it.
   const unavailableModel =
+    presentation.fallsBackFromUnavailablePick &&
     currentChat?.llmModel &&
     hasCurrentProjectModels &&
     (modelsToDisplay.length > 0 || routersToDisplay.length > 0) &&
@@ -383,10 +379,14 @@ const ChatPromptLlmSelector: FC<ChatPromptLlmSelectorProps> = ({ disabled = fals
   }
 
   const isOptionSelected = (item: ComboboxItem<LlmValue>) => {
+    // The Default row is the pick (null), whatever model the trigger shows for it
     return (currentChat?.llmModel ?? null) === item.value
   }
 
-  const triggerLabel = selectedModel ? truncateLabel(selectedModel.label) : ASSISTANT_DEFAULT_LABEL
+  // A chat that shows its effective model names a model the list does not have
+  const unlistedLabel = presentation.showsEffectiveModel && shownModel ? shownModel : null
+  const label = selectedModel?.label ?? unlistedLabel
+  const triggerLabel = label ? truncateLabel(label) : ASSISTANT_DEFAULT_LABEL
   const showPremiumBadge = selectedModel?.isPremium ?? false
   // When the badge is shown it already anchors the premium tooltip; a second
   // anchor on the surrounding button made the tooltip flicker as the pointer

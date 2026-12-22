@@ -15,12 +15,39 @@
 
 import { describe, expect, it } from 'vitest'
 
-import { SEND_REFUSALS } from '@/store/sendRefusal'
+import { SEND_REFUSALS, sendRefusalText } from '@/store/sendRefusal'
 
 describe('SEND_REFUSALS', () => {
   it('says why a second CodeMinion cannot join the chat', () => {
     expect(SEND_REFUSALS.other_codeminion?.({})).toBe(
       'This chat already has a CodeMinion. A chat can hold only one CodeMinion; start a new chat to talk to another one.'
     )
+  })
+})
+
+describe('sendRefusalText typed refusals', () => {
+  const refusal = (code: string, message: string) => ({
+    status: 422,
+    error: { message, details: { reason: code } },
+  })
+
+  it.each(['model_not_allowed'])('returns the backend message of %s unchanged', (code) => {
+    const message = `Not <b>possible</b> (${code})`
+    expect(sendRefusalText(refusal(code, message))).toBe(message)
+  })
+
+  it('reads the code from details.reason and the text from the error message, as the backend sends them', () => {
+    const error = {
+      status: 422,
+      parsedError: {
+        message: 'The model x is not available for this chat',
+        details: { reason: 'model_not_allowed', model: 'x' },
+      },
+    }
+    expect(sendRefusalText(error)).toBe('The model x is not available for this chat')
+  })
+
+  it('leaves an unlisted code to the ordinary error path', () => {
+    expect(sendRefusalText(refusal('something_else', 'x'))).toBeNull()
   })
 })

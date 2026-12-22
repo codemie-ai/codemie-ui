@@ -88,6 +88,19 @@ describe('usePremiumModelTip', () => {
     expect(result.current.tipIsVisible).toBe(false)
   })
 
+  it('follows the stored pick even when the raw payload said the model is not switchable', () => {
+    mockChatsStore.currentChat = {
+      ...chatWith('c1', 'gpt-5'),
+      effectiveModel: 'gpt-4o',
+      modelLocked: false,
+    } as Conversation
+
+    const { result } = renderHook(() => usePremiumModelTip())
+
+    expect(result.current.effectiveModel).toEqual(PREMIUM)
+    expect(result.current.tipKey).toBe('c1:gpt-5')
+  })
+
   it('yields a null tipKey when there is no current chat', () => {
     mockChatsStore.currentChat = null
 

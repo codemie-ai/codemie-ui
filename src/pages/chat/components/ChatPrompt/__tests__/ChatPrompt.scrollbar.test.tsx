@@ -76,6 +76,7 @@ vi.mock('../../../hooks/useFilePaste', () => ({
 }))
 
 vi.mock('../../../hooks/useAssistantFeatures', () => ({
+  useCodeMinionsEnabled: () => false,
   useAssistantFeatures: () => ({
     fileAttachment: false,
     modelSelector: false,

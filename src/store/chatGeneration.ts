@@ -65,7 +65,7 @@ import {
 } from '@/utils/chatStorageUtils'
 import { buildCodeMinionAnswer, findQuestionHeaders } from '@/utils/codeminionCards'
 import { isCodeMinionMessage } from '@/utils/codeminionChat'
-import { isProcessStep } from '@/utils/codeminionSteps'
+import { AGENT_TEXT_ID, isProcessStep } from '@/utils/codeminionSteps'
 import { ConfluenceConnectRequired, parseConfluenceConnectRequired } from '@/utils/confluenceAuth'
 import { isChatContextualNamingEnabled, isFeatureEnabled } from '@/utils/featureFlags'
 import { GitLabConnectRequired, parseGitLabConnectRequired } from '@/utils/gitlabAuth'
@@ -88,7 +88,11 @@ import Stream, { streamChunkToObject } from '@/utils/stream'
 import { canDecide, collectDecidableSteps, findThought } from '@/utils/thoughtTree'
 import toaster from '@/utils/toaster'
 import { watchSignInWindow } from '@/utils/watchSignInWindow'
-import { workspaceErrorDetails } from '@/utils/workspaceErrorDetails'
+import {
+  STALE_AFTER_RESET,
+  typedRefusal,
+  workspaceErrorDetails,
+} from '@/utils/workspaceErrorDetails'
 
 import { refreshWorkspaceFor } from './agentWorkspace'
 import { assistantsStore } from './assistants'
@@ -105,6 +109,7 @@ import {
   waitForDecision,
 } from './conversationStream'
 import { clearOldRuntimeLock, setOldRuntimeLock } from './oldRuntimeLock'
+import { resetEpoch } from './resetEpoch'
 import { responseReadyStore } from './responseReady'
 import { clearSendRefusal, sendRefusalStore, sendRefusalText } from './sendRefusal'
 import { userStore } from './user'
@@ -394,9 +399,29 @@ const getPromptMessage = (
   messageIndex: number
 ): ChatMessage | null => chat.history[historyIndex]?.[messageIndex] ?? null
 
+// Turns whose answer text arrived as `generated_chunk` frames: their thoughts are not the answer, and
+// a response that the fetched history filled is not a sign of it
+const chunkAnswered = new WeakSet<ChatMessage>()
+
+// A live CodeMinion turn streams its answer only as text thoughts, so the last top-level one is the
+// answer itself when its text matches (file links aside): drop it, as the stored history does
+const answerText = (text?: string): string =>
+  (text ?? '').replaceAll(/\[([^[\]]*)\]\([^()]*\)/g, '$1').trim()
+
+const dropAnswerTextThought = (historyItem: ChatMessage, generated: string): void => {
+  const thoughts = historyItem.thoughts ?? []
+  const index = thoughts.findLastIndex((thought) => AGENT_TEXT_ID.test(thought.id))
+  if (index < 0 || answerText(thoughts[index].message) !== answerText(generated)) return
+  historyItem.thoughts = thoughts.filter((_, i) => i !== index)
+}
+
 /** The text a stream's drained response left on the entry */
 const applyStreamedResponse = (historyItem: ChatMessage, response: any): void => {
   if (response?.generated) {
+    // The send stream of this tab ends here, not in setAnswer: its answer is the text thought too
+    if (!response.capturedStreamText && !chunkAnswered.has(historyItem)) {
+      dropAnswerTextThought(historyItem, response.generated)
+    }
     historyItem.response = response.generated
     historyItem.debug = response.debug
   } else if (response?.capturedStreamText) {
@@ -459,9 +484,13 @@ const setAnswer = (
   historyItem: ChatMessage,
   chunk: any,
   sendStream: Stream | null,
-  source?: FrameOrigin
+  source?: FrameOrigin,
+  streamedText = false
 ): void => {
   if ((sendStream && !source) || typeof chunk.generated !== 'string' || !chunk.generated) return
+  if (!streamedText && !chunkAnswered.has(historyItem)) {
+    dropAnswerTextThought(historyItem, chunk.generated)
+  }
   const errorText = chatGenerationStore._classifyTerminalChunk(chunk).isError
     ? chunk.generated_chunk
     : ''
@@ -1013,6 +1042,29 @@ const toResumeRefusalText = (error: any): string | null => {
 const isClientErrorStatus = (status: unknown): boolean =>
   typeof status === 'number' && status >= 400 && status < 500
 
+/** The refusal slot of a chat that is not created yet (its id is empty) */
+export const NEW_CHAT_REFUSAL_KEY = ''
+
+/**
+ * A prompt send that failed before any turn existed keeps the typed text: it goes back into the
+ * prompt with the reason. True when it did; an edit or an interactive answer has no prompt to refill.
+ */
+const keepTypedText = (key: string, error: any, options: ChatGenerationOptions): boolean => {
+  if (Number.isInteger(options.historyIndex) || options.a2uiAction) return false
+  const { message, messageRaw = message, files = [] } = options
+  sendRefusalStore.byChat[key] = {
+    text: error?.parsedError?.message ?? DEFAULT_ERROR_MESSAGE,
+    message,
+    messageRaw,
+    fileNames: files,
+  }
+  return true
+}
+
+// Absent unless this tab picked the model: the server keeps the one it stored. A pick of Default is null
+const pickedModelField = (chat: Conversation): { llmModel?: string | null } =>
+  chatsStore.isModelPickedHere(chat.id) ? { llmModel: chat.llmModel ?? null } : {}
+
 // Creates the not-yet-saved chat and carries over what the user picked on it.
 const createPendingChat = async (
   chat: Conversation,
@@ -1027,6 +1079,94 @@ const createPendingChat = async (
   const pendingUpdates = buildPendingChatUpdates(pendingLlmModel, pendingToolCallPolicy)
   if (Object.keys(pendingUpdates).length) {
     await chatsStore.updateChat(newId, pendingUpdates)
+    // The copied pick goes with the first message whatever the save did
+    if (pendingUpdates.llmModel) chatsStore.markModelPickedHere(newId)
+  }
+}
+
+/** Creates the pending chat; false when that failed and the typed text went back to the prompt */
+const createPendingChatKeepingText = async (
+  chat: Conversation,
+  options: ChatGenerationOptions
+): Promise<boolean> => {
+  clearSendRefusal({ id: NEW_CHAT_REFUSAL_KEY })
+  try {
+    await createPendingChat(chat, options.dynamicToolsConfig, options.contextOverride)
+    return true
+  } catch (error) {
+    // The chat may exist by now (only its settings failed): the prompt of whichever is shown
+    const key = chatsStore.isNewChat ? NEW_CHAT_REFUSAL_KEY : chatsStore.currentChat?.id
+    if (keepTypedText(key ?? NEW_CHAT_REFUSAL_KEY, error, options)) return false
+    throw error
+  }
+}
+
+/** The chat a queued send left behind; null when it cannot be read: nothing is sent to any chat */
+const readOriginKeepingText = async (
+  chatId: string,
+  options: ChatGenerationOptions
+): Promise<Conversation | null> => {
+  try {
+    return await chatsStore.readUnshownChat(chatId)
+  } catch (error) {
+    keepTypedText(chatId, error, options)
+    toaster.error('The message was not sent: the chat could not be loaded.')
+    return null
+  }
+}
+
+/**
+ * The chat a send goes to once a running Clear has ended: the one it was typed in, whichever is shown
+ * by then. Null when that one can no longer be read.
+ */
+const awaitSendTarget = async (
+  options: ChatGenerationOptions
+): Promise<{ chat: Conversation; isUnsaved: boolean } | null> => {
+  const target = await resolveSendTarget(options)
+  // An edit of a turn a Clear emptied while the send waited has nothing to attach to
+  const { historyIndex = null } = options
+  if (target && !target.isUnsaved && historyIndex !== null && !target.chat.history[historyIndex]) {
+    toaster.error('The message was not sent: the chat was cleared.')
+    return null
+  }
+  return target
+}
+
+const resolveSendTarget = async (
+  options: ChatGenerationOptions
+): Promise<{ chat: Conversation; isUnsaved: boolean } | null> => {
+  // An unsaved chat has nothing to wait for
+  const originId = chatsStore.isNewChat ? undefined : chatsStore.currentChat?.id
+  // A Clear still running would empty the new turn together with the old history
+  await resetEpoch.whenReleased(chatsStore.currentChat?.id ?? '')
+
+  if (originId && chatsStore.currentChat?.id !== originId) {
+    const origin = await readOriginKeepingText(originId, options)
+    if (origin) await chatsStore.awaitPendingSave(origin.id)
+    return origin && { chat: origin, isUnsaved: false }
+  }
+  const chat = chatsStore.currentChat
+  if (!chat) {
+    toaster.error('No chat available')
+    throw new Error('No current chat')
+  }
+  const isUnsaved = chatsStore.isNewChat
+  if (!isUnsaved) await chatsStore.awaitPendingSave(chat.id)
+  return { chat, isUnsaved }
+}
+
+/** The assistant to send to; null when it cannot be read and the typed text went back to the prompt */
+const getAssistantKeepingText = async (
+  chat: Conversation,
+  options: ChatGenerationOptions
+): Promise<Assistant | null> => {
+  try {
+    return chat.isWorkflow
+      ? await chatGenerationStore._getWorkflowAsAssistant(options.assistantId, chat)
+      : await chatGenerationStore._getAssistant(options.assistantId)
+  } catch (error) {
+    if (keepTypedText(chat.id, error, options)) return null
+    throw error
   }
 }
 
@@ -1077,6 +1217,22 @@ export const NO_PENDING_DECISION_MESSAGE =
 
 /** `execution_error` code of a decide stream whose resumed turn the backend refused */
 export const RESUME_REFUSED = 'resume_refused'
+
+/** The backend's text of a `stale_after_reset` refusal, or null for any other error */
+const staleAfterResetText = (error: unknown): string | null => {
+  const refusal = typedRefusal(error)
+  return refusal?.code === STALE_AFTER_RESET ? refusal.text : null
+}
+
+/** A refusal that says what this tab shows is out of date: the chat is read again, errors only logged */
+const readChatAfterRefusal = async (chatId: string, error: unknown): Promise<void> => {
+  const code = typedRefusal(error)?.code
+  try {
+    if (code === STALE_AFTER_RESET) await chatsStore.takeServerHistory(chatId)
+  } catch (readError) {
+    console.error('Failed to reload the chat after a refusal', readError)
+  }
+}
 
 /** Message of a failed decide request: the thrown body of `api.stream` is the parsed JSON
  *  (`{ message, details, status }`), so its own `message` is the backend's text. */
@@ -1280,24 +1436,22 @@ export const chatGenerationStore = proxy<ChatGenerationStoreType>({
     const fileNames = files?.length ? files : null
     let { historyIndex = null, messageIndex = null } = options
 
-    const chat = chatsStore.currentChat
-    if (!chat) {
-      toaster.error('No chat available')
-      throw new Error('No current chat')
-    }
+    const target = await awaitSendTarget(options)
+    if (!target) return
+    const { chat, isUnsaved } = target
 
-    if (chatsStore.isNewChat) {
-      await createPendingChat(chat, dynamicToolsConfig, contextOverride)
-      await chatGenerationStore.createChatGeneration(options)
+    if (isUnsaved) {
+      if (await createPendingChatKeepingText(chat, options)) {
+        await chatGenerationStore.createChatGeneration(options)
+      }
       return
     }
 
     clearSendRefusal(chat)
 
     // Validate workflow availability before creating a history item; assistant data comes from chat.
-    const assistant = chat.isWorkflow
-      ? await chatGenerationStore._getWorkflowAsAssistant(assistantId, chat)
-      : await chatGenerationStore._getAssistant(assistantId)
+    const assistant = await getAssistantKeepingText(chat, options)
+    if (!assistant) return
 
     const history = transformChatHistoryFEtoBE(chat, historyIndex)
     const nextHistoryIndex = history.length ? history.length / 2 : 0
@@ -1318,7 +1472,6 @@ export const chatGenerationStore = proxy<ChatGenerationStoreType>({
       text: message,
       contentRaw: messageRaw,
       file_names: fileNames ?? [],
-      llmModel: chat.llmModel ?? null,
       history: history as HistoryMessage[],
       historyIndex: Number.isInteger(historyIndex) ? historyIndex : nextHistoryIndex,
       mcpServerSingleUsage: false,
@@ -1335,6 +1488,7 @@ export const chatGenerationStore = proxy<ChatGenerationStoreType>({
       enable_web_search: dynamicToolsConfig?.enableWebSearch ?? undefined,
       enable_code_interpreter: dynamicToolsConfig?.enableCodeInterpreter ?? undefined,
       ...(a2uiAction ? { a2uiAction, a2uiDataModel: a2uiDataModel ?? null } : {}),
+      ...pickedModelField(chat),
     }
 
     const historyItem = chatGenerationStore._createHistoryItem(
@@ -1972,6 +2126,7 @@ export const chatGenerationStore = proxy<ChatGenerationStoreType>({
 
     toolCallChoices[thoughtId] = action
     const controller = ref(new AbortController())
+    resetEpoch.streamStarted(chat.id)
     try {
       // With no events stream open, the state read opens it for a waiting reply: its decisions follow
       if (!conversationEventsStore.isAttached(chat.id)) {
@@ -1989,6 +2144,11 @@ export const chatGenerationStore = proxy<ChatGenerationStoreType>({
         controller.abort()
         delete toolCallChoices[thoughtId]
         toaster.error([decideErrorMessage(error)].find(Boolean) ?? DEFAULT_ERROR_MESSAGE)
+        if (staleAfterResetText(error)) {
+          // The reset ended the stream's session: the reload reads the state and listens again
+          conversationEventsStore.detach(chat.id)
+          await readChatAfterRefusal(chat.id, error)
+        }
         throw error
       }
       delete toolCallChoices[thoughtId]
@@ -2007,7 +2167,8 @@ export const chatGenerationStore = proxy<ChatGenerationStoreType>({
       if (chatGenerationStore.chatAbortControllers[chat.id] === controller) {
         delete chatGenerationStore.chatAbortControllers[chat.id]
       }
-      conversationEventsStore.refreshState(chat)
+      resetEpoch.streamEnded(chat.id)
+      conversationEventsStore.settleState(chat)
     }
   },
 
@@ -2220,62 +2381,77 @@ export const chatGenerationStore = proxy<ChatGenerationStoreType>({
     const startTime = new Date()
 
     chatGenerationStore.chatAbortControllers[chat.id] = abortController
-    sendEnded.forget(historyItem)
-
-    // Handle file conversion if needed (legacy support) - only for non-workflow chats
-    if (!chat.isWorkflow && requestData.file) {
-      requestData.file_name = requestData.file.name
-      requestData.file = await fileToBase64(requestData.file)
-    }
-
-    let reader: ReadableStreamDefaultReader | Response
-
+    resetEpoch.streamStarted(chat.id)
     try {
-      reader = await api.stream(
-        endpoint,
-        requestData,
-        abortController,
-        method ?? 'POST',
-        ...resumeStreamArgs(data)
-      )
-    } catch (error: any) {
-      // The send carried the whole turn: one state read settles what the chat shows next
-      conversationEventsStore.refreshState(chat)
-      // pendingRename (set synchronously in _updateChatNameIfNeeded, before this
-      // request ever started) is only ever cleared by the rename poll — which is
-      // kicked off from _handleStreamResponse and never runs on this failure path.
-      // Without this, a failed first message leaves the sidebar stuck on the
-      // assistant-name placeholder forever instead of showing the optimistic name.
-      chatGenerationStore._clearPendingRenameForFirstMessage(chat, historyIndex, messageIndex)
+      sendEnded.forget(historyItem)
 
-      if (applyAuthGate(historyItem, error, startTime)) return
+      // Handle file conversion if needed (legacy support) - only for non-workflow chats
+      if (!chat.isWorkflow && requestData.file) {
+        requestData.file_name = requestData.file.name
+        requestData.file = await fileToBase64(requestData.file)
+      }
 
-      // A workflow resume reports a refusal itself (one toast, no error text in the turn).
-      // Only a 4xx answer is a refusal; a network or 5xx failure takes the ordinary error path.
-      if (data.resumeExecution && error?.name !== ABORT_ERROR && isClientErrorStatus(error?.status))
-        throw error
+      let reader: ReadableStreamDefaultReader | Response
 
-      await chatGenerationStore._handleRequestError(historyItem, error, startTime, chat)
-      return
-    }
+      try {
+        reader = await api.stream(
+          endpoint,
+          requestData,
+          abortController,
+          method ?? 'POST',
+          ...resumeStreamArgs(data)
+        )
+      } catch (error: any) {
+        // The send carried the whole turn: one state read settles what the chat shows next
+        conversationEventsStore.settleState(chat)
+        // pendingRename (set synchronously in _updateChatNameIfNeeded, before this
+        // request ever started) is only ever cleared by the rename poll — which is
+        // kicked off from _handleStreamResponse and never runs on this failure path.
+        // Without this, a failed first message leaves the sidebar stuck on the
+        // assistant-name placeholder forever instead of showing the optimistic name.
+        chatGenerationStore._clearPendingRenameForFirstMessage(chat, historyIndex, messageIndex)
 
-    // The send is accepted at its first stream response without an old-runtime refusal; a send that
-    // carried files then ends the old-runtime lock of its chat
-    const onAccepted = data.file_names?.length ? () => clearOldRuntimeLock(chat.id) : undefined
+        if (applyAuthGate(historyItem, error, startTime)) return
 
-    try {
-      await chatGenerationStore._dispatchResponse(
-        reader,
-        historyItem,
-        chat,
-        startTime,
-        historyIndex,
-        messageIndex,
-        onAccepted
-      )
+        // A workflow resume reports a refusal itself (one toast, no error text in the turn).
+        // Only a 4xx answer is a refusal; a network or 5xx failure takes the ordinary error path.
+        if (
+          data.resumeExecution &&
+          error?.name !== ABORT_ERROR &&
+          isClientErrorStatus(error?.status)
+        )
+          throw error
+
+        await chatGenerationStore._handleRequestError(historyItem, error, startTime, chat)
+        return
+      }
+
+      // The send is accepted at its first stream response without an old-runtime refusal; a send that
+      // carried files then ends the old-runtime lock of its chat
+      const onAccepted = () => {
+        // The pick this send carried is stored with the turn, unless another pick came after it
+        if (data.llmModel !== undefined && data.llmModel === (chat.llmModel ?? null)) {
+          chatsStore.clearModelPickedHere(chat.id)
+        }
+        if (data.file_names?.length) clearOldRuntimeLock(chat.id)
+      }
+
+      try {
+        await chatGenerationStore._dispatchResponse(
+          reader,
+          historyItem,
+          chat,
+          startTime,
+          historyIndex,
+          messageIndex,
+          onAccepted
+        )
+      } finally {
+        // The send carried the whole turn, ended, failed or stopped: one state read settles the chat
+        conversationEventsStore.settleState(chat)
+      }
     } finally {
-      // The send carried the whole turn, ended, failed or stopped: one state read settles the chat
-      conversationEventsStore.refreshState(chat)
+      resetEpoch.streamEnded(chat.id)
     }
   },
 
@@ -2405,9 +2581,22 @@ export const chatGenerationStore = proxy<ChatGenerationStoreType>({
     if (workspaceRefusal?.kind === 'old_runtime' && chat) {
       setOldRuntimeLock(chat.id)
     }
+    // An interactive answer from a tab that outlived a reset: the backend's text, then the chat as
+    // it is now (it has no typed text to give back)
+    const stale = staleAfterResetText(error)
+    if (stale && chat && historyItem.a2uiAction) {
+      chatGenerationStore._removeOptimisticTurn(historyItem, chat)
+      toaster.error(stale)
+      finalizeFailedRequest(historyItem, startTime)
+      // The reset ended the stream's session: the reload reads the state and listens again
+      conversationEventsStore.detach(chat.id)
+      await readChatAfterRefusal(chat.id, error)
+      return
+    }
     // A listed refusal leaves nothing of the send behind: no turn, the typed text back in the
-    // prompt and the reason under it.
-    const refusal = workspaceText ?? sendRefusalText(error)
+    // prompt and the reason under it. A tab that outlived a reset is one: it gets the backend's text,
+    // then the chat as it is now.
+    const refusal = stale ?? workspaceText ?? sendRefusalText(error)
     if (refusal && chat) {
       chatGenerationStore._removeOptimisticTurn(historyItem, chat)
       sendRefusalStore.byChat[chat.id] = {
@@ -2417,6 +2606,7 @@ export const chatGenerationStore = proxy<ChatGenerationStoreType>({
         fileNames: historyItem.fileNames ?? [],
       }
       finalizeFailedRequest(historyItem, startTime)
+      await readChatAfterRefusal(chat.id, error)
       return
     }
     const errorText = chatGenerationStore._handleGenerationStreamError(error)
@@ -2425,10 +2615,9 @@ export const chatGenerationStore = proxy<ChatGenerationStoreType>({
     // entirely rather than nulling its structured answer (which would leave a stray
     // plain-text ghost message), and surface the error via a toast instead.
     if (historyItem.a2uiAction) {
-      chatGenerationStore._removeOptimisticTurn(historyItem)
+      chatGenerationStore._removeOptimisticTurn(historyItem, chat)
       toaster.error(errorText)
-      // _removeOptimisticTurn is a no-op when the user switched chats, so the turn could
-      // otherwise stay `inProgress` forever.
+      // Finalized even when no history holds the turn any more
       finalizeFailedRequest(historyItem, startTime)
       return
     }
@@ -2790,6 +2979,7 @@ export const chatGenerationStore = proxy<ChatGenerationStoreType>({
   /** Empty what `_applyFrames` built, before the frames are applied again from the turn's start.
    *  The inverse of _applyFrames: keep the two lists equal. */
   _clearFrames(historyItem: ChatMessage): void {
+    chunkAnswered.delete(historyItem)
     historyItem.response = ''
     historyItem.thoughts = []
     historyItem.a2uiEnvelopes = []
@@ -2810,6 +3000,7 @@ export const chatGenerationStore = proxy<ChatGenerationStoreType>({
       } else if (historyItem.stream) {
         historyItem.stream.push(chunk.generated_chunk ?? '')
       } else if (chunk.generated_chunk) {
+        chunkAnswered.add(historyItem)
         historyItem.response = (historyItem.response ?? '') + chunk.generated_chunk
       }
 
@@ -2822,7 +3013,7 @@ export const chatGenerationStore = proxy<ChatGenerationStoreType>({
         historyItem.stream?.finish()
         historyItem.inProgress = false
         // The answer is the last frame's `generated` (§7.3)
-        setAnswer(historyItem, chunk, streamRef, source)
+        setAnswer(historyItem, chunk, streamRef, source, !!capturedStreamText)
 
         // A terminal chunk can report a failed generation (`success: false` and/or an
         // `execution_error` code) while still looking like a normal completion. Surface it

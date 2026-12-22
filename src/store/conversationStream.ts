@@ -15,6 +15,9 @@
 
 import { proxy } from 'valtio'
 
+import { listenPolicy } from '@/pages/chat/hooks/chatKindPolicy'
+import { appInfoStore } from '@/store/appInfo'
+import { codeMinionsEnabledNow, codeMinionsEnabledWhenReady } from '@/store/codeMinionsFlag'
 import { conversationStateStore } from '@/store/conversationState'
 import { withDeadline } from '@/store/utils/deadline'
 import { TOOL_CALL_DECISION_STATES, ToolCallAction } from '@/types/chatGeneration'
@@ -92,10 +95,13 @@ export const stopPhase = (state?: ConversationState): StopPhase => {
 
 /**
  * A session between turns still changes (it can be stopped, it fails or ends): its listener stays
- * attached while it can be stopped, though no reply runs, and while a stop is under way
+ * attached while it can be stopped, though no reply runs, while a stop is under way, and while the
+ * chat's listen policy asks for it
  */
-const keepsListening = (state?: ConversationState): boolean =>
-  !!state?.can_stop || stopPhase(state) !== null
+const keepsListening = (state: ConversationState | undefined, chat: Conversation): boolean =>
+  !!state?.can_stop ||
+  stopPhase(state) !== null ||
+  listenPolicy(chat.assistantData, codeMinionsEnabledNow()).listensWhileIdle(state)
 
 let client: ConversationStreamClient = createConversationStreamClient()
 
@@ -381,6 +387,9 @@ const sendStates = new WeakMap<
   { fed: boolean; ended: boolean; keyed?: boolean; firstLine?: number }
 >()
 
+/** Per chat, when the events stream last carried a conversation state (see `nextOrder`) */
+const stateEventOrder = new Map<string, number>()
+
 /** The order of events against a feed: a state read's issue, a stream's first line */
 let orderClock = 0
 export const nextOrder = (): number => {
@@ -516,20 +525,97 @@ export interface ConversationEventHandlers {
   reconcile: (chat: Conversation) => void
   /** A send or decide stream of this tab feeds the chat now */
   ownedLocally: (chatId: string) => boolean
+  /** The events stream or a send stream follows the chat's turn: reloading it would replace it */
+  isTranscriptFollowed?: (chatId: string) => boolean
+}
+
+/** What a history read with `include_live` says about the chat's open turn */
+export interface LiveSeed {
+  /** Where the events stream resumes: the history already holds everything up to it */
+  cursor: string | null
+  /** The approvals and questions the open turn waits on */
+  approvals: PendingDecision[]
+}
+
+/** Per chat, the approvals a seed put itself: a live event that put the same id earlier is not the seed's */
+const seededByRead = new Map<string, Set<string>>()
+
+/** Per chat, the steps `reopenPendingCards` reopened, with the closed state they had before */
+const reopenedSteps = new Map<string, { step: Thought; prior: Partial<Thought> }[]>()
+
+/** Per chat, the seed of a call that joined a state read in flight: that read attaches with it */
+const joinedSeeds = new Map<string, LiveSeed>()
+
+/**
+ * The seed is superseded (a read returned idle): its approvals go, and the steps it reopened
+ * return to their closed state unless a decision already moved them
+ */
+const dropSeededApprovals = (chatId: string) => {
+  const items = pendingDecisionsStore.byChat[chatId]
+  const own = seededByRead.get(chatId)
+  if (items && own) own.forEach((itemId) => delete items[itemId])
+  seededByRead.delete(chatId)
+  reopenedSteps.get(chatId)?.forEach(({ step, prior }) => {
+    if (step.interrupted) Object.assign(step, prior)
+  })
+  reopenedSteps.delete(chatId)
+}
+
+const seedApprovals = (chatId: string, seed: LiveSeed) => {
+  const own = seededByRead.get(chatId) ?? new Set<string>()
+  seed.approvals.forEach((item) => {
+    if (!pendingDecisionsStore.byChat[chatId]?.[item.item_id]) own.add(item.item_id)
+    pendingDecisionsStore.put(chatId, item)
+  })
+  seededByRead.set(chatId, own)
+}
+
+/**
+ * A step the history stored as closed while its item is still open is the waiting card of that
+ * item: the item is the authority on the pause, so the step waits again
+ */
+const reopenPendingCards = (chat: Conversation, seed: LiveSeed) => {
+  seed.approvals
+    .filter((item) => item.state === 'pending')
+    .forEach((item) => {
+      const step = findStep(chat, item.card.pending_tool_call_id)?.step
+      if (!step || step.interrupted) return
+      const { interrupted, aborted, in_progress, message } = step
+      const reopened = reopenedSteps.get(chat.id) ?? []
+      reopened.push({ step, prior: { interrupted, aborted, in_progress, message } })
+      reopenedSteps.set(chat.id, reopened)
+      Object.assign(step, { interrupted: true, aborted: false, in_progress: false, message: '' })
+    })
+}
+
+/** Entries of each chat that a history with a cursor loaded: their content is not rebuilt from a replay */
+const coveredEntries = new Map<string, WeakSet<ChatMessage>>()
+
+export const cursorCovered = {
+  mark(chat: Conversation) {
+    coveredEntries.set(chat.id, new WeakSet(chat.history.flat()))
+  },
+  has(chatId: string, entry: ChatMessage): boolean {
+    return !!coveredEntries.get(chatId)?.has(entry)
+  },
+  drop(chatId: string) {
+    coveredEntries.delete(chatId)
+  },
 }
 
 interface Listener {
   chat: Conversation
   controller: AbortController
-  /** The last SSE `id` seen: the cursor after the batch it ended */
+  /** The last SSE `id` seen: the cursor after the batch it ended; first the history's cursor */
   lastEventId: string | null
+  /** The history's cursor this listen opened with, until an event moves past it or it is refused */
+  seededCursor: string | null
   retryMs: number
   /** A turn's frame landed on an entry: the turn runs on this stream, not on a reply replay */
   carriesTurns: boolean
 }
 
 const DEFAULT_RETRY_MS = 3_000
-const BACKOFF_MAX_MS = 30_000
 /** The conversation is gone or not readable: listening stops */
 const FATAL_STATUSES = new Set([403, 404])
 /** The cursor is malformed, of another conversation or too old */
@@ -540,19 +626,45 @@ const UNAVAILABLE = 503
 const RESYNC_BASE_MS = 1_000
 /** The share of a reopen wait added at random, so chats do not reopen in step */
 const JITTER_RATIO = 0.2
+/** How many times in a row a refused cursor reloads the chat before the poll takes over */
+const MAX_CURSOR_RESTARTS = 3
+/** How long a chat whose cursor was refused past the cap waits before it is loaded again */
+const REFUSED_COOLDOWN_MS = 60_000
+/** How long an open events body may deliver no byte, keep-alive comments included, before it is resynced */
+const STREAM_SILENCE_MS = 45_000
+/** The longest wait between two watchdog reloads of a chat whose history stays the same */
+const WATCHDOG_RELOAD_MAX_MS = 300_000
 /** How long a state read may take, through its JSON body, before it counts as failed */
 const STATE_READ_TIMEOUT_MS = 10_000
 
 const listeners = new Map<string, Listener>()
 /** The state GET in flight per chat: a second caller reuses it */
 const stateRequests = new Map<string, Promise<{ error: unknown } | null>>()
+/** Chats with a state read retry waiting on its timer: a second failure does not add a second timer */
+const retryScheduled = new Map<string, ReturnType<typeof setTimeout>>()
+/** Chats waiting out the cooldown after the refused-cursor cap, one timer each */
+const refusedCooldowns = new Map<string, ReturnType<typeof setTimeout>>()
 /** The delay a resync or 503 set before the chat's next events request */
 const reopens = new Map<string, { backoff: number; notBefore: number }>()
+/** Per chat, the refused cursors in a row since the stream last accepted one */
+const restarts = new Map<string, number>()
 /**
  * How many frames landed on an entry per chat: the single "frames landed" signal. It outlives the
  * listener, so a poll that started before a detach still sees the frames that came in meanwhile.
  */
 const framesLanded = new Map<string, number>()
+/**
+ * Per chat, the last reload the silence watchdog made: when, how long until the next one is
+ * allowed, and whether it changed what the chat shows. Gone once the events stream answers.
+ */
+interface WatchdogReload {
+  at: number
+  interval: number
+  changed: boolean
+}
+const watchdogs = new Map<string, WatchdogReload>()
+/** Chats an events response or an event arrived for since the watchdog last reloaded them */
+const progressed = new Set<string>()
 let handlers: ConversationEventHandlers | null = null
 
 /** Whether each chat's events stream is open now: Send waits for a running reply only while it is */
@@ -563,6 +675,22 @@ export const conversationConnectionStore = proxy<{ connected: Record<string, boo
 /** The chat object of the id: the shown one, else the one its listener holds */
 const chatOf = (chatId: string): Conversation | null | undefined =>
   handlers?.currentChat(chatId) ?? listeners.get(chatId)?.chat
+
+const backoffMax = (chat: Conversation | null | undefined): number =>
+  listenPolicy(chat?.assistantData, codeMinionsEnabledNow()).backoffMaxMs
+
+/** What the shown chat displays of its turns: it differs once a reload brought something new */
+const transcriptSignature = (chatId: string): string => {
+  const entries = handlers?.currentChat(chatId)?.history.flat() ?? []
+  const last = entries.at(-1)
+  return JSON.stringify([
+    entries.length,
+    last?.response ?? '',
+    !!last?.inProgress,
+    last?.thoughts?.length ?? 0,
+    conversationEventsStore.lastEventId(chatId),
+  ])
+}
 
 const isCurrent = (listener: Listener): boolean => listeners.get(listener.chat.id) === listener
 
@@ -602,11 +730,12 @@ const withJitter = (ms: number): number =>
  * a server's Retry-After is never cut short.
  */
 const delayReopen = (chatId: string, retryAfter = 0): number => {
+  const max = backoffMax(chatOf(chatId))
   const backoff = reopens.get(chatId)?.backoff ?? RESYNC_BASE_MS
-  const grown = Math.min(backoff, BACKOFF_MAX_MS / (1 + JITTER_RATIO))
+  const grown = Math.min(backoff, max / (1 + JITTER_RATIO))
   const wait = withJitter(Math.max(grown, retryAfter))
   reopens.set(chatId, {
-    backoff: Math.min(Math.max(backoff, retryAfter) * 2, BACKOFF_MAX_MS),
+    backoff: Math.min(Math.max(backoff, retryAfter) * 2, max),
     notBefore: Date.now() + wait,
   })
   return wait
@@ -656,15 +785,21 @@ export const conversationEventsStore = {
     client = next
   },
 
-  /** Listens to the chat from its open turn, with no cursor */
-  attach(chat: Conversation) {
-    conversationEventsStore.detach(chat.id)
+  /**
+   * Listens to the chat: from its open turn with no cursor, or after the history's `cursor`, whose
+   * entries then keep the content the history gave them
+   */
+  attach(chat: Conversation, cursor: string | null = null) {
+    conversationEventsStore._release(chat.id)
     pendingDecisionsStore.clear(chat.id)
+    if (!cursor) cursorCovered.drop(chat.id)
     handlers?.reset(chat)
+    if (cursor) cursorCovered.mark(chat)
     const listener: Listener = {
       chat,
       controller: new AbortController(),
-      lastEventId: null,
+      lastEventId: cursor,
+      seededCursor: cursor,
       retryMs: DEFAULT_RETRY_MS,
       carriesTurns: false,
     }
@@ -678,20 +813,65 @@ export const conversationEventsStore = {
 
   /**
    * The chat's state from one GET when its events stream is not open; the stream opens only while
-   * the reply runs or waits and the chat is still the shown one. A failure only logs.
+   * the reply runs or waits and the chat is still the shown one. A non-fatal failure is read
+   * again after the reopen delay.
    */
-  refreshState(chat: Conversation): Promise<void> {
-    return conversationEventsStore._readState(chat).then(() => undefined)
+  refreshState(chat: Conversation, seed?: LiveSeed): Promise<void> {
+    if (seed?.cursor) cursorCovered.mark(chat)
+    // The first render shows the pending approvals: they do not wait for the state read
+    if (seed) {
+      seedApprovals(chat.id, seed)
+      reopenPendingCards(chat, seed)
+    }
+    return conversationEventsStore._readState(chat, seed).then((failure) => {
+      if (failure) conversationEventsStore._retryRead(chat, seed, failure)
+    })
+  },
+
+  /**
+   * The state after a send or decide stream ended. With no events stream open it is the plain state
+   * read. An open stream may have been silent since it opened (a stream opened while the session was
+   * still being set up carries none of the later states), so one read settles what it did not
+   * carry; an event of the stream that lands while the read is out is newer and wins.
+   */
+  async settleState(chat: Conversation): Promise<void> {
+    if (!conversationEventsStore.isAttached(chat.id)) {
+      await conversationEventsStore.refreshState(chat)
+      return
+    }
+    const issued = nextOrder()
+    try {
+      const item = await withDeadline(
+        (signal) => client.state(chat.id, signal),
+        STATE_READ_TIMEOUT_MS,
+        `State read timed out after ${STATE_READ_TIMEOUT_MS} ms`
+      )
+      if (
+        (stateEventOrder.get(chat.id) ?? 0) > issued ||
+        !conversationEventsStore.isAttached(chat.id)
+      ) {
+        return
+      }
+      conversationEventsStore._dispatch(chat.id, item)
+    } catch (error) {
+      console.error('Conversation state not read:', error)
+    }
   },
 
   /** refreshState, resolving to its failure, or null when the state was read or not needed */
-  _readState(chat: Conversation): Promise<{ error: unknown } | null> {
+  _readState(chat: Conversation, seed?: LiveSeed): Promise<{ error: unknown } | null> {
     if (conversationEventsStore.isAttached(chat.id)) return Promise.resolve(null)
     const inFlight = stateRequests.get(chat.id)
-    if (inFlight) return inFlight
+    if (inFlight) {
+      if (seed) joinedSeeds.set(chat.id, seed)
+      return inFlight
+    }
     const issued = nextOrder()
     const read = async (): Promise<{ error: unknown } | null> => {
       try {
+        // The flag the state and the stream's events are read by is known first: an unfetched config
+        // is unknown, not off (bounded; off on timeout)
+        if (!appInfoStore.isConfigFetched) await codeMinionsEnabledWhenReady()
         // A result after the deadline settles a promise already rejected: it is never dispatched
         const item = await withDeadline(
           (signal) => client.state(chat.id, signal),
@@ -700,12 +880,24 @@ export const conversationEventsStore = {
         )
         handlers?.dispatch(chat, item)
         keptEntries.noteState(chat, isLive(item.state), issued)
+        if (!isLive(item.state)) {
+          // An idle state supersedes what an earlier history seeded, and ends this open's waits
+          dropSeededApprovals(chat.id)
+          reopens.delete(chat.id)
+          restarts.delete(chat.id)
+        }
         if (
-          (isLive(item.state) || keepsListening(item.state)) &&
+          (isLive(item.state) || keepsListening(item.state, chat)) &&
           handlers?.isShown(chat.id) &&
           !conversationEventsStore.isAttached(chat.id)
         ) {
-          conversationEventsStore.attach(handlers.currentChat(chat.id) ?? chat)
+          const used = joinedSeeds.get(chat.id) ?? seed
+          conversationEventsStore.attach(handlers.currentChat(chat.id) ?? chat, used?.cursor)
+          // attach cleared the decisions: the history's are still the open ones
+          if (used) seedApprovals(chat.id, used)
+        } else if (!handlers?.isShown(chat.id)) {
+          // Nothing listens for a chat that is not shown: its seed ends with this read
+          dropSeededApprovals(chat.id)
         }
         return null
       } catch (error) {
@@ -714,7 +906,10 @@ export const conversationEventsStore = {
         return { error }
       } finally {
         // A read that timed out leaves a newer read's entry in place
-        if (stateRequests.get(chat.id) === request) stateRequests.delete(chat.id)
+        if (stateRequests.get(chat.id) === request) {
+          stateRequests.delete(chat.id)
+          joinedSeeds.delete(chat.id)
+        }
       }
     }
     const request = read()
@@ -722,13 +917,33 @@ export const conversationEventsStore = {
     return request
   },
 
-  detach(chatId: string) {
+  /**
+   * The chat's listener and connected flag go; what the next listen carries over (the reopen delay,
+   * the refused-cursor count, the seed's approvals and reopened steps) stays. `attach` and a resync
+   * release this way, since they listen again at once.
+   */
+  _release(chatId: string) {
     const chat = chatOf(chatId)
     const state = conversationStateStore.get(chatId)
     if (chat && state && !isLive(state)) keptEntries.settle(chat)
     listeners.get(chatId)?.controller.abort()
     listeners.delete(chatId)
     delete conversationConnectionStore.connected[chatId]
+  },
+
+  /** The chat is no longer listened to: its per-chat stream bookkeeping goes with the listener */
+  detach(chatId: string) {
+    conversationEventsStore._release(chatId)
+    restarts.delete(chatId)
+    reopens.delete(chatId)
+    watchdogs.delete(chatId)
+    progressed.delete(chatId)
+    clearTimeout(retryScheduled.get(chatId))
+    retryScheduled.delete(chatId)
+    clearTimeout(refusedCooldowns.get(chatId))
+    refusedCooldowns.delete(chatId)
+    seededByRead.delete(chatId)
+    reopenedSteps.delete(chatId)
   },
 
   isAttached(chatId: string): boolean {
@@ -775,34 +990,58 @@ export const conversationEventsStore = {
     const reopen = reopens.get(listener.chat.id)
     // A resync or 503 asked for a pause before the next request
     if (reopen) await sleep(Math.max(0, reopen.notBefore - Date.now()), signal)
+    // A body that stays open with no byte is resynced, as a resync event would: a bare abort would end this listen
+    let silence: ReturnType<typeof setTimeout> | undefined
+    const stopSilence = () => clearTimeout(silence)
+    const watchSilence = () => {
+      stopSilence()
+      silence = setTimeout(() => conversationEventsStore._watchdog(listener), STREAM_SILENCE_MS)
+    }
+    signal.addEventListener('abort', stopSilence, { once: true })
     // A detached or replaced listener makes no further request
     while (!signal.aborted && isCurrent(listener)) {
       try {
         // Sequential by design: each connection resumes after the previous one's last id
+        // The connect is bounded too: a request that never answers is resynced
+        watchSilence()
         // biome-ignore lint/performance/noAwaitInLoops: stream events must be read in order
         const response = await client.events(listener.chat.id, listener.lastEventId, signal)
         // The stream opened: the next resync or 503 waits from the base again
+        watchSilence()
         reopens.delete(listener.chat.id)
+        restarts.delete(listener.chat.id)
+        // The cursor was accepted
+        listener.seededCursor = null
         setConnected(listener, true)
         await readSse(response.body!, {
+          onActivity: watchSilence,
           onRetry: (ms) => {
             listener.retryMs = ms
           },
           onEvent: (message) => conversationEventsStore._onEvent(listener, message),
         })
+        stopSilence()
         if (signal.aborted) return
         setConnected(listener, false)
         backoff = listener.retryMs
         // The server closed the stream (its lifetime, a shutdown): reconnect after `retry`
         await sleep(listener.retryMs, signal)
       } catch (error) {
+        stopSilence()
         if (isAbort(error, signal)) return
         setConnected(listener, false)
-        if (conversationEventsStore._endsOn(listener, error)) return
-        await sleep(Math.max(backoff, listener.retryMs), signal)
-        backoff = Math.min(backoff * 2, BACKOFF_MAX_MS)
+        const next = await conversationEventsStore._afterFailure(listener, error, backoff)
+        if (next === null) return
+        backoff = next
       }
     }
+  },
+
+  /** The wait after a failed request and the next backoff, or null when the failure ends this listen */
+  async _afterFailure(listener: Listener, error: unknown, backoff: number): Promise<number | null> {
+    if (conversationEventsStore._endsOn(listener, error)) return null
+    await sleep(Math.max(backoff, listener.retryMs), listener.controller.signal)
+    return Math.min(backoff * 2, backoffMax(listener.chat))
   },
 
   /** Whether a failed request's status ends this listen, after doing what the status asks */
@@ -826,6 +1065,9 @@ export const conversationEventsStore = {
   /** One SSE message of the listener's stream; nothing once it is detached */
   _onEvent(listener: Listener, { event, data, id }: SseEvent) {
     if (listener.controller.signal.aborted) return
+    // The stream delivered something: the watchdog backoff starts over, an open silent one does not
+    watchdogs.delete(listener.chat.id)
+    progressed.add(listener.chat.id)
     // The server lost its place: the state is read once, and the stream reopens only if live
     if (event === 'resync') {
       conversationEventsStore._resync(listener)
@@ -833,7 +1075,63 @@ export const conversationEventsStore = {
     }
     const parsed = parseEvent(event, data)
     if (parsed) conversationEventsStore._dispatch(listener.chat.id, parsed)
-    if (id) listener.lastEventId = id
+    if (id) {
+      listener.lastEventId = id
+      listener.seededCursor = null
+    }
+  },
+
+  /**
+   * The silence window passed. An idle shown chat that no stream of this tab follows is loaded
+   * again, so a turn another tab finished shows up, then recovered like after a refused cursor.
+   * An unchanged reload waits twice as long for the next one, up to the cap; a changed one, or
+   * progress of the stream, lets the next window reload. Any other chat is resynced.
+   */
+  async _watchdog(listener: Listener) {
+    if (!isCurrent(listener)) return
+    const { chat } = listener
+    const { id } = chat
+    const state = conversationStateStore.get(id)
+    const idle = !!state && !isLive(state)
+    if (
+      !handlers ||
+      !idle ||
+      !handlers.isShown(id) ||
+      handlers.ownedLocally(id) ||
+      handlers.isTranscriptFollowed?.(id)
+    ) {
+      conversationEventsStore._resync(listener)
+      return
+    }
+    const previous = watchdogs.get(id)
+    const due =
+      !previous ||
+      previous.changed ||
+      progressed.has(id) ||
+      Date.now() - previous.at >= previous.interval
+    if (!due) {
+      conversationEventsStore._resync(listener)
+      return
+    }
+    const record: WatchdogReload = {
+      at: Date.now(),
+      interval: previous?.interval ?? STREAM_SILENCE_MS,
+      changed: false,
+    }
+    watchdogs.set(id, record)
+    progressed.delete(id)
+    delayReopen(id)
+    conversationEventsStore._release(id)
+    const before = transcriptSignature(id)
+    await handlers.reload(chat)
+    // Detached, or the stream answered, while the chat loaded
+    if (watchdogs.get(id) !== record || !handlers.isShown(id)) return
+    record.changed = transcriptSignature(id) !== before
+    record.interval = record.changed
+      ? STREAM_SILENCE_MS
+      : Math.min(record.interval * 2, WATCHDOG_RELOAD_MAX_MS)
+    progressed.delete(id)
+    await conversationEventsStore._recover(chat)
   },
 
   /**
@@ -845,39 +1143,73 @@ export const conversationEventsStore = {
     if (!isCurrent(listener)) return
     const { id } = listener.chat
     delayReopen(id, retryAfter)
-    conversationEventsStore.detach(id)
+    conversationEventsStore._release(id)
+    // The stream reopens after the last cursor it accepted, with the approvals it still holds: the
+    // replay from the start would clear the loaded open turn, and attach drops the approvals
     // _recover handles its own failures, so nothing waits on it
-    conversationEventsStore._recover(listener.chat)
+    const approvals = pendingDecisionsStore.list(id)
+    // They are the seed's from here on: a read that finds the reply idle drops them with it
+    const own = seededByRead.get(id) ?? new Set<string>()
+    approvals.forEach((item) => own.add(item.item_id))
+    seededByRead.set(id, own)
+    conversationEventsStore._recover(listener.chat, { cursor: listener.lastEventId, approvals })
   },
 
   /**
    * The state read after a resync or 503. A failed read is tried again after the grown reopen delay
    * while the chat is shown and not listened to, so a live reply is not left without its stream; a
    * conversation gone or not readable is not.
+   * After a good read, a shown chat whose reply is not running is reconciled, attached or not.
    */
-  async _recover(chat: Conversation) {
+  async _recover(chat: Conversation, seed?: LiveSeed) {
     const { id } = chat
-    const failure = await conversationEventsStore._readState(handlers?.currentChat(id) ?? chat)
+    const failure = await conversationEventsStore._readState(
+      handlers?.currentChat(id) ?? chat,
+      seed
+    )
     if (!failure) {
       conversationEventsStore._reconcileIfIdle(chat)
       return
     }
+    conversationEventsStore._retryRead(chat, seed, failure)
+  },
+
+  /**
+   * Reads the state again after the grown reopen delay while the chat is shown and not listened to;
+   * a conversation gone or not readable is not read again. One timer per chat.
+   */
+  _retryRead(chat: Conversation, seed: LiveSeed | undefined, failure: { error: unknown }) {
+    const { id } = chat
     const status = errorStatus(failure.error)
     if (status && FATAL_STATUSES.has(status)) return
     const retry = () => handlers?.isShown(id) && !conversationEventsStore.isAttached(id)
-    if (!retry()) return
-    setTimeout(() => {
-      if (retry()) conversationEventsStore._recover(chat)
+    if (!retry() || retryScheduled.has(id)) return
+    const timer = setTimeout(() => {
+      retryScheduled.delete(id)
+      // The approvals decided since the failed read are not put back
+      const fresh = seed && { cursor: seed.cursor, approvals: pendingDecisionsStore.list(id) }
+      if (retry()) conversationEventsStore._recover(chat, fresh)
     }, delayReopen(id))
+    retryScheduled.set(id, timer)
   },
 
-  /** The cursor was refused: the chat is loaded again with no cursor */
+  /**
+   * The cursor was refused: the chat is loaded again, which listens again with a fresh cursor. Each
+   * refusal in a row waits longer; past the cap the stream stays closed, the poll takes over, and
+   * the chat is loaded once more after a cooldown.
+   */
   async _restart(listener: Listener) {
     // A detached or replaced listener reloads nothing
     if (!isCurrent(listener)) return
-    listener.lastEventId = null
     const { chat } = listener
     listeners.delete(chat.id)
+    const refused = (restarts.get(chat.id) ?? 0) + 1
+    restarts.set(chat.id, refused)
+    if (refused > MAX_CURSOR_RESTARTS) {
+      conversationEventsStore._scheduleRefusedRetry(chat)
+      return
+    }
+    delayReopen(chat.id)
     if (!handlers) {
       conversationEventsStore.attach(chat)
       return
@@ -889,12 +1221,28 @@ export const conversationEventsStore = {
   },
 
   /**
-   * Called after a successful recovery read only. Not attached after that read means idle, because a
-   * live state attaches inside `_readState`.
+   * One timer per chat. When it fires, a chat still shown and not listened to is loaded again; the
+   * refusal count is not reset here, only a stream that accepts a cursor resets it.
+   */
+  _scheduleRefusedRetry(chat: Conversation) {
+    const { id } = chat
+    if (refusedCooldowns.has(id)) return
+    const timer = setTimeout(async () => {
+      refusedCooldowns.delete(id)
+      if (!handlers?.isShown(id) || conversationEventsStore.isAttached(id)) return
+      await handlers.reload(chat)
+      if (handlers.isShown(id)) await conversationEventsStore._recover(chat)
+    }, REFUSED_COOLDOWN_MS)
+    refusedCooldowns.set(id, timer)
+  },
+
+  /**
+   * Called after a successful recovery read only. The state just read decides: no reply running means
+   * idle, whether or not the chat stays attached (an idle CodeMinion session keeps its listener).
    */
   _reconcileIfIdle(chat: Conversation) {
     const { id } = chat
-    if (handlers?.isShown(id) && !conversationEventsStore.isAttached(id)) {
+    if (handlers?.isShown(id) && !isLive(conversationStateStore.get(id))) {
       handlers.reconcile(handlers.currentChat(id) ?? chat)
     }
   },
@@ -905,11 +1253,12 @@ export const conversationEventsStore = {
     if (!listener) return
     const { chat } = listener
     handlers?.dispatch(chat, event)
+    if (event.type === 'conversation_state') stateEventOrder.set(chatId, nextOrder())
     if (event.type === 'conversation_state') keptEntries.noteState(chat, isLive(event.state))
     if (
       event.type === 'conversation_state' &&
       !isLive(event.state) &&
-      !keepsListening(event.state)
+      !keepsListening(event.state, chat)
     ) {
       conversationEventsStore.detach(chatId)
     }

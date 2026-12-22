@@ -47,6 +47,42 @@ describe('transformChatBEtoFE', () => {
     expect(result.id).toEqual('123')
   })
 
+  it('maps effective_model onto effectiveModel, null when absent', () => {
+    const base = {
+      id: '1',
+      conversation_name: 'Test',
+      assistant_ids: [],
+      initial_assistant_id: '',
+      assistant_data: [],
+      history: [],
+    }
+
+    expect(transformChatBEtoFE({ ...base, effective_model: 'gpt-4' } as any).effectiveModel).toBe(
+      'gpt-4'
+    )
+    expect(transformChatBEtoFE(base as any).effectiveModel).toBeNull()
+  })
+
+  it('ignores a raw model_locked: the chat carries no switch flag', () => {
+    const base = {
+      id: '1',
+      conversation_name: 'Test',
+      assistant_ids: [],
+      initial_assistant_id: '',
+      assistant_data: [],
+      history: [],
+    }
+
+    const chat = transformChatBEtoFE({
+      ...base,
+      llm_model: 'gpt-4',
+      model_locked: false,
+    } as any)
+
+    expect(chat).not.toHaveProperty('modelLocked')
+    expect(chat.llmModel).toBe('gpt-4')
+  })
+
   it('maps hide_tool_outputs onto assistantData, defaulting to false', () => {
     const base = { assistant_name: 'A', assistant_icon: '' }
     const result = transformChatBEtoFE({

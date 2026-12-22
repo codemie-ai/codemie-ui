@@ -31,3 +31,37 @@ export const workspaceErrorDetails = (
   isRecord(error) && error.status === status
     ? detailsOf(error) ?? detailsOf(error.error) ?? detailsOf(error.parsedError)
     : undefined
+
+/** The status each typed refusal code of a CodeMinion chat arrives with */
+const TYPED_REFUSAL_STATUS: Record<string, number> = {
+  model_not_allowed: 422,
+  stale_after_reset: 409,
+}
+
+/** A tab that outlived a reset sent, decided or answered on the old session */
+export const STALE_AFTER_RESET = 'stale_after_reset'
+
+export interface TypedRefusal {
+  code: string
+  /** The backend's `message`, unchanged */
+  text: string
+}
+
+/**
+ * The one reader for typed refusals (`details.reason` plus the backend's `message`): the code must be listed
+ * with the status the error carries. A new code adds a row to TYPED_REFUSAL_STATUS.
+ */
+export const typedRefusal = (error: unknown): TypedRefusal | null => {
+  if (!isRecord(error)) return null
+  const { status } = error
+  if (typeof status !== 'number') return null
+  const details = workspaceErrorDetails(error, status)
+  // The backend names the code `details.reason` and sends the text as the error's own `message`
+  const code = details?.reason
+  const message =
+    (isRecord(error.parsedError) ? error.parsedError.message : undefined) ??
+    (isRecord(error.error) ? error.error.message : undefined)
+  if (typeof code !== 'string' || !Object.hasOwn(TYPED_REFUSAL_STATUS, code)) return null
+  if (TYPED_REFUSAL_STATUS[code] !== status || typeof message !== 'string' || !message) return null
+  return { code, text: message }
+}

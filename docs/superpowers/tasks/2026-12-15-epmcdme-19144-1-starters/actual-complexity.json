@@ -1,0 +1,27 @@
+{
+  "schema": 1,
+  "generated": "2026-12-15T00:00:00Z",
+  "dimensions": {
+    "component_scope": { "score": 4, "label": "L" },
+    "requirements_clarity": { "score": 3, "label": "M" },
+    "technical_risk": { "score": 3, "label": "M" },
+    "file_change_estimate": { "score": 4, "label": "L" },
+    "dependencies": { "score": 1, "label": "XS" },
+    "affected_layers": { "score": 1, "label": "XS" }
+  },
+  "total": 16,
+  "size": "M",
+  "band_range": "15-20",
+  "files_changed": 7,
+  "routing": "brainstorming",
+  "key_reasoning": [
+    { "dimension": "component_scope", "reason": "Four UI components across two feature areas: AssistantForm and AssistantSetupSection (assistant authoring), ChatPage and ChatPromptStarters (chat). Single layer (UI), so not scored above L." },
+    { "dimension": "file_change_estimate", "reason": "Diffstat reports 7 changed files, 0 new, across pages/assistants and pages/chat. Scored L per the actual-mode diffstat mapping (7-10 = L); the rubric table's 5-7 modified = M would give M. Applied the actual-mode mapping. Total stays M (16) even if this drops to M (15)." },
+    { "dimension": "requirements_clarity", "reason": "Task description is only an AC reference (EPMCDME-19144 AC1). The tests spell out behaviour concretely: starter click fills the draft and sends nothing, 200-character limit, blank rows dropped, CodeMinion starters on create and edit. Partially clear from the description alone." },
+    { "dimension": "technical_risk", "reason": "Extends existing conversation starter and form-schema patterns, no security or performance surface. Bumped from S to M for the new draft-fill behaviour on the chat page, which has no exact precedent in the diff." },
+    { "dimension": "dependencies", "reason": "No package manifests in changed_files; no new dependencies." },
+    { "dimension": "affected_layers", "reason": "All changes are in the UI layer (pages and components plus their tests). No API, service, DB or external changes in the diff." }
+  ],
+  "red_flags_applied": [],
+  "split_recommendation": null
+}

@@ -54,6 +54,16 @@ describe('readSse', () => {
     expect(onRetry).toHaveBeenCalledWith(3000)
   })
 
+  it('reports activity once per chunk, comments included', async () => {
+    const onActivity = vi.fn()
+    await readSse(body(': keep-alive\n\n', 'retry: 1\n\n', 'data: x\n\n'), {
+      onEvent: vi.fn(),
+      onActivity,
+    })
+
+    expect(onActivity).toHaveBeenCalledTimes(3)
+  })
+
   it('joins a line split across chunks and multi-line data', async () => {
     const { events } = await read('event: conversation_st', 'ate\ndata: a\nda', 'ta: b\n\n')
 

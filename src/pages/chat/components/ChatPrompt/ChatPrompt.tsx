@@ -32,7 +32,11 @@ import { isImportedConversation } from '@/constants/chatImportSources'
 import { createFileMetadata, FileMetadata, useFileUpload } from '@/hooks/useFileUpload'
 import { useTheme } from '@/hooks/useTheme'
 import ChatControls from '@/pages/chat/components/ChatControls'
-import { useAssistantFeatures } from '@/pages/chat/hooks/useAssistantFeatures'
+import { modelPresentation } from '@/pages/chat/hooks/chatKindPolicy'
+import {
+  useAssistantFeatures,
+  useCodeMinionsEnabled,
+} from '@/pages/chat/hooks/useAssistantFeatures'
 import type { MentionSignal } from '@/pages/chat/hooks/useChatConfiguration'
 import { useChatContext } from '@/pages/chat/hooks/useChatContext'
 import { useChatPromptDraft } from '@/pages/chat/hooks/useChatPromptDraft'
@@ -140,7 +144,7 @@ const useSendRefusal = (
   setFiles: (value: FileMetadata[]) => void
 ) => {
   const { byChat } = useSnapshot(sendRefusalStore)
-  const refusal = chatId ? byChat[chatId] : undefined
+  const refusal = chatId === undefined ? undefined : byChat[chatId]
   const promptRef = useRef(prompt)
   promptRef.current = prompt
   const filesRef = useRef(files)
@@ -149,7 +153,7 @@ const useSendRefusal = (
     if (!refusal) return
     if (filesRef.current.length === 0 && refusal.fileNames.length > 0 && !refusal.filesRestored) {
       setFiles(refusal.fileNames.map((fileId) => createFileMetadata(fileId)))
-      if (chatId) sendRefusalStore.byChat[chatId].filesRestored = true
+      if (chatId !== undefined) sendRefusalStore.byChat[chatId].filesRestored = true
     }
     if (promptRef.current.message.length > 0) return
     setPrompt({ message: refusal.message, messageRaw: refusal.messageRaw })
@@ -252,6 +256,7 @@ const ChatPrompt: FC<ChatPromptProps> = ({
   })
 
   const assistantFeatures = useAssistantFeatures(currentChat?.assistantData ?? [], supportsFiles)
+  const presentation = modelPresentation(currentChat?.assistantData, useCodeMinionsEnabled())
 
   const { setupPasteHandler } = useFilePaste({
     onFilePaste: resolveFileHandler(canAttachFiles, fileUpload.addFiles),
@@ -507,7 +512,10 @@ const ChatPrompt: FC<ChatPromptProps> = ({
                       <DynamicToolsSettings disabled={isPromptDisabled} />
                     )}
                     {assistantFeatures.modelSelector && (
-                      <ChatPromptLlmSelector disabled={isPromptDisabled} />
+                      <ChatPromptLlmSelector
+                        disabled={isPromptDisabled}
+                        presentation={presentation}
+                      />
                     )}
                     {assistantFeatures.skills && (
                       <ChatPromptSkillsButton disabled={isPromptDisabled} />

@@ -26,7 +26,11 @@ import DataOverlayButton from '@/components/DataOverlayButton/DataOverlayButton'
 import { AvatarType } from '@/constants/avatar'
 import { useIsMobileLayout } from '@/hooks/useIsMobileLayout'
 import { useVueRouter } from '@/hooks/useVueRouter'
-import { useAssistantFeatures } from '@/pages/chat/hooks/useAssistantFeatures'
+import { clearPolicy } from '@/pages/chat/hooks/chatKindPolicy'
+import {
+  useAssistantFeatures,
+  useCodeMinionsEnabled,
+} from '@/pages/chat/hooks/useAssistantFeatures'
 import { appInfoStore } from '@/store/appInfo'
 import { chatsStore } from '@/store/chats'
 import { ChatMetrics } from '@/types/entity/conversation'
@@ -50,6 +54,7 @@ const ChatHeader: FC = () => {
     chatsStore
   ) as typeof chatsStore
   const assistantFeatures = useAssistantFeatures(currentChat?.assistantData ?? [])
+  const codeMinionsEnabled = useCodeMinionsEnabled()
 
   const handleCreateChat = async () => {
     await startNewChat('', '', false)
@@ -212,7 +217,13 @@ const ChatHeader: FC = () => {
 
               {assistantFeatures.workspace && <ChatHeaderBrowseFilesButton />}
 
-              <ChatHeaderClearButton />
+              <ChatHeaderClearButton
+                policy={clearPolicy(
+                  currentChat.assistantData,
+                  currentChat.initialAssistantId,
+                  codeMinionsEnabled
+                )}
+              />
             </>
           )}
 

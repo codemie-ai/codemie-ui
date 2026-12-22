@@ -16,7 +16,9 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 import { AssistantType } from '@/constants/assistants'
+import { FEATURE_FLAGS } from '@/constants/featureFlags'
 import { agentWorkspaceStore } from '@/store/agentWorkspace'
+import { appInfoStore } from '@/store/appInfo'
 import { chatGenerationStore } from '@/store/chatGeneration'
 import { conversationEventsStore } from '@/store/conversationEvents'
 import { appliedFrames } from '@/store/conversationPlacement'
@@ -28,6 +30,7 @@ import {
   waitForDecision,
 } from '@/store/conversationStream'
 import { isOldRuntimeLocked, setOldRuntimeLock } from '@/store/oldRuntimeLock'
+import { resetEpoch } from '@/store/resetEpoch'
 import { responseReadyStore } from '@/store/responseReady'
 import { DeadlineError } from '@/store/utils/deadline'
 import type { ChatMessage, Conversation, HistoryRef, Thought } from '@/types/entity/conversation'
@@ -53,6 +56,10 @@ const mockChatsStore = vi.hoisted(() => ({
   chats: [] as any[],
   getChat: vi.fn(),
   updateChatListItem: vi.fn(),
+  awaitPendingSave: vi.fn(),
+  isModelPickedHere: vi.fn(() => false),
+  markModelPickedHere: vi.fn(),
+  clearModelPickedHere: vi.fn(),
   pollIncompleteChat: vi.fn(),
   refreshTurnFiles: vi.fn(),
 }))
@@ -127,6 +134,8 @@ describe('conversation events routed by concern', () => {
   beforeEach(() => {
     vi.clearAllMocks()
     vi.mocked(api.get).mockReset()
+    appInfoStore.configs = [{ id: FEATURE_FLAGS.CODEMINIONS, settings: { enabled: true } }] as never
+    appInfoStore.isConfigFetched = true
     client = createEventsClient()
     conversationEventsStore.setClient(client)
     chatGenerationStore.toolCallChoices = {}
@@ -134,6 +143,33 @@ describe('conversation events routed by concern', () => {
 
   afterEach(() => {
     conversationEventsStore.detach(CHAT_ID)
+  })
+
+  describe('reset_epoch', () => {
+    afterEach(() => {
+      conversationStateStore.byChat = {}
+      vi.restoreAllMocks()
+    })
+
+    it("hands the state's epoch to the epoch watcher, whatever the chat's kind", () => {
+      const observe = vi.spyOn(resetEpoch, 'observeState')
+      openChat([])
+
+      dispatch(conversationState('idle', { reset_epoch: 3 }))
+      expect(observe).toHaveBeenCalledWith(CHAT_ID, 3)
+    })
+
+    it('ignores the epoch with the flag off', () => {
+      appInfoStore.configs = [
+        { id: FEATURE_FLAGS.CODEMINIONS, settings: { enabled: false } },
+      ] as never
+      appInfoStore.isConfigFetched = true
+      const observe = vi.spyOn(resetEpoch, 'observeState')
+      openChat([])
+
+      dispatch(conversationState('idle', { reset_epoch: 3 }))
+      expect(observe).not.toHaveBeenCalled()
+    })
   })
 
   describe('turn_frames', () => {
@@ -161,6 +197,35 @@ describe('conversation events routed by concern', () => {
       expect(target.thoughts?.[0]).toMatchObject({ id: 't-1', source: 'assistant' })
       expect(other.response).toBe('Earlier')
       expect(other.thoughts).toBeUndefined()
+    })
+
+    it('shows a refused reset or a failed agent start as a failed turn: an error note and the turn closed', () => {
+      const target = entry({ entryKey: key('req-1'), inProgress: true })
+      openChat([[target]])
+
+      dispatch(
+        turnFrames(key('req-1'), 4, [
+          frame({
+            thought: thought('turn:4', {
+              author_name: 'System',
+              author_type: 'System',
+              message: 'The turn ended early: error.',
+              in_progress: false,
+              error: true,
+            }),
+          }),
+          frame({ last: true }),
+        ])
+      )
+
+      expect(target.inProgress).toBe(false)
+      expect(target.thoughts?.[0]).toMatchObject({
+        id: 'turn:4',
+        message: 'The turn ended early: error.',
+        error: true,
+        in_progress: false,
+      })
+      expect(vi.mocked(toaster.error)).not.toHaveBeenCalled()
     })
 
     it('stamps the thoughts with the origin of their item, whatever the frames claim (AC4)', () => {
@@ -843,6 +908,11 @@ describe('conversation events routed by concern', () => {
       conversationEventsStore._reconcileIfIdle(chat)
     }
 
+    beforeEach(() => {
+      // The state just read decides, so no reply state left by an earlier test may leak in
+      conversationStateStore.byChat = {}
+    })
+
     afterEach(() => {
       delete chatGenerationStore.chatAbortControllers[CHAT_ID]
     })
@@ -888,6 +958,40 @@ describe('conversation events routed by concern', () => {
       reconcile(chat)
 
       expect(mockChatsStore.pollIncompleteChat).not.toHaveBeenCalled()
+    })
+  })
+
+  describe('an idle tab whose events stream stalls', () => {
+    afterEach(() => {
+      vi.useRealTimers()
+      vi.restoreAllMocks()
+      conversationStateStore.byChat = {}
+      mockChatsStore.getChat.mockReset()
+    })
+
+    it('shows a turn another tab finished once the watchdog reloads the chat', async () => {
+      vi.useFakeTimers()
+      const chat = openChat([[entry({ entryKey: key('req-1') })]])
+      conversationEventsStore.detach(CHAT_ID)
+      client.state.mockResolvedValue(conversationState('idle'))
+      conversationStateStore.apply(CHAT_ID, {
+        reply: 'idle',
+        can_stop: false,
+        input: null,
+        sources: {},
+      } as never)
+      mockChatsStore.getChat.mockImplementation(async () => {
+        mockChatsStore.currentChat.history = [
+          [entry({ entryKey: key('req-1') })],
+          [entry({ entryKey: key('req-2'), response: 'Done elsewhere' })],
+        ]
+      })
+
+      conversationEventsStore.attach(chat, 'hist-1')
+      await vi.advanceTimersByTimeAsync(45_000 + 1_000)
+
+      expect(mockChatsStore.getChat).toHaveBeenCalledWith(CHAT_ID, { onlyIfStillShown: true })
+      expect(mockChatsStore.currentChat.history.flat().at(-1)?.response).toBe('Done elsewhere')
     })
   })
 
@@ -978,6 +1082,9 @@ describe('CodeMinion conversation events', () => {
         3,
         [
           frame({ thought: thought('agent:text:0', { message: 'Looking', author_type: 'Agent' }) }),
+          frame({
+            thought: thought('agent:text:1', { message: 'Fixed it.', author_type: 'Agent' }),
+          }),
           frame({ last: true, generated: 'Fixed it.' }),
         ],
         'agent'
@@ -985,6 +1092,8 @@ describe('CodeMinion conversation events', () => {
     )
 
     expect(target.response).toBe('Fixed it.')
+    // The answer's own text run is not repeated among the thoughts
+    expect(target.thoughts).toHaveLength(1)
     expect(target.thoughts?.[0]).toMatchObject({ id: 'agent:text:0', source: 'agent' })
   })
 
@@ -1291,5 +1400,112 @@ describe('workspace refresh during and after a turn of the events stream', () =>
     agentWorkspaceStore.currentConversationId = CHAT_ID
     dispatch(turnFrames(key('req-1'), 3, [frame({ frame_id: 'f3', generated_chunk: 'c' })]))
     expect(refetch).toHaveBeenCalledTimes(1)
+  })
+})
+
+describe('a history read with a cursor', () => {
+  beforeEach(() => {
+    vi.clearAllMocks()
+    appInfoStore.configs = [{ id: FEATURE_FLAGS.CODEMINIONS, settings: { enabled: true } }] as never
+    appInfoStore.isConfigFetched = true
+    client = createEventsClient()
+    conversationEventsStore.setClient(client)
+  })
+
+  it('keeps the open turn the history gave when the stream continues after the cursor, with no hand-made coverage mark', () => {
+    const target = entry({ entryKey: key('req-1'), inProgress: true, response: 'Hel' })
+    const chat = openChat([[target]])
+    conversationEventsStore.attach(chat, 'cursor-1')
+
+    dispatch(turnFrames(key('req-1'), 5, [frame({ generated_chunk: 'lo' })]))
+
+    expect(target.response).toBe('Hello')
+    expect(target.inProgress).toBe(true)
+  })
+
+  it('keeps the content a stream-appended entry got when a resync listens again after its cursor', async () => {
+    const mine = entry({ entryKey: key('req-1'), response: 'Mine' })
+    const chat = openChat([[mine]])
+    const listen = vi.spyOn(conversationEventsStore, '_listen')
+    conversationEventsStore.attach(chat)
+    const listener = listen.mock.calls[0][0]
+    vi.mocked(api.get).mockResolvedValueOnce({
+      json: async () => ({
+        id: CHAT_ID,
+        conversation_name: 'Chat',
+        history: [
+          { historyIndex: 0, message: 'Go', date: '2026-12-03T10:00:00Z', entryKey: key('req-1') },
+          {
+            historyIndex: 0,
+            message: 'Mine',
+            date: '2026-12-03T10:00:01Z',
+            assistantId: ASSISTANT_ID,
+            entryKey: key('req-1'),
+          },
+          { historyIndex: 1, message: 'Go', date: '2026-12-03T10:01:00Z', entryKey: key('req-o') },
+          {
+            historyIndex: 1,
+            message: 'Hel',
+            date: '2026-12-03T10:01:01Z',
+            assistantId: ASSISTANT_ID,
+            entryKey: key('req-o'),
+            in_progress: true,
+          },
+        ],
+      }),
+    } as never)
+    dispatch(turnFrames(key('req-o'), 1, [frame({ generated_chunk: 'Hel' })]))
+    await flush()
+    const appended = chat.history[1][0]
+    expect(appended.response).toBe('Hel')
+
+    listener.lastEventId = 'cursor-9'
+    client.state.mockResolvedValue(conversationState('running'))
+    conversationEventsStore._resync(listener)
+    await vi.waitFor(() => expect(conversationEventsStore.isAttached(CHAT_ID)).toBe(true))
+    expect(conversationEventsStore.lastEventId(CHAT_ID)).toBe('cursor-9')
+
+    dispatch(turnFrames(key('req-o'), 2, [frame({ generated_chunk: 'lo' })]))
+
+    expect(appended.response).toBe('Hello')
+    listen.mockRestore()
+    conversationEventsStore.detach(CHAT_ID)
+  })
+
+  it('opens the stream with the cursor and keeps the approvals of the history after attach', async () => {
+    const target = entry({ entryKey: key('req-1'), inProgress: true })
+    const chat = openChat([[target]])
+    conversationEventsStore.detach(chat.id)
+    client.state.mockResolvedValue(conversationState('running'))
+    const approval = assistantDecision('step-1', 'pending')
+
+    await conversationEventsStore.refreshState(chat, { cursor: 'cursor-1', approvals: [approval] })
+
+    expect(client.events).toHaveBeenCalledWith(CHAT_ID, 'cursor-1', expect.any(AbortSignal))
+    expect(pendingDecisionsStore.list(CHAT_ID)).toEqual([approval])
+    conversationEventsStore.detach(chat.id)
+  })
+
+  it('shows the approval from the history while the state read is still out', async () => {
+    const chat = openChat([[entry({ entryKey: key('req-1'), inProgress: true })]])
+    conversationEventsStore.detach(chat.id)
+    let finishRead = (_: unknown) => {}
+    client.state.mockReturnValue(
+      new Promise((resolve) => {
+        finishRead = resolve
+      })
+    )
+    const approval = assistantDecision('step-1', 'pending')
+
+    const refreshed = conversationEventsStore.refreshState(chat, {
+      cursor: 'cursor-1',
+      approvals: [approval],
+    })
+
+    expect(pendingDecisionsStore.list(CHAT_ID)).toEqual([approval])
+    // The read ends here, so no request or retry outlives the test
+    mockChatsStore.currentChat = null
+    finishRead(conversationState('idle'))
+    await refreshed
   })
 })

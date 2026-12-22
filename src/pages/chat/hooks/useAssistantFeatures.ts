@@ -98,7 +98,6 @@ const FEATURE_OVERRIDES: Partial<Record<AssistantType, Partial<FeatureTable>>> =
     clone: false,
   },
   [AssistantType.CODEMINION]: {
-    modelSelector: false,
     imageGeneration: false,
     skills: false,
     tools: false,
@@ -141,7 +140,7 @@ export interface CodeMinionsContext {
 
 /**
  * With the CodeMinions feature flag off a CodeMinion keeps its other features (and its view
- * keys), but loses file attachment, the session status, its config sections, the edit form and new chats.
+ * keys), but loses the model picker, file attachment, the session status, its config sections, the edit form and new chats.
  * `assistantConfig` stays off, so the ordinary sections never take its place. With the flag on, file
  * attachment follows `supportsFiles`.
  */
@@ -154,6 +153,7 @@ export function withCodeMinionsFlag(
   if (!enabled) {
     return {
       ...features,
+      modelSelector: false,
       fileAttachment: false,
       codeminionConfig: false,
       sessionStatus: false,
@@ -182,6 +182,7 @@ const EVERY_ASSISTANT_KEYS = [
   'publish',
   'aiGeneration',
   'assistantConfig',
+  'codeminionConfig',
   'edit',
   'startChat',
 ] as const
@@ -198,6 +199,7 @@ const allOf = (
       acc.fileAttachment && own.fileAttachment && assistant.fileAttachmentEnabled !== false,
   }
   for (const key of EVERY_ASSISTANT_KEYS) next[key] = acc[key] && own[key]
+  next.sessionStatus = acc.sessionStatus || own.sessionStatus
   return next
 }
 
@@ -208,23 +210,12 @@ function resolveFeatures(
   const featuresOf = (a: AssistantData) =>
     withCodeMinionsFlag(getAssistantFeatures(a.type), a.type, codeMinions)
 
-  const features = assistants.reduce<AssistantFeatures>(
+  // The one conversation_state serves every kind (§8.4): a chat mixing an assistant and a CodeMinion
+  // shows the session badge and Stop (`sessionStatus`, any), but `codeminionConfig` needs every one
+  return assistants.reduce<AssistantFeatures>(
     (acc, assistant) => allOf(acc, featuresOf(assistant), assistant),
-    { ...DEFAULT_FEATURES }
+    { ...DEFAULT_FEATURES, codeminionConfig: assistants.length > 0 }
   )
-
-  // Opt-in keys: codeminionConfig only when every assistant enables it. sessionStatus when any
-  // does: the chat has one conversation_state for every kind (§8.4), so a chat mixing an
-  // assistant and a CodeMinion shows the session badge and Stop
-  const everyEnables = (key: 'codeminionConfig') =>
-    assistants.length > 0 && assistants.every((a) => featuresOf(a)[key])
-  const anyEnables = (key: 'sessionStatus') => assistants.some((a) => featuresOf(a)[key])
-
-  return {
-    ...features,
-    codeminionConfig: everyEnables('codeminionConfig'),
-    sessionStatus: anyEnables('sessionStatus'),
-  }
 }
 
 /**

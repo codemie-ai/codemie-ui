@@ -1,0 +1,101 @@
+{
+  "schema": 1,
+  "branch": "EPMCDME-19144-chat-parity-for-codeminions",
+  "head": "fbf6a9d53c16da0de0a999af6e99666a8cf1129c",
+  "runner": "npm",
+  "started_at": "2026-12-15T18:57:46Z",
+  "completed_at": "2026-12-15T19:06:25Z",
+  "status": "PASSED",
+  "drift_detected": false,
+  "gates": [
+    {
+      "id": "lint",
+      "source": "guide",
+      "status": "PASS",
+      "duration_ms": 25799,
+      "command": "npm run lint",
+      "exit_code": 0
+    },
+    {
+      "id": "typecheck",
+      "source": "guide",
+      "status": "PASS",
+      "duration_ms": 19207,
+      "command": "npm run typecheck",
+      "exit_code": 0
+    },
+    {
+      "id": "unit-tests",
+      "source": "guide",
+      "status": "PASS",
+      "duration_ms": 273943,
+      "command": "npm run test:unit:slnt",
+      "exit_code": 0,
+      "notes": "Test Files 1189 passed (1189); Tests 13504 passed | 1 skipped (13505)"
+    },
+    {
+      "id": "integration-tests",
+      "source": "guide",
+      "status": "PASS",
+      "duration_ms": 122679,
+      "command": "npm run test:integration:slnt",
+      "exit_code": 0,
+      "notes": "Test Files 99 passed (99); Tests 1362 passed | 1 skipped (1363)"
+    },
+    {
+      "id": "secrets",
+      "source": "guide",
+      "status": "PASS",
+      "duration_ms": 3942,
+      "command": "npm run secrets:check",
+      "exit_code": 0,
+      "notes": "gitleaks: no leaks found"
+    },
+    {
+      "id": "license",
+      "source": "guide",
+      "status": "PASS",
+      "duration_ms": 1929,
+      "command": "npm run license-check",
+      "exit_code": 0,
+      "notes": "Summary printed; no 'Found error' on output"
+    },
+    {
+      "id": "sonar",
+      "source": "guide",
+      "status": "SKIPPED",
+      "command": "npm run sonar-local",
+      "notes": "Skip condition held: SONAR_TOKEN is unset. To run locally, export SONAR_TOKEN and make the Sonar host reachable. The pre-push hook runs this gate only when CODEMIE_PREPUSH_ENABLED=true."
+    },
+    {
+      "id": "license-headers",
+      "source": "hook",
+      "status": "PASS",
+      "duration_ms": 304,
+      "command": "npm run license-headers:check",
+      "exit_code": 0,
+      "notes": "Checked 3275 files, 0 missing license headers"
+    },
+    {
+      "id": "lint-staged",
+      "source": "hook",
+      "status": "SKIPPED",
+      "command": "npx lint-staged",
+      "notes": "Pre-commit hook command. It runs prettier --write and eslint --fix on staged files and rewrites them. This run has no staged set, so it was not invoked. Its checks are covered by the lint and typecheck gates; the hook still runs on git commit."
+    },
+    {
+      "id": "mr-pipeline-wait-ci-init",
+      "source": "ci",
+      "status": "N/A",
+      "command": ".gitlab-ci.yml::wait-ci-init",
+      "notes": "Waits on the ci-pipeline and compliance-report contexts from the external pre-ci-guard template; not reachable locally."
+    },
+    {
+      "id": "ui",
+      "source": "guide",
+      "status": "SKIPPED",
+      "notes": "UI surface changed but no configured UI test script; end-to-end proof belongs to feature-verification, which runs for every behaviour change."
+    }
+  ],
+  "failures": {}
+}

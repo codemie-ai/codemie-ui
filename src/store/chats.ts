@@ -26,6 +26,7 @@ import {
   WORKFLOW_STATUSES,
 } from '@/constants/workflows'
 import { router } from '@/hooks/useVueRouter'
+import { asksLiveState } from '@/pages/chat/hooks/chatKindPolicy'
 import {
   AssistantFolderDeleteAction,
   AssistantFolderDeleteResponse,
@@ -43,8 +44,8 @@ import {
   FolderListItem,
 } from '@/types/entity'
 import { LLMRouterOption, ModelOption } from '@/types/entity/configuration'
-import { MessageStatus } from '@/types/entity/conversation'
-import api, { sanitizeFileName } from '@/utils/api'
+import { AssistantData, MessageStatus } from '@/types/entity/conversation'
+import api, { DEFAULT_ERROR_MESSAGE, sanitizeFileName } from '@/utils/api'
 import { transformChatBEtoFE } from '@/utils/chatHelpers'
 import {
   chatContextOverrideKey,
@@ -52,6 +53,7 @@ import {
   removeChatStorage,
   sweepOrphanedChatKeys,
 } from '@/utils/chatStorageUtils'
+import { readLive } from '@/utils/codeminionChatContract'
 import { clearSharedFileGrants, setSharedFileGrants } from '@/utils/sharedFileGrants'
 import storage from '@/utils/storage'
 import toaster from '@/utils/toaster'
@@ -59,19 +61,22 @@ import { getRootPath } from '@/utils/utils'
 import { getStopKind, getStopNodeName } from '@/utils/workflowStopPayload'
 
 import { appInfoStore } from './appInfo'
+import { codeMinionsEnabledWhenReady } from './codeMinionsFlag'
 import { conversationEventsStore } from './conversationEvents'
 import { moveOrderStore } from './moveOrder'
 import { pinOrderStore } from './pinOrder'
 import { premiumModelTipStore } from './premiumModelTip'
 import { recentChatsStore } from './recentChats'
+import { resetEpoch } from './resetEpoch'
 import { responseReadyStore } from './responseReady'
+import { sendRefusalStore } from './sendRefusal'
 import { userStore } from './user'
 import {
   getChatBEMessageIndex,
   transformChatListItemDTOs,
   transformFolderListItemsDTOs,
 } from './utils/chats'
-import { withDeadline } from './utils/deadline'
+import { HISTORY_READ_TIMEOUT_MS, withDeadline } from './utils/deadline'
 import { workflowExecutionsStore } from './workflowExecutions'
 
 type HistoryMessage = Conversation['history'][number][number]
@@ -184,6 +189,26 @@ const isChatPending = (chat?: Pick<Conversation, 'history'> | null): boolean =>
 // Only a reply still streaming: an auth-prompt-only entry is pending but has nothing to poll.
 const hasInProgressMessage = (chat?: Pick<Conversation, 'history'> | null): boolean =>
   chat?.history.some((messages: any[]) => messages.some((message) => message.inProgress)) ?? false
+
+/** A turn that failed here and is not saved: the fetched history, being shorter, would drop it */
+const keepsFailedLocalTurnOver = (
+  existing: Conversation | undefined | null,
+  fetched: Pick<Conversation, 'history'>
+): boolean => {
+  const lastTurn = existing?.history[existing.history.length - 1]
+  return (
+    !!existing &&
+    !existing.isWorkflow &&
+    !!lastTurn?.some((message: any) => message.status === MessageStatus.Error) &&
+    fetched.history.length < existing.history.length
+  )
+}
+
+/** `setOpenChat` keeps the cached transcript over the fetched one: a turn in progress, or an unsaved failed turn */
+const keepsCachedHistory = (
+  existing: Conversation | undefined | null,
+  fetched: Pick<Conversation, 'history'>
+): boolean => isChatPending(existing) || keepsFailedLocalTurnOver(existing, fetched)
 
 const clearPollTimer = (id: string): void => {
   if (chatPollTimeouts.has(id)) {
@@ -317,6 +342,19 @@ export interface ChatsStoreType {
     id: string,
     options: { saveAsRecent?: boolean; onlyIfStillShown: true }
   ): Promise<Conversation | undefined>
+  /**
+   * Reads a chat that need not be shown and puts the server's history into its cached entry. Unlike
+   * `getChat` it selects nothing, saves no last chat and starts no poll.
+   */
+  readUnshownChat(chatId: string): Promise<Conversation>
+  /** Resolves once the pending save of the chat has settled, or its time limit has passed */
+  awaitPendingSave(chatId: string): Promise<void>
+  /** True while this tab holds a model pick of the chat that the server may not have stored yet */
+  isModelPickedHere(chatId: string): boolean
+  /** Marks the model of the chat as picked in this tab, so the next send carries it */
+  markModelPickedHere(chatId: string): void
+  /** Drops the "picked here" mark: the pick is stored or was sent */
+  clearModelPickedHere(chatId: string): void
   pollIncompleteChat(id: string, immediate?: boolean): void
   stopChatCompletionPoll(id: string): void
   getSharedChat(token: string): Promise<Conversation>
@@ -334,6 +372,11 @@ export interface ChatsStoreType {
   exportChat(format: ChatExportFormat, includeToolOutputs?: boolean): any
   shareChat(chatId: string): Promise<string | null>
   clearChatHistory(chatId: string): Promise<void>
+  /**
+   * The server's history wins: drops the cached one, detaches the stream and, only while the chat is
+   * still shown, reads it again. Rejects when that read fails.
+   */
+  takeServerHistory(chatId: string): Promise<void>
   deleteAllConversations(): Promise<void>
   exportConversationAIMessage(
     chatId: string,
@@ -392,6 +435,30 @@ export interface ChatsStoreType {
   addRecentChat(chat: Omit<RecentChat, 'openedAt'>): void
 }
 
+/** A listener that cannot reach its stream never learns the turn ended: the state is read once */
+const settleStateAfterPoll = (chat: Conversation): void => {
+  if (conversationEventsStore.isAttached(chat.id)) conversationEventsStore.settleState(chat)
+}
+
+/**
+ * A live snapshot re-seeds the stream: it reopens on the snapshot's cursor, and the entries just
+ * installed are the ones that cursor covers
+ */
+const reseedStreamFromPoll = (
+  id: string,
+  chat: Conversation,
+  body: Parameters<typeof transformChatBEtoFE>[0]
+): void => {
+  if (!body.live || !conversationEventsStore.isAttached(id)) return
+  const live = readLive(body)
+  // A listener already seeded from this cursor (still connecting) is not reset on every poll tick
+  if (live.cursor !== null && conversationEventsStore.lastEventId(id) === live.cursor) return
+  conversationEventsStore.detach(id)
+  conversationEventsStore.refreshState(chat, live).catch((error) => {
+    console.error('Reading the chat state after the poll failed:', error)
+  })
+}
+
 const syncPolledChatHistory = (id: string, freshChat: Conversation): void => {
   const existingChat = chatsStore.openedChatsHistory.find((chat) => chat.id === id)
   if (existingChat) {
@@ -442,10 +509,21 @@ const clearShownInProgress = (id: string): void => {
   )
 }
 
+/**
+ * The events stream is live on a cursor: the transcript shown is the one that cursor covers, a poll
+ * snapshot would replace it. That holds while a frame landed on an entry or the stream is connected;
+ * a connected stream that goes silent is resynced by its own watchdog. A seeded cursor of a stream
+ * that never connected backs nothing.
+ */
+const isCursorBacked = (id: string): boolean =>
+  conversationEventsStore.lastEventId(id) !== null &&
+  (conversationEventsStore.carriesTurns(id) || conversationEventsStore.isConnected(id))
+
 /** A send stream started or frames landed since the request began: the snapshot is older than the live history */
 const isPollSnapshotStale = (id: string, framesBefore: number): boolean =>
   conversationEventsStore.ownedLocally(id) ||
-  conversationEventsStore.framesLanded(id) !== framesBefore
+  conversationEventsStore.framesLanded(id) !== framesBefore ||
+  isCursorBacked(id)
 
 /** The events stream or a send stream of this tab follows the chat's turn: reloading it would replace it */
 const isTranscriptFollowed = (id: string): boolean =>
@@ -461,22 +539,82 @@ const dropPollSnapshot = (id: string, attempt: number, next: () => void): void =
     return
   }
   chatPollTimeouts.delete(id)
-  if (!isTranscriptFollowed(id)) clearShownInProgress(id)
+  if (!isTranscriptFollowed(id) && !isCursorBacked(id)) clearShownInProgress(id)
 }
 
 /** A failed request is tried again while the chat is shown; the shown check is repeated when the timer fires */
-/** A history read (headers and body) that takes longer rejects, so a stalled body cannot hold a chat */
-const HISTORY_READ_TIMEOUT_MS = 30_000
 
-const readChatHistory = (id: string): Promise<Parameters<typeof transformChatBEtoFE>[0]> =>
+/** Otherwise setOpenChat keeps a cached turn that the server no longer has */
+const dropCachedHistory = (chatID: string): void => {
+  chatsStore.openedChatsHistory.find(({ id }) => id === chatID)?.history.splice(0)
+  if (chatsStore.currentChat?.id === chatID) chatsStore.currentChat.history.splice(0)
+}
+
+/** The model settings of a fresh read, without touching the transcript */
+export const mergeModelSettings = (
+  existing: Conversation,
+  fresh: Pick<Conversation, 'llmModel' | 'effectiveModel'>
+): void => {
+  Object.assign(existing, { llmModel: fresh.llmModel, effectiveModel: fresh.effectiveModel })
+  // The server's model is what the chat shows now: no local pick is left to send
+  modelPickedHere.delete(existing.id)
+}
+
+/** The latest in-flight save of a chat, so a send can wait for the model it saves */
+const pendingSaves = new Map<string, Promise<unknown>>()
+
+/** Chats whose model this tab picked and the server may not have stored: only their sends carry `llm_model` */
+const modelPickedHere = new Set<string>()
+
+const runClear = async (chatID: string): Promise<void> => {
+  await api.delete(`v1/conversations/${chatID}/history`)
+  workflowExecutionsStore.removeExecutionsByConversationId(chatID)
+  await chatsStore.takeServerHistory(chatID)
+}
+
+/**
+ * `live` asks for the open turn's cursor and approvals (`include_live`); the response carries them
+ * only for a chat that has a live feed.
+ */
+const readChatHistory = (
+  id: string,
+  { live = false }: { live?: boolean } = {}
+): Promise<Parameters<typeof transformChatBEtoFE>[0]> =>
   withDeadline(
     async (signal) => {
-      const response = await api.get(`v1/conversations/${id}`, { signal })
+      const response = await api.get(`v1/conversations/${id}`, {
+        signal,
+        ...(live ? { params: { include_live: true } } : {}),
+      })
       return response.json()
     },
     HISTORY_READ_TIMEOUT_MS,
     `History read timed out after ${HISTORY_READ_TIMEOUT_MS} ms`
   )
+
+/**
+ * The assistants of a chat known before its read: the cached chat's, none for a workflow chat of the list.
+ * Undefined when the kind is unknown (a chat opened cold).
+ */
+const knownAssistants = (id: string): Pick<AssistantData, 'type'>[] | undefined => {
+  const cached = chatsStore.openedChatsHistory.find((item) => item.id === id)
+  if (cached) return cached.assistantData
+  return chatsStore.chats.find((item) => item.id === id)?.isWorkflow ? [] : undefined
+}
+
+/**
+ * One read of a chat for the shown chat. A chat known to have a CodeMinion asks for its live state; any other
+ * reads the plain URL. A chat of unknown kind reads plain first and, when it turns out to have a CodeMinion,
+ * once more with the live state (the first render needs the saved turn and the pending approvals).
+ */
+const readChat = async (id: string): Promise<Parameters<typeof transformChatBEtoFE>[0]> => {
+  const enabled = await codeMinionsEnabledWhenReady()
+  const known = knownAssistants(id)
+  if (known) return readChatHistory(id, { live: asksLiveState(known, enabled) })
+  const plain = await readChatHistory(id)
+  const assistants = plain.assistant_data?.map((data) => ({ type: data.assistant_type }))
+  return asksLiveState(assistants, enabled) ? readChatHistory(id, { live: true }) : plain
+}
 
 const retryFailedPoll = (
   id: string,
@@ -563,7 +701,11 @@ export const chatsStore = proxy<ChatsStoreType>({
     id: string,
     options?: { saveAsRecent?: boolean; onlyIfStillShown?: boolean }
   ) => {
-    const chat = transformChatBEtoFE(await readChatHistory(id))
+    const raw = await readChat(id)
+    const chat = transformChatBEtoFE(raw)
+    // Another tab emptied the history: this response replaces the cached one, no further read
+    if (raw.live && resetEpoch.observeHistory(id, raw.live?.state?.reset_epoch))
+      dropCachedHistory(id)
     // A reload that outlived the user's switch must not select the chat they left
     if (options?.onlyIfStillShown && chatsStore.currentChat?.id !== id) return undefined
     storage.put(userStore.user?.userId ?? '', LAST_CHAT_ID, id)
@@ -576,11 +718,22 @@ export const chatsStore = proxy<ChatsStoreType>({
       })
     }
 
+    // Decided once, before `setOpenChat` installs or keeps: the cursor only covers installed history
+    const installsFetched = !keepsCachedHistory(
+      chatsStore.openedChatsHistory.find((item) => item.id === id),
+      chat
+    )
     const openedChat = chatsStore.setOpenChat(chat)
 
     // Turn lines arrive on the request that caused them; the events stream opens only while the
     // reply is running or waiting, which the state read decides.
-    if (openedChat) conversationEventsStore.refreshState(openedChat)
+    if (openedChat) {
+      const seed = raw.live ? readLive(raw) : undefined
+      conversationEventsStore.refreshState(
+        openedChat,
+        seed && { ...seed, cursor: installsFetched ? seed.cursor : null }
+      )
+    }
 
     // The poll is the fallback for a reply the events stream does not deliver (it fails, is
     // refused, or stays silent): it stops at its first attempt once the stream carries a turn
@@ -595,6 +748,21 @@ export const chatsStore = proxy<ChatsStoreType>({
 
     return openedChat
   }) as ChatsStoreType['getChat'],
+
+  readUnshownChat: async (id) => {
+    const raw = await readChat(id)
+    const chat = transformChatBEtoFE(raw)
+    if (raw.live) resetEpoch.observeHistory(id, raw.live?.state?.reset_epoch)
+    const cached = chatsStore.openedChatsHistory.find((item) => item.id === id)
+    if (!cached) return chat
+    mergeModelSettings(cached, chat)
+    // A reply streaming into the cached history is newer than this read
+    // A failed turn not saved yet is kept as `setOpenChat` keeps it
+    if (!hasInProgressMessage(cached) && !keepsFailedLocalTurnOver(cached, chat)) {
+      cached.history.splice(0, Infinity, ...chat.history)
+    }
+    return cached
+  },
 
   stopChatCompletionPoll(id: string): void {
     chatPollTokens.delete(id)
@@ -622,10 +790,16 @@ export const chatsStore = proxy<ChatsStoreType>({
         return
       }
 
+      // Left in place while the stream holds a cursor for it; the next attempt finds the stream gone or not
+      if (isCursorBacked(id)) {
+        dropPollSnapshot(id, attempt, poll)
+        return
+      }
+
       const framesBefore = conversationEventsStore.framesLanded(id)
 
       try {
-        const body = await readChatHistory(id)
+        const body = await readChat(id)
         if (!isLive()) return
         const freshChat = transformChatBEtoFE(body)
 
@@ -649,6 +823,7 @@ export const chatsStore = proxy<ChatsStoreType>({
         }
 
         syncPolledChatHistory(id, freshChat)
+        reseedStreamFromPoll(id, activeChat, body)
 
         if (stillInProgress) {
           const timeoutId = setTimeout(poll, CHAT_POLL_INTERVAL_MS)
@@ -657,6 +832,7 @@ export const chatsStore = proxy<ChatsStoreType>({
           chatPollTimeouts.delete(id)
           chatsStore.updateChatListItem(freshChat)
           if (lastTurnFinishedWithResponse(freshChat)) responseReadyStore.markResponseReady()
+          settleStateAfterPoll(activeChat)
         }
       } catch (err) {
         if (!isLive()) return
@@ -758,12 +934,7 @@ export const chatsStore = proxy<ChatsStoreType>({
     const existingChat = chatsStore.openedChatsHistory.find((chat) => chat.id === newChat.id)
     const hasMessagesInProgress = isChatPending(existingChat)
 
-    const lastTurn = existingChat?.history[existingChat.history.length - 1]
-    const keepsFailedLocalTurn =
-      !!existingChat &&
-      !existingChat.isWorkflow &&
-      !!lastTurn?.some((message: any) => message.status === MessageStatus.Error) &&
-      newChat.history.length < existingChat.history.length
+    const keepsFailedLocalTurn = keepsFailedLocalTurnOver(existingChat, newChat)
 
     if (hasMessagesInProgress) {
       chatsStore.currentChat = existingChat!
@@ -801,6 +972,8 @@ export const chatsStore = proxy<ChatsStoreType>({
     newConversation.id = ''
 
     chatsStore.isNewChat = true
+    // A refusal kept for the abandoned new chat is not this one's
+    delete sendRefusalStore.byChat['']
     // Every new chat re-arms the premium tip: a dismissal on the previous
     // unsaved chat must not carry over to this one.
     premiumModelTipStore.clearPendingDismissals()
@@ -893,12 +1066,27 @@ export const chatsStore = proxy<ChatsStoreType>({
       return Promise.resolve(null)
     }
 
-    return api
-      .put(`v1/conversations/${id}`, mapConversationUpdatePayload(data))
+    if ('llmModel' in data) {
+      // The pick is the model the next send carries, whatever the save does
+      modelPickedHere.add(id)
+      if (chat?.id === id) chat.llmModel = data.llmModel
+    }
+    // One save after another: an older request must not land after a later pick
+    const previous = pendingSaves.get(id)
+    const saving = (previous ?? Promise.resolve())
+      .catch(() => undefined)
+      .then(() => api.put(`v1/conversations/${id}`, mapConversationUpdatePayload(data)))
       .then((response) => {
+        // A stored pick needs no sending, unless a later pick replaced it; a failed save keeps the
+        // mark so the send carries the pick
+        const isLatestPick = chat?.id !== id || (chat.llmModel ?? null) === (data.llmModel ?? null)
+        if ('llmModel' in data && isLatestPick) modelPickedHere.delete(id)
+        // Back to Default: the model the chat ran on is unknown until the next read
+        const local = data.llmModel === null ? { ...data, effectiveModel: null } : data
         const chatListItem = chatsStore.chats.find((item) => item.id === id)
-        if (chatListItem) Object.assign(chatListItem, data)
-        if (chat) Object.assign(chat, data)
+        if (chatListItem) Object.assign(chatListItem, local)
+        // The pick is on the chat since it was made: a save that ended late must not undo a later one
+        if (chat) Object.assign(chat, local, 'llmModel' in data ? { llmModel: chat.llmModel } : {})
 
         if (data.name) {
           recentChatsStore.updateRecentChatName(id, data.name)
@@ -906,6 +1094,33 @@ export const chatsStore = proxy<ChatsStoreType>({
 
         return response.json()
       })
+    pendingSaves.set(id, saving)
+    const settle = () => {
+      if (pendingSaves.get(id) === saving) pendingSaves.delete(id)
+    }
+    saving.then(settle, settle)
+    return saving
+  },
+
+  awaitPendingSave: async (chatId) => {
+    const saving = pendingSaves.get(chatId)
+    if (!saving) return
+    await withDeadline(
+      () => saving,
+      HISTORY_READ_TIMEOUT_MS,
+      `Model save timed out after ${HISTORY_READ_TIMEOUT_MS} ms`
+    ).catch(() => {
+      // A save that outlived its limit must not hold every later send
+      if (pendingSaves.get(chatId) === saving) pendingSaves.delete(chatId)
+    })
+  },
+
+  isModelPickedHere: (chatId) => modelPickedHere.has(chatId),
+  markModelPickedHere: (chatId) => {
+    modelPickedHere.add(chatId)
+  },
+  clearModelPickedHere: (chatId) => {
+    modelPickedHere.delete(chatId)
   },
 
   updateChatWithAssistantData: (assistant) => {
@@ -969,12 +1184,24 @@ export const chatsStore = proxy<ChatsStoreType>({
   },
 
   clearChatHistory: async (chatID) => {
-    await api.delete(`v1/conversations/${chatID}/history`).then((response) => response.json())
-    workflowExecutionsStore.removeExecutionsByConversationId(chatID)
-    // Otherwise setOpenChat keeps a failed last turn that the user has just cleared.
-    chatsStore.openedChatsHistory.find(({ id }) => id === chatID)?.history.splice(0)
-    const chat = await chatsStore.getChat(chatID)
-    chatsStore.updateChatListItem(chat)
+    // This tab reloads the chat itself: the epoch its Clear raises must not start a second reload
+    const release = resetEpoch.hold(chatID)
+    let failed = true
+    try {
+      await runClear(chatID)
+      failed = false
+    } finally {
+      release(failed)
+    }
+  },
+
+  takeServerHistory: async (chatID) => {
+    chatsStore.stopChatCompletionPoll(chatID)
+    dropCachedHistory(chatID)
+    conversationEventsStore.detach(chatID)
+    if (chatsStore.currentChat?.id !== chatID) return
+    const chat = await chatsStore.getChat(chatID, { onlyIfStillShown: true })
+    if (chat) chatsStore.updateChatListItem(chat)
   },
 
   deleteAllConversations: async () => {
@@ -1342,4 +1569,15 @@ export const chatsStore = proxy<ChatsStoreType>({
       if (requestId === modelListsRequestId) chatsStore.loading = false
     }
   },
+})
+
+// A higher `reset_epoch` seen for a chat: the server's history wins, read only while the chat is shown
+resetEpoch.onChange((chatID) => {
+  chatsStore.takeServerHistory(chatID).catch((error) => {
+    console.error('Failed to reload the chat after its history was emptied', error)
+    toaster.error(
+      (error as { parsedError?: { message?: string } } | null)?.parsedError?.message ??
+        DEFAULT_ERROR_MESSAGE
+    )
+  })
 })

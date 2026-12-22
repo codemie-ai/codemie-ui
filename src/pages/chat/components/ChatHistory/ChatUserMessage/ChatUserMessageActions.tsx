@@ -13,6 +13,7 @@
 // limitations under the License.
 //
 
+import DOMPurify from 'dompurify'
 import { FC, useState } from 'react'
 import { useSnapshot } from 'valtio'
 
@@ -28,13 +29,15 @@ import { messageFeatures } from '@/pages/chat/hooks/useAssistantFeatures'
 import { chatGenerationStore } from '@/store/chatGeneration'
 import { chatsStore } from '@/store/chats'
 import { ChatMessage } from '@/types/entity/conversation'
-import { copyToClipboard } from '@/utils/utils'
+import { copyRichTextToClipboard, copyToClipboard } from '@/utils/utils'
 
 import ChatMessageAction from '../ChatMessageAction'
 
 interface ChatUserMessageActionsProps {
   isEditing: boolean
   request: string
+  /** The prompt's rich content as displayed; absent for a plain-text prompt */
+  requestRaw?: string
   /** The shown message of this history group (its AI answer): decides the per-message features. */
   message: ChatMessage
   canSubmit?: boolean
@@ -48,6 +51,7 @@ interface ChatUserMessageActionsProps {
 const ChatUserMessageActions: FC<ChatUserMessageActionsProps> = ({
   isEditing,
   request,
+  requestRaw,
   message,
   canSubmit = true,
   historyIndex,
@@ -61,6 +65,15 @@ const ChatUserMessageActions: FC<ChatUserMessageActionsProps> = ({
   const [isDeletePopupVisible, setIsDeletePopupVisible] = useState(false)
 
   const handleCopyMessage = () => {
+    if (requestRaw) {
+      // The same sanitized markup the message is shown with; attachments are not part of it
+      copyRichTextToClipboard(
+        DOMPurify.sanitize(requestRaw),
+        request,
+        'Message copied to clipboard'
+      )
+      return
+    }
     copyToClipboard(request, 'Message copied to clipboard')
   }
 

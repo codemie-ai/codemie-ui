@@ -13,12 +13,13 @@
 // limitations under the License.
 //
 
-import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 import api from '@/utils/api'
 
 import { chatsStore } from '../chats'
 import { PENDING_CHAT_KEY, premiumModelTipStore } from '../premiumModelTip'
+import { sendRefusalStore } from '../sendRefusal'
 
 vi.mock('valtio', () => ({ proxy: vi.fn((obj) => obj) }))
 vi.mock('@/utils/api', () => ({
@@ -101,6 +102,22 @@ describe('startNewChat re-arms the premium tip', () => {
     await chatsStore.startNewChat()
 
     expect(premiumModelTipStore.dismissedKeys).toEqual({ 'c9:gpt-5': true })
+  })
+})
+
+describe('startNewChat and the refusal kept for the unsaved chat', () => {
+  afterEach(() => {
+    sendRefusalStore.byChat = {}
+  })
+
+  it('drops the text a failed first send of the abandoned chat kept', async () => {
+    apiGet.mockResolvedValue(jsonResponse(fullChatDTO('')))
+    sendRefusalStore.byChat[''] = { text: 'No', message: 'x', messageRaw: 'x', fileNames: [] }
+    sendRefusalStore.byChat.c1 = { text: 'Keep', message: 'y', messageRaw: 'y', fileNames: [] }
+
+    await chatsStore.startNewChat()
+
+    expect(Object.keys(sendRefusalStore.byChat)).toEqual(['c1'])
   })
 })
 

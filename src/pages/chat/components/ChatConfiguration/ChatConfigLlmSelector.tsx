@@ -17,59 +17,73 @@ import { FC, useMemo } from 'react'
 import { useSnapshot } from 'valtio'
 
 import LLMSelector from '@/pages/assistants/components/AssistantForm/components/LLMSelector'
+import {
+  ModelPresentation,
+  REGULAR_PRESENTATION,
+  resolveShownModel,
+} from '@/pages/chat/hooks/chatKindPolicy'
+import { useChatModelList } from '@/pages/chat/hooks/useChatModelList'
+import { appInfoStore } from '@/store/appInfo'
 import { chatsStore } from '@/store/chats'
 import { routerToModelOption } from '@/utils/routerToModelOption'
 
-const ChatConfigLlmSelector: FC = () => {
-  const { currentChat, filteredModels, filteredRouters, filteredModelsProjectId } =
-    useSnapshot(chatsStore)
+interface ChatConfigLlmSelectorProps {
+  /** How the chat presents its default model */
+  presentation?: ModelPresentation
+}
+
+const ChatConfigLlmSelector: FC<ChatConfigLlmSelectorProps> = ({
+  presentation = REGULAR_PRESENTATION,
+}) => {
+  const { currentChat } = useSnapshot(chatsStore)
+  const { llmModels, llmRouters } = useSnapshot(appInfoStore)
+  const { models, routers, ready } = useChatModelList()
 
   const onLlmModelChange = (llmModel: string | null) => {
-    chatsStore.updateChat(currentChat!.id, { llmModel })
+    chatsStore.updateChat(currentChat!.id, { llmModel: llmModel || null })
   }
-
-  const llmModelValue = useMemo(() => {
-    return currentChat?.llmModel
-  }, [currentChat?.llmModel])
 
   const projectId = useMemo(() => {
     return currentChat?.projectId
   }, [currentChat?.projectId])
 
-  // Mirrors ChatPromptLlmSelector's gate: while filteredModelsProjectId still names the
-  // previous project, its filteredModels/filteredRouters are stale and must not leak in.
-  const hasCurrentProjectModels =
-    !currentChat?.projectId || filteredModelsProjectId === currentChat.projectId
-
-  // Mirrors ChatPromptLlmSelector's modelsToDisplay/routersToDisplay exactly: a project chat
-  // has ONE data source, the Set-filter pipeline below, for its whole lifecycle. undefined is
-  // reserved for "no project at all" (LLMSelector then uses its own unscoped/global list, same
-  // as the no-project case everywhere else). While there IS a project but the gate is stale —
-  // mid-switch, or the fetch hasn't resolved yet — this returns [], never undefined, so
-  // LLMSelector's filteredModels contract treats it as an authoritative "nothing yet" instead
-  // of falling back to its own independent useProjectLLMModels fetch.
-  // A failed getModelsForCurrentChat leaves the gate stale too, so the list stays [] (the
-  // store toasts the error) until the chat or project changes — the same as
-  // ChatPromptLlmSelector. There is no retry by design; recovery belongs in chatsStore.
+  // undefined is reserved for "no project": LLMSelector then uses its own unscoped list.
+  // Otherwise this list is authoritative, and [] means "nothing yet": LLMSelector
+  // must not fall back to its own useProjectLLMModels fetch.
+  // A failed getModelsForCurrentChat leaves the list not ready, so it stays [] (the store toasts
+  // the error) until the chat or project changes. There is no retry by design.
+  const hasOwnList = !!projectId
   const mergedFilteredModels = useMemo(() => {
     let result
-    if (currentChat?.projectId) {
-      result = hasCurrentProjectModels
-        ? [...filteredModels, ...filteredRouters.map(routerToModelOption)]
-        : []
-    }
+    if (hasOwnList) result = ready ? [...models, ...routers.map(routerToModelOption)] : []
     return result
-  }, [currentChat?.projectId, hasCurrentProjectModels, filteredModels, filteredRouters])
+  }, [hasOwnList, ready, models, routers])
+
+  const shownModel = resolveShownModel(currentChat, presentation)
+
+  // With no pick the Default row names the model the chat shows: the project's list, else the
+  // global models and routers, else the raw id
+  const defaultRowModel = currentChat?.llmModel ? null : shownModel
+  const placeholder = useMemo(() => {
+    if (!defaultRowModel) return 'Default'
+    const label = [
+      ...(mergedFilteredModels ?? []),
+      ...llmModels,
+      ...llmRouters.map(routerToModelOption),
+    ].find((model) => model.value === defaultRowModel)?.label
+    return `Default (${label ?? defaultRowModel})`
+  }, [defaultRowModel, mergedFilteredModels, llmModels, llmRouters])
 
   return (
     currentChat && (
       <LLMSelector
         label="LLM Model"
-        placeholder="Default"
-        defaultOptionLabelPrefix="Recommended"
+        placeholder={placeholder}
+        defaultOptionLabelPrefix={presentation.offersRecommended ? 'Recommended' : undefined}
         project={currentChat.project}
-        value={llmModelValue ?? undefined}
+        value={currentChat.llmModel ?? ''}
         allowEmpty
+        preserveUnavailableSelection={!presentation.fallsBackFromUnavailablePick}
         projectId={projectId}
         filteredModels={mergedFilteredModels}
         hint="Selecting LLM model in this field will force each assistant to use it while answering in this chat. 'Default' means using the model defined in the configuration of each assistant."

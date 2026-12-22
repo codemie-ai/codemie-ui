@@ -15,13 +15,18 @@
 
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
+import { FEATURE_FLAGS } from '@/constants/featureFlags'
+import { appInfoStore } from '@/store/appInfo'
+import { conversationStateStore } from '@/store/conversationState'
 import {
   type ConversationEventHandlers,
   type ConversationStreamClient,
   conversationEventsStore,
   createConversationStreamClient,
+  cursorCovered,
   decisionStepState,
   isLive,
+  pendingDecisionsStore,
   sendEnded,
   stopPhase,
 } from '@/store/conversationStream'
@@ -29,6 +34,7 @@ import { ToolCallAction } from '@/types/chatGeneration'
 import type { ChatMessage, Conversation } from '@/types/entity/conversation'
 import type {
   ConversationEvent,
+  ConversationState,
   PendingDecision,
   TurnFramesItem,
 } from '@/types/entity/conversationStream'
@@ -39,8 +45,19 @@ vi.mock('@/utils/api', async (importOriginal) => {
   return { ...actual, default: { get: vi.fn(), post: vi.fn(), stream: vi.fn() } }
 })
 
+const setCodeMinionsFlag = (enabled: boolean) => {
+  appInfoStore.configs = [{ id: FEATURE_FLAGS.CODEMINIONS, settings: { enabled } }] as never
+  appInfoStore.isConfigFetched = true
+}
+
+beforeEach(() => setCodeMinionsFlag(true))
+
 const CHAT_ID = 'chat-1'
 const chat = { id: CHAT_ID, history: [], assistantIds: [], assistantData: [] } as Conversation
+const minion = {
+  ...chat,
+  assistantData: [{ id: 'm-1', type: 'codeminion' }],
+} as unknown as Conversation
 
 const frames = (seq: number, count = 1): TurnFramesItem => ({
   type: 'turn_frames',
@@ -306,6 +323,13 @@ describe('conversationEventsStore', () => {
     vi.useRealTimers()
   })
 
+  /** A chat of its own: the delay and count of refused cursors are kept per chat across tests */
+  const refusedChat = (name: string) => {
+    const own = { ...chat, id: `refused-${name}` }
+    handlers.currentChat.mockReturnValue(own)
+    return own
+  }
+
   it('listens from the open turn with a fresh start, then reconnects with the last event id', async () => {
     client.events.mockResolvedValueOnce(sse(batch('cur-1', frames(1), frames(2))))
 
@@ -403,17 +427,67 @@ describe('conversationEventsStore', () => {
     expect(conversationEventsStore.framesLanded('other-chat')).toBe(0)
   })
 
-  it('a refused cursor (422) drops it and reloads the chat, which listens again', async () => {
-    client.events
-      .mockResolvedValueOnce(sse(batch('cur-1', frames(1))))
-      .mockRejectedValueOnce({ status: 422, parsedError: { message: 'Invalid cursor' } })
+  it.each([
+    [
+      'moved',
+      'a refused cursor (422) drops it and reloads the chat, which listens again',
+      undefined,
+      2,
+    ],
+    [
+      'seeded',
+      'opens with the history cursor, and a 422 on it reloads the chat, never attaching with none',
+      'hist-1',
+      1,
+    ],
+  ])('%s: %s', async (name, _title, seedCursor, eventCalls) => {
+    if (!seedCursor) {
+      client.events.mockResolvedValueOnce(sse(batch('cur-1', frames(1))))
+    }
+    client.events.mockRejectedValueOnce({ status: 422, parsedError: { message: 'Invalid cursor' } })
     // The state read after the restart succeeds: a failed one is retried on a timer that outlives the test
     client.state.mockResolvedValue(stateItem('idle'))
 
-    conversationEventsStore.attach(chat)
+    const refused = refusedChat(name)
+    conversationEventsStore.attach(refused, seedCursor)
 
-    await vi.waitFor(() => expect(handlers.reload).toHaveBeenCalledWith(chat))
-    expect(client.events).toHaveBeenCalledTimes(2)
+    await vi.waitFor(() => expect(handlers.reload).toHaveBeenCalledWith(refused))
+    expect(client.events).toHaveBeenCalledTimes(eventCalls)
+    if (seedCursor) {
+      expect(client.events.mock.calls[0][1]).toBe(seedCursor)
+    }
+  })
+
+  it.each([
+    // 3 s, then 4 s (6 s capped), then 4 s again
+    [
+      'caps the backoff of a CodeMinion chat below the cross-tab bound',
+      true,
+      [3_000, 4_000, 4_000],
+      4,
+    ],
+    // 3 s, then 6 s (the CodeMinion cap would cut it to 4 s)
+    [
+      'backs off a CodeMinion chat with the regular cap while the flag is off',
+      false,
+      [3_000, 4_000],
+      2,
+    ],
+  ])('%s', async (_name, flag, waits, calls) => {
+    vi.useFakeTimers()
+    setCodeMinionsFlag(flag)
+    client.events.mockRejectedValue({ status: 500 })
+
+    conversationEventsStore.attach(minion)
+    await vi.advanceTimersByTimeAsync(0)
+    await waits.reduce(
+      (previous, wait) =>
+        previous.then(() => vi.advanceTimersByTimeAsync(wait).then(() => undefined)),
+      Promise.resolve()
+    )
+
+    expect(client.events).toHaveBeenCalledTimes(calls)
+    conversationEventsStore.detach(CHAT_ID)
   })
 
   it.each([403, 404])('stops listening on %s', async (status) => {
@@ -499,14 +573,15 @@ describe('conversationEventsStore', () => {
   it('a 422 restart drops its own listener before the reload', async () => {
     let attachedDuringReload: boolean | undefined
     handlers.reload.mockImplementationOnce(async () => {
-      attachedDuringReload = conversationEventsStore.isAttached(CHAT_ID)
+      attachedDuringReload = conversationEventsStore.isAttached('refused-own-listener')
     })
     client.events.mockRejectedValueOnce({ status: 422 })
     client.state.mockResolvedValue(stateItem('idle'))
+    const refused = refusedChat('own-listener')
 
-    conversationEventsStore.attach(chat)
+    conversationEventsStore.attach(refused)
 
-    await vi.waitFor(() => expect(handlers.reload).toHaveBeenCalledWith(chat))
+    await vi.waitFor(() => expect(handlers.reload).toHaveBeenCalledWith(refused))
     expect(attachedDuringReload).toBe(false)
     expect(client.events).toHaveBeenCalledTimes(1)
   })
@@ -612,6 +687,131 @@ describe('a CodeMinion session between turns', () => {
   })
 })
 
+describe('idle CodeMinion chat keeps its stream', () => {
+  const idleInput = (input: string) =>
+    ({
+      type: 'conversation_state',
+      state: { reply: 'idle', can_stop: false, input, sources: {} },
+    } as ConversationEvent)
+  let client: ReturnType<typeof createClient>
+
+  beforeEach(() => {
+    client = createClient()
+    conversationEventsStore.setClient(client)
+    conversationEventsStore.setHandlers(createHandlers())
+  })
+
+  afterEach(() => {
+    conversationEventsStore.detach(CHAT_ID)
+    vi.restoreAllMocks()
+  })
+
+  it.each([
+    ['message', true],
+    ['continue', true],
+    ['closed', false],
+  ])('on an idle %s state, a CodeMinion chat is attached: %s', (input, attached) => {
+    conversationEventsStore.attach(minion)
+
+    conversationEventsStore._dispatch(CHAT_ID, idleInput(input))
+
+    expect(conversationEventsStore.isAttached(CHAT_ID)).toBe(attached)
+  })
+
+  it('opens no events connection for an idle chat with the CodeMinions flag off', async () => {
+    setCodeMinionsFlag(false)
+    client.state.mockResolvedValue(idleInput('continue'))
+
+    await conversationEventsStore._readState(minion)
+
+    expect(conversationEventsStore.isAttached(CHAT_ID)).toBe(false)
+    expect(client.events).not.toHaveBeenCalled()
+  })
+
+  it('stays attached on an idle state read while the config refetches', () => {
+    conversationEventsStore.attach(minion)
+    conversationEventsStore._dispatch(CHAT_ID, idleInput('continue'))
+    appInfoStore.isConfigFetched = false
+
+    conversationEventsStore._dispatch(CHAT_ID, idleInput('continue'))
+
+    expect(conversationEventsStore.isAttached(CHAT_ID)).toBe(true)
+  })
+
+  it('detaches a regular chat on an idle state', () => {
+    conversationEventsStore.attach(chat)
+
+    conversationEventsStore._dispatch(CHAT_ID, idleInput('message'))
+
+    expect(conversationEventsStore.isAttached(CHAT_ID)).toBe(false)
+  })
+
+  it('attaches on a state read of an idle open session, not of a closed one', async () => {
+    client.state.mockResolvedValue(idleInput('continue'))
+    await conversationEventsStore._readState(minion)
+    expect(conversationEventsStore.isAttached(CHAT_ID)).toBe(true)
+
+    conversationEventsStore.detach(CHAT_ID)
+    client.state.mockResolvedValue(idleInput('closed'))
+    await conversationEventsStore._readState(minion)
+    expect(conversationEventsStore.isAttached(CHAT_ID)).toBe(false)
+  })
+})
+
+describe('conversationEventsStore.settleState', () => {
+  let client: ReturnType<typeof createClient>
+  let handlers: ReturnType<typeof createHandlers>
+
+  beforeEach(() => {
+    client = createClient()
+    handlers = createHandlers()
+    conversationEventsStore.setClient(client)
+    conversationEventsStore.setHandlers(handlers)
+  })
+
+  afterEach(() => {
+    conversationEventsStore.detach(CHAT_ID)
+    vi.restoreAllMocks()
+  })
+
+  it('reads the state once more when an events stream, silent since it opened, is attached', async () => {
+    conversationEventsStore.attach(minion)
+    client.state.mockResolvedValue(minionIdle(false))
+
+    await conversationEventsStore.settleState(minion)
+
+    expect(client.state).toHaveBeenCalledTimes(1)
+    expect(handlers.dispatch).toHaveBeenCalledWith(minion, minionIdle(false))
+  })
+
+  it('drops a read that an event of the stream overtook', async () => {
+    conversationEventsStore.attach(minion)
+    let finishRead: (item: ConversationEvent) => void = () => undefined
+    client.state.mockReturnValue(
+      new Promise((resolve) => {
+        finishRead = resolve
+      })
+    )
+
+    const settling = conversationEventsStore.settleState(minion)
+    conversationEventsStore._dispatch(CHAT_ID, minionIdle(true))
+    finishRead(stateItem('running'))
+    await settling
+
+    expect(handlers.dispatch).toHaveBeenCalledTimes(1)
+    expect(handlers.dispatch).toHaveBeenCalledWith(minion, minionIdle(true))
+  })
+
+  it('is the plain state read while no events stream is attached', async () => {
+    client.state.mockResolvedValue(stateItem('idle'))
+
+    await conversationEventsStore.settleState(minion)
+
+    expect(client.state).toHaveBeenCalledTimes(1)
+    expect(handlers.dispatch).toHaveBeenCalledWith(minion, stateItem('idle'))
+  })
+})
+
 describe('conversationEventsStore.refreshState', () => {
   let client: ReturnType<typeof createClient>
   let handlers: ReturnType<typeof createHandlers>
@@ -641,6 +841,21 @@ describe('conversationEventsStore.refreshState', () => {
     expect(conversationEventsStore.isAttached(CHAT_ID)).toBe(false)
   })
 
+  it('reads the state once the config is fetched: an unfetched config is unknown, not off', async () => {
+    client.state.mockResolvedValue(stateItem('idle'))
+    appInfoStore.isConfigFetched = false
+
+    const refreshing = conversationEventsStore.refreshState(chat)
+    await Promise.resolve()
+    expect(client.state).not.toHaveBeenCalled()
+
+    appInfoStore.isConfigFetched = true
+    await refreshing
+
+    expect(client.state).toHaveBeenCalledTimes(1)
+    expect(handlers.dispatch).toHaveBeenCalledWith(chat, stateItem('idle'))
+  })
+
   it.each(['running', 'waiting'])('opens the events stream for a %s reply', async (reply) => {
     client.state.mockResolvedValue(stateItem(reply))
 
@@ -658,6 +873,61 @@ describe('conversationEventsStore.refreshState', () => {
     await conversationEventsStore.refreshState(chat)
 
     expect(handlers.reset).toHaveBeenCalledWith(shown)
+  })
+
+  describe('a failed state read', () => {
+    beforeEach(() => {
+      vi.useFakeTimers()
+      vi.spyOn(crypto, 'getRandomValues').mockImplementation(
+        <T extends ArrayBufferView | null>(array: T) => {
+          ;(array as unknown as Uint32Array)[0] = 0
+          return array
+        }
+      )
+    })
+
+    afterEach(() => {
+      vi.useRealTimers()
+    })
+
+    it('is read again after the backoff, and a running reply attaches', async () => {
+      client.state.mockRejectedValueOnce({ status: 500 }).mockResolvedValue(stateItem('running'))
+
+      await expect(conversationEventsStore.refreshState(chat)).resolves.toBeUndefined()
+      expect(client.state).toHaveBeenCalledTimes(1)
+
+      await vi.advanceTimersByTimeAsync(2_000)
+
+      expect(client.state).toHaveBeenCalledTimes(2)
+      expect(conversationEventsStore.isAttached(CHAT_ID)).toBe(true)
+    })
+
+    it.each([
+      ['on a fatal status', 404, () => undefined],
+      ['once the chat is not shown', 500, () => handlers.isShown.mockReturnValue(false)],
+      ['once the chat is attached', 500, () => conversationEventsStore.attach(chat)],
+    ])('is not read again %s', async (_name, status, stop) => {
+      client.state.mockRejectedValue({ status })
+
+      await conversationEventsStore.refreshState(chat)
+      stop()
+      // Under the silence window: the held connect of an attached chat is not resynced yet
+      await vi.advanceTimersByTimeAsync(30_000)
+
+      expect(client.state).toHaveBeenCalledTimes(1)
+    })
+
+    it('is read once per backoff tick when a recover retry is pending as well', async () => {
+      client.state.mockRejectedValue({ status: 500 })
+
+      await conversationEventsStore.refreshState(chat)
+      await conversationEventsStore._recover(chat)
+      expect(client.state).toHaveBeenCalledTimes(2)
+
+      await vi.advanceTimersByTimeAsync(2_000)
+
+      expect(client.state).toHaveBeenCalledTimes(3)
+    })
   })
 
   it('two overlapping calls make one GET and one attach', async () => {
@@ -700,6 +970,151 @@ describe('conversationEventsStore.refreshState', () => {
     expect(handlers.dispatch).not.toHaveBeenCalled()
     expect(conversationEventsStore.isAttached(CHAT_ID)).toBe(false)
     expect(console.error).toHaveBeenCalled()
+  })
+
+  describe('seeded approvals', () => {
+    const seed = {
+      cursor: null,
+      approvals: [{ item_id: 'seeded-1' }],
+    } as any
+
+    beforeEach(() => pendingDecisionsStore.clear(CHAT_ID))
+
+    describe('a stored step the history closed while its item is still pending', () => {
+      const pending = (id: string) =>
+        ({
+          item_id: id,
+          state: 'pending',
+          card: { pending_tool_call_id: id, tool_name: 'http_write', tool_args: {} },
+        } as any)
+      const closedStep = (id: string) => ({
+        id,
+        parent_id: 'agent:call_1',
+        author_name: 'http_write',
+        message: 'Tool call was cancelled without a decision.',
+        in_progress: false,
+        interrupted: false,
+        aborted: true,
+        source: 'gateway',
+        children: [],
+      })
+      const chatWith = (steps: unknown[]) =>
+        ({
+          ...chat,
+          history: [[{ thoughts: [{ id: 'agent:call_1', children: steps }] }]],
+        } as unknown as Conversation)
+      const stepOf = (c: Conversation) => (c.history[0][0].thoughts![0].children ?? [])[0]
+
+      let release: (item: ConversationEvent) => void = () => undefined
+      const refreshSeeded = (stored: Conversation, item = pending('apr-1')) =>
+        conversationEventsStore.refreshState(stored, { cursor: null, approvals: [item] })
+
+      it.each([
+        ['the read settles running', () => client.state.mockResolvedValue(stateItem('running'))],
+        [
+          'the read is held open',
+          () =>
+            client.state.mockReturnValue(
+              new Promise((resolve) => {
+                release = resolve
+              })
+            ),
+        ],
+        ['the read fails', () => client.state.mockRejectedValue({ status: 500 })],
+      ])('turns back into the waiting card when %s', async (_name, arrange) => {
+        const stored = chatWith([closedStep('apr-1')])
+        arrange()
+
+        const refreshed = refreshSeeded(stored)
+
+        expect(stepOf(stored)).toMatchObject({ interrupted: true, aborted: false })
+        expect(pendingDecisionsStore.list(CHAT_ID).map((item) => item.item_id)).toEqual(['apr-1'])
+        release(stateItem('running'))
+        await refreshed
+        expect(stepOf(stored)).toMatchObject({ interrupted: true, aborted: false })
+        expect(pendingDecisionsStore.list(CHAT_ID).map((item) => item.item_id)).toEqual(['apr-1'])
+      })
+
+      it('goes back to its closed state when the read returns idle', async () => {
+        const stored = chatWith([closedStep('apr-1')])
+        client.state.mockResolvedValue(stateItem('idle'))
+
+        await refreshSeeded(stored)
+
+        expect(stepOf(stored)).toMatchObject({
+          interrupted: false,
+          aborted: true,
+          in_progress: false,
+        })
+        expect(stepOf(stored).message).toBe('Tool call was cancelled without a decision.')
+        expect(pendingDecisionsStore.list(CHAT_ID)).toEqual([])
+      })
+
+      it('leaves a step whose item is decided closed', async () => {
+        const stored = chatWith([closedStep('apr-1')])
+        client.state.mockResolvedValue(stateItem('running'))
+
+        await refreshSeeded(stored, { ...pending('apr-1'), state: 'denied' })
+
+        expect(stepOf(stored)).toMatchObject({ interrupted: false, aborted: true })
+      })
+    })
+
+    it('are dropped when the state read attaches nothing', async () => {
+      client.state.mockResolvedValue(stateItem('idle'))
+
+      await conversationEventsStore.refreshState(chat, seed)
+
+      expect(pendingDecisionsStore.list(CHAT_ID)).toEqual([])
+    })
+
+    it('are kept when the state read fails, with the other items', async () => {
+      pendingDecisionsStore.put(CHAT_ID, { item_id: 'other' } as any)
+      client.state.mockRejectedValue({ status: 404 })
+
+      await conversationEventsStore.refreshState(chat, seed)
+
+      expect(pendingDecisionsStore.list(CHAT_ID).map((item) => item.item_id)).toEqual([
+        'other',
+        'seeded-1',
+      ])
+    })
+
+    it('leave an approval a live event put before the read, when the read attaches nothing', async () => {
+      pendingDecisionsStore.put(CHAT_ID, { item_id: 'seeded-1', live: true } as any)
+      client.state.mockResolvedValue(stateItem('idle'))
+
+      await conversationEventsStore.refreshState(chat, seed)
+
+      expect(pendingDecisionsStore.list(CHAT_ID).map((item) => item.item_id)).toEqual(['seeded-1'])
+    })
+
+    it('are dropped when a live read finds the chat no longer shown (CR-001)', async () => {
+      handlers.isShown.mockReturnValue(false)
+      client.state.mockResolvedValue(stateItem('running'))
+
+      await conversationEventsStore.refreshState(chat, seed)
+
+      expect(pendingDecisionsStore.list(CHAT_ID)).toEqual([])
+    })
+
+    it('reach the stream a call joined: the read in flight attaches with the joiner seed (CR-009)', async () => {
+      let finish: (item: ReturnType<typeof stateItem>) => void = () => undefined
+      client.state.mockReturnValue(
+        new Promise((resolve) => {
+          finish = resolve
+        })
+      )
+
+      const first = conversationEventsStore.refreshState(chat)
+      const joined = conversationEventsStore.refreshState(chat, { ...seed, cursor: 'hist-9' })
+      finish(stateItem('running'))
+      await Promise.all([first, joined])
+
+      expect(client.state).toHaveBeenCalledTimes(1)
+      expect(client.events.mock.calls[0][1]).toBe('hist-9')
+      expect(pendingDecisionsStore.list(CHAT_ID).map((item) => item.item_id)).toContain('seeded-1')
+    })
   })
 
   it('a later call makes a new GET once the first settled', async () => {
@@ -777,6 +1192,485 @@ describe('conversationEventsStore resync and 503', () => {
   )
 
   it.each(Object.keys(resyncs) as (keyof typeof resyncs)[])(
+    '%s reopens after the last accepted cursor and keeps the entries it covered',
+    async (name) => {
+      randomAt(0)
+      const entry = { inProgress: true } as ChatMessage
+      current = { ...current, history: [[entry]] } as Conversation
+      cursorCovered.mark(current)
+      resyncs[name]()
+      client.state.mockResolvedValue(stateItem('running'))
+
+      conversationEventsStore.attach(current, 'hist-1')
+      await vi.advanceTimersByTimeAsync(RESYNC_BASE_MS)
+
+      expect(client.events).toHaveBeenCalledTimes(2)
+      expect(client.events.mock.calls[0][1]).toBe('hist-1')
+      expect(client.events.mock.calls[1][1]).toBe('hist-1')
+      expect(cursorCovered.has(current.id, entry)).toBe(true)
+    }
+  )
+
+  it('marks the entries covered when it attaches after a cursor and drops the mark without one', () => {
+    const entry = { inProgress: true } as ChatMessage
+    current = { ...current, history: [[entry]] } as Conversation
+    client.events.mockReturnValue(new Promise(() => {}))
+
+    conversationEventsStore.attach(current, 'c-1')
+    expect(cursorCovered.has(current.id, entry)).toBe(true)
+
+    conversationEventsStore.attach(current)
+    expect(cursorCovered.has(current.id, entry)).toBe(false)
+  })
+
+  describe('a stream silent for the byte-silence window', () => {
+    const SILENCE_MS = 45_000
+    const KEEP_ALIVE_MS = 15_000
+    /** An open body the test feeds by hand: it never ends on its own */
+    const controlledBody = () => {
+      let controller!: ReadableStreamDefaultController<Uint8Array>
+      const body = new ReadableStream<Uint8Array>({
+        start: (c) => {
+          controller = c
+        },
+      })
+      const encoder = new TextEncoder()
+      return {
+        response: new Response(body),
+        send: (text: string) => controller.enqueue(encoder.encode(text)),
+      }
+    }
+
+    it('reopens after the last cursor once the resync backoff passes, with a state read', async () => {
+      randomAt(0)
+      const open = controlledBody()
+      client.events.mockResolvedValueOnce(open.response)
+      client.state.mockResolvedValue(stateItem('running'))
+
+      conversationEventsStore.attach(current, 'hist-1')
+      await vi.advanceTimersByTimeAsync(SILENCE_MS - 1)
+      expect(client.state).not.toHaveBeenCalled()
+      await vi.advanceTimersByTimeAsync(1)
+      expect(client.state).toHaveBeenCalledTimes(1)
+      expect(client.events).toHaveBeenCalledTimes(1)
+      await vi.advanceTimersByTimeAsync(RESYNC_BASE_MS)
+
+      expect(client.events).toHaveBeenCalledTimes(2)
+      expect(client.events.mock.calls[1][1]).toBe('hist-1')
+    })
+
+    it('resyncs a connect that never answers, reopening after the last cursor with a state read', async () => {
+      randomAt(0)
+      client.events.mockImplementationOnce(neverSettles)
+      client.state.mockResolvedValue(stateItem('running'))
+
+      conversationEventsStore.attach(current, 'hist-1')
+      await vi.advanceTimersByTimeAsync(SILENCE_MS - 1)
+      expect(client.state).not.toHaveBeenCalled()
+      await vi.advanceTimersByTimeAsync(1)
+      expect(client.state).toHaveBeenCalledTimes(1)
+      await vi.advanceTimersByTimeAsync(RESYNC_BASE_MS)
+
+      expect(client.events).toHaveBeenCalledTimes(2)
+      expect(client.events.mock.calls[1][1]).toBe('hist-1')
+    })
+
+    it('stays on one events call while keep-alive comments keep arriving', async () => {
+      randomAt(0)
+      const open = controlledBody()
+      client.events.mockResolvedValueOnce(open.response)
+      client.state.mockResolvedValue(stateItem('running'))
+
+      conversationEventsStore.attach(current, 'hist-1')
+      for (let beat = 0; beat < 6; beat += 1) {
+        open.send(': keep-alive\n\n')
+        // biome-ignore lint/performance/noAwaitInLoops: each tick must settle before the next
+        await vi.advanceTimersByTimeAsync(KEEP_ALIVE_MS)
+      }
+
+      expect(client.events).toHaveBeenCalledTimes(1)
+      expect(client.state).not.toHaveBeenCalled()
+    })
+
+    it('a detach while stalled reopens nothing and leaves no timer', async () => {
+      randomAt(0)
+      const open = controlledBody()
+      client.events.mockResolvedValueOnce(open.response)
+
+      conversationEventsStore.attach(current, 'hist-1')
+      await vi.advanceTimersByTimeAsync(SILENCE_MS - 1000)
+      conversationEventsStore.detach(current.id)
+      await vi.advanceTimersByTimeAsync(10 * 60_000)
+
+      expect(client.events).toHaveBeenCalledTimes(1)
+      expect(client.state).not.toHaveBeenCalled()
+      expect(vi.getTimerCount()).toBe(0)
+    })
+  })
+
+  describe('the watchdog reload of an idle shown chat', () => {
+    const SILENCE_MS = 45_000
+    const idleState = () =>
+      conversationStateStore.apply(current.id, {
+        reply: 'idle',
+        can_stop: false,
+        input: null,
+        sources: {},
+      } as never)
+
+    /** Each reload shows `grows(n)` more entries, so its signature changes or not */
+    const withHistory = (grows: (reloads: number) => boolean) => {
+      let entries = 0
+      handlers.reload.mockImplementation(async () => {
+        if (grows(handlers.reload.mock.calls.length)) entries += 1
+        current = {
+          ...current,
+          history: [Array.from({ length: entries }, () => ({ response: 'x' } as ChatMessage))],
+        } as Conversation
+      })
+    }
+
+    beforeEach(() => {
+      randomAt(0)
+      // A CodeMinion session keeps listening while idle
+      current = { ...current, assistantData: minion.assistantData } as Conversation
+      client.events.mockImplementation(neverSettles)
+      client.state.mockResolvedValue(stateItem('idle'))
+      idleState()
+    })
+
+    afterEach(() => {
+      conversationStateStore.byChat = {}
+    })
+
+    it('reloads the chat once after the silence window', async () => {
+      conversationEventsStore.attach(current, 'hist-1')
+      await vi.advanceTimersByTimeAsync(SILENCE_MS - 1)
+      expect(handlers.reload).not.toHaveBeenCalled()
+      await vi.advanceTimersByTimeAsync(1)
+
+      expect(handlers.reload).toHaveBeenCalledTimes(1)
+      expect(handlers.reload).toHaveBeenCalledWith(current)
+    })
+
+    it('waits the grown interval before a further reload of an unchanged history', async () => {
+      withHistory(() => false)
+      conversationEventsStore.attach(current, 'hist-1')
+
+      await vi.advanceTimersByTimeAsync(SILENCE_MS + 1_000)
+      expect(handlers.reload).toHaveBeenCalledTimes(1)
+      await vi.advanceTimersByTimeAsync(3 * SILENCE_MS)
+
+      // 90 s is the grown interval: one further reload in three more windows, not three
+      expect(handlers.reload.mock.calls.length).toBeLessThanOrEqual(2)
+      expect(handlers.reload.mock.calls.length).toBeGreaterThanOrEqual(2)
+    })
+
+    it('reloads at the next window after a reload that changed the history', async () => {
+      withHistory(() => true)
+      conversationEventsStore.attach(current, 'hist-1')
+
+      await vi.advanceTimersByTimeAsync(SILENCE_MS + 1_000)
+      expect(handlers.reload).toHaveBeenCalledTimes(1)
+      await vi.advanceTimersByTimeAsync(SILENCE_MS + 2_000)
+
+      expect(handlers.reload).toHaveBeenCalledTimes(2)
+    })
+
+    it('reloads at the first window after the grown interval once the history changed', async () => {
+      // The first reload leaves the history unchanged, the later ones show a new entry
+      withHistory((reloads) => reloads > 1)
+      conversationEventsStore.attach(current, 'hist-1')
+
+      await vi.advanceTimersByTimeAsync(SILENCE_MS + 1_000)
+      expect(handlers.reload).toHaveBeenCalledTimes(1)
+      // 90 s is the grown interval: the window at 90 s does not reload yet
+      await vi.advanceTimersByTimeAsync(SILENCE_MS)
+      expect(handlers.reload).toHaveBeenCalledTimes(1)
+      // The window after it is the first one past the interval
+      await vi.advanceTimersByTimeAsync(SILENCE_MS)
+      expect(handlers.reload).toHaveBeenCalledTimes(2)
+      // That reload changed the history: the next window reloads at the base interval again
+      await vi.advanceTimersByTimeAsync(SILENCE_MS + 1_000)
+      expect(handlers.reload).toHaveBeenCalledTimes(3)
+    })
+
+    const openStream = () => {
+      let controller!: ReadableStreamDefaultController<Uint8Array>
+      const body = new ReadableStream<Uint8Array>({
+        start: (c) => {
+          controller = c
+        },
+      })
+      return {
+        response: new Response(body),
+        send: (text: string) => controller.enqueue(new TextEncoder().encode(text)),
+      }
+    }
+
+    it('reloads again once the events stream has delivered an event', async () => {
+      withHistory(() => false)
+      // The first connect stalls; the one after the reload opens and then answers with an event
+      const open = openStream()
+      client.events.mockImplementationOnce(neverSettles).mockResolvedValueOnce(open.response)
+      conversationEventsStore.attach(current, 'hist-1')
+
+      await vi.advanceTimersByTimeAsync(SILENCE_MS + 100)
+      expect(handlers.reload).toHaveBeenCalledTimes(1)
+      open.send('id: 7\nevent: ping\ndata: {}\n\n')
+      // 46 s on, the unchanged interval (90 s) has not passed: only a delivering stream reloads
+      await vi.advanceTimersByTimeAsync(SILENCE_MS + 1_000)
+
+      expect(handlers.reload).toHaveBeenCalledTimes(2)
+    })
+
+    it('keeps the backoff growing while the events stream opens but stays silent', async () => {
+      withHistory(() => false)
+      const open = openStream()
+      client.events.mockImplementationOnce(neverSettles).mockResolvedValueOnce(open.response)
+      conversationEventsStore.attach(current, 'hist-1')
+
+      await vi.advanceTimersByTimeAsync(SILENCE_MS + 100)
+      expect(handlers.reload).toHaveBeenCalledTimes(1)
+      // Opened, but not a byte: 46 s on is inside the grown interval (90 s)
+      await vi.advanceTimersByTimeAsync(SILENCE_MS + 1_000)
+
+      expect(handlers.reload).toHaveBeenCalledTimes(1)
+    })
+
+    it('stops reloading on detach and does not recover a detached chat', async () => {
+      let release!: () => void
+      handlers.reload.mockImplementation(
+        () =>
+          new Promise<void>((resolve) => {
+            release = resolve
+          })
+      )
+      const recover = vi.spyOn(conversationEventsStore, '_recover')
+      conversationEventsStore.attach(current, 'hist-1')
+      await vi.advanceTimersByTimeAsync(SILENCE_MS + 1_000)
+      expect(handlers.reload).toHaveBeenCalledTimes(1)
+
+      conversationEventsStore.detach(current.id)
+      release()
+      await vi.advanceTimersByTimeAsync(10 * SILENCE_MS)
+
+      expect(recover).not.toHaveBeenCalled()
+      expect(handlers.reload).toHaveBeenCalledTimes(1)
+    })
+
+    it.each([
+      ['a send stream of this tab feeds it', () => handlers.ownedLocally.mockReturnValue(true)],
+      [
+        'the events stream follows its turn',
+        () =>
+          Object.assign(handlers, {
+            isTranscriptFollowed: vi.fn(() => true),
+          }),
+      ],
+    ])('only resyncs the cursor while %s', async (_name, follow) => {
+      follow()
+      conversationEventsStore.setHandlers(handlers)
+      conversationEventsStore.attach(current, 'hist-1')
+
+      await vi.advanceTimersByTimeAsync(SILENCE_MS + 1_000)
+
+      expect(handlers.reload).not.toHaveBeenCalled()
+      expect(client.state).toHaveBeenCalled()
+    })
+  })
+
+  describe('a refused cursor', () => {
+    const refused = { status: 422 }
+    const MAX_RESTARTS_IN_A_ROW = 3
+    /** The reload loads the chat again, which listens again with a fresh cursor */
+    const reloadsWithFreshCursor = () =>
+      handlers.reload.mockImplementation(async (reloaded) =>
+        conversationEventsStore.attach(reloaded, `fresh-${handlers.reload.mock.calls.length}`)
+      )
+
+    it('reloads with a fresh cursor, waiting longer on each consecutive refusal', async () => {
+      randomAt(0)
+      client.events.mockRejectedValue(refused)
+      reloadsWithFreshCursor()
+
+      conversationEventsStore.attach(current, 'hist-1')
+      await vi.advanceTimersByTimeAsync(RESYNC_BASE_MS - 1)
+      expect(client.events).toHaveBeenCalledTimes(1)
+      await vi.advanceTimersByTimeAsync(1)
+      expect(client.events).toHaveBeenCalledTimes(2)
+      expect(client.events.mock.calls[1][1]).toBe('fresh-1')
+      await vi.advanceTimersByTimeAsync(2 * RESYNC_BASE_MS - 1)
+      expect(client.events).toHaveBeenCalledTimes(2)
+      await vi.advanceTimersByTimeAsync(1)
+      expect(client.events).toHaveBeenCalledTimes(3)
+    })
+
+    describe('past the cap', () => {
+      const REFUSED_COOLDOWN_MS = 60_000
+      const capped = async () => {
+        randomAt(0)
+        client.events.mockRejectedValue(refused)
+        reloadsWithFreshCursor()
+        conversationEventsStore.attach(current, 'hist-1')
+        await vi.advanceTimersByTimeAsync(10_000)
+        expect(handlers.reload).toHaveBeenCalledTimes(MAX_RESTARTS_IN_A_ROW)
+        expect(conversationEventsStore.isAttached(current.id)).toBe(false)
+        expect(conversationEventsStore.lastEventId(current.id)).toBeNull()
+      }
+
+      it('reloads nothing during the cooldown and once after it', async () => {
+        await capped()
+
+        // The cap was hit at 7 s (1 + 2 + 4 s of backoff), 3 s before `capped` stopped waiting
+        await vi.advanceTimersByTimeAsync(REFUSED_COOLDOWN_MS - 3_001)
+        expect(handlers.reload).toHaveBeenCalledTimes(MAX_RESTARTS_IN_A_ROW)
+        await vi.advanceTimersByTimeAsync(1)
+        expect(handlers.reload).toHaveBeenCalledTimes(MAX_RESTARTS_IN_A_ROW + 1)
+        // The reloaded chat listens again, and is refused again: the next reload waits a full cooldown
+        await vi.advanceTimersByTimeAsync(10_000)
+        expect(client.events).toHaveBeenCalledTimes(MAX_RESTARTS_IN_A_ROW + 2)
+      })
+
+      it('a detach during the cooldown reloads nothing and leaves no timer', async () => {
+        await capped()
+
+        conversationEventsStore.detach(current.id)
+        await vi.advanceTimersByTimeAsync(2 * REFUSED_COOLDOWN_MS)
+
+        expect(handlers.reload).toHaveBeenCalledTimes(MAX_RESTARTS_IN_A_ROW)
+        expect(vi.getTimerCount()).toBe(0)
+      })
+
+      it('reloads nothing after the cooldown once the chat is no longer shown', async () => {
+        await capped()
+
+        handlers.isShown.mockReturnValue(false)
+        await vi.advanceTimersByTimeAsync(2 * REFUSED_COOLDOWN_MS)
+
+        expect(handlers.reload).toHaveBeenCalledTimes(MAX_RESTARTS_IN_A_ROW)
+      })
+    })
+
+    it('counts again after a read that found the reply idle', async () => {
+      randomAt(0)
+      client.events.mockRejectedValue(refused)
+      client.state.mockResolvedValue(stateItem('idle'))
+      handlers.reload.mockImplementation(async (reloaded) => {
+        if (handlers.reload.mock.calls.length === 3)
+          await conversationEventsStore.refreshState(reloaded)
+        else conversationEventsStore.attach(reloaded, 'fresh')
+      })
+
+      conversationEventsStore.attach(current, 'hist-1')
+      await vi.advanceTimersByTimeAsync(10 * 60_000)
+      conversationEventsStore.attach(current, 'hist-2')
+      await vi.advanceTimersByTimeAsync(10 * 60_000)
+
+      expect(handlers.reload.mock.calls.length).toBeGreaterThan(MAX_RESTARTS_IN_A_ROW)
+    })
+
+    it('a detach forgets the refusals counted so far: a re-open starts at a fresh count (CR-011)', async () => {
+      randomAt(0)
+      client.events
+        .mockRejectedValueOnce(refused)
+        .mockRejectedValueOnce(refused)
+        .mockImplementationOnce(held)
+      reloadsWithFreshCursor()
+
+      conversationEventsStore.attach(current, 'hist-1')
+      await vi.advanceTimersByTimeAsync(10_000)
+      expect(handlers.reload).toHaveBeenCalledTimes(2)
+      conversationEventsStore.detach(current.id)
+
+      client.events.mockRejectedValue(refused)
+      conversationEventsStore.attach(current, 'hist-2')
+      await vi.advanceTimersByTimeAsync(10_000)
+
+      expect(handlers.reload).toHaveBeenCalledTimes(2 + MAX_RESTARTS_IN_A_ROW)
+    })
+
+    it('counts only consecutive refusals: an accepted cursor starts the count again', async () => {
+      randomAt(0)
+      client.events
+        .mockRejectedValueOnce(refused)
+        .mockRejectedValueOnce(refused)
+        .mockRejectedValueOnce(refused)
+        .mockResolvedValueOnce(sse(batch('cur-1', frames(1))))
+        .mockRejectedValueOnce(refused)
+        .mockImplementation(held)
+      reloadsWithFreshCursor()
+
+      conversationEventsStore.attach(current, 'hist-1')
+      await vi.advanceTimersByTimeAsync(10 * 60_000)
+
+      expect(handlers.reload).toHaveBeenCalledTimes(4)
+    })
+  })
+
+  it('a 503 keeps the open approvals through the reattach', async () => {
+    randomAt(0)
+    resyncs['a 503']()
+    client.state.mockResolvedValue(stateItem('running'))
+
+    conversationEventsStore.attach(current, 'hist-1')
+    pendingDecisionsStore.put(current.id, { item_id: 'open-1' } as PendingDecision)
+    await vi.advanceTimersByTimeAsync(RESYNC_BASE_MS)
+
+    expect(pendingDecisionsStore.list(current.id).map((item) => item.item_id)).toEqual(['open-1'])
+  })
+
+  it('a failed recovery read retries with the approvals still open, not the ones decided meanwhile (CR-002)', async () => {
+    randomAt(0)
+    vi.spyOn(console, 'error').mockImplementation(() => undefined)
+    resyncs['a 503']()
+    client.state.mockRejectedValueOnce({ status: 500 }).mockResolvedValue(stateItem('running'))
+
+    conversationEventsStore.attach(current, 'hist-1')
+    pendingDecisionsStore.put(current.id, { item_id: 'open-1' } as PendingDecision)
+    pendingDecisionsStore.put(current.id, { item_id: 'open-2' } as PendingDecision)
+    await vi.advanceTimersByTimeAsync(0)
+    expect(conversationEventsStore.isAttached(current.id)).toBe(false)
+    // The user decides one while the read is failing
+    delete pendingDecisionsStore.byChat[current.id]['open-1']
+
+    await vi.advanceTimersByTimeAsync(2_000)
+
+    expect(conversationEventsStore.isAttached(current.id)).toBe(true)
+    expect(pendingDecisionsStore.list(current.id).map((item) => item.item_id)).toEqual(['open-2'])
+  })
+
+  it('a recovery read that finds the reply idle leaves no approval a live event had put (CR-010)', async () => {
+    randomAt(0)
+    resyncs['a 503']()
+    client.state.mockResolvedValue(stateItem('idle'))
+
+    conversationEventsStore.attach(current, 'hist-1')
+    pendingDecisionsStore.put(current.id, { item_id: 'open-1' } as PendingDecision)
+    await vi.advanceTimersByTimeAsync(RESYNC_BASE_MS)
+
+    expect(pendingDecisionsStore.list(current.id)).toEqual([])
+  })
+
+  it('a 503 after the stream moved the cursor reopens after that cursor', async () => {
+    randomAt(0)
+    client.events
+      .mockResolvedValueOnce(sse(batch('cur-2', frames(1))))
+      .mockRejectedValueOnce({ status: 503 })
+      .mockImplementation(held)
+    client.state.mockResolvedValue(stateItem('running'))
+
+    conversationEventsStore.attach(current, 'hist-1')
+    await vi.advanceTimersByTimeAsync(RESYNC_BASE_MS + 10_000)
+
+    expect(client.events.mock.calls.map(([, cursor]) => cursor)).toEqual([
+      'hist-1',
+      'cur-2',
+      'cur-2',
+    ])
+  })
+
+  it.each(Object.keys(resyncs) as (keyof typeof resyncs)[])(
     '%s with an idle reply keeps the events stream closed',
     async (name) => {
       resyncs[name]()
@@ -796,6 +1690,13 @@ describe('conversationEventsStore resync and 503', () => {
   describe('reconcile after a recovery read', () => {
     beforeEach(() => {
       vi.spyOn(console, 'error').mockImplementation(() => undefined)
+      // The real dispatch records the state the read decides by
+      handlers.dispatch.mockImplementation((chatDispatched, item) =>
+        conversationStateStore.apply(
+          chatDispatched.id,
+          (item as { state: ConversationState }).state
+        )
+      )
     })
 
     it.each(Object.keys(resyncs) as (keyof typeof resyncs)[])(
@@ -825,6 +1726,27 @@ describe('conversationEventsStore resync and 503', () => {
       expect(handlers.reconcile).toHaveBeenCalledTimes(1)
       expect(handlers.reconcile).toHaveBeenCalledWith(current)
       expect(client.state).toHaveBeenCalledTimes(1)
+    })
+
+    it('a stopped CodeMinion session stays attached after the read and still reconciles', async () => {
+      const minion = {
+        ...current,
+        assistantData: [{ id: 'm-1', type: 'codeminion' }],
+      } as unknown as Conversation
+      current = minion
+      const stopped = {
+        type: 'conversation_state',
+        state: { reply: 'idle', can_stop: false, input: 'continue', sources: {} },
+      } as ConversationEvent
+      resyncs['a resync event']()
+      client.state.mockResolvedValue(stopped)
+
+      conversationEventsStore.attach(minion)
+      // Under the silence window: the held reconnect is not resynced again
+      await vi.advanceTimersByTimeAsync(30_000)
+
+      expect(conversationEventsStore.isAttached(minion.id)).toBe(true)
+      expect(handlers.reconcile).toHaveBeenCalledTimes(1)
     })
 
     it('a live reply reattaches and does not reconcile', async () => {

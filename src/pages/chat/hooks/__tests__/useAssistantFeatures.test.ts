@@ -203,7 +203,6 @@ describe('getAssistantFeatures', () => {
       clone: false,
       publish: false,
       imageGeneration: false,
-      modelSelector: false,
       messageHistory: false,
       aiGeneration: false,
       assistantConfig: false,
@@ -281,10 +280,11 @@ describe('useAssistantFeatures with codeminion', () => {
 describe('withCodeMinionsFlag', () => {
   const codeminion = () => getAssistantFeatures(AssistantType.CODEMINION)
 
-  it('clears codeminionConfig, sessionStatus, edit and fileAttachment of a CodeMinion when the flag is off', () => {
+  it('clears modelSelector, codeminionConfig, sessionStatus, edit and fileAttachment of a CodeMinion when the flag is off', () => {
     const features = withCodeMinionsFlag(codeminion(), AssistantType.CODEMINION, { enabled: false })
     expect(features).toEqual({
       ...codeminion(),
+      modelSelector: false,
       fileAttachment: false,
       codeminionConfig: false,
       sessionStatus: false,

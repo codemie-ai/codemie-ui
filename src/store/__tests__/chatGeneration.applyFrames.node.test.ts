@@ -17,7 +17,9 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 import type { ChatMessage, Conversation, Thought } from '@/types/entity/conversation'
 import type { ConversationFrame } from '@/types/entity/conversationStream'
+import Stream from '@/utils/stream'
 
+import capturedTurns from './fixtures/codeminionCapturedTurns.json'
 import setupFixture from './fixtures/codeminionSetupFrames.json'
 
 const mockStream = vi.fn()
@@ -604,6 +606,32 @@ describe('chatGenerationStore._applyFrames', () => {
   )
 })
 
+describe('a setup top with no repository and no script', () => {
+  const top = (inProgress: boolean) =>
+    thoughtFrame({
+      id: 'setup',
+      author_name: 'Setup',
+      author_type: 'System',
+      in_progress: inProgress,
+      parent_id: null,
+    } as never)
+
+  it.each([
+    ['while it runs and once it is done', () => top(false)],
+    ['when the turn finishes', () => ({ ...top(false), last: true } as never)],
+  ])('stays in the turn, childless, %s', async (_, closing) => {
+    const store = await getStore()
+    const turn = createTurn()
+
+    store._applyFrames(turn, [top(true)], 'platform')
+    expect(turn.thoughts!.map((t) => t.id)).toEqual(['setup'])
+
+    store._applyFrames(turn, [closing()], 'platform')
+    expect(turn.thoughts!.map((t) => t.id)).toEqual(['setup'])
+    expect(turn.thoughts![0].in_progress).toBe(false)
+  })
+})
+
 describe('chatGenerationStore._applyTrailingThoughts', () => {
   it('applies every thought line after the final chunk, a frame_id on it or not', async () => {
     const store = await getStore()
@@ -702,5 +730,131 @@ describe('chatGenerationStore workspace refresh of the open chat', () => {
     keptEntries.settle(chat)
 
     expect(refetch).not.toHaveBeenCalled()
+  })
+})
+
+describe('chatGenerationStore._applyFrames answer text thought', () => {
+  const lastFrame = (generated: string | null) =>
+    ({
+      generated_chunk: '',
+      generated,
+      last: true,
+    } as ConversationFrame)
+  const ids = (turn: ChatMessage) => (turn.thoughts ?? []).map((t) => t.id)
+
+  it('drops only the last text run and keeps earlier text and other steps', async () => {
+    const store = await getStore()
+    const turn = createTurn()
+    store._applyFrames(
+      turn,
+      [
+        thoughtFrame({ id: 'agent:text:1', message: 'Let me check' }),
+        thoughtFrame({ id: 'agent:tool:2', message: 'step' }),
+        thoughtFrame({ id: 'agent:text:5', message: 'Done' }),
+      ],
+      'agent'
+    )
+    store._applyFrames(turn, [lastFrame('Done')], 'agent')
+
+    expect(turn.response).toBe('Done')
+    expect(ids(turn)).toEqual(['agent:text:1', 'agent:tool:2'])
+    expect(turn.thoughts?.every((thought) => !thought.in_progress)).toBe(true)
+  })
+
+  it('never drops a nested text child', async () => {
+    const store = await getStore()
+    const turn = createTurn()
+    store._applyFrames(
+      turn,
+      [thoughtFrame({ id: 'agent:process:x:text:2', parent_id: 'agent:process:x', message: 'A' })],
+      'agent'
+    )
+    store._applyFrames(turn, [lastFrame('A')], 'agent')
+
+    expect(JSON.stringify(turn.thoughts)).toContain('agent:process:x:text:2')
+  })
+
+  it.each([
+    ['the last text thought is not the answer', 'Other run', [[lastFrame('The answer')]]],
+    ['the last frame has no answer', 'Hello!', [[lastFrame(null)]]],
+    [
+      'the answer was streamed as chunks',
+      'Hi',
+      [[{ ...lastFrame(null), generated_chunk: 'Hi' }], [lastFrame('Hi')]],
+    ],
+  ])('removes nothing when %s', async (_, message, later) => {
+    const store = await getStore()
+    const turn = createTurn()
+    store._applyFrames(turn, [thoughtFrame({ id: 'agent:text:5', message })], 'agent')
+    later.forEach((frames) => store._applyFrames(turn, frames, 'agent'))
+
+    expect(ids(turn)).toEqual(['agent:text:5'])
+  })
+
+  it.each([
+    [
+      'matches the answer once its Markdown links are reduced to their labels',
+      'See [report](/ws/r.md)',
+      'See report',
+    ],
+    [
+      'reduces every Markdown link of the answer, not only the first',
+      '[a](/ws/a.md) and [b](/ws/b.md)',
+      'a and b',
+    ],
+  ])('%s', async (_, message, answer) => {
+    const store = await getStore()
+    const turn = createTurn()
+    store._applyFrames(turn, [thoughtFrame({ id: 'agent:text:5', message })], 'agent')
+    store._applyFrames(turn, [lastFrame(answer)], 'agent')
+
+    expect(ids(turn)).toEqual([])
+  })
+})
+
+describe('chatGenerationStore answer of a real captured turn', () => {
+  // The sending tab's send stream drains the frames with no source and ends the turn through
+  // `_finalizeStoppedTurn`; a tab that only listens takes the closing frame from the events stream
+  const drainSendStream = async (frames: unknown) => {
+    const store = await getStore()
+    const turn = createTurn({ stream: new Stream() })
+    turn.stream!.start()
+    const final = store._applyFrames(turn, frames as ConversationFrame[])
+    store._finalizeStoppedTurn(turn, final, 0)
+    return turn
+  }
+
+  it.each(Object.entries(capturedTurns).filter(([name]) => !['comment', 'passive'].includes(name)))(
+    'the %s turn ends with its answer once on the send stream',
+    async (_, turnCase) => {
+      const { frames, expected } = turnCase as typeof capturedTurns.plain
+      const turn = await drainSendStream(structuredClone(frames))
+
+      expect(turn.response).toBe(expected.answer)
+      expect((turn.thoughts ?? []).map(({ id }) => id)).toEqual(expected.thoughtIds)
+    }
+  )
+
+  it.each(Object.entries(capturedTurns).filter(([name]) => !['comment', 'passive'].includes(name)))(
+    'the %s turn ends with its answer once on the events stream',
+    async (_, turnCase) => {
+      const { frames, expected } = turnCase as typeof capturedTurns.plain
+      const store = await getStore()
+      const turn = createTurn()
+      store._applyFrames(turn, structuredClone(frames) as unknown as ConversationFrame[], 'agent')
+
+      expect(turn.response).toBe(expected.answer)
+      expect((turn.thoughts ?? []).map(({ id }) => id)).toEqual(expected.thoughtIds)
+    }
+  )
+
+  it('a following tab whose entry holds the stored answer drops the answer thought too', async () => {
+    const { frames, expected, initialResponse } = capturedTurns.passive
+    const store = await getStore()
+    const turn = createTurn({ response: initialResponse })
+    store._applyFrames(turn, structuredClone(frames) as unknown as ConversationFrame[], 'agent')
+
+    expect(turn.response).toBe(expected.answer)
+    expect((turn.thoughts ?? []).map(({ id }) => id)).toEqual(expected.thoughtIds)
   })
 })

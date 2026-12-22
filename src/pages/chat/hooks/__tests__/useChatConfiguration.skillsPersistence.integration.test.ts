@@ -16,6 +16,7 @@
 import { renderHook } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
+import { appInfoStore } from '@/store/appInfo'
 import { assistantsStore } from '@/store/assistants'
 import { chatGenerationStore } from '@/store/chatGeneration'
 import { chatsStore } from '@/store/chats'
@@ -36,6 +37,7 @@ const jsonResponse = (body: unknown) => ({
 
 beforeEach(() => {
   localStorage.clear()
+  appInfoStore.isConfigFetched = true
   userStore.user = { userId: 'user-1' } as typeof userStore.user
   chatsStore.chats = []
   chatsStore.currentChat = null
@@ -50,7 +52,7 @@ beforeEach(() => {
     if (String(url).includes('v1/conversations') && method === 'POST') {
       return Promise.resolve(jsonResponse({ id: 'real-chat-1' }))
     }
-    if (String(url).match(/v1\/conversations\/real-chat-1$/)) {
+    if (String(url).match(/v1\/conversations\/real-chat-1(\?.*)?$/)) {
       return Promise.resolve(
         jsonResponse({
           id: 'real-chat-1',

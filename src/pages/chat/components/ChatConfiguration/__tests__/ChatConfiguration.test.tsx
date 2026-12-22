@@ -81,6 +81,14 @@ vi.mock('@/pages/chat/hooks/useChatContext', () => ({
   useChatContext: vi.fn(() => mockChatContext),
 }))
 
+const mockLlmSelector = vi.hoisted(() => vi.fn((_props: Record<string, unknown>) => null))
+vi.mock('../ChatConfigLlmSelector', () => ({
+  default: (props: Record<string, unknown>) => {
+    mockLlmSelector(props)
+    return <div>LLM Model</div>
+  },
+}))
+
 vi.mock('../ChatConfigContextSelector', () => ({
   default: () => <div data-testid="chat-config-context-selector-stub" />,
 }))
@@ -299,6 +307,37 @@ describe('ChatConfiguration', () => {
         ['a', 'm']
       )
       expect(screen.getByText('Hide tool outputs')).toBeInTheDocument()
+    })
+
+    describe('model selector wiring', () => {
+      const FLAG_ON = [{ id: 'features:codeminions', settings: { enabled: true } }]
+      afterEach(() => {
+        ;(mockAppInfoStore as any).configs = []
+      })
+
+      it.each([
+        {
+          name: 'tells the selector that every assistant is a CodeMinion',
+          assistants: [{ id: 'm', name: 'M', type: 'codeminion', hideToolOutputs: false }],
+          ids: ['m'],
+          showsEffectiveModel: true,
+        },
+        {
+          name: 'does not for a chat mixing a CodeMinion with another assistant',
+          assistants: [
+            { id: 'a', name: 'A', type: 'codemie', hideToolOutputs: false },
+            { id: 'm', name: 'M', type: 'codeminion', hideToolOutputs: false },
+          ],
+          ids: ['a', 'm'],
+          showsEffectiveModel: false,
+        },
+      ])('$name', ({ assistants, ids, showsEffectiveModel }) => {
+        ;(mockAppInfoStore as any).configs = FLAG_ON
+        renderWith(assistants, ids)
+        expect(mockLlmSelector.mock.calls.at(-1)?.[0]).toMatchObject({
+          presentation: { showsEffectiveModel },
+        })
+      })
     })
 
     it('hides the toggle in a chat with only a CodeMinion', () => {
