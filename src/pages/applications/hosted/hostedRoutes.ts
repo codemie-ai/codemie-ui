@@ -31,3 +31,27 @@ export const hostedRoutes = {
   /** Runs one version of the application. */
   preview: (id: string, versionId: string) => `${APPS_ROOT}/${id}/preview/${versionId}`,
 }
+
+/** The router state that records the page an application was opened from, for the header back arrow. */
+export const hostedOriginState = (from: string): { from: string } => ({ from })
+
+// A backslash, or a control character (NUL to US, DEL): browsers treat them as part of the address.
+const hasUnsafeCharacter = (value: string) =>
+  [...value].some((char) => {
+    const code = char.codePointAt(0) ?? 0
+    return char === '\\' || code <= 0x1f || code === 0x7f
+  })
+
+/**
+ * The page recorded by `hostedOriginState`, or null. Only an in-app path counts ("/…", never "//host"
+ * or a backslash), because the value comes from history state that the page that wrote it controls.
+ */
+export const hostedOriginOf = (state: unknown): string | null => {
+  const from = (state as { from?: unknown } | null)?.from
+  return typeof from === 'string' &&
+    from.startsWith('/') &&
+    !from.startsWith('//') &&
+    !hasUnsafeCharacter(from)
+    ? from
+    : null
+}

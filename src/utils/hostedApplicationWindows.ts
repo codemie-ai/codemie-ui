@@ -108,6 +108,10 @@ const isNewWindowName = (name: string) => name === '' || name.startsWith('_')
 // Windows opened for hosted applications, by their per-application window name.
 const opened = new Map<string, Window>()
 
+// What each named window was launched with (version pin and opener channel), which its address no
+// longer shows once it follows its application.
+const launchedWith = new Map<string, string>()
+
 // The router's base path of a sub-path deployment ("/codemie"), without a trailing slash.
 const routerBase = () => {
   const suffix = import.meta.env.VITE_SUFFIX ?? ''
@@ -135,9 +139,95 @@ export const hostedWindowAddress = (
   )
 }
 
+// Query names the viewer reads for itself: a page whose own query uses one cannot ride in the address.
+const VIEWER_PARAMS = [HOSTED_PATH_PARAM, HOSTED_VERSION_PARAM, HOSTED_OPENER_PARAM]
+
+// A path segment the browser resolves when it parses the address ("." or "..", also percent-encoded).
+const DOT_SEGMENT = /^(\.|%2e){1,2}$/i
+
+// Splits a page into its path, query ("?…" or "") and fragment ("#…" or "").
+const splitPage = (page: string) => {
+  const hashAt = page.indexOf('#')
+  const head = hashAt < 0 ? page : page.slice(0, hashAt)
+  const queryAt = head.indexOf('?')
+  return {
+    pathname: queryAt < 0 ? head : head.slice(0, queryAt),
+    search: queryAt < 0 ? '' : head.slice(queryAt),
+    hash: hashAt < 0 ? '' : page.slice(hashAt),
+  }
+}
+
+/**
+ * The address of this viewer while its content shows `path`. A page other than the start page follows
+ * the route, `/apps/<id>/view/docs/a?x=1#top`, so the address reads like the application's own. A page
+ * the route cannot carry keeps the `?path=` form: the page `/` with a query or fragment, and one whose
+ * query uses a name the viewer reads for itself. `?version=` and `?opener=` are dropped on purpose:
+ * both are read once at mount, and a shared or reloaded address must name the page alone.
+ */
+export const hostedViewerRoute = (route: string, path: string | null) => {
+  if (!path || path === '/') return route
+  const { pathname, search, hash } = splitPage(path)
+  const params = new URLSearchParams(search)
+  // The route cannot carry a page the browser would resolve out of it (dot segments), nor a "#/..."
+  // fragment that CodeMie's own startup redirect (redirectHashRoutes) would take for a CodeMie route.
+  if (
+    pathname === '/' ||
+    hash.startsWith('#/') ||
+    pathname.split('/').some((segment) => DOT_SEGMENT.test(segment)) ||
+    VIEWER_PARAMS.some((name) => params.has(name))
+  ) {
+    const query = new URLSearchParams()
+    query.set(HOSTED_PATH_PARAM, path)
+    return route + '?' + query.toString().replaceAll('+', '%20')
+  }
+  return route + path
+}
+
+/** `hostedViewerRoute` with the router base, for the History API; the router's own `navigate` takes the route. */
+export const hostedViewerAddress = (route: string, path: string | null) =>
+  routerBase() + hostedViewerRoute(route, path)
+
+/**
+ * The page a viewer address names: the legacy `?path=`, else what follows the route in the address
+ * (its query without the viewer's own `?version=` and `?opener=`, and its fragment). Null for the
+ * start page. `location` is the router's, so the router base is already removed.
+ */
+export const hostedPageFromAddress = (
+  route: string,
+  location: { pathname: string; search: string; hash: string }
+): string | null => {
+  const legacy = new URLSearchParams(location.search).get(HOSTED_PATH_PARAM)
+  if (legacy !== null) return legacy
+  if (!location.pathname.startsWith(route + '/') || location.pathname === route + '/') return null
+  const own = location.search
+    .slice(1)
+    .split('&')
+    .filter((pair) => {
+      const name = new URLSearchParams(pair.split('=')[0]).keys().next().value
+      return pair !== '' && name !== HOSTED_VERSION_PARAM && name !== HOSTED_OPENER_PARAM
+    })
+  return (
+    location.pathname.slice(route.length) + (own.length ? '?' + own.join('&') : '') + location.hash
+  )
+}
+
 const showsAddress = (popup: Window, href: string) => {
   try {
     return popup.location.href === href
+  } catch {
+    return false // another origin, such as a sign-in page
+  }
+}
+
+// Whether the window's live address, which follows its application, already names `target`.
+const showsPage = (popup: Window, route: string, target: string) => {
+  try {
+    const { origin, pathname: full, search, hash } = popup.location
+    const base = routerBase()
+    const pathname = full.slice(base.length)
+    if (origin !== globalThis.location.origin || !full.startsWith(base)) return false
+    if (pathname !== route && !pathname.startsWith(route + '/')) return false
+    return (hostedPageFromAddress(route, { pathname, search, hash }) ?? '/') === target
   } catch {
     return false // another origin, such as a sign-in page
   }
@@ -208,7 +298,12 @@ export function createHostedWindowOpener(
     const windowName = 'codemie-app-' + appId + '-' + request.name
     const existing = opened.get(windowName)
     const reused = existing && !existing.closed ? existing : null
-    if (reused && showsAddress(reused, href)) {
+    const identity = (pinnedVersion ?? '') + '|' + (request.channel ?? '')
+    if (
+      reused &&
+      (showsAddress(reused, href) ||
+        (launchedWith.get(windowName) === identity && showsPage(reused, route, request.target)))
+    ) {
       reused.focus()
       remember(request.channel, reused)
       return
@@ -222,6 +317,7 @@ export function createHostedWindowOpener(
       return
     }
     opened.set(windowName, popup)
+    launchedWith.set(windowName, identity)
     remember(request.channel, popup)
     if (reused) popup.focus()
   }

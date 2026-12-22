@@ -38,7 +38,11 @@ vi.mock('../HostedSecurityDialog', () => ({
     </dialog>
   ),
 }))
-vi.mock('react-router', () => ({ useNavigate: () => vi.fn(), useHref: (to: string) => to }))
+vi.mock('react-router', () => ({
+  useNavigate: () => vi.fn(),
+  useLocation: () => ({ pathname: '/apps', search: '' }),
+  useHref: (to: string) => to,
+}))
 vi.mock('@/components/ConfirmationModal', () => ({
   default: ({ onConfirm, onCancel, confirmDisabled }: any) => (
     <dialog open>

@@ -1,0 +1,165 @@
+{
+  "schema": "sdlc-factory/code-review-final@1",
+  "passed": true,
+  "decision": "request-changes",
+  "gate_decision": {
+    "gate": "code-review.final",
+    "decision": "approve",
+    "source": "hitl",
+    "rationale": "Fix-up reviewed and approved by user"
+  },
+  "gates": [
+    {
+      "gate": "code-review.final",
+      "decision": "request-changes",
+      "source": "hitl",
+      "rationale": "User chose fix all (CR-001, CR-002)"
+    },
+    {
+      "gate": "code-review.final",
+      "decision": "approve",
+      "source": "hitl",
+      "rationale": "Fix-up reviewed and approved by user"
+    }
+  ],
+  "reviewed_head": "e2c35e034b8da6da7f7cafa19bd10669d3e9511e",
+  "rounds": [
+    "final"
+  ],
+  "rationale": "Acceptance lens could not verify AC6 (no-access/unserved pages) because the ticket text was unreadable, leaving one decision_needed finding. 1 advisory; 3 candidates dismissed as noise (intended per spec, already handled, unreachable); no deferred items.",
+  "confidence": "low",
+  "check_confidence": null,
+  "risk_flags": [],
+  "open": 0,
+  "closed": {
+    "fixed": 0,
+    "moot": 0,
+    "decided": 1,
+    "wont_fix": 0
+  },
+  "findings": [
+    {
+      "id": "CR-001",
+      "kind": "decision",
+      "severity": "major",
+      "triage": "decision_needed",
+      "file": "src/pages/applications/hosted/HostedApplicationViewer.tsx",
+      "line": 223,
+      "title": "AC6 no-access and unserved pages unconfirmed",
+      "problem": "Acceptance lens marked the no-access / unserved / invalid-page criterion partial: the diff handles an invalid page (INVALID_LAUNCH resets the address to plain) but changes nothing for no-access or unserved pages, and the ticket text was not readable. Existing code (canOpen check, 404/403 unavailable copy) appears to cover no-access, but the per-AC wording is unverified.",
+      "impact": "If AC6 requires specific behaviour for no-access or unserved pages that existing code does not provide, a required criterion ships unmet. Reachability of the gap is unconfirmed.",
+      "recommendation": "Confirm against the ticket text that existing behaviour satisfies AC6, or implement what is missing; record the decision.",
+      "status": "decided",
+      "fix": {
+        "change": "No code change: AC8 (no-access page address -> same unavailable copy as plain address via 404/403 and canOpen paths) and AC9 (INVALID_LAUNCH resets path to null, replaceState to plain address, launches start page) already satisfied in HostedApplicationViewer.tsx startLaunch/load",
+        "test": "existing INVALID_LAUNCH tests in HostedApplicationViewer.test.tsx"
+      },
+      "decision": {
+        "outcome": "fix-now: verified AC8 and AC9 already satisfied, no change",
+        "rationale": "Viewer shows generic unavailable copy for 404/403/no-access irrespective of ?path=, and INVALID_LAUNCH resets to start page with replaceState; covered by existing viewer tests."
+      },
+      "disposition": {
+        "rationale": "recommended action accepted",
+        "source": "hitl",
+        "action": "fix-now"
+      }
+    },
+    {
+      "id": "CR-002",
+      "kind": "code",
+      "severity": "minor",
+      "triage": "advisory",
+      "file": "src/pages/applications/hosted/hostedRoutes.ts",
+      "line": 42,
+      "title": "Origin with tab or newline passes validation",
+      "problem": "hostedOriginOf accepts '/\\t/evil' or '/\\n/evil' because it only rejects a leading '//' and backslashes; the URL parser strips tab/newline, turning it into '//evil'.",
+      "impact": "Narrow trigger: the value comes from history state written by CodeMie itself; the effect is a failing or broken back navigation (pushState cross-origin throws), not a redirect. Reachability unconfirmed for any real writer.",
+      "recommendation": "Reject control characters, e.g. /^\\/(?![\\/\\\\])[\\x21-\\x7E]*$/.test(from).",
+      "status": "fixed",
+      "fix": {
+        "change": "hostedOriginOf rejects backslash and control characters (tab, newline, NUL, DEL)",
+        "test": "hostedRoutes.test.ts rejects a tab/newline/control character"
+      },
+      "disposition": {
+        "rationale": "fix all chosen",
+        "source": "hitl",
+        "action": "fix-now"
+      }
+    }
+  ],
+  "deferred": [],
+  "coverage_graded_at": "final",
+  "business_review": [
+    {
+      "kind": "story-ac",
+      "item": "Viewer address follows the in-app page via replaceState",
+      "status": "pass",
+      "notes": "location handler uses history.replaceState; tested"
+    },
+    {
+      "kind": "story-ac",
+      "item": "Back needs one press (no extra history entries)",
+      "status": "pass",
+      "notes": "only replaceState used; tests assert no pushState/navigate"
+    },
+    {
+      "kind": "story-ac",
+      "item": "Header back arrow returns to the origin CodeMie page, or the catalog when none is recorded",
+      "status": "pass",
+      "notes": "hostedOriginOf(state) ?? hostedRoutes.root; unsafe origins rejected"
+    },
+    {
+      "kind": "story-ac",
+      "item": "Reload keeps the page",
+      "status": "pass",
+      "notes": "?path= read at mount; launchAt updated on each location message"
+    },
+    {
+      "kind": "story-ac",
+      "item": "Plain address on the start page",
+      "status": "pass",
+      "notes": "hostedViewerAddress returns bare pathname for null or '/'; tested"
+    },
+    {
+      "kind": "story-ac",
+      "item": "No-access / unserved / invalid page handling",
+      "status": "partial",
+      "notes": "invalid page handled; no-access/unserved unchanged in diff and ticket text unavailable"
+    },
+    {
+      "kind": "story-ac",
+      "item": "Drop the opener and version pin from the address",
+      "status": "pass",
+      "notes": "only ?path= emitted; drop occurs on first location message or INVALID_LAUNCH reset"
+    },
+    {
+      "kind": "spec",
+      "item": "Frontend-only change",
+      "status": "pass",
+      "notes": "changes confined to src/pages/applications/hosted and src/utils"
+    }
+  ],
+  "standards_review": [
+    {
+      "kind": "commit-format",
+      "status": "pass",
+      "notes": "4 subjects in range match EPMCDME-<n>: <Capitalised summary> with non-zero ticket number"
+    },
+    {
+      "kind": "code-quality",
+      "status": "na",
+      "notes": "no .ai-run/guides/standards/code-quality.md in the repo and no ref passed; absent standard"
+    },
+    {
+      "kind": "security",
+      "status": "pass",
+      "notes": "location relay origin- and source-checked and path-validated; postMessage uses uiOrigin; hostedOriginOf rejects // and backslash; no new HTML sinks or secrets"
+    }
+  ],
+  "final_round": {
+    "decision": "request-changes",
+    "rationale": "Acceptance lens could not verify AC6 (no-access/unserved pages) because the ticket text was unreadable, leaving one decision_needed finding. 1 advisory; 3 candidates dismissed as noise (intended per spec, already handled, unreachable); no deferred items.",
+    "confidence": "low",
+    "risk_flags": []
+  }
+}

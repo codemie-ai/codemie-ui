@@ -13,7 +13,7 @@
 // limitations under the License.
 
 import { type ReactNode, useState } from 'react'
-import { useNavigate } from 'react-router'
+import { useLocation, useNavigate } from 'react-router'
 import { useSnapshot } from 'valtio'
 
 import DeleteSvg from '@/assets/icons/delete.svg?react'
@@ -38,7 +38,7 @@ import HostedSecurityDialog, { type HostedSecurityAction } from './HostedSecurit
 import HostedSharePopup from './HostedSharePopup'
 import HostedUploadDialog from './HostedUploadDialog'
 import { type HostedActionKey, hostedActions } from './hostedAccess'
-import { hostedRoutes } from './hostedRoutes'
+import { hostedOriginState, hostedRoutes } from './hostedRoutes'
 
 type Dialog = 'delete' | 'share' | 'upload' | 'publish' | 'unpublish'
 type Pending = { kind: Dialog; app: HostedApplication }
@@ -70,6 +70,7 @@ const ICONS: Record<HostedActionKey, ReactNode> = {
 /** Card overflow actions. Every mutation starts from a fresh revision, never a cached card. */
 export const useHostedCardActions = ({ isCurrent, onChanged, onDeleted, onError }: Options) => {
   const navigate = useNavigate()
+  const location = useLocation()
   const { downloads } = useSnapshot(store)
   const [pending, setPending] = useState<Pending | null>(null)
   const [busy, setBusy] = useState(false)
@@ -127,7 +128,9 @@ export const useHostedCardActions = ({ isCurrent, onChanged, onDeleted, onError 
   const select = (key: HostedActionKey, app: HostedApplication) => {
     switch (key) {
       case 'open':
-        return navigate(hostedRoutes.view(app.id))
+        return navigate(hostedRoutes.view(app.id), {
+          state: hostedOriginState(location.pathname + location.search),
+        })
       case 'details':
         return navigate(hostedRoutes.details(app.id))
       // Editing is a page; it loads the latest revision itself.

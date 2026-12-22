@@ -19,6 +19,7 @@ import {
   HOSTED_FRAME_OPENER,
   HOSTED_MESSAGE,
 } from '@/utils/hostedApplicationMessages'
+import { HOSTED_PATH_MAX } from '@/utils/hostedApplicationWindows'
 
 // The only request-derived values in the container: a scheme, a lower-case host and a port.
 // Nothing that can close an attribute, a string or a tag passes this allowlist.
@@ -72,11 +73,20 @@ export function createHostedFrame(
   const closeSelf = JSON.stringify(HOSTED_MESSAGE.closeSelf)
   const open = JSON.stringify(HOSTED_MESSAGE.open)
   const close = JSON.stringify(HOSTED_MESSAGE.close)
+  const location = JSON.stringify(HOSTED_MESSAGE.location)
+  // The same shape isHostedPath enforces: "/..." in printable ASCII, never "//host" or a backslash.
+  const pathShape = String(/^\/(?!\/)[\x21-\x5B\x5D-\x7E]*$/)
   // Relays only known kinds and fields, rebuilt: features keep popup === true and integer sizes only.
   const script = `const child=document.querySelector('iframe');addEventListener('message',event=>{
     if(event.source!==child.contentWindow||event.origin!==${JSON.stringify(content.origin)})return;
     const data=event.data,type=data&&data.type;
     if(type===${ready}||type===${unavailable}||type===${closeSelf})parent.postMessage({type},${toUi});
+    if(type===${location}){
+      const path=data.target;
+      if(typeof path==='string'&&path.length<=${String(
+        HOSTED_PATH_MAX
+      )}&&${pathShape}.test(path))parent.postMessage({type,path},${toUi});
+      return;}
     if(type!==${open}&&type!==${close})return;
     const channel=data.channel,named=typeof channel==='string'&&${String(
       HOSTED_CHANNEL

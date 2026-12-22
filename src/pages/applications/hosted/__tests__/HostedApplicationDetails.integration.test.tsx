@@ -45,6 +45,7 @@ const route = vi.hoisted(() => ({
 vi.mock('react-router', () => ({
   useParams: () => route,
   useNavigate: () => route.navigate,
+  useLocation: () => ({ pathname: '/apps/platform', search: '?tab=mine' }),
   useHref: (to: string) => to,
   useSearchParams: () => [route.searchParams, route.setSearchParams],
   Link: ({ children, to }: any) => <a href={to}>{children}</a>,
@@ -427,7 +428,9 @@ describe('details access model', () => {
   it('previews a version on its preview route', async () => {
     show(make(), [version()])
     fireEvent.click(await screen.findByRole('button', { name: /Preview/ }))
-    expect(route.navigate).toHaveBeenCalledWith(hostedRoutes.preview(route.id, version().id))
+    expect(route.navigate).toHaveBeenCalledWith(hostedRoutes.preview(route.id, version().id), {
+      state: { from: '/apps/platform?tab=mine' },
+    })
   })
 
   it('offers no way to open the app outside CodeMie from the header', async () => {
@@ -448,7 +451,9 @@ describe('details access model', () => {
   it('opens the application in its viewer from the header Open', async () => {
     show(make({ has_active_version: true }))
     fireEvent.click(await screen.findByRole('button', { name: 'Open' }))
-    expect(route.navigate).toHaveBeenCalledWith(hostedRoutes.view(route.id))
+    expect(route.navigate).toHaveBeenCalledWith(hostedRoutes.view(route.id), {
+      state: { from: '/apps/platform?tab=mine' },
+    })
     expect(hostedRoutes.view(route.id)).toBe('/apps/' + route.id + '/view')
   })
 

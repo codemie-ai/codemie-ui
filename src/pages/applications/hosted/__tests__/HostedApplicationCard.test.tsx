@@ -214,7 +214,7 @@ describe('card without an active version', () => {
     const app = make()
     renderCard(app)
     fireEvent.click(screen.getByText(app.name))
-    expect(navigate).toHaveBeenCalledWith('/apps/' + app.id + '/view')
+    expect(navigate).toHaveBeenCalledWith('/apps/' + app.id + '/view', { state: { from: '/' } })
   })
 
   it.each<[string, Partial<HostedApplication>]>([
@@ -231,7 +231,9 @@ describe('card without an active version', () => {
     const openable = make()
     const { unmount } = renderCard(openable)
     fireEvent.keyDown(screen.getByRole('button', { name: 'Open ' + openable.name }), { key })
-    expect(navigate).toHaveBeenCalledWith('/apps/' + openable.id + '/view')
+    expect(navigate).toHaveBeenCalledWith('/apps/' + openable.id + '/view', {
+      state: { from: '/' },
+    })
     unmount()
     navigate.mockClear()
     const closed = make({ has_active_version: false })
@@ -401,7 +403,7 @@ describe('card menu actions', () => {
   it('opens the viewer from Open', () => {
     mount()
     fireEvent.click(screen.getByRole('button', { name: 'Open' }))
-    expect(navigate).toHaveBeenCalledWith('/apps/' + app.id + '/view')
+    expect(navigate).toHaveBeenCalledWith('/apps/' + app.id + '/view', { state: { from: '/' } })
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
   })
 

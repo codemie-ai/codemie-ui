@@ -37,15 +37,17 @@ import { HOSTED_MESSAGE } from '@/utils/hostedApplicationMessages'
 import {
   createHostedWindowOpener,
   HOSTED_OPENER_PARAM,
-  HOSTED_PATH_PARAM,
   HOSTED_VERSION_PARAM,
+  hostedPageFromAddress,
+  hostedViewerAddress,
+  hostedViewerRoute,
   isHostedChannel,
   isHostedPath,
   openedByCodeMie,
 } from '@/utils/hostedApplicationWindows'
 import HostedViewerActions from './HostedViewerActions'
 import { canOpen, isManager, isSuspended } from './hostedAccess'
-import { hostedRoutes } from './hostedRoutes'
+import { hostedOriginOf, hostedRoutes } from './hostedRoutes'
 import { useHostedCardActions } from './useHostedCardActions'
 import { hostedApplicationsOff, useHostedFeatureRedirect } from './useHostedFeatureRedirect'
 
@@ -117,6 +119,25 @@ const viewerSubtitle = (app: HostedApplication, versionId?: string) => {
     : 'Your application'
 }
 
+const START_PAGE_KEY = 'codemie-hosted-start:'
+
+const readStartPage = (key: string): string | null => {
+  try {
+    const value = globalThis.sessionStorage.getItem(key)
+    return isHostedPath(value) ? value : null
+  } catch {
+    return null
+  }
+}
+
+const rememberStartPage = (key: string, value: string) => {
+  try {
+    globalThis.sessionStorage.setItem(key, value)
+  } catch {
+    // The start page is then learned again on the next launch that names no page.
+  }
+}
+
 interface Props {
   id: string
   versionId?: string
@@ -126,9 +147,12 @@ interface Props {
   version: string | null
   /** The `?opener=` channel of the window that opened this one; a malformed one is dropped. */
   opener: string | null
+  /** The router state the viewer was opened with; it records the page the application was opened from. */
+  state: unknown
 }
-const ApplicationView = ({ id, versionId, path, version, opener }: Props) => {
+const ApplicationView = ({ id, versionId, path, version, opener, state }: Props) => {
   const navigate = useNavigate()
+  const route = versionId ? hostedRoutes.preview(id, versionId) : hostedRoutes.view(id)
   useHostedFeatureRedirect()
   const [application, setApplication] = useState<HostedApplication | null>(null)
   const [frame, setFrame] = useState<HostedFrame | null>(null)
@@ -143,13 +167,19 @@ const ApplicationView = ({ id, versionId, path, version, opener }: Props) => {
   const iframe = useRef<HTMLIFrameElement>(null)
   const pending = useRef<{ launch: ValidatedHostedLaunch; epoch: number } | null>(null)
   const active = useRef(false)
-  // Where the application starts, read once per mount: Retry and Reload keep it. A router navigation
-  // remounts the viewer (it is keyed on the location) and launches again, so a later change that lets
-  // the address follow the application must use history.replaceState, never navigate.
+  // Where the application starts: read from the address at mount, then kept current by the
+  // application's own `location` messages, so Retry and Reload reopen the page it is on. A router
+  // navigation remounts the viewer (it is keyed on the location) and launches again, so the address
+  // follows the application with history.replaceState, never navigate.
   const launchAt = useRef<HostedLaunchAt>({
     path: isHostedPath(path) ? path : null,
     publishedVersion: !versionId && version && HOSTED_UUID.test(version) ? version : null,
   })
+  // The page the application starts on, learned from the first report of a launch that named no page
+  // and kept for the tab session, so a reload or a pasted page address still knows it. Null until known.
+  const startKey = START_PAGE_KEY + id + ':' + (versionId ?? '')
+  const startPath = useRef<string | null>(readStartPage(startKey))
+  const startLearned = useRef(false)
   // The channel of the window that opened this one, read once like the start page. It reaches the
   // content in its frame's name, never the launch.
   const openerChannel = useRef(isHostedChannel(opener) ? opener : null)
@@ -168,6 +198,18 @@ const ApplicationView = ({ id, versionId, path, version, opener }: Props) => {
     setReplaced(false)
     setUnavailable(false)
     setLoading(true)
+    const followLocation = (reported: unknown) => {
+      if (!isHostedPath(reported)) return
+      // Launched with no page, the content's first report is the page the application starts on.
+      if (!startLearned.current && launchAt.current.path === null) {
+        startLearned.current = true
+        startPath.current = reported
+        rememberStartPage(startKey, reported)
+      }
+      const at = reported === startPath.current ? null : reported
+      launchAt.current = { ...launchAt.current, path: at }
+      globalThis.history.replaceState(globalThis.history.state, '', hostedViewerAddress(route, at))
+    }
     const handleMessage = (event: MessageEvent) => {
       if (
         !current() ||
@@ -184,6 +226,11 @@ const ApplicationView = ({ id, versionId, path, version, opener }: Props) => {
         if (openedByCodeMie()) window.close()
         return
       }
+      // Keeps the history entry and its state (router index and origin): only the address changes.
+      if (event.data?.type === HOSTED_MESSAGE.location) {
+        followLocation(event.data.path)
+        return
+      }
       if (event.data?.type === HOSTED_MESSAGE.ready) {
         clearTimeout(timer)
         setLoading(false)
@@ -196,6 +243,15 @@ const ApplicationView = ({ id, versionId, path, version, opener }: Props) => {
       }
     }
     window.addEventListener('message', handleMessage)
+    // An address naming a page of the wrong shape launches the start page, and says so.
+    const resetInvalidPage = () => {
+      if (path === null || launchAt.current.path !== null) return
+      globalThis.history.replaceState(
+        globalThis.history.state,
+        '',
+        hostedViewerAddress(route, null)
+      )
+    }
     // The backend alone decides which pages it serves: a page it refuses launches the root, once.
     const startLaunch = async (): Promise<HostedLaunch> => {
       try {
@@ -203,6 +259,11 @@ const ApplicationView = ({ id, versionId, path, version, opener }: Props) => {
       } catch (cause) {
         if (!current() || !launchAt.current.path || errorCode(cause) !== INVALID_LAUNCH) throw cause
         launchAt.current = { ...launchAt.current, path: null }
+        globalThis.history.replaceState(
+          globalThis.history.state,
+          '',
+          hostedViewerAddress(route, null)
+        )
         return store.issueLaunch(id, versionId, controller.signal, launchAt.current)
       }
     }
@@ -215,6 +276,7 @@ const ApplicationView = ({ id, versionId, path, version, opener }: Props) => {
           setUnavailable(true)
           return
         }
+        resetInvalidPage()
         // Custom applications are off: the spinner stays while the redirect to Platform apps takes over.
         if (await hostedApplicationsOff()) return
         const app = await store.getApplication(id, controller.signal)
@@ -238,7 +300,7 @@ const ApplicationView = ({ id, versionId, path, version, opener }: Props) => {
         // A new window runs the version this viewer runs, so the two can sync through storage.
         openWindow = createHostedWindowOpener(
           id,
-          versionId ? hostedRoutes.preview(id, versionId) : hostedRoutes.view(id),
+          route,
           versionId ? null : launch.versionId ?? null
         )
         created = createHostedFrame(launch, window.location.origin, openerChannel.current)
@@ -302,14 +364,15 @@ const ApplicationView = ({ id, versionId, path, version, opener }: Props) => {
   // Keeps the page but drops `?opener=`: content origins are per version, so the window that opened
   // this one runs the earlier version and the two could not talk anyway.
   const openCurrentVersion = () => {
-    const query = new URLSearchParams()
-    if (launchAt.current.path) query.set(HOSTED_PATH_PARAM, launchAt.current.path)
-    const search = query.toString()
-    navigate(hostedRoutes.view(id) + (search ? '?' + search : ''), { replace: true })
+    navigate(hostedViewerRoute(hostedRoutes.view(id), launchAt.current.path ?? null), {
+      replace: true,
+      state,
+    })
   }
+  // Goes straight to the page the application was opened from, whatever the application did to its
+  // own history. A push, so the browser's Back returns to the application on the page it last showed.
   const back = () => {
-    if ((window.history.state as { idx?: number } | null)?.idx) navigate(-1)
-    else navigate(hostedRoutes.root)
+    navigate(hostedOriginOf(state) ?? hostedRoutes.root)
   }
   return (
     <>
@@ -325,7 +388,12 @@ const ApplicationView = ({ id, versionId, path, version, opener }: Props) => {
               application={application}
               menuItems={actions.menuItems}
               onShare={() => actions.select('share', application)}
-              onReload={() => setRetry((value) => value + 1)}
+              onReload={() => {
+                // The address dropped the version pin, so Reload opens the page on the active version,
+                // as a browser reload of this address does, instead of refusing a superseded pin.
+                launchAt.current = { ...launchAt.current, publishedVersion: null }
+                setRetry((value) => value + 1)
+              }}
             />
           )
         }
@@ -396,9 +464,13 @@ const HostedApplicationViewer = () => {
       key={location.key + ':' + hostedAuthenticationGeneration()}
       id={id}
       versionId={versionId}
-      path={query.get(HOSTED_PATH_PARAM)}
+      path={hostedPageFromAddress(
+        versionId ? hostedRoutes.preview(id, versionId) : hostedRoutes.view(id),
+        location
+      )}
       version={query.get(HOSTED_VERSION_PARAM)}
       opener={query.get(HOSTED_OPENER_PARAM)}
+      state={location.state}
     />
   )
 }

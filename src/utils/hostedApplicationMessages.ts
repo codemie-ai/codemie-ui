@@ -27,7 +27,7 @@ export const HOSTED_MESSAGE = {
   close: 'codemie-hosted-close',
   /** The content called `window.close()`: close this CodeMie window, if CodeMie opened it. No fields. */
   closeSelf: 'codemie-hosted-close-self',
-  /** The content's own address changed. Sent by the content, not relayed or read by the UI yet. */
+  /** The content's own address changed. Relayed as `{ type, path }`; the viewer follows it in the address bar. */
   location: 'codemie-hosted-location',
 } as const
 

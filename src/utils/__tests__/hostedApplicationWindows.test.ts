@@ -18,6 +18,8 @@ import { HOSTED_MESSAGE } from '@/utils/hostedApplicationMessages'
 import {
   createHostedWindowOpener,
   HOSTED_OPENS_PER_MINUTE,
+  hostedPageFromAddress,
+  hostedViewerAddress,
   isHostedChannel,
   isHostedPath,
   openedByCodeMie,
@@ -97,6 +99,61 @@ describe('isHostedPath', () => {
     ['null', null],
   ])('rejects %s', (_label, path) => {
     expect(isHostedPath(path)).toBe(false)
+  })
+})
+
+const ROUTE = '/apps/aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa/view'
+
+describe('hostedViewerAddress', () => {
+  it.each([null, '/'])('gives the plain address for %j', (path) => {
+    expect(hostedViewerAddress(ROUTE, path)).toBe(ROUTE)
+  })
+
+  it('follows the route with the page, its query and its fragment', () => {
+    expect(hostedViewerAddress(ROUTE, '/docs/a?x=1&y=2#top')).toBe(ROUTE + '/docs/a?x=1&y=2#top')
+  })
+
+  it.each(['/?x=1', '/#top', '/docs?version=2', '/docs?a=1&opener=x', '/docs?path=%2Fa'])(
+    'keeps ?path= for %s, which the route cannot carry',
+    (page) => {
+      const address = hostedViewerAddress(ROUTE, page)
+      expect(address.startsWith(ROUTE + '?path=')).toBe(true)
+      expect(new URLSearchParams(address.split('?')[1]).get('path')).toBe(page)
+    }
+  )
+
+  it('never carries a version or an opener', () => {
+    const address = hostedViewerAddress(ROUTE, '/docs/a b'.replace(' ', '%20'))
+    expect(address).not.toContain('opener')
+    expect(address).not.toContain('version')
+  })
+})
+
+describe('hostedPageFromAddress', () => {
+  const at = (pathname: string, search = '', hash = '') =>
+    hostedPageFromAddress(ROUTE, { pathname, search, hash })
+
+  it('reads the legacy ?path= first', () => {
+    expect(at(ROUTE, '?path=%2Fdeck.html%3Fp%3D1%23s2')).toBe('/deck.html?p=1#s2')
+  })
+
+  it('reads the page after the route with its query and fragment', () => {
+    expect(at(ROUTE + '/docs/a', '?x=1', '#top')).toBe('/docs/a?x=1#top')
+  })
+
+  it('leaves out the viewer\x27s own ?version= and ?opener=, keeping the rest raw', () => {
+    expect(at(ROUTE + '/a', '?x=a%20b&version=v&ver%73ion=w&opener=o&y=2')).toBe('/a?x=a%20b&y=2')
+  })
+
+  it.each([ROUTE, ROUTE + '/', '/apps/other/view/docs', ''])('names no page for %j', (pathname) => {
+    expect(at(pathname)).toBeNull()
+  })
+
+  it('round-trips what hostedViewerAddress writes', () => {
+    const page = '/docs/a?x=1&y=%2F#/2'
+    const address = hostedViewerAddress(ROUTE, page)
+    const url = new URL(address, 'https://codemie.test')
+    expect(at(url.pathname, url.search, url.hash)).toBe(page)
   })
 })
 

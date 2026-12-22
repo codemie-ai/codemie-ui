@@ -13,7 +13,7 @@
 // limitations under the License.
 
 import { useCallback, useEffect, useRef, useState } from 'react'
-import { useNavigate, useParams } from 'react-router'
+import { useLocation, useNavigate, useParams } from 'react-router'
 import { useSnapshot } from 'valtio'
 
 import {
@@ -26,7 +26,7 @@ import { downloadKey, HOSTED_UUID } from '@/utils/hostedApplicationLaunch'
 
 import { isManager } from './hostedAccess'
 import { loadHostedDetails } from './hostedDetailsLoading'
-import { hostedRoutes } from './hostedRoutes'
+import { hostedOriginState, hostedRoutes } from './hostedRoutes'
 import { hostedApplicationsOff, useHostedFeatureRedirect } from './useHostedFeatureRedirect'
 
 /** A response that started before a newer change (cover, details, sharing) must not undo it. */
@@ -48,6 +48,7 @@ export const useHostedApplicationDetails = () => {
   useHostedFeatureRedirect()
   const { id = '' } = useParams()
   const navigate = useNavigate()
+  const location = useLocation()
   const [latestApplication, setLatestApplication] = useState<HostedApplication | null>(null)
   const application = latestApplication
   const setApplication = useCallback(
@@ -229,7 +230,10 @@ export const useHostedApplicationDetails = () => {
   const open = (version?: HostedVersion) => {
     if (!application) return
     navigate(
-      version ? hostedRoutes.preview(application.id, version.id) : hostedRoutes.view(application.id)
+      version
+        ? hostedRoutes.preview(application.id, version.id)
+        : hostedRoutes.view(application.id),
+      { state: hostedOriginState(location.pathname + location.search) }
     )
   }
   const act = async (

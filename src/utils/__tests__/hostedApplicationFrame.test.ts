@@ -229,9 +229,37 @@ it.each([HOSTED_MESSAGE.ready, HOSTED_MESSAGE.unavailable, HOSTED_MESSAGE.closeS
     expect(relay({ type, extra: 'dropped' })).toHaveBeenCalledExactlyOnceWith({ type }, ui)
   }
 )
-it.each([HOSTED_MESSAGE.location, 'codemie-hosted-other'])(
-  'does not relay the %s message kind',
-  (type) => {
-    expect(relay({ type, target: '/x', name: '' })).not.toHaveBeenCalled()
+it('does not relay an unknown message kind', () => {
+  expect(relay({ type: 'codemie-hosted-other', target: '/x', name: '' })).not.toHaveBeenCalled()
+})
+it('relays a location message as its path alone, read from the content hook target field', () => {
+  expect(
+    relay({ type: HOSTED_MESSAGE.location, target: '/a?x=1#/2', extra: 'dropped' })
+  ).toHaveBeenCalledExactlyOnceWith({ type: HOSTED_MESSAGE.location, path: '/a?x=1#/2' }, ui)
+})
+it.each(['path', 'location', 'url'])(
+  'ignores a location message that names its path in %s',
+  (key) => {
+    expect(relay({ type: HOSTED_MESSAGE.location, [key]: '/b#c' })).not.toHaveBeenCalled()
   }
 )
+it.each([
+  ['not a string', 12],
+  ['a protocol-relative address', '//x'],
+  ['not starting with a slash', 'a/b'],
+  ['too long', '/' + 'a'.repeat(4096)],
+  ['containing a backslash', '/a\\b'],
+  ['containing a non-printable character', '/a\u0007b'],
+  ['containing a non-ASCII character', '/é'],
+  ['containing a space', '/a b'],
+])('does not relay a location path %s', (_label, target) => {
+  expect(relay({ type: HOSTED_MESSAGE.location, target })).not.toHaveBeenCalled()
+})
+it('does not relay a location message from another frame or origin', () => {
+  expect(
+    relay({ type: HOSTED_MESSAGE.location, target: '/a' }, { source: 'other' })
+  ).not.toHaveBeenCalled()
+  expect(
+    relay({ type: HOSTED_MESSAGE.location, target: '/a' }, { origin: 'https://attacker.test' })
+  ).not.toHaveBeenCalled()
+})

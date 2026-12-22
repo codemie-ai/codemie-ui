@@ -35,7 +35,7 @@ const boundary = vi.hoisted(() => ({
 }))
 vi.mock('react-router', () => ({
   useParams: () => boundary.route,
-  useLocation: () => ({ key: boundary.key }),
+  useLocation: () => ({ key: boundary.key, pathname: '', search: '', hash: '' }),
   useNavigate: () => boundary.navigate,
   Link: ({ children, to }: any) => <a href={to}>{children}</a>,
 }))

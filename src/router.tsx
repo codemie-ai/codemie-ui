@@ -586,7 +586,8 @@ const applicationRoutes: RouteObject[] = [
   },
   {
     id: HOSTED_APPLICATION_VIEW,
-    path: `${APPS_PATH}/:id/view`,
+    // The page the application shows follows the route: /apps/<id>/view/docs/a
+    path: `${APPS_PATH}/:id/view/*`,
     Component: HostedApplicationViewer,
   },
   {
@@ -596,7 +597,7 @@ const applicationRoutes: RouteObject[] = [
   },
   {
     id: HOSTED_APPLICATION_PREVIEW,
-    path: `${APPS_PATH}/:id/preview/:versionId`,
+    path: `${APPS_PATH}/:id/preview/:versionId/*`,
     Component: HostedApplicationViewer,
   },
   {

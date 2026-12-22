@@ -13,15 +13,21 @@
 // limitations under the License.
 
 import './reviewRegressionSetup'
-import { fireEvent, render, screen, waitFor } from '@testing-library/react'
-import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { act, fireEvent, render, screen, waitFor } from '@testing-library/react'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+
+import { HOSTED_MESSAGE } from '@/utils/hostedApplicationMessages'
+import { hostedViewerAddress } from '@/utils/hostedApplicationWindows'
 
 import HostedApplicationViewer from '../HostedApplicationViewer'
 import { hostedRoutes } from '../hostedRoutes'
 
 const boundary = vi.hoisted(() => ({
   route: { id: 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa', versionId: undefined as string | undefined },
+  pathname: '',
   search: '',
+  hash: '',
+  state: undefined as unknown,
   navigate: vi.fn(),
   createHostedFrame: vi.fn(),
   store: {
@@ -36,14 +42,21 @@ const boundary = vi.hoisted(() => ({
 }))
 vi.mock('react-router', () => ({
   useParams: () => boundary.route,
-  useLocation: () => ({ key: 'k', search: boundary.search }),
+  useLocation: () => ({
+    key: 'k',
+    pathname: boundary.pathname,
+    search: boundary.search,
+    hash: boundary.hash,
+    state: boundary.state,
+  }),
   useNavigate: () => boundary.navigate,
   Link: ({ children, to }: any) => <a href={to}>{children}</a>,
 }))
 vi.mock('@/hooks/useIsMobileLayout', () => ({ useIsMobileLayout: () => false }))
 vi.mock('@/components/Layouts/Layout', () => ({
-  default: ({ title, subtitle, children, rightContent }: any) => (
+  default: ({ title, subtitle, children, rightContent, onBack }: any) => (
     <main>
+      {onBack && <button onClick={onBack}>Back</button>}
       <h1>{title}</h1>
       <p>{subtitle}</p>
       {rightContent}
@@ -103,6 +116,9 @@ beforeEach(() => {
   vi.clearAllMocks()
   boundary.route.versionId = undefined
   boundary.search = ''
+  boundary.pathname = ''
+  boundary.hash = ''
+  boundary.state = undefined
   boundary.store.getApplication.mockResolvedValue(app())
   boundary.store.issueLaunch.mockResolvedValue({ ticket: 't', action: 'https://c.test/x' })
   boundary.store.deleteApplication.mockResolvedValue(undefined)
@@ -350,8 +366,8 @@ describe('viewer launch at a path', () => {
     expect(screen.queryByRole('button', { name: 'Retry' })).not.toBeInTheDocument()
     fireEvent.click(screen.getByRole('button', { name: 'Open the current version' }))
     expect(boundary.navigate).toHaveBeenCalledExactlyOnceWith(
-      hostedRoutes.view(boundary.route.id) + '?path=%2Fdeck',
-      { replace: true }
+      hostedRoutes.view(boundary.route.id) + '/deck',
+      { replace: true, state: boundary.state }
     )
   }
 
@@ -460,5 +476,215 @@ describe('viewer actions', () => {
     await screen.findByRole('button', { name: 'Reload' })
     expect(screen.queryByRole('button', { name: 'Share' })).toBeNull()
     expect(screen.queryByRole('button', { name: 'Delete' })).toBeNull()
+  })
+})
+
+describe('viewer address follows the application', () => {
+  const stateObject = { idx: 3, key: 'abc' }
+  const plain = () => hostedViewerAddress(hostedRoutes.view(boundary.route.id), null)
+  let replaceState: ReturnType<typeof vi.spyOn>
+  let pushState: ReturnType<typeof vi.spyOn>
+
+  beforeEach(() => {
+    globalThis.sessionStorage.clear()
+    globalThis.history.replaceState(stateObject, '')
+    replaceState = vi.spyOn(globalThis.history, 'replaceState')
+    pushState = vi.spyOn(globalThis.history, 'pushState')
+  })
+
+  afterEach(() => {
+    replaceState.mockRestore()
+    pushState.mockRestore()
+  })
+
+  const renderFramed = async () => {
+    const view = render(<HostedApplicationViewer />)
+    await waitFor(() => expect(view.container.querySelector('iframe')).toBeInTheDocument())
+    return view.container.querySelector('iframe')!
+  }
+  const post = (outer: HTMLIFrameElement, data: unknown, origin = globalThis.location.origin) =>
+    act(() => {
+      globalThis.dispatchEvent(
+        new MessageEvent('message', { data, origin, source: outer.contentWindow })
+      )
+    })
+  const at = (call: number) => boundary.store.issueLaunch.mock.calls[call][3]
+
+  it('rewrites the address with the same history state and no navigation', async () => {
+    const outer = await renderFramed()
+    post(outer, { type: HOSTED_MESSAGE.location, path: '/index.html' })
+    post(outer, { type: HOSTED_MESSAGE.location, path: '/docs/a' })
+    expect(replaceState).toHaveBeenLastCalledWith(stateObject, '', plain() + '/docs/a')
+    expect(replaceState.mock.calls[1][0]).toBe(stateObject)
+    expect(boundary.navigate).not.toHaveBeenCalled()
+    expect(pushState).not.toHaveBeenCalled()
+  })
+
+  it('gives the plain address for the page the application starts on, however it is named', async () => {
+    const outer = await renderFramed()
+    post(outer, { type: HOSTED_MESSAGE.location, path: '/index.html' })
+    expect(replaceState).toHaveBeenLastCalledWith(stateObject, '', plain())
+    post(outer, { type: HOSTED_MESSAGE.location, path: '/docs/a' })
+    post(outer, { type: HOSTED_MESSAGE.location, path: '/index.html' })
+    expect(replaceState).toHaveBeenLastCalledWith(stateObject, '', plain())
+    expect(at(0).path).toBeNull()
+  })
+
+  it('knows the start page after a reload on a page address, so it still gives the plain address', async () => {
+    const first = render(<HostedApplicationViewer />)
+    await waitFor(() => expect(first.container.querySelector('iframe')).toBeInTheDocument())
+    post(first.container.querySelector('iframe')!, {
+      type: HOSTED_MESSAGE.location,
+      path: '/index.html',
+    })
+    first.unmount()
+    replaceState.mockClear()
+    boundary.search = '?path=%2Fdocs'
+    const outer = await renderFramed()
+    post(outer, { type: HOSTED_MESSAGE.location, path: '/docs' })
+    expect(replaceState).toHaveBeenLastCalledWith(stateObject, '', plain() + '/docs')
+    post(outer, { type: HOSTED_MESSAGE.location, path: '/index.html' })
+    expect(replaceState).toHaveBeenLastCalledWith(stateObject, '', plain())
+  })
+
+  it('does not take a page named by the launch for the start page', async () => {
+    boundary.search = '?path=%2Fdocs'
+    const outer = await renderFramed()
+    post(outer, { type: HOSTED_MESSAGE.location, path: '/docs' })
+    expect(replaceState).toHaveBeenLastCalledWith(stateObject, '', plain() + '/docs')
+  })
+
+  it('writes the page, its query and its fragment after the route', async () => {
+    const outer = await renderFramed()
+    post(outer, { type: HOSTED_MESSAGE.location, path: '/index.html' })
+    post(outer, { type: HOSTED_MESSAGE.location, path: '/docs/a?x=1#top' })
+    expect(replaceState).toHaveBeenLastCalledWith(stateObject, '', plain() + '/docs/a?x=1#top')
+  })
+
+  it.each(['/docs?version=2', '/docs?x=1&opener=abc', '/?x=1'])(
+    'keeps ?path= for the page %s, which the route cannot carry',
+    async (page) => {
+      const outer = await renderFramed()
+      post(outer, { type: HOSTED_MESSAGE.location, path: '/index.html' })
+      post(outer, { type: HOSTED_MESSAGE.location, path: page })
+      expect(replaceState.mock.lastCall?.[2]).toBe(
+        plain() + '?path=' + encodeURIComponent(page).replaceAll('%20', '%20')
+      )
+    }
+  )
+
+  it('opens the page a route address names, with its query and fragment', async () => {
+    boundary.pathname = hostedRoutes.view(boundary.route.id) + '/docs/a'
+    boundary.search = '?x=1&opener=abcdefgh'
+    boundary.hash = '#top'
+    await renderFramed()
+    expect(at(0).path).toBe('/docs/a?x=1#top')
+  })
+
+  it('opens the start page when the route address names no page', async () => {
+    boundary.pathname = hostedRoutes.view(boundary.route.id) + '/'
+    await renderFramed()
+    expect(at(0).path).toBeNull()
+  })
+
+  it.each(['//evil.com', 'docs', '/a b', String.raw`/a\b`, 12, undefined])(
+    'ignores the invalid path %j',
+    async (path) => {
+      const outer = await renderFramed()
+      post(outer, { type: HOSTED_MESSAGE.location, path })
+      expect(replaceState).not.toHaveBeenCalled()
+    }
+  )
+
+  it('ignores a location message from another origin or frame', async () => {
+    const outer = await renderFramed()
+    post(outer, { type: HOSTED_MESSAGE.location, path: '/a' }, 'https://attacker.test')
+    globalThis.dispatchEvent(
+      new MessageEvent('message', {
+        data: { type: HOSTED_MESSAGE.location, path: '/a' },
+        origin: globalThis.location.origin,
+        source: globalThis.window,
+      })
+    )
+    expect(replaceState).not.toHaveBeenCalled()
+  })
+
+  it('drops ?opener= and ?version= from the address after the first applied page', async () => {
+    boundary.search = '?version=cccccccc-cccc-4ccc-8ccc-cccccccccccc&path=%2Fold&opener=abcdefgh'
+    boundary.store.getApplication.mockResolvedValue(
+      app({ active_version_id: 'cccccccc-cccc-4ccc-8ccc-cccccccccccc' })
+    )
+    const outer = await renderFramed()
+    post(outer, { type: HOSTED_MESSAGE.location, path: '/new' })
+    const address = replaceState.mock.calls[0][2] as string
+    expect(address).toBe(plain() + '/new')
+    expect(address).not.toContain('opener')
+    expect(address).not.toContain('version')
+  })
+
+  it('reopens the current page on Reload and on Retry, not the mount-time one', async () => {
+    boundary.search = '?path=%2Fold'
+    const outer = await renderFramed()
+    post(outer, { type: HOSTED_MESSAGE.location, path: '/current' })
+    fireEvent.click(screen.getByRole('button', { name: 'Reload' }))
+    await waitFor(() => expect(boundary.store.issueLaunch).toHaveBeenCalledTimes(2))
+    expect(at(0).path).toBe('/old')
+    expect(at(1).path).toBe('/current')
+  })
+
+  it.each(['%2F%2Fevil.com', 'docs', '%2Fa%5Cb', '%2F' + 'a'.repeat(4100)])(
+    'makes the address plain when it names the unusable page ?path=%s',
+    async (value) => {
+      boundary.search = '?path=' + value
+      await renderFramed()
+      expect(replaceState).toHaveBeenCalledWith(stateObject, '', plain())
+      expect(at(0).path).toBeNull()
+    }
+  )
+
+  it('makes the address plain when the backend refuses the page', async () => {
+    boundary.search = '?path=%2Fmissing'
+    boundary.store.issueLaunch
+      .mockRejectedValueOnce(
+        Object.assign(new Error('Invalid application launch'), {
+          status: 422,
+          parsedError: { details: { code: 'INVALID_LAUNCH' } },
+        })
+      )
+      .mockResolvedValue({ ticket: 't', action: 'https://c.test/x' })
+    await renderFramed()
+    expect(replaceState).toHaveBeenCalledWith(stateObject, '', plain())
+  })
+})
+
+describe('viewer back arrow', () => {
+  const back = async () => {
+    render(<HostedApplicationViewer />)
+    fireEvent.click(await screen.findByRole('button', { name: 'Back' }))
+  }
+
+  it('goes straight to the recorded origin page, not one step back in history', async () => {
+    boundary.state = { from: '/assistants?tab=mine' }
+    await back()
+    expect(boundary.navigate).toHaveBeenCalledExactlyOnceWith('/assistants?tab=mine')
+  })
+
+  it('goes to the applications catalog when no origin was recorded', async () => {
+    globalThis.history.replaceState({ idx: 4 }, '')
+    await back()
+    expect(boundary.navigate).toHaveBeenCalledExactlyOnceWith(hostedRoutes.root)
+  })
+
+  it.each([
+    ['a protocol-relative address', { from: '//evil' }],
+    ['an absolute address', { from: 'https://x' }],
+    ['a backslash', { from: String.raw`/\evil` }],
+    ['a value that is not a string', { from: 12 }],
+    ['no from', {}],
+    ['null state', null],
+  ])('falls back to the catalog for %s', async (_label, state) => {
+    boundary.state = state
+    await back()
+    expect(boundary.navigate).toHaveBeenCalledExactlyOnceWith(hostedRoutes.root)
   })
 })

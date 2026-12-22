@@ -13,7 +13,7 @@
 // limitations under the License.
 
 import type { ReactNode } from 'react'
-import { useNavigate } from 'react-router'
+import { useLocation, useNavigate } from 'react-router'
 import NotSharedSvg from '@/assets/icons/shared-no.svg?react'
 import SharedSvg from '@/assets/icons/shared-yes.svg?react'
 import Button from '@/components/Button'
@@ -29,7 +29,7 @@ import { isProjectMember } from '@/utils/entity'
 import { cn } from '@/utils/utils'
 import HostedApplicationCover from './HostedApplicationCover'
 import { canOpen, isCreator, isManager, isSuspended, suspensionRefuses } from './hostedAccess'
-import { hostedRoutes } from './hostedRoutes'
+import { hostedOriginState, hostedRoutes } from './hostedRoutes'
 import { UseHostedFavoriteResult, useHostedFavorite } from './useHostedFavorite'
 
 interface Props {
@@ -123,6 +123,7 @@ const CardTopRight = ({ favorite, menuItems, contextId }: CardTopRightProps) => 
 const HostedApplicationCard = ({ application: app, menuItems, onFavoriteChanged }: Props) => {
   const navigate = useNavigate()
   const favorite = useHostedFavorite(app, onFavoriteChanged)
+  const location = useLocation()
   const openable = canOpen(app)
   const suspended = isSuspended(app)
   const titleId = 'app-title-' + app.id
@@ -173,7 +174,12 @@ const HostedApplicationCard = ({ application: app, menuItems, onFavoriteChanged 
         onClick={(event) => {
           if ((event.target as HTMLElement).closest('a,button,[role="menu"]')) return
           // An app that can run opens in the viewer; one that cannot falls back to its details.
-          navigate(openable ? hostedRoutes.view(app.id) : hostedRoutes.details(app.id))
+          // The viewer's back arrow returns to this page.
+          if (openable)
+            navigate(hostedRoutes.view(app.id), {
+              state: hostedOriginState(location.pathname + location.search),
+            })
+          else navigate(hostedRoutes.details(app.id))
         }}
         actions={
           !openable && isManager(app) ? (

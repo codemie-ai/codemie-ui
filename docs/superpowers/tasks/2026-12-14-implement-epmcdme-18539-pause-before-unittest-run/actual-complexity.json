@@ -1,0 +1,26 @@
+{
+  "schema": 1,
+  "generated": "2026-12-14T00:00:00Z",
+  "dimensions": {
+    "component_scope":      { "score": 4, "label": "L" },
+    "requirements_clarity": { "score": 2, "label": "S" },
+    "technical_risk":       { "score": 4, "label": "L" },
+    "file_change_estimate": { "score": 6, "label": "XXL" },
+    "dependencies":         { "score": 1, "label": "XS" },
+    "affected_layers":      { "score": 3, "label": "M" }
+  },
+  "total": 20,
+  "size": "M",
+  "band_range": "15-20",
+  "files_changed": 18,
+  "routing": "brainstorming",
+  "key_reasoning": [
+    { "dimension": "component_scope", "reason": "Container script relay (hostedApplicationFrame), message types, window address helpers, HostedApplicationViewer, HostedApplicationCard, useHostedCardActions, useHostedApplicationDetails and hostedRoutes origin state, wired across utils and page layers." },
+    { "dimension": "technical_risk", "reason": "Cross-frame postMessage relay and history-state origin both handle untrusted input (path shape, control characters, open redirect). Closest pattern, isHostedPath, was extended to cover them, and the edge-case tests were added alongside. Security-sensitive, but not novel." },
+    { "dimension": "file_change_estimate", "reason": "18 files changed, mapped to XXL by file count. About 10 of them are test files and about 8 are source files, so the file-count dimension overstates real effort." }
+  ],
+  "red_flags_applied": [
+    "Technical Risk held at L: security-sensitive path validation and postMessage relay with enumerated edge cases (control characters, // hosts, backslashes)"
+  ],
+  "split_recommendation": null
+}

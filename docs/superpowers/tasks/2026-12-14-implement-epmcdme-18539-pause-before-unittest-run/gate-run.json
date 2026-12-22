@@ -1,0 +1,86 @@
+{
+  "schema": 1,
+  "branch": "EPMCDME-18539_hosted-app-page-addresses",
+  "head": "e2c35e034b8da6da7f7cafa19bd10669d3e9511e",
+  "runner": "npm",
+  "started_at": "2026-12-14T15:59:13.688Z",
+  "completed_at": "2026-12-14T17:05:53.688Z",
+  "status": "BLOCKED",
+  "drift_detected": false,
+  "gates": [
+    {
+      "id": "lint",
+      "source": "guide",
+      "status": "PASS",
+      "duration_ms": 190174,
+      "command": "npm run lint",
+      "exit_code": 0
+    },
+    {
+      "id": "typecheck",
+      "source": "guide",
+      "status": "PASS",
+      "duration_ms": 80569,
+      "command": "npm run typecheck",
+      "exit_code": 0
+    },
+    {
+      "id": "unit-tests",
+      "source": "guide",
+      "status": "FAIL",
+      "duration_ms": 2097756,
+      "command": "npm run test:unit:slnt",
+      "exit_code": 1,
+      "notes": "Test Files 2 failed | 1171 passed (1173); Tests 17 failed. Failing files (literals.test.ts, main.test.ts) are outside the branch diff."
+    },
+    {
+      "id": "integration-tests",
+      "source": "guide",
+      "status": "PASS",
+      "duration_ms": 765305,
+      "command": "npm run test:integration:slnt",
+      "exit_code": 0,
+      "notes": "Test Files 95 passed (95)"
+    },
+    {
+      "id": "secrets",
+      "source": "guide",
+      "status": "PASS",
+      "duration_ms": 78191,
+      "command": "npm run secrets:check",
+      "exit_code": 0,
+      "notes": "gitleaks: no leaks found"
+    },
+    {
+      "id": "license",
+      "source": "guide",
+      "status": "FAIL",
+      "duration_ms": 25826,
+      "command": "npm run license-check",
+      "exit_code": 1,
+      "notes": "Package @adobe/css-tools@4.5.0 licensed under MIT reported as not permitted although MIT is in the allow list; the single-quoted list in the script is likely passed literally by the Windows shell (quoting artifact), not a confirmed licence violation."
+    },
+    {
+      "id": "sonar",
+      "source": "guide",
+      "status": "SKIPPED",
+      "duration_ms": 0,
+      "command": "npm run sonar-local",
+      "exit_code": null,
+      "notes": "Skip if: SONAR_TOKEN unset"
+    },
+    {
+      "id": "license-headers",
+      "source": "hook",
+      "status": "PASS",
+      "duration_ms": 3425,
+      "command": "npm run license-headers:check",
+      "exit_code": 0,
+      "notes": "0 missing license headers"
+    }
+  ],
+  "failures": {
+    "unit-tests": " Test Files  2 failed | 1171 passed (1173)\n      Tests  17 failed | 13053 passed | 1 skipped (13071)\n   Duration  2086.12s (environment 35%, import 28%, tests 20%, setup 13%, transform 4%, worker 1%)\n16 tests in src/authentication/keycloak-theme/login/__tests__/literals.test.ts: AssertionError expected '// Copyright 2026 EPAM Systems, Inc. ...' not to match /codemie|epam|ai/run/; 1 test in src/assets/stylesheets/__tests__/main.test.ts (--font-family-body GeistMono fallback)",
+    "license": "> ai-assistant@0.0.0 license-check\n> npx license-checker --summary --onlyAllow 'MIT;Apache-2.0;ISC;BSD-2-Clause;BSD-3-Clause;0BSD;CC0-1.0;Unlicense;BlueOak-1.0.0;Python-2.0;CC-BY-4.0;Apache*;(MIT OR CC0-1.0);MulanPSL-2.0;MPL-2.0;LGPL-3.0-only;UNLICENSED'\nPackage \"@adobe/css-tools@4.5.0\" is licensed under \"MIT\" which is not permitted by the --onlyAllow flag. Exiting."
+  }
+}

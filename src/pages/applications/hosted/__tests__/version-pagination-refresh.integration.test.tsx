@@ -26,6 +26,7 @@ const boundary = vi.hoisted(() => ({
 vi.mock('react-router', () => ({
   useParams: () => ({ id: boundary.id }),
   useNavigate: () => boundary.navigate,
+  useLocation: () => ({ pathname: '/apps/platform', search: '?tab=mine' }),
 }))
 vi.mock('@/store/hostedApplications', () => ({
   hostedApplicationsStore: boundary.store,
