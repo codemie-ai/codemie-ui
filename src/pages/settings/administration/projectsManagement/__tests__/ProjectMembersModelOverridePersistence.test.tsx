@@ -158,7 +158,7 @@ describe('ProjectMembersManager — model override persistence', () => {
     userModelOverridesStore.setUserModelOverride = vi.fn().mockResolvedValue({})
     userModelOverridesStore.batchUserModelOverrides = vi.fn().mockResolvedValue([])
     userModelOverridesStore.deleteUserModelOverride = vi.fn().mockResolvedValue(undefined)
-    appInfoStore.getLLMModels = vi.fn().mockResolvedValue(CATALOG)
+    appInfoStore.fetchAdminLLMCatalog = vi.fn().mockResolvedValue({ models: CATALOG, routers: [] })
   })
 
   it('persists a single-user override via setUserModelOverride from the row action menu', async () => {
@@ -368,6 +368,29 @@ describe('ProjectMembersManager — model override persistence', () => {
     expect(latestModalProps.projectOverrides).toMatchObject({
       'gpt-4': 'enabled',
       'claude-3': 'enabled',
+    })
+  })
+
+  it("builds the stored override from the full catalog, not the admin's cohort-limited list", async () => {
+    appInfoStore.getLLMModels = vi.fn().mockResolvedValue([CATALOG[0]])
+    userStore.getUsers = vi
+      .fn()
+      .mockResolvedValue(usersResponse([buildUser('u-1', 'Custom User', 'custom@epam.com')]))
+    userModelOverridesStore.listUserModelOverrides = vi
+      .fn()
+      .mockResolvedValue([{ ...overrideRecord('u-1'), allowed_models: ['gpt-4', 'claude-3'] }])
+
+    render(<ProjectMembersManager project={mockProject} isUserModelOverrideEnabled />)
+
+    await screen.findByText('Custom User')
+    await waitFor(() => expect(userModelOverridesStore.listUserModelOverrides).toHaveBeenCalled())
+    await openOverrideModalForRow('Custom User')
+
+    expect(appInfoStore.fetchAdminLLMCatalog).toHaveBeenCalledWith(false)
+    expect(latestModalProps.projectOverrides).toEqual({
+      'gpt-4': 'enabled',
+      'claude-3': 'enabled',
+      llama: 'disabled',
     })
   })
 

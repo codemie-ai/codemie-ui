@@ -95,6 +95,7 @@ export enum SettingsTab {
   ACTIVITY_EVENTS = 'activity_events',
   BUDGETS_MANAGEMENT = 'budgets_management',
   COST_CENTERS_MANAGEMENT = 'cost_centers_management',
+  COHORTS_MANAGEMENT = 'cohorts_management',
   PROJECTS_MANAGEMENT = 'projects_management',
   CUSTOMER_CONFIGURATION = 'customer_configuration',
   USERS_MANAGEMENT = 'users_management',

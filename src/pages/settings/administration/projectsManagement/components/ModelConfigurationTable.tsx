@@ -17,6 +17,8 @@ export enum ModelSelectionState {
   Mixed = 'mixed',
 }
 
+const NO_PREMIUM_MODELS = 'No premium models on this platform'
+
 interface ModelConfigurationTableProps {
   models: ModelOption[]
   getSelectionState: (model: ModelOption) => ModelSelectionState
@@ -25,6 +27,8 @@ interface ModelConfigurationTableProps {
   getDisabledReason?: (model: ModelOption) => string | undefined
   emptyMessage?: string
   className?: string
+  /** Show Premium only even when no listed model is premium; it is then disabled. */
+  alwaysShowPremiumFilter?: boolean
 }
 
 const formatValue = (value: string) =>
@@ -53,13 +57,15 @@ const ModelConfigurationTable: FC<ModelConfigurationTableProps> = ({
   getDisabledReason,
   emptyMessage = 'No models match your search or filters.',
   className = '',
+  alwaysShowPremiumFilter = false,
 }) => {
   const [query, setQuery] = useState('')
   const [provider, setProvider] = useState<string | number | null>('all')
   const [premiumOnly, setPremiumOnly] = useState(false)
   const [selectedOnly, setSelectedOnly] = useState(false)
 
-  const hasPremiumMetadata = models.some((model) => model.isPremium)
+  const hasPremiumModels = models.some((model) => model.isPremium)
+  const hasPremiumMetadata = alwaysShowPremiumFilter || hasPremiumModels
 
   const providerOptions = useMemo(
     () => [
@@ -122,12 +128,15 @@ const ModelConfigurationTable: FC<ModelConfigurationTableProps> = ({
 
           <div className="flex gap-4 ml-2">
             {hasPremiumMetadata && (
-              <Checkbox
-                label="Premium only"
-                checked={premiumOnly}
-                onChange={setPremiumOnly}
-                rootClassName="self-center gap-0"
-              />
+              <div className="self-center" title={hasPremiumModels ? undefined : NO_PREMIUM_MODELS}>
+                <Checkbox
+                  label="Premium only"
+                  checked={premiumOnly}
+                  onChange={setPremiumOnly}
+                  disabled={!hasPremiumModels}
+                  rootClassName="gap-0"
+                />
+              </div>
             )}
 
             <Checkbox

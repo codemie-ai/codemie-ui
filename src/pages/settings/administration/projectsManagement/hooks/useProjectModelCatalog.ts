@@ -54,9 +54,8 @@ interface State {
 }
 
 const loadCatalog = async (includeRouters: boolean): Promise<ModelOption[]> => {
-  if (!includeRouters) return appInfoStore.getLLMModels()
-  const { models, routers } = await appInfoStore.getLLMCatalog()
-  return [...models, ...routers.map(routerToModelOption)]
+  const { models, routers } = await appInfoStore.fetchAdminLLMCatalog(includeRouters)
+  return includeRouters ? [...models, ...routers.map(routerToModelOption)] : models
 }
 
 /** Loads the platform models and a project's model settings and derives the project's selection. */

@@ -907,9 +907,9 @@ const ProjectMembersManager: FC<ProjectMembersManagerProps> = ({
     modelOverridesRequestRef.current += 1
     const requestId = modelOverridesRequestRef.current
     try {
-      const [overrides, models] = await Promise.all([
+      const [overrides, { models }] = await Promise.all([
         userModelOverridesStore.listUserModelOverrides(project.name),
-        appInfoStore.getLLMModels(),
+        appInfoStore.fetchAdminLLMCatalog(false),
       ])
       const allModelIds = models.map((model) => model.value)
 

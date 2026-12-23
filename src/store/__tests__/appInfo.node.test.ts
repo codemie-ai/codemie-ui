@@ -856,6 +856,29 @@ describe('appInfoStore.setSelectedSttModel', () => {
   })
 })
 
+describe('appInfoStore.fetchAdminLLMCatalog', () => {
+  it("asks for the list without the admin's own cohort limit and leaves the web lists alone", async () => {
+    vi.clearAllMocks()
+    appInfoStore.llmModels = []
+    mockGet.mockResolvedValue(
+      okResponse([
+        { base_name: 'gpt', label: 'GPT' },
+        { base_name: 'auto', label: 'Auto', is_router: true },
+      ])
+    )
+
+    const { models, routers } = await appInfoStore.fetchAdminLLMCatalog(true)
+
+    expect(mockGet).toHaveBeenCalledWith('v1/llm_models', {
+      params: { include_all: true, apply_cohort_limit: false },
+      skipErrorHandling: true,
+    })
+    expect(models.map((m) => m.value)).toEqual(['gpt'])
+    expect(routers.map((r) => r.value)).toEqual(['auto'])
+    expect(appInfoStore.llmModels).toEqual([])
+  })
+})
+
 describe('appInfoStore.getLLMCatalog', () => {
   beforeEach(() => {
     vi.clearAllMocks()

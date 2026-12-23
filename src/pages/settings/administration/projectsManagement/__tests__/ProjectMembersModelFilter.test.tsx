@@ -93,7 +93,9 @@ describe('ProjectMembersManager — Model Settings filter', () => {
         updated_at: '',
       },
     ])
-    appInfoStore.getLLMModels = vi.fn().mockResolvedValue([{ value: 'gpt-4', label: 'GPT-4' }])
+    appInfoStore.fetchAdminLLMCatalog = vi
+      .fn()
+      .mockResolvedValue({ models: [{ value: 'gpt-4', label: 'GPT-4' }], routers: [] })
   })
 
   it('shows all members when no filter is applied', async () => {
@@ -237,7 +239,9 @@ describe('ProjectMembersManager — model overrides access', () => {
       .fn()
       .mockResolvedValue(usersResponse([buildUser('u-1', 'Custom User', 'custom@epam.com')]))
     userModelOverridesStore.listUserModelOverrides = vi.fn().mockResolvedValue([])
-    appInfoStore.getLLMModels = vi.fn().mockResolvedValue([{ value: 'gpt-4', label: 'GPT-4' }])
+    appInfoStore.fetchAdminLLMCatalog = vi
+      .fn()
+      .mockResolvedValue({ models: [{ value: 'gpt-4', label: 'GPT-4' }], routers: [] })
   })
 
   it('does not request overrides for a user who cannot manage the project', async () => {

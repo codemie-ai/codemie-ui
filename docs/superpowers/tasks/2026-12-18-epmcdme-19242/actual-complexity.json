@@ -1,0 +1,27 @@
+{
+  "schema": 1,
+  "generated": "2026-12-20T00:00:00Z",
+  "dimensions": {
+    "component_scope":      { "score": 5, "label": "XL" },
+    "requirements_clarity": { "score": 3, "label": "M" },
+    "technical_risk":       { "score": 4, "label": "L" },
+    "file_change_estimate": { "score": 6, "label": "XXL" },
+    "dependencies":         { "score": 2, "label": "S" },
+    "affected_layers":      { "score": 3, "label": "M" }
+  },
+  "total": 23,
+  "size": "L",
+  "band_range": "21-26",
+  "files_changed": 50,
+  "routing": "brainstorming",
+  "key_reasoning": [
+    { "dimension": "component_scope", "reason": "New cohortsManagement subsystem: list, create, details shell with Overview/Members/Models tabs, AssignCohortModelsPopup, AttributeFilterSelect, OrphanedAssignmentsNotice, CohortStatusCell, three hooks (selection, filters, status watch), new cohorts Valtio store and entity types, plus a new shared PlatformAdminGuard and edits to router, settings tabs/layout, constants, feature flags and the shared filters util." },
+    { "dimension": "technical_risk", "reason": "Mostly follows existing admin-page, Valtio store and usePolling patterns, but adds a new platform-admin authorization guard (404 for non-admins and maintainers) and a polling status watcher with cross-watcher deduplication and failure caps; authz scope red flag applied." },
+    { "dimension": "file_change_estimate", "reason": "Diffstat reports 50 files changed (5041 insertions), roughly 30 new files across src/pages, src/components, src/store, src/types, src/utils and src/constants; far above the 16+ threshold." }
+  ],
+  "red_flags_applied": [
+    "Technical Risk bumped from M to L: affects authorization (new PlatformAdminGuard restricting routes to platform admins)",
+    "Component Scope bumped from L to XL: touches core shared utilities (router, settings tabs/layout, shared filters util, appInfo store, feature flags)"
+  ],
+  "split_recommendation": null
+}

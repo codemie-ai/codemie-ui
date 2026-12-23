@@ -27,6 +27,12 @@ import {
   APPLICATION_IFRAME,
   APPLICATIONS,
   CLONE_DATA_SOURCE,
+  COHORTS_MANAGEMENT,
+  COHORTS_MANAGEMENT_CREATE,
+  COHORTS_MANAGEMENT_MEMBERS,
+  COHORTS_MANAGEMENT_MODELS,
+  COHORTS_MANAGEMENT_OVERVIEW,
+  COHORTS_PATH,
   HOSTED_APPLICATION,
   HOSTED_APPLICATION_EDIT,
   HOSTED_APPLICATION_MANAGE,
@@ -96,6 +102,9 @@ import CategoriesManagementPage from '@/pages/settings/administration/Categories
 import CostCenterDetailsPage from '@/pages/settings/administration/CostCenterDetailsPage'
 import CostCentersManagementPage from '@/pages/settings/administration/CostCentersManagementPage'
 import CustomerConfigurationPage from '@/pages/settings/administration/CustomerConfigurationPage'
+import CohortDetailsPage from '@/pages/settings/administration/cohortsManagement/CohortDetailsPage'
+import CohortsManagementPage from '@/pages/settings/administration/cohortsManagement/CohortsManagementPage'
+import CreateCohortPage from '@/pages/settings/administration/cohortsManagement/CreateCohortPage'
 import MarketplaceAssistantsPage from '@/pages/settings/administration/MarketplaceAssistantsPage'
 import MarketplaceCleanupPage from '@/pages/settings/administration/MarketplaceCleanupPage'
 import MarketplaceOverviewPage from '@/pages/settings/administration/MarketplaceOverviewPage'
@@ -137,6 +146,7 @@ import { setRouter } from '@/routerInstance'
 import App from './App'
 import { CoreGuard } from './components/CoreGuard'
 import { FeatureGuard } from './components/FeatureGuard'
+import { PlatformAdminGuard } from './components/PlatformAdminGuard'
 import { useCoreAvailable } from './hooks/useFeatureFlags'
 import NewIntegrationPage from './pages/integrations/NewIntegrationPage'
 
@@ -696,6 +706,62 @@ const settingsRoutes: RouteObject[] = [
     element: (
       <FeatureGuard featureFlags={FEATURE_FLAGS.COST_CENTERS}>
         <CostCenterDetailsPage />
+      </FeatureGuard>
+    ),
+  },
+  {
+    id: COHORTS_MANAGEMENT,
+    path: COHORTS_PATH,
+    element: (
+      <FeatureGuard featureFlags={FEATURE_FLAGS.COHORTS}>
+        <PlatformAdminGuard>
+          <CohortsManagementPage />
+        </PlatformAdminGuard>
+      </FeatureGuard>
+    ),
+  },
+  {
+    // Registered before any `/cohorts/:cohortId` route so "new" is never read as an id.
+    id: COHORTS_MANAGEMENT_CREATE,
+    path: `${COHORTS_PATH}/new`,
+    element: (
+      <FeatureGuard featureFlags={FEATURE_FLAGS.COHORTS}>
+        <PlatformAdminGuard>
+          <CreateCohortPage />
+        </PlatformAdminGuard>
+      </FeatureGuard>
+    ),
+  },
+  {
+    id: COHORTS_MANAGEMENT_OVERVIEW,
+    path: `${COHORTS_PATH}/:cohortId`,
+    element: (
+      <FeatureGuard featureFlags={FEATURE_FLAGS.COHORTS}>
+        <PlatformAdminGuard>
+          <CohortDetailsPage />
+        </PlatformAdminGuard>
+      </FeatureGuard>
+    ),
+  },
+  {
+    id: COHORTS_MANAGEMENT_MEMBERS,
+    path: `${COHORTS_PATH}/:cohortId/members`,
+    element: (
+      <FeatureGuard featureFlags={FEATURE_FLAGS.COHORTS}>
+        <PlatformAdminGuard>
+          <CohortDetailsPage />
+        </PlatformAdminGuard>
+      </FeatureGuard>
+    ),
+  },
+  {
+    id: COHORTS_MANAGEMENT_MODELS,
+    path: `${COHORTS_PATH}/:cohortId/models`,
+    element: (
+      <FeatureGuard featureFlags={FEATURE_FLAGS.COHORTS}>
+        <PlatformAdminGuard>
+          <CohortDetailsPage />
+        </PlatformAdminGuard>
       </FeatureGuard>
     ),
   },

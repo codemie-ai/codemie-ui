@@ -63,6 +63,10 @@ export const isCostCentersEnabled = (): boolean => {
   return isFeatureEnabled(FEATURE_FLAGS.COST_CENTERS)
 }
 
+export const isCohortsEnabled = (): boolean => {
+  return isFeatureEnabled(FEATURE_FLAGS.COHORTS)
+}
+
 /** Custom (hosted) applications: uploaded static web apps on the Applications page. */
 export const isHostedApplicationsEnabled = (): boolean => {
   return isFeatureEnabled(FEATURE_FLAGS.HOSTED_APPLICATIONS)

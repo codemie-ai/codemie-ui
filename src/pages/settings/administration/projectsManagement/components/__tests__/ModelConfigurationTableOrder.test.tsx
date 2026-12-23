@@ -96,4 +96,31 @@ describe('ModelConfigurationTable with routers first', () => {
 
     expect(visibleLabels()).toEqual(['Label r-one', 'Label r-two', 'Label m-one'])
   })
+
+  describe('Premium only without premium models', () => {
+    const standard = [model('m-two', { provider: 'azure_openai' })]
+    const renderStandard = (alwaysShowPremiumFilter?: boolean) =>
+      render(
+        <ModelConfigurationTable
+          models={standard}
+          getSelectionState={() => ModelSelectionState.Unchecked}
+          onSelectionChange={vi.fn()}
+          alwaysShowPremiumFilter={alwaysShowPremiumFilter}
+        />
+      )
+
+    it('is hidden by default', () => {
+      renderStandard()
+      expect(screen.queryByLabelText('Premium only')).toBeNull()
+    })
+
+    it('shows disabled with the reason when asked, so it cannot empty the list', () => {
+      renderStandard(true)
+      const premiumOnly = screen.getByLabelText('Premium only')
+      expect(premiumOnly).toBeDisabled()
+      expect(screen.getByTitle('No premium models on this platform')).toContainElement(premiumOnly)
+      fireEvent.click(premiumOnly)
+      expect(screen.getByText('Label m-two')).toBeInTheDocument()
+    })
+  })
 })

@@ -24,15 +24,16 @@ import {
 
 import ProjectModelsSection from '../ProjectModelsSection'
 
-const { mockAppInfoStore, mockSettingsStore, mockToastSuccess } = vi.hoisted(() => ({
+const { mockAppInfoStore, mockBlocker, mockSettingsStore, mockToastSuccess } = vi.hoisted(() => ({
   mockAppInfoStore: {
     llmRouters: [] as any[],
-    getLLMCatalog: vi.fn(),
+    fetchAdminLLMCatalog: vi.fn(),
     getProjectLLMModels: vi.fn(),
     invalidateProjectLLMModels: vi.fn(),
   },
   mockSettingsStore: { fetchSettings: vi.fn(), saveSettings: vi.fn(), resetSettings: vi.fn() },
   mockToastSuccess: vi.fn(),
+  mockBlocker: { state: 'unblocked', reset: vi.fn(), proceed: vi.fn() },
 }))
 
 vi.mock('@/store/appInfo', () => ({ appInfoStore: mockAppInfoStore }))
@@ -40,7 +41,7 @@ vi.mock('@/store/projectModelSettings', () => ({ projectModelSettingsStore: mock
 vi.mock('@/utils/toaster', () => ({ default: { success: mockToastSuccess } }))
 vi.mock('react-router', async (importOriginal) => ({
   ...(await importOriginal<typeof import('react-router')>()),
-  useBlocker: () => ({ state: 'unblocked', reset: vi.fn(), proceed: vi.fn() }),
+  useBlocker: () => mockBlocker,
 }))
 
 // The table has its own tests; here each model is a toggle so the section's policy logic is visible.
@@ -80,8 +81,9 @@ const renderSection = async () => {
 describe('ProjectModelsSection', () => {
   beforeEach(() => {
     vi.clearAllMocks()
+    mockBlocker.state = 'unblocked'
     mockAppInfoStore.llmRouters = []
-    mockAppInfoStore.getLLMCatalog.mockImplementation(async () => ({
+    mockAppInfoStore.fetchAdminLLMCatalog.mockImplementation(async () => ({
       models: CATALOG,
       routers: mockAppInfoStore.llmRouters,
     }))
@@ -106,7 +108,7 @@ describe('ProjectModelsSection', () => {
     screen.getAllByRole('button', { name: /^[\w-]+:(on|off)$/ }).map((b) => b.textContent ?? '')
 
   it('lists routers first in the table, keeping the order within each group', async () => {
-    mockAppInfoStore.getLLMCatalog.mockResolvedValue({
+    mockAppInfoStore.fetchAdminLLMCatalog.mockResolvedValue({
       models: CATALOG,
       routers: [
         { value: 'router-2', label: 'Router 2' },
@@ -128,14 +130,14 @@ describe('ProjectModelsSection', () => {
 
   it('keeps the original table order when there are no routers', async () => {
     const models = CATALOG.filter((m) => !m.isRouter)
-    mockAppInfoStore.getLLMCatalog.mockResolvedValue({ models, routers: [] })
+    mockAppInfoStore.fetchAdminLLMCatalog.mockResolvedValue({ models, routers: [] })
     await renderSection()
 
     expect(tableOrder()).toEqual(['model-a:on', 'model-b:on', 'premium:on'])
   })
 
   it('shows an overlapping router and model once, among the non-routers', async () => {
-    mockAppInfoStore.getLLMCatalog.mockResolvedValue({
+    mockAppInfoStore.fetchAdminLLMCatalog.mockResolvedValue({
       models: [...CATALOG, { label: 'Shared', value: 'shared', isDefault: false }],
       routers: [
         { value: 'real-router', label: 'Real Router' },
@@ -151,7 +153,7 @@ describe('ProjectModelsSection', () => {
   })
 
   it('keeps the default model dropdown order and fallback default unchanged', async () => {
-    mockAppInfoStore.getLLMCatalog.mockResolvedValue({
+    mockAppInfoStore.fetchAdminLLMCatalog.mockResolvedValue({
       models: CATALOG,
       routers: [{ value: 'cli-router', label: 'CLI Router', cliOnly: true, tiers: {} }],
     })
@@ -168,7 +170,7 @@ describe('ProjectModelsSection', () => {
   })
 
   it('keeps the fallback default on the first model when no model is flagged as default', async () => {
-    mockAppInfoStore.getLLMCatalog.mockResolvedValue({
+    mockAppInfoStore.fetchAdminLLMCatalog.mockResolvedValue({
       models: [
         { label: 'Model A', value: 'model-a', isDefault: false },
         { label: 'Model B', value: 'model-b', isDefault: false },
@@ -216,7 +218,7 @@ describe('ProjectModelsSection', () => {
   })
 
   it('lists CLI-only routers in the table but not as default candidates', async () => {
-    mockAppInfoStore.getLLMCatalog.mockResolvedValue({
+    mockAppInfoStore.fetchAdminLLMCatalog.mockResolvedValue({
       models: CATALOG,
       routers: [{ value: 'cli-router', label: 'CLI Router', cliOnly: true, tiers: {} }],
     })
@@ -232,7 +234,7 @@ describe('ProjectModelsSection', () => {
   })
 
   it('asks for a web model when only CLI-only routers stay selected', async () => {
-    mockAppInfoStore.getLLMCatalog.mockResolvedValue({
+    mockAppInfoStore.fetchAdminLLMCatalog.mockResolvedValue({
       models: [{ label: 'Model A', value: 'model-a', isDefault: true }],
       routers: [{ value: 'cli-router', label: 'CLI Router', cliOnly: true, tiers: {} }],
     })
@@ -342,7 +344,7 @@ describe('ProjectModelsSection', () => {
       { label: 'Off', value: 'off', isDefault: false, status: 'disabled' },
     ]
     const withCatalog = (models: ModelOption[], routers: any[] = []) =>
-      mockAppInfoStore.getLLMCatalog.mockResolvedValue({ models, routers })
+      mockAppInfoStore.fetchAdminLLMCatalog.mockResolvedValue({ models, routers })
 
     it('hides disabled models and routers, lists deprecated ones and counts only listed', async () => {
       withCatalog(DISABLED, [
@@ -446,6 +448,49 @@ describe('ProjectModelsSection', () => {
 
       expect(screen.getByText('Selected model is not available')).toBeInTheDocument()
       expect(screen.getByRole('button', { name: 'Apply changes' })).toBeDisabled()
+    })
+  })
+
+  describe('leaving with unapplied changes', () => {
+    const blockNavigationAfterChange = async () => {
+      await renderSection()
+      mockBlocker.state = 'blocked'
+      fireEvent.click(screen.getByRole('button', { name: 'model-b:on' }))
+      return screen.findByRole('dialog')
+    }
+
+    it('offers Cancel, Discard changes and Apply changes, and Cancel stays', async () => {
+      const dialog = await blockNavigationAfterChange()
+
+      expect(within(dialog).getByText('Unsaved changes')).toBeInTheDocument()
+      expect(
+        within(dialog)
+          .getAllByRole('button')
+          .map((button) => button.textContent)
+      ).toEqual(['Cancel', 'Discard changes', 'Apply changes'])
+      fireEvent.click(within(dialog).getByRole('button', { name: 'Cancel' }))
+      expect(mockBlocker.reset).toHaveBeenCalledTimes(1)
+      expect(mockBlocker.proceed).not.toHaveBeenCalled()
+    })
+
+    it('discards the draft and continues on Discard changes', async () => {
+      const dialog = await blockNavigationAfterChange()
+      fireEvent.click(within(dialog).getByRole('button', { name: 'Discard changes' }))
+
+      expect(mockBlocker.proceed).toHaveBeenCalledTimes(1)
+      expect(screen.getByRole('button', { name: 'model-b:on' })).toBeInTheDocument()
+      expect(mockSettingsStore.saveSettings).not.toHaveBeenCalled()
+    })
+
+    it('saves and then continues on Apply changes', async () => {
+      const dialog = await blockNavigationAfterChange()
+      fireEvent.click(within(dialog).getByRole('button', { name: 'Apply changes' }))
+
+      await waitFor(() => expect(mockBlocker.proceed).toHaveBeenCalledTimes(1))
+      expect(mockSettingsStore.saveSettings).toHaveBeenCalledWith(
+        'team',
+        expect.objectContaining({ mode: 'allow_list', default_model: 'model-a' })
+      )
     })
   })
 

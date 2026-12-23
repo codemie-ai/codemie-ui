@@ -1,0 +1,108 @@
+{
+  "schema": 1,
+  "branch": "EPMCDME-19242_impl",
+  "head": "00ef125030644692b5beecd6fabafb47e70e3cb6",
+  "runner": "npm",
+  "started_at": "2026-12-19T23:29:14Z",
+  "completed_at": "2026-12-19T23:36:43Z",
+  "status": "PASSED",
+  "drift_detected": false,
+  "gates": [
+    {
+      "id": "lint",
+      "source": "guide",
+      "status": "PASS",
+      "duration_ms": 3266,
+      "command": "npm run lint",
+      "exit_code": 0,
+      "notes": "Checked 3377 files in 2s. No fixes applied."
+    },
+    {
+      "id": "typecheck",
+      "source": "guide",
+      "status": "PASS",
+      "duration_ms": 4361,
+      "command": "npm run typecheck",
+      "exit_code": 0,
+      "notes": "0 TS errors on first attempt; no stale-cache retry was needed (incremental cache cleared by caller before this run)."
+    },
+    {
+      "id": "unit-tests",
+      "source": "guide",
+      "status": "PASS",
+      "duration_ms": 156480,
+      "command": "npm run test:unit:slnt",
+      "exit_code": 0,
+      "notes": "Test Files  1230 passed (1230); Tests  14180 passed | 1 skipped (14181)"
+    },
+    {
+      "id": "integration-tests",
+      "source": "guide",
+      "status": "PASS",
+      "duration_ms": 171195,
+      "command": "npm run test:integration:slnt",
+      "exit_code": 0,
+      "notes": "Skip if did not hold (diff touches components and src/store/cohorts.ts). Test Files  110 passed (110); Tests  1433 passed | 1 skipped (1434)"
+    },
+    {
+      "id": "secrets",
+      "source": "guide",
+      "status": "PASS",
+      "duration_ms": 20976,
+      "command": "npm run secrets:check",
+      "exit_code": 0,
+      "notes": "gitleaks ran: no leaks found; scans working tree only, not git history. Also covers the pre-commit hook secrets:check."
+    },
+    {
+      "id": "license",
+      "source": "guide",
+      "status": "PASS",
+      "duration_ms": 1869,
+      "command": "npm run license-check",
+      "exit_code": 0,
+      "notes": "stderr empty (no Found error); licence summary printed"
+    },
+    {
+      "id": "sonar",
+      "source": "guide",
+      "status": "SKIPPED",
+      "command": "npm run sonar-local",
+      "notes": "Skip if held: SONAR_TOKEN unset in the process environment. To run locally: export SONAR_TOKEN and ensure the Sonar host is reachable. Also the opt-in pre-push hook gate; CI quality gate still owed."
+    },
+    {
+      "id": "license-headers",
+      "source": "hook",
+      "status": "PASS",
+      "duration_ms": 1147,
+      "command": "npm run license-headers:check",
+      "exit_code": 0,
+      "notes": "Checked 3369 files, 0 missing license headers"
+    },
+    {
+      "id": "lint-staged",
+      "source": "hook",
+      "status": "SKIPPED",
+      "duration_ms": 726,
+      "command": "npx lint-staged",
+      "exit_code": 0,
+      "notes": "Self-skip: \"→ No staged files found.\" Chain split: biome covered by lint gate, tsc covered by lint-staged-tsc; prettier --write and license-header --fix only act on staged files at commit time."
+    },
+    {
+      "id": "lint-staged-tsc",
+      "source": "hook",
+      "status": "PASS",
+      "duration_ms": 27341,
+      "command": "bash -c 'tsc --noEmit'",
+      "exit_code": 0,
+      "notes": "Run with node_modules/.bin on PATH as lint-staged does; 0 errors. Agrees with guide typecheck gate."
+    },
+    {
+      "id": "mr-pipeline",
+      "source": "ci",
+      "status": "N/A",
+      "command": "wait-ci-init (external pre-ci-guard template)",
+      "notes": "External GitLab pre-ci-guard template waiting on ci-pipeline and compliance-report contexts defined outside this repo; cannot run locally, only CI settles it."
+    }
+  ],
+  "failures": {}
+}

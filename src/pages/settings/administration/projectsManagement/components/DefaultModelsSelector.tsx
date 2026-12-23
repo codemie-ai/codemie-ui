@@ -72,6 +72,7 @@ interface DefaultModelsSelectorProps {
   onDefaultChange: (model: string) => void
   defaultModelError?: string
   label?: string
+  disabled?: boolean
 }
 
 const DefaultModelsSelector: FC<DefaultModelsSelectorProps> = ({
@@ -80,6 +81,7 @@ const DefaultModelsSelector: FC<DefaultModelsSelectorProps> = ({
   onDefaultChange,
   defaultModelError,
   label = 'Project default model',
+  disabled = false,
 }) => {
   const [localDefaultModel, setLocalDefaultModel] = useState(defaultModel)
 
@@ -129,6 +131,7 @@ const DefaultModelsSelector: FC<DefaultModelsSelectorProps> = ({
           itemTemplate={renderDefaultModelOption}
           placeholder="Select a model"
           rootClassName="w-full"
+          disabled={disabled}
         />
         {defaultModelError && (
           <p className="mt-1 text-xs text-text-error" role="alert">

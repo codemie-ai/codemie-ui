@@ -28,7 +28,7 @@ import ProjectMemberModelOverrideModal, {
 } from '../ProjectMemberModelOverrideModal'
 
 const { mockAppInfoStore, mockSettingsStore } = vi.hoisted(() => ({
-  mockAppInfoStore: { getLLMModels: vi.fn() },
+  mockAppInfoStore: { fetchAdminLLMCatalog: vi.fn() },
   mockSettingsStore: { fetchSettings: vi.fn() },
 }))
 
@@ -99,7 +99,7 @@ const renderModal = async (
 describe('ProjectMemberModelOverrideModal', () => {
   beforeEach(() => {
     vi.clearAllMocks()
-    mockAppInfoStore.getLLMModels.mockResolvedValue(CATALOG)
+    mockAppInfoStore.fetchAdminLLMCatalog.mockResolvedValue({ models: CATALOG, routers: [] })
   })
 
   afterEach(cleanup)

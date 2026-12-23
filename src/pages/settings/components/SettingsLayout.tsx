@@ -45,7 +45,8 @@ const SettingsLayout: FC<Props> = ({ contentTitle, content, onBack, rightContent
         isConfigItemEnabled(configs, 'vendorIntegrationAWS'),
         user?.isMaintainer ?? false,
         (user?.applicationsAdmin?.length ?? 0) > 0,
-        user?.isAuditor ?? false
+        user?.isAuditor ?? false,
+        user?.isAdmin ?? false
       )}
       content={content}
       title="Settings"

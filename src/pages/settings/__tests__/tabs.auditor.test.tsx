@@ -19,6 +19,7 @@ vi.mock('@/utils/featureFlags', () => ({
   isBudgetManagementEnabled: () => true,
   isMcpEnabled: () => false,
   isCostCentersEnabled: () => false,
+  isCohortsEnabled: () => false,
   isTeamsEnabled: () => false,
   isMarketplaceManagementEnabled: () => true,
 }))
@@ -85,6 +86,7 @@ describe('getNavigationTabs — auditor role', () => {
         isBudgetManagementEnabled: () => true,
         isMcpEnabled: () => false,
         isCostCentersEnabled: () => flags.costCenters,
+        isCohortsEnabled: () => false,
         isTeamsEnabled: () => false,
         isMarketplaceManagementEnabled: () => true,
       }))
@@ -135,6 +137,7 @@ describe('getNavigationTabs — auditor role', () => {
       isUserManagementEnabled: () => true,
       isMcpEnabled: () => false,
       isCostCentersEnabled: () => false,
+      isCohortsEnabled: () => false,
       isTeamsEnabled: () => false,
       isMarketplaceManagementEnabled: () => true,
     }))

@@ -1,0 +1,297 @@
+// Copyright 2026 EPAM Systems, Inc. ("EPAM")
+//
+// Licensed under the Apache License, Version 2.0 (the "License");
+// you may not use this file except in compliance with the License.
+// You may obtain a copy of the License at
+//
+//     http://www.apache.org/licenses/LICENSE-2.0
+//
+// Unless required by applicable law or agreed to in writing, software
+// distributed under the License is distributed on an "AS IS" BASIS,
+// WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+// See the License for the specific language governing permissions and
+// limitations under the License.
+//
+
+import { act, renderHook } from '@testing-library/react'
+import { describe, expect, it } from 'vitest'
+
+import { EnrichmentUser } from '@/store/cohorts'
+
+import { CohortFilters } from '../cohortAttributes'
+import { useCohortSelection } from '../hooks/useCohortSelection'
+
+const user = (email: string, attrs: Partial<EnrichmentUser> = {}): EnrichmentUser => ({
+  email,
+  first_name: null,
+  last_name: null,
+  country: null,
+  job_title: null,
+  primary_skill: null,
+  job_title_group: null,
+  ...attrs,
+})
+
+const ua = user('a@x.com', { country: 'UA', primary_skill: 'Java' })
+const pl = user('p@x.com', { country: 'PL', primary_skill: 'Java' })
+const de = user('d@x.com', { country: 'DE', primary_skill: 'Go' })
+
+type Props = { filters: CohortFilters; search: string; total: number }
+
+const setup = (initial: Props) =>
+  renderHook((props: Props) => useCohortSelection(props), { initialProps: initial })
+
+type Hook = ReturnType<typeof setup>['result']
+
+// As on the page: Select all is offered only on a fully ticked page, so tick it first.
+const selectAllFrom = (result: Hook, rows: EnrichmentUser[]) => {
+  if (!rows.every(result.current.isSelected)) act(() => result.current.togglePage(rows))
+  act(() => result.current.selectAll(rows))
+}
+
+describe('useCohortSelection', () => {
+  describe('canSelectAll', () => {
+    it('is false until every row of the page is ticked', () => {
+      const { result } = setup({ filters: { country: ['UA', 'PL'] }, search: '', total: 50 })
+      expect(result.current.canSelectAll([ua, pl])).toBe(false)
+      act(() => result.current.toggle(ua))
+      expect(result.current.canSelectAll([ua, pl])).toBe(false)
+      act(() => result.current.toggle(pl))
+      expect(result.current.canSelectAll([ua, pl])).toBe(true)
+    })
+
+    it('is false on an empty page or when the page holds every matching user', () => {
+      const { result } = setup({ filters: {}, search: '', total: 2 })
+      expect(result.current.canSelectAll([])).toBe(false)
+      act(() => result.current.togglePage([ua, pl]))
+      expect(result.current.canSelectAll([ua, pl])).toBe(false)
+    })
+
+    it('is offered only when the create request can name the group: a filter and no search', () => {
+      const noFilter = setup({ filters: {}, search: '', total: 50 })
+      act(() => noFilter.result.current.togglePage([ua, pl]))
+      expect(noFilter.result.current.canSelectAll([ua, pl])).toBe(false)
+
+      const searched = setup({ filters: { country: ['UA', 'PL'] }, search: 'x.com', total: 9 })
+      act(() => searched.result.current.togglePage([ua, pl]))
+      expect(searched.result.current.canSelectAll([ua, pl])).toBe(false)
+
+      const notSent = setup({ filters: { job_title_group: ['Eng'] }, search: '', total: 9 })
+      act(() => notSent.result.current.togglePage([ua, pl]))
+      expect(notSent.result.current.canSelectAll([ua, pl])).toBe(false)
+
+      const filtered = setup({ filters: { country: ['UA', 'PL'] }, search: '', total: 9 })
+      act(() => filtered.result.current.togglePage([ua, pl]))
+      expect(filtered.result.current.canSelectAll([ua, pl])).toBe(true)
+    })
+
+    it('is false once select all is on', () => {
+      const { result } = setup({ filters: { country: ['UA', 'PL'] }, search: '', total: 50 })
+      selectAllFrom(result, [ua, pl])
+      expect(result.current.isAllSelected).toBe(true)
+      expect(result.current.canSelectAll([ua, pl])).toBe(false)
+    })
+
+    it('selectAll does nothing where it is not offered: no filter, or a search', () => {
+      const noFilter = setup({ filters: {}, search: '', total: 50 })
+      selectAllFrom(noFilter.result, [ua, pl])
+      expect(noFilter.result.current.isAllSelected).toBe(false)
+      expect(noFilter.result.current.count).toBe(2)
+
+      const searched = setup({ filters: { country: ['UA', 'PL'] }, search: 'a', total: 50 })
+      selectAllFrom(searched.result, [ua, pl])
+      expect(searched.result.current.isAllSelected).toBe(false)
+      expect(searched.result.current.buildRequest().filters).toEqual({})
+    })
+  })
+
+  describe('manual selection', () => {
+    it('toggles rows and counts hand-ticked users', () => {
+      const { result } = setup({ filters: {}, search: '', total: 3 })
+      act(() => result.current.toggle(ua))
+      act(() => result.current.toggle(de))
+      expect(result.current.count).toBe(2)
+      expect(result.current.isSelected(ua)).toBe(true)
+      act(() => result.current.toggle(ua))
+      expect(result.current.count).toBe(1)
+      expect(result.current.isSelected(ua)).toBe(false)
+    })
+
+    it('togglePage ticks the current page only, then unticks it when all are ticked', () => {
+      const { result } = setup({ filters: {}, search: '', total: 3 })
+      act(() => result.current.toggle(de))
+      act(() => result.current.togglePage([ua, pl]))
+      expect(result.current.count).toBe(3)
+      act(() => result.current.togglePage([ua, pl]))
+      expect(result.current.count).toBe(1)
+      expect(result.current.isSelected(de)).toBe(true)
+    })
+
+    it('togglePage ticks every row of a partially ticked page', () => {
+      const { result } = setup({ filters: {}, search: '', total: 3 })
+      act(() => result.current.toggle(ua))
+      act(() => result.current.togglePage([ua, pl]))
+      expect(result.current.count).toBe(2)
+      expect(result.current.isSelected(pl)).toBe(true)
+    })
+  })
+
+  describe('select all', () => {
+    const filters: CohortFilters = { country: ['UA', 'PL'], primary_skill: ['Java'] }
+
+    it('counts N and selects users matching OR within an attribute and AND across', () => {
+      const { result } = setup({ filters, search: '', total: 40 })
+      selectAllFrom(result, [ua, pl])
+      expect(result.current.isAllSelected).toBe(true)
+      expect(result.current.count).toBe(40)
+      expect(result.current.isSelected(ua)).toBe(true)
+      expect(result.current.isSelected(pl)).toBe(true)
+      expect(
+        result.current.isSelected(user('x@x.com', { country: 'UA', primary_skill: 'Go' }))
+      ).toBe(false)
+      expect(result.current.isSelected(de)).toBe(false)
+    })
+
+    it('adds hand-ticked users outside the filters to N', () => {
+      const { result } = setup({ filters, search: '', total: 40 })
+      act(() => result.current.toggle(de))
+      selectAllFrom(result, [ua, pl])
+      expect(result.current.count).toBe(41)
+    })
+
+    it('counts a hand-ticked user matching the filters once, and its untick lowers the count by one', () => {
+      const { result } = setup({ filters, search: '', total: 40 })
+      act(() => result.current.toggle(ua))
+      selectAllFrom(result, [ua, pl])
+      expect(result.current.count).toBe(40)
+      act(() => result.current.toggle(ua))
+      expect(result.current.count).toBe(39)
+      expect(result.current.isSelected(ua)).toBe(false)
+      const request = result.current.buildRequest()
+      expect(request.exceptions).toEqual(['a@x.com'])
+      expect(request.chosen_ids).not.toContain('a@x.com')
+    })
+
+    it('unticking a matching row adds an exception; re-ticking removes it', () => {
+      const { result } = setup({ filters, search: '', total: 40 })
+      selectAllFrom(result, [ua, pl])
+      act(() => result.current.toggle(pl))
+      expect(result.current.count).toBe(39)
+      expect(result.current.buildRequest().exceptions).toEqual(['p@x.com'])
+      act(() => result.current.toggle(pl))
+      expect(result.current.count).toBe(40)
+      expect(result.current.buildRequest().exceptions).toEqual([])
+    })
+
+    it('unticking a non-matching row removes it from chosen', () => {
+      const { result } = setup({ filters, search: '', total: 40 })
+      act(() => result.current.toggle(de))
+      selectAllFrom(result, [ua, pl])
+      act(() => result.current.toggle(de))
+      expect(result.current.count).toBe(40)
+      expect(result.current.buildRequest()).toEqual({ filters, exceptions: [], chosen_ids: [] })
+    })
+
+    it('keeps N from the moment of select all', () => {
+      const { result, rerender } = setup({ filters, search: '', total: 40 })
+      selectAllFrom(result, [ua, pl])
+      rerender({ filters, search: '', total: 12 })
+      expect(result.current.count).toBe(40)
+    })
+
+    it('search typed after select all clears it and keeps hand-ticked users', () => {
+      const { result, rerender } = setup({ filters, search: '', total: 40 })
+      act(() => result.current.toggle(de))
+      act(() => result.current.toggle(ua))
+      selectAllFrom(result, [ua, pl])
+      act(() => result.current.toggle(pl))
+      rerender({ filters, search: 'a', total: 3 })
+      expect(result.current.isAllSelected).toBe(false)
+      // Not under a search: the create request cannot carry it.
+      expect(result.current.canSelectAll([de, ua])).toBe(false)
+      expect(result.current.count).toBe(2)
+      expect(result.current.isSelected(de)).toBe(true)
+      expect(result.current.isSelected(ua)).toBe(true)
+      expect(result.current.isSelected(pl)).toBe(false)
+      expect(result.current.buildRequest()).toEqual({
+        filters: {},
+        exceptions: [],
+        chosen_ids: ['d@x.com', 'a@x.com'],
+      })
+    })
+
+    it('a filter change clears select all and keeps hand-ticked users', () => {
+      const { result, rerender } = setup({ filters, search: '', total: 40 })
+      act(() => result.current.toggle(de))
+      selectAllFrom(result, [ua, pl])
+      rerender({ filters: { country: ['UA'] }, search: '', total: 20 })
+      expect(result.current.isAllSelected).toBe(false)
+      // The hand-ticked user and the ticked page stay; users selected only by select all go.
+      expect(result.current.count).toBe(3)
+      expect(result.current.isSelected(de)).toBe(true)
+      expect(
+        result.current.isSelected(user('y@x.com', { country: 'UA', primary_skill: 'Java' }))
+      ).toBe(false)
+    })
+
+    it('a new but equal filters object does not clear select all', () => {
+      const { result, rerender } = setup({ filters, search: '', total: 40 })
+      selectAllFrom(result, [ua, pl])
+      rerender({
+        filters: { primary_skill: ['Java'], country: ['PL', 'UA'], job_title: [] },
+        search: '',
+        total: 40,
+      })
+      expect(result.current.isAllSelected).toBe(true)
+      expect(result.current.count).toBe(40)
+    })
+
+    it('togglePage unticks a fully selected page under select all', () => {
+      const { result } = setup({ filters, search: '', total: 40 })
+      selectAllFrom(result, [ua, pl])
+      act(() => result.current.togglePage([ua, pl]))
+      expect(result.current.count).toBe(38)
+      expect(result.current.buildRequest().exceptions).toEqual(['a@x.com', 'p@x.com'])
+    })
+  })
+
+  describe('buildRequest', () => {
+    it('sends empty filters and chosen ids without select all', () => {
+      const { result } = setup({ filters: { country: ['UA'] }, search: '', total: 40 })
+      act(() => result.current.toggle(de))
+      expect(result.current.buildRequest()).toEqual({
+        filters: {},
+        exceptions: [],
+        chosen_ids: ['d@x.com'],
+      })
+    })
+
+    it('leaves users already inside the select-all scope out of chosen_ids', () => {
+      const { result } = setup({ filters: { country: ['UA'] }, search: '', total: 40 })
+      act(() => result.current.toggle(ua))
+      act(() => result.current.toggle(de))
+      selectAllFrom(result, [ua])
+      expect(result.current.count).toBe(41)
+      expect(result.current.buildRequest()).toEqual({
+        filters: { country: ['UA'] },
+        exceptions: [],
+        chosen_ids: ['d@x.com'],
+      })
+    })
+
+    it('sends only the scope filters, exceptions and chosen ids, never a user list', () => {
+      const { result } = setup({
+        filters: { country: ['UA'], job_title: [], job_title_group: ['Eng'] },
+        search: '',
+        total: 40,
+      })
+      act(() => result.current.toggle(de))
+      selectAllFrom(result, [ua])
+      expect(result.current.buildRequest()).toEqual({
+        filters: { country: ['UA'] },
+        exceptions: [],
+        chosen_ids: ['d@x.com'],
+      })
+    })
+  })
+})

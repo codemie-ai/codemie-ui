@@ -13,6 +13,14 @@
 // limitations under the License.
 //
 
+import {
+  COHORTS_MANAGEMENT,
+  COHORTS_MANAGEMENT_CREATE,
+  COHORTS_MANAGEMENT_MEMBERS,
+  COHORTS_MANAGEMENT_MODELS,
+  COHORTS_MANAGEMENT_OVERVIEW,
+} from '@/constants/routes'
+
 export const APP_TITLE = 'EPAM AI/Run CodeMie'
 
 export const ROUTE_ID_TO_TITLE: Record<string, string> = {
@@ -113,6 +121,11 @@ export const ROUTE_ID_TO_TITLE: Record<string, string> = {
   'projects-management-detail': 'Project',
   'cost-centers-management': 'Cost Centers',
   'cost-centers-management-detail': 'Cost Center',
+  [COHORTS_MANAGEMENT]: 'Cohorts',
+  [COHORTS_MANAGEMENT_CREATE]: 'New cohort',
+  [COHORTS_MANAGEMENT_OVERVIEW]: 'Cohort',
+  [COHORTS_MANAGEMENT_MEMBERS]: 'Cohort members',
+  [COHORTS_MANAGEMENT_MODELS]: 'Cohort models',
   'activity-events': 'Activity Events',
   'budgets-management': 'Budgets',
   'administration-users': 'Users',

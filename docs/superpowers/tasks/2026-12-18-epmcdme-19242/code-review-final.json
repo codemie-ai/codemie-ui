@@ -1,0 +1,1025 @@
+{
+  "schema": "sdlc-factory/code-review-final@1",
+  "passed": true,
+  "decision": "approve",
+  "gate_decision": {
+    "gate": "code-review.check",
+    "decision": "approve",
+    "source": "hitl",
+    "rationale": "User approved check round: 25/25 fix-set findings resolved, empty remaining fix set"
+  },
+  "gates": [
+    {
+      "gate": "code-review.final",
+      "decision": "request-changes",
+      "source": "hitl",
+      "rationale": "User chose Fix all: 25 findings fix-now incl. reversing spec decisions on CR-006 (story Select all) and CR-008 (admin-only access); CR-014 accepted"
+    },
+    {
+      "gate": "code-review.check",
+      "decision": "approve",
+      "source": "hitl",
+      "rationale": "User approved check round: 25/25 fix-set findings resolved, empty remaining fix set"
+    }
+  ],
+  "reviewed_head": "6270f13eae6dae217f44a80efa760990121bc169",
+  "rounds": [
+    "final",
+    "check"
+  ],
+  "rationale": "Targeted check: all 9 blocking findings resolved (CR-006, CR-008 by recorded product decisions plus matching code; the rest by current source and added tests), and all 16 fix-set advisory ids resolved; tests were inspected, not run. Confidence is medium because the fixes depend on untracked new files (PlatformAdminGuard.tsx, types/entity/cohort.ts, utils/cohortErrorMessage.ts, useCohortsFilters.test.ts, utils/__tests__/cohortErrorMessage.test.ts) that must be committed, and CR-007's fix lives only in an untracked test file outside changed_files.",
+  "confidence": "low",
+  "check_confidence": "medium",
+  "risk_flags": [
+    "security"
+  ],
+  "open": 0,
+  "closed": {
+    "fixed": 7,
+    "moot": 0,
+    "decided": 2,
+    "wont_fix": 0
+  },
+  "findings": [
+    {
+      "id": "CR-001",
+      "kind": "code",
+      "severity": "major",
+      "triage": "patch",
+      "file": "src/pages/settings/administration/cohortsManagement/CohortsManagementPage.tsx",
+      "line": 124,
+      "title": "Status-watch reload wiring untested on list",
+      "problem": "The list page passes reload as the onSettled callback of useCohortStatusWatch, but CohortsManagementPage.test.tsx mocks the hook as a bare vi.fn() and never asserts its argument (regression gap; useCohortStatusWatch.test.tsx proves onSettled fires, not that the page passes it).",
+      "impact": "If the page stopped passing reload, a cohort that finishes creating would toast 'is ready' while its row stays Creating with View/Assign disabled until a manual refresh, and every test would still pass. Consumer: list rows after a Creating->Ready/Failed transition.",
+      "recommendation": "In CohortsManagementPage.test.tsx assert useCohortStatusWatch was called with a function, invoke that callback, and expect cohortsStore.loadCohorts to be called again.",
+      "status": "resolved",
+      "check_notes": "List test now invokes the onSettled passed to useCohortStatusWatch and asserts one more loadCohorts call.",
+      "fix": {
+        "change": "List page test asserts the status watch gets a callback and that invoking it reloads the list",
+        "test": "CohortsManagementPage.test.tsx: reloads the list when a watched cohort settles"
+      },
+      "disposition": {
+        "rationale": "recommended action accepted",
+        "source": "hitl",
+        "action": "fix-now"
+      }
+    },
+    {
+      "id": "CR-002",
+      "kind": "code",
+      "severity": "major",
+      "triage": "patch",
+      "file": "src/pages/settings/administration/cohortsManagement/CohortsManagementPage.tsx",
+      "line": 278,
+      "title": "Assign popup and orphan notice untested on list",
+      "problem": "Page tests only check the enabled/disabled state of 'Assign models' and never click it, and never put orphaned rows in the store, so opening the popup for the right cohort, reloading after save, and rendering the orphaned notice (line 262) are unexercised at page level (regression gap).",
+      "impact": "A no-op onClick, a wrong target cohort, a missing reload after save (stale Models column) or a broken orphaned.length condition would ship with all page tests green; component tests use their own onSaved/onCleared spies.",
+      "recommendation": "Add page tests: click the row's 'Assign models' and assert the popup opens for that cohort and a save reloads the list; set cohortsStore.orphaned to a non-empty array and assert the notice renders and its onCleared reloads.",
+      "status": "resolved",
+      "check_notes": "List tests open Assign models for the clicked cohort, reload after save, and render/clear the orphaned notice.",
+      "fix": {
+        "change": "List page tests cover opening Assign models for the clicked cohort, reload after save, and the orphan notice render plus reload after clear",
+        "test": "CohortsManagementPage.test.tsx: opens Assign models for the clicked cohort...; shows orphaned assignments only when there are some..."
+      },
+      "disposition": {
+        "rationale": "recommended action accepted",
+        "source": "hitl",
+        "action": "fix-now"
+      }
+    },
+    {
+      "id": "CR-003",
+      "kind": "code",
+      "severity": "major",
+      "triage": "patch",
+      "file": "src/pages/settings/administration/cohortsManagement/CreateCohortPage.tsx",
+      "line": 89,
+      "title": "Stale loading flag lets Select all capture wrong N",
+      "problem": "reload sets loading false after its own loadEnrichmentUsers call returns, even when the store discarded that response as stale (store/cohorts.ts:153-166). With two quick filter changes the older call clears loading while the newer request is in flight, so showSelectAll (line 140, which relies on !loading meaning 'N is settled') shows 'Select all N users' with the previous filter set's usersTotal.",
+      "impact": "Clicking it freezes the stale total into scope.n (useCohortSelection selectAll), so the 'N selected' counter is wrong for the created cohort; realistic when ticking two filter values in a row, each of which triggers a load.",
+      "recommendation": "Track a request id in reload (const id = ++reqRef.current; await load; if (id === reqRef.current) setLoading(false)), or have the store expose a per-kind loading flag, so loading clears only for the newest request; apply the same in CohortsManagementPage and CohortMembersPage reload.",
+      "status": "resolved",
+      "check_notes": "CreateCohortPage reload clears loading only for the newest request (requestRef); test covers overlapping loads.",
+      "fix": {
+        "change": "CreateCohortPage reload clears loading only for the newest request (request-id ref), so Select all never reads a stale total",
+        "test": "CreateCohortPage.test.tsx: keeps loading and hides Select all until the newest users load settles"
+      },
+      "disposition": {
+        "rationale": "recommended action accepted",
+        "source": "hitl",
+        "action": "fix-now"
+      }
+    },
+    {
+      "id": "CR-004",
+      "kind": "code",
+      "severity": "critical",
+      "triage": "patch",
+      "file": "src/pages/settings/administration/cohortsManagement/CreateCohortPage.tsx",
+      "line": 207,
+      "title": "Create button does not show resulting count",
+      "problem": "Story AC7 ('Given the Create button, then it shows the resulting count') and spec AC9 require the count on Create; the button has the fixed label 'Create' and the count appears only in the separate '{count} selected' text.",
+      "impact": "A required story/spec acceptance criterion is only partially met.",
+      "recommendation": "Show the resulting count on the Create button (e.g. `Create (${selection.count})` or 'Create cohort of N users') and cover it in CreateCohortPage.test.tsx.",
+      "status": "resolved",
+      "check_notes": "Create button reads 'Create (N)' from selection.count; CreateCohortPage test asserts Create (0)/(1).",
+      "fix": {
+        "change": "Create button shows the resulting count: 'Create (N)'",
+        "test": "CreateCohortPage.test.tsx: shows the resulting count on the Create button"
+      },
+      "disposition": {
+        "rationale": "recommended action accepted",
+        "source": "hitl",
+        "action": "fix-now"
+      }
+    },
+    {
+      "id": "CR-005",
+      "kind": "code",
+      "severity": "critical",
+      "triage": "patch",
+      "file": "src/pages/settings/administration/cohortsManagement/components/AttributeFilterSelect.tsx",
+      "line": 47,
+      "title": "Filter-options load failure swallowed without Retry",
+      "problem": "search() catches a failed GET enrichment-values and calls setFetched([]) with no error state or Retry; on both the list and create pages a failed options load just shows an empty option list. Spec Approach/Errors, spec AC18 and story AC15 require an error with Retry for any load error.",
+      "impact": "A required acceptance criterion is only partially met: admins cannot tell a failed filter load from an attribute with no values and have no Retry.",
+      "recommendation": "Keep an error state in AttributeFilterSelect's search(): on failure record the cohortErrorMessage and render an error with a Retry that re-runs search(query), clearing it on the next successful load; add a test.",
+      "status": "resolved",
+      "check_notes": "AttributeFilterSelect keeps an error state and renders TableLoadErrorBanner with Retry; test covers fail, retry, recover.",
+      "fix": {
+        "change": "AttributeFilterSelect keeps an error state on a failed enrichment-values load and renders TableLoadErrorBanner with Retry re-running the current query",
+        "test": "AttributeFilterSelect.test.tsx: shows a failed options load with Retry and recovers"
+      },
+      "disposition": {
+        "rationale": "recommended action accepted",
+        "source": "hitl",
+        "action": "fix-now"
+      }
+    },
+    {
+      "id": "CR-006",
+      "kind": "decision",
+      "severity": "critical",
+      "triage": "decision_needed",
+      "file": "src/pages/settings/administration/cohortsManagement/hooks/useCohortSelection.ts",
+      "line": 113,
+      "title": "Select all narrowed against story AC6",
+      "problem": "canSelectAll offers 'Select all N users' only while an attribute filter is set and the search is empty; story AC6/D2 offers it on any ticked page with more matching users. The narrowing is a spec decision (AR-1) recorded as 'user', not a story change.",
+      "impact": "Story AC6 is partially met; only the product owner can change a criterion.",
+      "recommendation": "Product owner to confirm that spec decision AR-1 (Select all only with an attribute filter and empty search) replaces story AC6/D2, and update the story; otherwise offer Select all on any ticked page with more matching users.",
+      "status": "decided",
+      "check_notes": "Decision recorded: follow story AC6/D2. canSelectAll now offers Select all on any fully ticked page with more matches.",
+      "fix": {
+        "change": "Select all is offered on any fully ticked page while more users match (no filter or search required); the scope keeps the search, and rows shown under the scope count as inside it; the request still sends only the attribute filters",
+        "test": "useCohortSelection.test.ts canSelectAll block; CreateCohortPage.test.tsx: offers 'Select all N users' once the page is ticked, with no filter and under a search"
+      },
+      "decision": {
+        "outcome": "Follow story AC6/D2: offer 'Select all N users' whenever every row on the page is ticked and more users match, including under a search or with no attribute filter",
+        "rationale": "User chose 'Reverse both' at the review gate. The user was told the backend currently rebuilds a cohort only from attribute filters, so a select-all under a search may build a cohort different from what was shown until EPMCDME-19241 changes; the UI follows the story anyway."
+      },
+      "disposition": {
+        "rationale": "recommended action accepted",
+        "source": "hitl",
+        "action": "fix-now"
+      }
+    },
+    {
+      "id": "CR-007",
+      "kind": "code",
+      "severity": "major",
+      "triage": "patch",
+      "file": "src/pages/settings/administration/cohortsManagement/hooks/useCohortsFilters.ts",
+      "title": "Persisted cohort list filters restore untested",
+      "problem": "Restoring persisted cohort list filters (type and the four attribute keys via ENTITY_FILTER_KEYS[FILTER_ENTITY.COHORTS] in src/utils/filters.ts and getInitialFilters) is never exercised: the page test mocks getFilters to {} and no filters test covers the COHORTS schema (regression gap).",
+      "impact": "getFilters returns only keys in the entity schema; dropping or mistyping the COHORTS entry or breaking getInitialFilters' narrowing would silently lose saved filters on every revisit of CohortsManagementPage with all tests green.",
+      "recommendation": "Add a useCohortsFilters (or filters.test.ts) test that stores {type:['custom'],country:['PL']} for FILTER_ENTITY.COHORTS (or puts them in the URL) and asserts the hook's initial filters restore them.",
+      "status": "resolved",
+      "check_notes": "New useCohortsFilters.test.ts restores COHORTS filters from storage and URL. Test file is untracked; hook unchanged.",
+      "fix": {
+        "change": "New useCohortsFilters test restores saved and URL filters through the real getFilters COHORTS schema",
+        "test": "useCohortsFilters.test.ts"
+      },
+      "disposition": {
+        "rationale": "recommended action accepted",
+        "source": "hitl",
+        "action": "fix-now"
+      }
+    },
+    {
+      "id": "CR-008",
+      "kind": "decision",
+      "severity": "critical",
+      "triage": "decision_needed",
+      "file": "src/pages/settings/tabs.tsx",
+      "title": "Maintainers can access cohorts and personal data",
+      "problem": "The entry sits in the ctx.isAdmin branch (admin or maintainer), so maintainers see the page, the users table and member lists. Story D4, AC14 and the personal-data constraint say platform admins only; the spec decision widening access to maintainers is recorded as 'user', against the story.",
+      "impact": "Story AC14 and the personal-data constraint are partially met; personal data is visible to a wider role than the story allows unless the product owner accepts the change.",
+      "recommendation": "Product owner to confirm the spec decision widening access to admins and maintainers over story D4 'platform admins only' (story AC14 and the personal-data constraint), and update the story; otherwise gate the entry and routes on platform admin only.",
+      "status": "decided",
+      "check_notes": "Decision recorded: platform admins only. Tab gated on isPlatformAdmin; all five routes wrapped in PlatformAdminGuard (untracked).",
+      "fix": {
+        "change": "Cohorts tab shown only for platform admins (new getNavigationTabs isPlatformAdmin arg, passed user.isAdmin from SettingsLayout); new PlatformAdminGuard throws not-found on all five cohort routes for non-admins",
+        "test": "tabs.admin.test.tsx: shows Cohorts management to platform admins only; PlatformAdminGuard.test.tsx; router.test.tsx: guards every cohort route"
+      },
+      "decision": {
+        "outcome": "Follow story D4/AC14: Cohorts management is for platform admins only (user.isAdmin); the sidebar entry is hidden for maintainers and non-admins get not-found on direct route access",
+        "rationale": "User chose 'Reverse both' at the review gate: cohort member lists and the users table expose personal data, which the story restricts to platform admins."
+      },
+      "disposition": {
+        "rationale": "recommended action accepted",
+        "source": "hitl",
+        "action": "fix-now"
+      }
+    },
+    {
+      "id": "CR-009",
+      "kind": "code",
+      "severity": "major",
+      "triage": "patch",
+      "file": "src/store/cohorts.ts",
+      "line": 83,
+      "title": "Load errors lose backend message",
+      "problem": "The store's errorMessage reads only Error.message, but api.ts:754-760 rejects HTTP failures with a Response clone carrying parsedError, not an Error. loadCohorts, loadEnrichmentUsers, loadMembers and loadModelCatalog therefore always set 'Request failed'; cohortErrorMessage in the same diff already handles parsedError. The only failed-load store test rejects with new Error('boom') and asserts truthiness, so it passes either way.",
+      "impact": "Loads pass skipErrorHandling, so no global toast shows the reason either: every list, users, members and catalog banner (including the backend 403 that spec AC17 relies on) reads 'Request failed' instead of the backend message.",
+      "recommendation": "Replace the store's local errorMessage with cohortErrorMessage(error, 'Request failed') (consider moving the helper out of the page folder) and add a store test that rejects each load with a Response carrying parsedError and asserts listError/usersError/membersError/catalogError equal the backend message.",
+      "status": "resolved",
+      "check_notes": "Store errorMessage now delegates to cohortErrorMessage (parsedError first); store test asserts backend message on all four loads.",
+      "fix": {
+        "change": "Store load errors use cohortErrorMessage, so parsedError.message from API Response rejections reaches every load banner",
+        "test": "cohorts.test.ts: keeps the backend message from an API Response rejection on every load"
+      },
+      "disposition": {
+        "rationale": "recommended action accepted",
+        "source": "hitl",
+        "action": "fix-now"
+      }
+    },
+    {
+      "id": "CR-010",
+      "kind": "code",
+      "severity": "minor",
+      "triage": "advisory",
+      "file": "src/pages/settings/administration/cohortsManagement/CohortDetailsNavigation.tsx",
+      "line": 55,
+      "title": "Tab ARIA pattern incomplete on route links",
+      "problem": "role=tablist/tab with aria-selected but no tabpanel/aria-controls and no arrow-key handling; each tab is a route navigation.",
+      "impact": "Screen-reader users get a tab semantics promise the widget does not keep; no functional break for pointer or Tab-key users.",
+      "recommendation": "Either implement the tabs pattern (tabpanel, aria-controls, arrow keys) or use nav links with aria-current=page.",
+      "status": "resolved",
+      "check_notes": "Tab ARIA roles removed; links use aria-current=page.",
+      "fix": {
+        "change": "Cohort details navigation drops the tablist/tab roles and marks the current section with aria-current=page",
+        "test": "CohortOverviewPage.test.tsx: routes the tabs by cohort id"
+      },
+      "disposition": {
+        "rationale": "fix all chosen",
+        "source": "hitl",
+        "action": "fix-now"
+      }
+    },
+    {
+      "id": "CR-011",
+      "kind": "code",
+      "severity": "minor",
+      "triage": "advisory",
+      "file": "src/pages/settings/administration/cohortsManagement/CohortMembersPage.tsx",
+      "line": 100,
+      "title": "Previous cohort's members state shown briefly",
+      "problem": "members, membersTotal and membersError are global store state and are not reset when cohortId changes or on mount; membersError clears only on a successful load.",
+      "impact": "Opening cohort B after A's members load failed shows A's error banner (and total) until B's load completes; transient, narrow sequence.",
+      "recommendation": "Reset members/membersTotal/membersError at the start of loadMembers or on mount/cohortId change.",
+      "status": "resolved",
+      "check_notes": "Members page resets members, total and error on cohortId change.",
+      "fix": {
+        "change": "CohortMembersPage resets store members, total and error on mount and cohortId change",
+        "test": "CohortMembersPage.test.tsx: does not show a previous cohort's members state while loading"
+      },
+      "disposition": {
+        "rationale": "fix all chosen",
+        "source": "hitl",
+        "action": "fix-now"
+      }
+    },
+    {
+      "id": "CR-012",
+      "kind": "code",
+      "severity": "minor",
+      "triage": "advisory",
+      "file": "src/pages/settings/administration/cohortsManagement/CohortMembersPage.tsx",
+      "line": 130,
+      "title": "Members tab title static",
+      "problem": "contentTitle is always 'Cohort members' while Overview and Models show cohort?.name.",
+      "impact": "Page title changes when switching tabs of the same cohort; cosmetic inconsistency, no data impact.",
+      "recommendation": "Load the cohort name (getCohort) and use it as the title, falling back to 'Cohort members'.",
+      "status": "resolved",
+      "check_notes": "Members title uses the loaded cohort name, falling back to 'Cohort members'.",
+      "fix": {
+        "change": "Members tab title is the cohort name (loaded via loadCohort), falling back to 'Cohort members'",
+        "test": "CohortMembersPage.test.tsx: titles the page with the cohort name"
+      },
+      "disposition": {
+        "rationale": "fix all chosen",
+        "source": "hitl",
+        "action": "fix-now"
+      }
+    },
+    {
+      "id": "CR-013",
+      "kind": "code",
+      "severity": "minor",
+      "triage": "advisory",
+      "file": "src/pages/settings/administration/cohortsManagement/CohortModelsPage.tsx",
+      "line": 47,
+      "title": "Detail pages ignore non-Ready status and never refresh",
+      "problem": "Overview, Members and Models call useCohortStatusWatch() without onSettled and render whatever getCohort returns; a Creating or Failed cohort reached by direct URL shows '-'/'Mixed' instead of Pending, Members queries a cohort that may not exist yet, and a Creating cohort is not added to creatingIds unless a list load seeded it.",
+      "impact": "Narrow trigger: the list disables View for non-Ready cohorts, so it needs a deep link or back navigation; then Models keeps canEdit false and values stay stale until a manual reload, even after the 'is ready' toast.",
+      "recommendation": "On detail pages, add a Creating cohort to cohortsStore.creatingIds, render Pending for non-Ready values like the list, and pass load as onSettled to useCohortStatusWatch.",
+      "status": "resolved",
+      "check_notes": "Detail pages use loadCohort (adds Creating ids), render Pending/'-' by status, pass load/reload as onSettled.",
+      "fix": {
+        "change": "New store loadCohort seeds creatingIds for a Creating cohort; Overview/Models/Members pass their load as onSettled; Overview and Models render Pending/- for non-Ready cohorts",
+        "test": "cohorts.test.ts: watches a Creating cohort fetched by loadCohort; CohortOverviewPage/CohortModelsPage/CohortMembersPage reload-on-settle tests"
+      },
+      "disposition": {
+        "rationale": "fix all chosen",
+        "source": "hitl",
+        "action": "fix-now"
+      }
+    },
+    {
+      "id": "CR-014",
+      "kind": "code",
+      "severity": "minor",
+      "triage": "advisory",
+      "type": "question",
+      "file": "src/pages/settings/administration/cohortsManagement/CohortModelsPage.tsx",
+      "line": 96,
+      "title": "Models tab Clear has no confirmation",
+      "problem": "handleClear removes all model restrictions immediately; the orphaned-assignment Clear asks for confirmation and warns the action cannot be undone. Spec AC16 and story AC13 ('Clear inline') do not say either way.",
+      "impact": "One misclick lifts the cohort's model restriction; recoverable by re-assigning models.",
+      "recommendation": "Question for the author: should Models-tab Clear use the same ConfirmationModal as the orphan Clear?",
+      "status": "wont-fix",
+      "disposition": {
+        "rationale": "recommended action accepted",
+        "source": "hitl",
+        "action": "accept"
+      }
+    },
+    {
+      "id": "CR-015",
+      "kind": "code",
+      "severity": "minor",
+      "triage": "advisory",
+      "file": "src/pages/settings/administration/cohortsManagement/CohortModelsPage.tsx",
+      "line": 140,
+      "title": "Empty models array shows blank text and Clear",
+      "problem": "Models page uses cohort.models ? join : 'No restriction' and gates Clear on cohort.models, while the list uses models?.length; models: [] renders an empty string and still offers Clear.",
+      "impact": "Only when the backend returns [] (the UI blocks saving an empty list), so reachability unconfirmed; then the page disagrees with the list.",
+      "recommendation": "Use cohort.models?.length for both the 'No restriction' text and the Clear button.",
+      "status": "resolved",
+      "check_notes": "Models text and Clear both gate on cohort.models?.length.",
+      "fix": {
+        "change": "Models page uses models?.length for the No restriction text and the Clear button",
+        "test": "CohortModelsPage.test.tsx: treats an empty models list as No restriction"
+      },
+      "disposition": {
+        "rationale": "fix all chosen",
+        "source": "hitl",
+        "action": "fix-now"
+      }
+    },
+    {
+      "id": "CR-016",
+      "kind": "code",
+      "severity": "minor",
+      "triage": "advisory",
+      "file": "src/pages/settings/administration/cohortsManagement/CohortOverviewPage.tsx",
+      "line": 58,
+      "title": "Cohort load has no stale-response guard",
+      "problem": "Overview and Models load() set state from getCohort without checking that cohortId is still current.",
+      "impact": "Narrow trigger: changing cohortId by URL while a request is in flight can show the wrong cohort; tab switches keep the same id.",
+      "recommendation": "Guard setCohort with a request id or an ignore flag in the effect cleanup.",
+      "status": "resolved",
+      "check_notes": "Overview and Models load() drop responses from superseded requests.",
+      "fix": {
+        "change": "Overview and Models load set state only for the newest request (request-id ref)",
+        "test": "CohortOverviewPage.test.tsx: ignores a slower response for a previous cohort"
+      },
+      "disposition": {
+        "rationale": "fix all chosen",
+        "source": "hitl",
+        "action": "fix-now"
+      }
+    },
+    {
+      "id": "CR-017",
+      "kind": "code",
+      "severity": "minor",
+      "triage": "advisory",
+      "file": "src/pages/settings/administration/cohortsManagement/CohortsManagementPage.tsx",
+      "line": 118,
+      "title": "List and members loading clears early on overlap",
+      "problem": "List and Members reload clear loading when an older, store-discarded load returns, while the newest request is still pending. Same root cause as CR-003.",
+      "impact": "During quick filter/page changes the table briefly shows previous rows as settled until the newest response arrives; transient, no wrong data persisted.",
+      "recommendation": "Apply the same latest-request guard as CR-003 to CohortsManagementPage and CohortMembersPage reload.",
+      "status": "resolved",
+      "check_notes": "List and Members reload clear loading only for the newest request.",
+      "fix": {
+        "change": "List and Members reload clear loading only for the newest request",
+        "test": "CohortsManagementPage.test.tsx: keeps loading until the newest list load settles; CohortMembersPage.test.tsx: keeps loading until the newest members load settles"
+      },
+      "disposition": {
+        "rationale": "fix all chosen",
+        "source": "hitl",
+        "action": "fix-now"
+      }
+    },
+    {
+      "id": "CR-018",
+      "kind": "code",
+      "severity": "minor",
+      "triage": "advisory",
+      "file": "src/pages/settings/administration/cohortsManagement/CohortsManagementPage.tsx",
+      "line": 150,
+      "title": "Deleting last row on last page shows empty state",
+      "problem": "confirmDelete reloads the same page; deleting the only cohort on a page > 0 requests a page past the end.",
+      "impact": "Shows 'No cohorts found' while cohorts exist on earlier pages; narrow trigger, workaround is paging back.",
+      "recommendation": "If list.length === 1 && page > 0, setPage(page - 1) instead of reloading the same page.",
+      "status": "resolved",
+      "check_notes": "confirmDelete steps back a page when deleting the only row of a later page; tested.",
+      "fix": {
+        "change": "Deleting the only row of a page > 0 moves to the previous page instead of reloading past the end",
+        "test": "CohortsManagementPage.test.tsx: goes back a page after deleting the last row of a later page"
+      },
+      "disposition": {
+        "rationale": "fix all chosen",
+        "source": "hitl",
+        "action": "fix-now"
+      }
+    },
+    {
+      "id": "CR-019",
+      "kind": "code",
+      "severity": "minor",
+      "triage": "advisory",
+      "file": "src/pages/settings/administration/cohortsManagement/CohortsManagementPage.tsx",
+      "line": 150,
+      "title": "Delete confirm not guarded against double click",
+      "problem": "The modal stays open during the DELETE and ConfirmationModal does not disable Confirm while onConfirm is pending, so a double click sends two DELETE requests.",
+      "impact": "The second request fails and shows an error toast after the success toast; cosmetic, requires a double click.",
+      "recommendation": "Track an in-flight flag and pass confirmDisabled to ConfirmationModal while deleting.",
+      "status": "resolved",
+      "check_notes": "deleteInFlight guards confirmDelete and disables Confirm; tested.",
+      "fix": {
+        "change": "Delete tracks an in-flight flag, ignores repeat confirms and passes confirmDisabled to ConfirmationModal",
+        "test": "CohortsManagementPage.test.tsx: disables Confirm while the delete is in flight"
+      },
+      "disposition": {
+        "rationale": "fix all chosen",
+        "source": "hitl",
+        "action": "fix-now"
+      }
+    },
+    {
+      "id": "CR-020",
+      "kind": "code",
+      "severity": "minor",
+      "triage": "advisory",
+      "file": "src/pages/settings/administration/cohortsManagement/CohortsManagementPage.tsx",
+      "line": 268,
+      "title": "Cohort list pagination shows no total",
+      "problem": "The list Table pagination passes no totalCount/showTotalCount, unlike the Members and Create tables in the same diff.",
+      "impact": "Admins do not see how many cohorts match; no criterion requires it on the list.",
+      "recommendation": "Pass totalCount: listTotal and showTotalCount like the other cohort tables.",
+      "status": "resolved",
+      "check_notes": "List table passes totalCount and showTotalCount; tested.",
+      "fix": {
+        "change": "Cohort list pagination passes totalCount and showTotalCount",
+        "test": "CohortsManagementPage.test.tsx: shows the cohort total under the table"
+      },
+      "disposition": {
+        "rationale": "fix all chosen",
+        "source": "hitl",
+        "action": "fix-now"
+      }
+    },
+    {
+      "id": "CR-021",
+      "kind": "code",
+      "severity": "minor",
+      "triage": "advisory",
+      "file": "src/pages/settings/administration/cohortsManagement/CohortsManagementPage.tsx",
+      "line": 292,
+      "title": "Delete message can read undefined while closing",
+      "problem": "The confirmation message is built from deleting?.name and deleting is set to null as the modal closes (same pattern for target?.value in OrphanedAssignmentsNotice).",
+      "impact": "Reachability unconfirmed: only visible if the popup keeps rendering during a close animation, then it briefly reads \"undefined\".",
+      "recommendation": "Keep the last target in a ref or render the message only when deleting is set.",
+      "status": "resolved",
+      "check_notes": "Delete and orphan-clear messages keep the last target in a ref while closing.",
+      "fix": {
+        "change": "Delete and orphan-clear confirmation messages keep the last target in a ref while the modal closes",
+        "test": "CohortsManagementPage.test.tsx: keeps the cohort name in the confirmation message while it closes"
+      },
+      "disposition": {
+        "rationale": "fix all chosen",
+        "source": "hitl",
+        "action": "fix-now"
+      }
+    },
+    {
+      "id": "CR-022",
+      "kind": "code",
+      "severity": "minor",
+      "triage": "advisory",
+      "file": "src/pages/settings/administration/cohortsManagement/hooks/useCohortSelection.ts",
+      "line": 55,
+      "title": "Client-side scope matching may disagree with backend",
+      "problem": "matches() uses exact, case-sensitive values.includes to decide whether a chosen row is inside the select-all scope, and chosen_ids can include users who also match scope.filters; the count assumes the backend matches and deduplicates the same way.",
+      "impact": "Reachability unconfirmed: only if the backend matches filters differently (case, trimming) or counts overlaps differently, 'N selected' disagrees with the created cohort size.",
+      "recommendation": "Confirm the backend's matching and dedupe semantics; if they differ, normalize values or send only chosen ids outside the scope.",
+      "status": "resolved",
+      "check_notes": "Chosen ids inside the scope are no longer sent; search match is case-insensitive, shown rows trusted.",
+      "fix": {
+        "change": "buildRequest sends chosen_ids only for chosen users outside the select-all scope, so the request matches the count without relying on backend dedupe",
+        "test": "useCohortSelection.test.ts: leaves users already inside the select-all scope out of chosen_ids"
+      },
+      "disposition": {
+        "rationale": "fix all chosen",
+        "source": "hitl",
+        "action": "fix-now"
+      }
+    },
+    {
+      "id": "CR-023",
+      "kind": "code",
+      "severity": "minor",
+      "triage": "advisory",
+      "file": "src/pages/settings/administration/cohortsManagement/hooks/useCohortStatusWatch.ts",
+      "line": 54,
+      "title": "Watcher polls forever on persistent non-404 errors",
+      "problem": "checkOne drops an id only on 404; any other error keeps it in creatingIds with no retry cap or backoff, and the global set is not cleared on logout.",
+      "impact": "Narrow trigger: a persistent 500/403 for one cohort keeps polling it on every cohort page while mounted (paused when hidden); no user-facing break.",
+      "recommendation": "Cap retries or back off per id, and clear creatingIds on logout.",
+      "status": "resolved",
+      "check_notes": "Polling stops after 5 consecutive non-404 failures; logout relies on full navigation.",
+      "fix": {
+        "change": "Status watch drops an id after 5 consecutive failed polls (per watcher); logout is a full document navigation, which already wipes creatingIds",
+        "test": "useCohortStatusWatch.test.tsx: stops watching after five consecutive errors"
+      },
+      "disposition": {
+        "rationale": "fix all chosen",
+        "source": "hitl",
+        "action": "fix-now"
+      }
+    },
+    {
+      "id": "CR-024",
+      "kind": "code",
+      "severity": "minor",
+      "triage": "advisory",
+      "file": "src/store/cohorts.ts",
+      "line": 18,
+      "title": "Store imports types from a page module",
+      "problem": "src/store/cohorts.ts imports CohortAttribute/CohortFilters from the cohortsManagement page folder while the pages import the store, inverting store/page layering.",
+      "impact": "No behaviour consequence today; makes the store harder to reuse or move.",
+      "recommendation": "Move the cohort attribute types (and cohortErrorMessage) to a shared types/utils module.",
+      "status": "resolved",
+      "check_notes": "Store imports types from @/types/entity/cohort and cohortErrorMessage from @/utils (both untracked).",
+      "fix": {
+        "change": "CohortAttribute/CohortFilters moved to src/types/entity/cohort.ts (re-exported by cohortAttributes.ts); cohortErrorMessage moved to src/utils; store no longer imports from the page folder",
+        "test": "src/utils/__tests__/cohortErrorMessage.test.ts (moved)"
+      },
+      "disposition": {
+        "rationale": "fix all chosen",
+        "source": "hitl",
+        "action": "fix-now"
+      }
+    },
+    {
+      "id": "CR-025",
+      "kind": "code",
+      "severity": "minor",
+      "triage": "advisory",
+      "file": "src/store/cohorts.ts",
+      "line": 194,
+      "title": "Enrichment values response shape unchecked",
+      "problem": "getEnrichmentValues returns data.values without checking it; AttributeFilterSelect's options memo calls fetched.includes during render.",
+      "impact": "Reachability unconfirmed: only if the backend omits values; then setFetched(undefined) throws in render and crashes the filter page.",
+      "recommendation": "Return data.values ?? [] (or validate Array.isArray).",
+      "status": "resolved",
+      "check_notes": "getEnrichmentValues returns [] unless data.values is an array; tested.",
+      "fix": {
+        "change": "getEnrichmentValues returns [] unless the response values is an array",
+        "test": "cohorts.test.ts: returns no values when the enrichment-values response has none"
+      },
+      "disposition": {
+        "rationale": "fix all chosen",
+        "source": "hitl",
+        "action": "fix-now"
+      }
+    },
+    {
+      "id": "CR-026",
+      "kind": "code",
+      "severity": "minor",
+      "triage": "advisory",
+      "file": "src/store/cohorts.ts",
+      "line": 237,
+      "title": "Router-model exclusion in catalog untested",
+      "problem": "loadModelCatalog filters out is_router models, but the only catalog test fixture has no is_router entry (regression gap).",
+      "impact": "Removing or inverting the filter would let admins assign router models to cohorts with tests green; narrow, one-line filter.",
+      "recommendation": "Add an is_router entry to the cohorts.test.ts catalog fixture and assert it is excluded from cohortsStore.catalog.",
+      "status": "resolved",
+      "check_notes": "Store test adds an is_router catalog entry and asserts it is excluded.",
+      "fix": {
+        "change": "Catalog test fixture includes an is_router model and asserts it is excluded",
+        "test": "cohorts.test.ts: excludes router models from the catalog"
+      },
+      "disposition": {
+        "rationale": "fix all chosen",
+        "source": "hitl",
+        "action": "fix-now"
+      }
+    }
+  ],
+  "deferred": [],
+  "coverage_graded_at": "final",
+  "business_review": [
+    {
+      "kind": "spec",
+      "item": "Approach/Shell: Cohorts management child, list/new/per-tab routes, route ids, titles, SettingsTab, pages under cohortsManagement/",
+      "status": "pass",
+      "notes": "tabs.tsx, router.tsx 5 routes, routes.ts, pageTitles.ts, CohortDetailsNavigation"
+    },
+    {
+      "kind": "spec",
+      "item": "Approach/Gating: features:cohortsEnabled gates sidebar child and routes via FeatureGuard; no page-level role check",
+      "status": "pass",
+      "notes": "FEATURE_FLAGS.COHORTS; every cohort route in FeatureGuard"
+    },
+    {
+      "kind": "spec",
+      "item": "Approach/Data: Valtio store on @/utils/api, real contract only; filter options from GET enrichment-values via MultiSelect",
+      "status": "pass",
+      "notes": "store/cohorts.ts; AttributeFilterSelect serverSideFilter"
+    },
+    {
+      "kind": "spec",
+      "item": "Approach/Selection: useCohortSelection scope, exceptions, chosen; builds {filters, exceptions, chosen_ids}; useTableSelection untouched",
+      "status": "pass",
+      "notes": "hooks/useCohortSelection.ts buildRequest and count formula"
+    },
+    {
+      "kind": "spec",
+      "item": "Approach/Models: ModelConfigurationTable reused unchanged; checklist merge on Save; catalog via error-reporting store call",
+      "status": "pass",
+      "notes": "cohortModels.ts; loadModelCatalog sets catalogError"
+    },
+    {
+      "kind": "spec",
+      "item": "Approach/Status: Creating ids seeded from POST and list; one watch hook polls while mounted; toast once; 404 drops id",
+      "status": "pass",
+      "notes": "useCohortStatusWatch on all cohort pages"
+    },
+    {
+      "kind": "spec",
+      "item": "Approach/Errors: load failures incl. catalog show banner with Retry; save/delete/create show backend message",
+      "status": "partial",
+      "notes": "AttributeFilterSelect swallows enrichment-values failure (CR-005)"
+    },
+    {
+      "kind": "spec",
+      "item": "AC1: admins and maintainers see Cohorts management; list with type and four attribute filters, pagination",
+      "status": "pass",
+      "notes": "tabs.tsx isAdmin branch; CohortsManagementPage"
+    },
+    {
+      "kind": "spec",
+      "item": "AC2: row columns, Mixed, members badge, models or No restriction; empty state offers New cohort",
+      "status": "pass",
+      "notes": "CohortsManagementPage render helpers"
+    },
+    {
+      "kind": "spec",
+      "item": "AC3: predefined cohorts from API; no Delete; Overview says members follow Enrichment",
+      "status": "pass",
+      "notes": "Delete custom-only; Overview paragraph"
+    },
+    {
+      "kind": "spec",
+      "item": "AC4: custom beside predefined; type filter either or both",
+      "status": "pass",
+      "notes": "TYPE_OPTIONS"
+    },
+    {
+      "kind": "spec",
+      "item": "AC5: create page with name field and users table 25/50/100 with total",
+      "status": "pass",
+      "notes": "CreateCohortPage"
+    },
+    {
+      "kind": "spec",
+      "item": "AC6: search and multi-value filters update table and total; OR within, AND across; Clear All only while filtered",
+      "status": "pass",
+      "notes": "CreateCohortPage params, hasActiveFilters"
+    },
+    {
+      "kind": "spec",
+      "item": "AC7: N selected, ticks persist across pages, header ticks current page",
+      "status": "pass",
+      "notes": "chosen Map keyed by email; togglePage"
+    },
+    {
+      "kind": "spec",
+      "item": "AC8: Select all N users only with a scope filter and empty search; count and reset rules; request shape",
+      "status": "pass",
+      "notes": "canSelectAll; buildRequest; tests"
+    },
+    {
+      "kind": "spec",
+      "item": "AC9: Create shows resulting count, disabled without name/users; backend rejection shown; success returns to list",
+      "status": "partial",
+      "notes": "Create button label fixed 'Create', no count (CR-004)"
+    },
+    {
+      "kind": "spec",
+      "item": "AC10: Creating/Failed row states, gating, toasts on Cohorts pages, deletable",
+      "status": "pass",
+      "notes": "CohortStatusCell, actions gating, useCohortStatusWatch"
+    },
+    {
+      "kind": "spec",
+      "item": "AC11: row actions View, Assign models, Delete with confirmation for custom",
+      "status": "pass",
+      "notes": "NavigationMore; ConfirmationModal"
+    },
+    {
+      "kind": "spec",
+      "item": "AC12: Assign models popup pre-filled; empty save blocked; failed save keeps previous; hidden models kept",
+      "status": "pass",
+      "notes": "AssignCohortModelsPopup"
+    },
+    {
+      "kind": "spec",
+      "item": "AC13: name or View opens details with Overview, Members, Models tabs",
+      "status": "pass",
+      "notes": "CohortDetailsNavigation"
+    },
+    {
+      "kind": "spec",
+      "item": "AC14: Overview shows type, attributes, member count, rules and worked example",
+      "status": "pass",
+      "notes": "CohortOverviewPage"
+    },
+    {
+      "kind": "spec",
+      "item": "AC15: Members read-only, paged with total, searchable",
+      "status": "pass",
+      "notes": "CohortMembersPage"
+    },
+    {
+      "kind": "spec",
+      "item": "AC16: Models tab Edit, Save (empty blocked), Clear calls DELETE and shows No restriction",
+      "status": "pass",
+      "notes": "CohortModelsPage"
+    },
+    {
+      "kind": "spec",
+      "item": "AC17: non admin/maintainer do not see entry; backend 403 shown as page error",
+      "status": "pass",
+      "notes": "tab in isAdmin branch; load banners"
+    },
+    {
+      "kind": "spec",
+      "item": "AC18: any load error shows an error with Retry",
+      "status": "partial",
+      "notes": "enrichment-values failure swallowed (CR-005)"
+    },
+    {
+      "kind": "spec",
+      "item": "AC19: orphaned notice names values and models; Clear with confirmation, DELETE then reload",
+      "status": "pass",
+      "notes": "OrphanedAssignmentsNotice"
+    },
+    {
+      "kind": "spec",
+      "item": "Non-goals: no sample mode, no off-page announcements, no selection cap, no shared component edits, orphan Clear only, no unfiltered select-all",
+      "status": "pass",
+      "notes": "verified by acceptance lens"
+    },
+    {
+      "kind": "spec",
+      "item": "Decision: Job title group is a list filter only",
+      "status": "pass",
+      "notes": "cohortAttributes onCreatePage:false"
+    },
+    {
+      "kind": "spec",
+      "item": "Constraints: personal data not logged/persisted; licence headers; tabs tests updated",
+      "status": "pass",
+      "notes": "30 headers; tabs*.test.tsx updated"
+    },
+    {
+      "kind": "story-ac",
+      "item": "AC1: admin sidebar entry opens Projects-like list with type filter, four attribute filters, pagination",
+      "status": "pass",
+      "notes": "see spec AC1"
+    },
+    {
+      "kind": "story-ac",
+      "item": "AC2: row columns, Mixed, members badge, models or No restriction; empty state New cohort",
+      "status": "pass",
+      "notes": "see spec AC2"
+    },
+    {
+      "kind": "story-ac",
+      "item": "AC16: predefined cohorts from Enrichment; no Delete; Overview text",
+      "status": "pass",
+      "notes": "see spec AC3"
+    },
+    {
+      "kind": "story-ac",
+      "item": "AC17: custom beside predefined; type filter",
+      "status": "pass",
+      "notes": "see spec AC4"
+    },
+    {
+      "kind": "story-ac",
+      "item": "AC3: create page name field and users table 25/50/100 with total",
+      "status": "pass",
+      "notes": "see spec AC5"
+    },
+    {
+      "kind": "story-ac",
+      "item": "AC4: search and filters update table and total; Clear All only while filtered",
+      "status": "pass",
+      "notes": "see spec AC6"
+    },
+    {
+      "kind": "story-ac",
+      "item": "AC5: N selected counter, ticks persist, header ticks page",
+      "status": "pass",
+      "notes": "see spec AC7"
+    },
+    {
+      "kind": "story-ac",
+      "item": "AC6: Select all N users on a ticked page with more matching users; untick -1; filter change resets",
+      "status": "partial",
+      "notes": "narrowed to attribute filter + empty search by spec AR-1; product-owner decision (CR-006)"
+    },
+    {
+      "kind": "story-ac",
+      "item": "AC7: Create shows resulting count, disabled without name/users; duplicate name error; confirmation",
+      "status": "partial",
+      "notes": "Create button has no count (CR-004)"
+    },
+    {
+      "kind": "story-ac",
+      "item": "AC7a: Creating/Failed states, limited actions, announcements not stored",
+      "status": "pass",
+      "notes": "see spec AC10"
+    },
+    {
+      "kind": "story-ac",
+      "item": "AC8: row actions View, Assign models, Delete with confirmation for custom",
+      "status": "pass",
+      "notes": "see spec AC11"
+    },
+    {
+      "kind": "story-ac",
+      "item": "AC9: Assign models popup pre-filled; empty save blocked; failed save keeps previous",
+      "status": "pass",
+      "notes": "see spec AC12"
+    },
+    {
+      "kind": "story-ac",
+      "item": "AC10: name or View opens details with three tabs",
+      "status": "pass",
+      "notes": "see spec AC13"
+    },
+    {
+      "kind": "story-ac",
+      "item": "AC11: Overview type, attributes, count, rules, worked example",
+      "status": "pass",
+      "notes": "see spec AC14"
+    },
+    {
+      "kind": "story-ac",
+      "item": "AC12: Members read-only, paged with total, searchable",
+      "status": "pass",
+      "notes": "see spec AC15"
+    },
+    {
+      "kind": "story-ac",
+      "item": "AC13: Models tab Edit, Save, Clear inline; Clear shows No restriction",
+      "status": "pass",
+      "notes": "see spec AC16"
+    },
+    {
+      "kind": "story-ac",
+      "item": "AC14: non platform admin does not see the page; direct access refused",
+      "status": "partial",
+      "notes": "maintainers also see it per spec decision vs story D4; product-owner decision (CR-008)"
+    },
+    {
+      "kind": "story-ac",
+      "item": "AC15: load error shows an error with Retry",
+      "status": "partial",
+      "notes": "filter-options failure swallowed (CR-005)"
+    },
+    {
+      "kind": "story-ac",
+      "item": "Constraint: member list and users table show personal data to platform admins only",
+      "status": "partial",
+      "notes": "maintainers also have access; same question as CR-008"
+    }
+  ],
+  "standards_review": [
+    {
+      "kind": "commit-format",
+      "status": "pass",
+      "notes": "all 13 subjects in 806af762..HEAD match git-workflow.md Commit Message Format R1 (EPMCDME-19242: <Capitalised summary>), non-zero ticket key; branch EPMCDME-19242_impl carries the key"
+    },
+    {
+      "kind": "code-quality",
+      "status": "na",
+      "notes": "guide absent: .ai-run/guides/standards/code-quality.md does not exist and no code_quality ref was passed; no standard to adjudicate"
+    },
+    {
+      "kind": "security",
+      "status": "na",
+      "notes": "guide absent: .ai-run/guides/security/security-practices.md does not exist; independent scan of changed non-test sources found no concrete issue"
+    }
+  ],
+  "final_round": {
+    "decision": "request-changes",
+    "rationale": "All four lenses and the standards audit ran; 9 blocking findings, incl. 2 decision_needed for the product owner (CR-006 Select-all narrowed vs story AC6; CR-008 maintainer access vs story D4), unmet criteria CR-004 (Create button count) and CR-005 (filter-options load error has no Retry). 26 findings total incl. 17 advisory; 0 deferred; 7 dismissed, listed in code-review-dismissed.local.md; code-quality and security standards are na (no project guide), independent security scan clean.",
+    "confidence": "low",
+    "risk_flags": [
+      "security"
+    ]
+  },
+  "change_impact": {
+    "source": "arch-review",
+    "overall": "critical",
+    "level": "critical",
+    "components": [
+      {
+        "name": "Settings navigation, routes and feature gating",
+        "level": "critical",
+        "why": "A new admin sidebar child and routes gated by the new features:cohortsEnabled flag; access to an admin area that shows personal data (admin or maintainer, backend 403 on direct access).",
+        "files": 4
+      },
+      {
+        "name": "Cohorts management pages",
+        "level": "critical",
+        "why": "New list, create and details pages that show names, emails and Enrichment attributes and build cohorts that restrict model access for groups of users.",
+        "files": 28
+      },
+      {
+        "name": "Cohorts store",
+        "level": "critical",
+        "why": "The only client of the new admin-only /v1/admin cohort and enrichment endpoints, which return personal data and write model restrictions.",
+        "files": 1
+      },
+      {
+        "name": "Route ids, page titles and settings tab constants",
+        "level": "minor",
+        "why": "Additive route ids, titles and a SettingsTab value; existing behaviour unchanged.",
+        "files": 3
+      },
+      {
+        "name": "Settings navigation tests",
+        "level": "minor",
+        "why": "The sorted admin lists asserted in tabs*.test.tsx and their featureFlags mock factories change with the new child.",
+        "files": 5
+      }
+    ],
+    "critical_hits": [
+      "Cohorts management pages",
+      "Cohorts store",
+      "Settings navigation, routes and feature gating"
+    ],
+    "fixup_critical_hits": [],
+    "unlisted_files": [
+      "src/__tests__/router.test.tsx",
+      "src/pages/settings/components/SettingsLayout.tsx",
+      "src/store/__tests__/cohorts.test.ts",
+      "src/store/appInfo.ts",
+      "src/utils/filters.ts"
+    ],
+    "outside_plan": [
+      "src/__tests__/router.test.tsx",
+      "src/pages/settings/__tests__/tabs.auditor.test.tsx",
+      "src/pages/settings/__tests__/tabs.codeminions.test.tsx",
+      "src/pages/settings/__tests__/tabs.customerConfiguration.test.tsx",
+      "src/pages/settings/__tests__/tabs.test.tsx",
+      "src/pages/settings/administration/cohortsManagement/__tests__/cohortErrorMessage.test.ts",
+      "src/pages/settings/administration/cohortsManagement/cohortErrorMessage.ts",
+      "src/pages/settings/components/SettingsLayout.tsx",
+      "src/store/appInfo.ts"
+    ],
+    "confirmed": false,
+    "effect": "raise: critical area Cohorts management pages, Cohorts store, Settings navigation, routes and feature gating touched"
+  }
+}

@@ -139,6 +139,10 @@ export interface AppInfoStoreType {
   completeOnboarding: () => Promise<void>
   getLLMModels: (projectId?: string) => Promise<ModelOption[]>
   getLLMCatalog: () => Promise<{ models: ModelOption[]; routers: LLMRouterOption[] }>
+  /** The catalog for admin pages: not limited by the admin's own cohorts. Leaves the web lists alone. */
+  fetchAdminLLMCatalog: (
+    includeAll: boolean
+  ) => Promise<{ models: ModelOption[]; routers: LLMRouterOption[] }>
   getProjectLLMModels: (projectName: string) => Promise<ModelOption[]>
   fetchProjectLLMModels: (projectName: string) => Promise<ModelOption[]>
   invalidateProjectLLMModels: (projectName?: string) => void
@@ -190,7 +194,7 @@ function extractConfigEntry(
 /** Deduplicates concurrent project model requests from several selectors on one page. */
 const projectLlmModelsInFlight = new Map<string, Promise<ModelOption[]>>()
 
-const mapLlmModel = (model: any): ModelOption => ({
+export const mapLlmModel = (model: any): ModelOption => ({
   value: model.base_name,
   deploymentName: model.deployment_name,
   label: model.label,
@@ -209,7 +213,7 @@ const mapLlmModel = (model: any): ModelOption => ({
   status: model.status ?? 'enabled',
 })
 
-const mapLlmRouter = (router: any): LLMRouterOption => ({
+export const mapLlmRouter = (router: any): LLMRouterOption => ({
   value: router.base_name,
   label: router.label,
   isDefault: router.default,
@@ -533,6 +537,20 @@ export const appInfoStore = proxy<AppInfoStoreType>({
     } catch (error) {
       console.error('Failed to fetch the LLM catalog:', error)
       return { models: [], routers: [] }
+    }
+  },
+
+  async fetchAdminLLMCatalog(includeAll) {
+    const response = await api.get('v1/llm_models', {
+      params: { include_all: includeAll, apply_cohort_limit: false },
+      skipErrorHandling: true,
+    })
+    const data = await response.json()
+    return {
+      models: data
+        .filter((model: any) => !model.is_router && model.forbidden_for_web !== true)
+        .map(mapLlmModel),
+      routers: data.filter((model: any) => model.is_router).map(mapLlmRouter),
     }
   },
 

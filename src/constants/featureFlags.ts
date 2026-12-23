@@ -38,6 +38,7 @@ export const FEATURE_FLAGS = {
   // Mirrors the backend's WORKFLOW_CONTRACT_RUNTIME_CHECKS_ENABLED: off, contracts are not checked on a run.
   WORKFLOW_CONTRACT_RUNTIME_CHECKS: 'features:workflowContractRuntimeChecks',
   COST_CENTERS: 'features:costCenters',
+  COHORTS: 'features:cohortsEnabled',
   BUDGET_SOFT_LIMIT_NOTIFICATION: 'features:budgetSoftLimitNotification',
   BUDGET_SOFT_LIMIT_EMAIL: 'features:budgetSoftLimitEmail',
   TOOL_PERMISSIONS: 'features:tool_permissions',

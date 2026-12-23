@@ -17,7 +17,22 @@ import { matchRoutes } from 'react-router'
 import { afterEach, beforeEach, describe, expect, it, onTestFinished, vi } from 'vitest'
 
 import { FEATURE_FLAGS } from '@/constants/featureFlags'
-import { WOKRFLOW_EXECUTIONS } from '@/constants/routes'
+import {
+  COHORTS_MANAGEMENT,
+  COHORTS_MANAGEMENT_CREATE,
+  COHORTS_MANAGEMENT_MEMBERS,
+  COHORTS_MANAGEMENT_MODELS,
+  COHORTS_MANAGEMENT_OVERVIEW,
+  WOKRFLOW_EXECUTIONS,
+} from '@/constants/routes'
+
+type RouteNode = { id?: string; children?: RouteNode[] }
+
+const findRouteById = <R extends RouteNode>(list: R[], id: string): R | undefined =>
+  list.reduce<R | undefined>(
+    (found, r) => found ?? (r.id === id ? r : findRouteById((r.children ?? []) as R[], id)),
+    undefined
+  )
 
 const mockAppInfoStore = vi.hoisted(() => ({
   configs: [] as any[],
@@ -95,6 +110,28 @@ describe('router', () => {
     expect(route?.path).toBe('assistants/codeminion/new')
     expect(element.type).toBe(FeatureGuard)
     expect(element.props.featureFlags).toBe(FEATURE_FLAGS.CODEMINIONS)
+  }, 120000)
+
+  it('guards every cohort route with the cohorts flag and platform-admin access', async () => {
+    const { routes } = await import('@/router')
+    const { FeatureGuard } = await import('@/components/FeatureGuard')
+    const { PlatformAdminGuard } = await import('@/components/PlatformAdminGuard')
+    const ids = [
+      COHORTS_MANAGEMENT,
+      COHORTS_MANAGEMENT_CREATE,
+      COHORTS_MANAGEMENT_OVERVIEW,
+      COHORTS_MANAGEMENT_MEMBERS,
+      COHORTS_MANAGEMENT_MODELS,
+    ]
+    ids.forEach((id) => {
+      const element = findRouteById(routes, id)?.element as {
+        type: unknown
+        props: { featureFlags: unknown; children: { type: unknown } }
+      }
+      expect(element.type).toBe(FeatureGuard)
+      expect(element.props.featureFlags).toBe(FEATURE_FLAGS.COHORTS)
+      expect(element.props.children.type).toBe(PlatformAdminGuard)
+    })
   }, 120000)
 
   it('no longer serves a CodeMinions enablement admin route: the switch lives in the project modal', async () => {

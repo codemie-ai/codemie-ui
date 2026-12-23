@@ -2,12 +2,8 @@
 // Licensed under the Apache License, Version 2.0
 
 import { FC, useCallback, useEffect, useMemo, useState } from 'react'
-import { useBlocker } from 'react-router'
 
-import Button from '@/components/Button'
-import Popup from '@/components/Popup'
 import Spinner from '@/components/Spinner'
-import { ButtonType } from '@/constants'
 import { appInfoStore } from '@/store/appInfo'
 import { projectModelSettingsStore } from '@/store/projectModelSettings'
 import { ModelOption } from '@/types/entity/configuration'
@@ -20,6 +16,7 @@ import toaster from '@/utils/toaster'
 import DefaultModelsSelector from './components/DefaultModelsSelector'
 import ModelConfigurationTable, { ModelSelectionState } from './components/ModelConfigurationTable'
 import ModelSettingsActions from './components/ModelSettingsActions'
+import NavigationGuardPopup, { useNavigationGuard } from './components/NavigationGuardPopup'
 import {
   getChecklistModels,
   getDefaultModelCandidates,
@@ -66,7 +63,6 @@ const ProjectModelsSection: FC<Props> = ({ projectName }) => {
   const [initialDraft, setInitialDraft] = useState<DraftState | null>(null)
   const [saving, setSaving] = useState(false)
   const [resetRequested, setResetRequested] = useState(false)
-  const [navigationDialogVisible, setNavigationDialogVisible] = useState(false)
 
   // CLI-only routers can be allowed, but web chat starts on the default, so it must be a web model.
   const defaultModelCandidates = useMemo(() => getDefaultModelCandidates(catalog), [catalog])
@@ -149,28 +145,7 @@ const ProjectModelsSection: FC<Props> = ({ projectName }) => {
   )
   const defaultModelError = draft ? error : undefined
 
-  const blocker = useBlocker(
-    ({ currentLocation, nextLocation }) =>
-      hasChanges &&
-      (currentLocation.pathname !== nextLocation.pathname ||
-        currentLocation.search !== nextLocation.search ||
-        currentLocation.hash !== nextLocation.hash)
-  )
-
-  useEffect(() => {
-    if (blocker.state === 'blocked') setNavigationDialogVisible(true)
-  }, [blocker.state])
-
-  useEffect(() => {
-    if (!hasChanges) return () => undefined
-
-    const handleBeforeUnload = (event: BeforeUnloadEvent) => {
-      event.preventDefault()
-    }
-
-    window.addEventListener('beforeunload', handleBeforeUnload)
-    return () => window.removeEventListener('beforeunload', handleBeforeUnload)
-  }, [hasChanges])
+  const navigationGuard = useNavigationGuard(hasChanges)
 
   const updateDraft = (patch: Partial<DraftState>) =>
     setDraft((current) => (current ? { ...current, ...patch } : current))
@@ -252,23 +227,9 @@ const ProjectModelsSection: FC<Props> = ({ projectName }) => {
     return persistDraft(draft)
   }
 
-  const cancelNavigation = () => {
-    setNavigationDialogVisible(false)
-    blocker.reset?.()
-  }
-
-  const discardChangesAndNavigate = () => {
+  const discardChanges = () => {
     setDraft(initialDraft)
     setResetRequested(false)
-    setNavigationDialogVisible(false)
-    blocker.proceed?.()
-  }
-
-  const applyChangesAndNavigate = async () => {
-    if (await saveChanges()) {
-      setNavigationDialogVisible(false)
-      blocker.proceed?.()
-    }
   }
 
   if (loadError) {
@@ -337,34 +298,13 @@ const ProjectModelsSection: FC<Props> = ({ projectName }) => {
         onSelectionChange={setModelEnabled}
       />
 
-      <Popup
-        visible={navigationDialogVisible}
-        header="Unsaved changes"
-        onHide={cancelNavigation}
-        limitWidth
-        hideClose
-        footerContent={
-          <div className="flex justify-end gap-2">
-            <Button variant={ButtonType.BASE} onClick={cancelNavigation}>
-              Cancel
-            </Button>
-            <Button variant={ButtonType.SECONDARY} onClick={discardChangesAndNavigate}>
-              Discard changes
-            </Button>
-            <Button
-              variant={ButtonType.PRIMARY}
-              onClick={applyChangesAndNavigate}
-              disabled={!defaultIsValid || saving}
-            >
-              Apply changes
-            </Button>
-          </div>
-        }
-      >
-        <p className="mb-2 text-sm text-text-quaternary">
-          You have unapplied changes to model settings. Apply them before leaving?
-        </p>
-      </Popup>
+      <NavigationGuardPopup
+        guard={navigationGuard}
+        message="You have unapplied changes to model settings. Apply them before leaving?"
+        onDiscard={discardChanges}
+        onApply={saveChanges}
+        applyDisabled={!defaultIsValid || saving}
+      />
     </div>
   )
 }

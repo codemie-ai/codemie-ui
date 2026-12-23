@@ -21,7 +21,7 @@ import { DEFAULT_PROJECT_MODEL_SETTINGS } from '@/types/entity/projectModelSetti
 import { useProjectModelCatalog } from '../useProjectModelCatalog'
 
 const { mockAppInfoStore, mockSettingsStore } = vi.hoisted(() => ({
-  mockAppInfoStore: { getLLMModels: vi.fn(), getLLMCatalog: vi.fn() },
+  mockAppInfoStore: { fetchAdminLLMCatalog: vi.fn() },
   mockSettingsStore: { fetchSettings: vi.fn() },
 }))
 
@@ -45,8 +45,7 @@ const allowListSettings = {
 describe('useProjectModelCatalog', () => {
   beforeEach(() => {
     vi.clearAllMocks()
-    mockAppInfoStore.getLLMModels.mockResolvedValue(MODELS)
-    mockAppInfoStore.getLLMCatalog.mockResolvedValue({ models: MODELS, routers: [ROUTER] })
+    mockAppInfoStore.fetchAdminLLMCatalog.mockResolvedValue({ models: MODELS, routers: [ROUTER] })
     mockSettingsStore.fetchSettings.mockResolvedValue(allowListSettings)
   })
 
@@ -57,8 +56,7 @@ describe('useProjectModelCatalog', () => {
 
     await waitFor(() => expect(result.current.data).not.toBeNull())
     const { data } = result.current
-    expect(mockAppInfoStore.getLLMModels).toHaveBeenCalled()
-    expect(mockAppInfoStore.getLLMCatalog).not.toHaveBeenCalled()
+    expect(mockAppInfoStore.fetchAdminLLMCatalog).toHaveBeenCalledWith(false)
     expect(mockSettingsStore.fetchSettings).toHaveBeenCalledWith('team')
     expect(data?.models.map((model) => model.value)).toEqual(['model-a', 'premium', 'model-b'])
     expect(data?.selection).toEqual({
@@ -76,7 +74,7 @@ describe('useProjectModelCatalog', () => {
 
     await waitFor(() => expect(result.current.data).not.toBeNull())
     const { data } = result.current
-    expect(mockAppInfoStore.getLLMCatalog).toHaveBeenCalled()
+    expect(mockAppInfoStore.fetchAdminLLMCatalog).toHaveBeenCalledWith(true)
     expect(data?.catalog.map((model) => model.value)).toEqual([
       'model-a',
       'premium',

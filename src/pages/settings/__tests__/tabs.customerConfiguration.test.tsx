@@ -19,6 +19,7 @@ vi.mock('@/utils/featureFlags', () => ({
   isBudgetManagementEnabled: () => true,
   isMcpEnabled: () => false,
   isCostCentersEnabled: () => false,
+  isCohortsEnabled: () => false,
   isTeamsEnabled: () => false,
   isMarketplaceManagementEnabled: () => false,
 }))

@@ -22,6 +22,7 @@ import { MARKETPLACE_MANAGEMENT_PATH } from '@/constants/routes'
 import { isEnterpriseEdition } from '@/utils/enterpriseEdition'
 import {
   isBudgetManagementEnabled,
+  isCohortsEnabled,
   isCostCentersEnabled,
   isMarketplaceManagementEnabled,
   isMcpEnabled,
@@ -60,9 +61,11 @@ interface AdminChildrenContext {
   isAdmin: boolean
   isAuditor: boolean
   isMaintainer: boolean
+  isPlatformAdmin: boolean
   isProjectAdmin: boolean
   isMcpFeatureEnabled: boolean
   isCostCentersFeatureEnabled: boolean
+  isCohortsFeatureEnabled: boolean
   isTeamsBotEnabled: boolean
   isMarketplaceMgmtEnabled: boolean
   isEnterprise: boolean
@@ -89,11 +92,24 @@ const buildAdministrationChildren = (ctx: AdminChildrenContext): LayoutTab[] => 
         },
       ]
     : []
+  // Personal data: platform admins only, not maintainers.
+  const cohortsTab: LayoutTab[] =
+    ctx.isCohortsFeatureEnabled && ctx.isPlatformAdmin
+      ? [
+          {
+            id: SettingsTab.COHORTS_MANAGEMENT,
+            name: 'Cohorts management',
+            title: 'Cohorts management',
+            url: '/settings/administration/cohorts',
+          },
+        ]
+      : []
   if (ctx.isAdmin) {
     return [
       ...ctx.activityEventsTab,
       customerConfigurationTab,
       ...costCentersTab,
+      ...cohortsTab,
       ctx.projectsTab,
       ...ctx.usersManagementTab,
       ...ctx.budgetsManagementTab,
@@ -152,10 +168,12 @@ export const getNavigationTabs = (
   awsSupported = false,
   isMaintainer = false,
   isProjectAdmin = false,
-  isAuditor = false
+  isAuditor = false,
+  isPlatformAdmin = false
 ): LayoutTab[] => {
   const isMcpFeatureEnabled = isMcpEnabled()
   const isCostCentersFeatureEnabled = isCostCentersEnabled()
+  const isCohortsFeatureEnabled = isCohortsEnabled()
   const isBudgetMgmtEnabled = isBudgetManagementEnabled()
   const isTeamsBotEnabled = isTeamsEnabled()
   const isMarketplaceMgmtEnabled = isMarketplaceManagementEnabled()
@@ -207,9 +225,11 @@ export const getNavigationTabs = (
     isAdmin,
     isAuditor,
     isMaintainer,
+    isPlatformAdmin,
     isProjectAdmin,
     isMcpFeatureEnabled,
     isCostCentersFeatureEnabled,
+    isCohortsFeatureEnabled,
     isTeamsBotEnabled,
     isMarketplaceMgmtEnabled,
     isEnterprise,

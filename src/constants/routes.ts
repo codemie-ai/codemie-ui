@@ -95,6 +95,12 @@ export const PROJECTS_MANAGEMENT_INTEGRATIONS = 'projects-management-integration
 export const PROJECTS_MANAGEMENT_AUDIT = 'projects-management-audit'
 export const ADMINISTRATION_USERS = 'administration-users'
 export const COST_CENTERS_MANAGEMENT_DETAIL = 'cost-centers-management-detail'
+export const COHORTS_PATH = '/settings/administration/cohorts'
+export const COHORTS_MANAGEMENT = 'cohorts-management'
+export const COHORTS_MANAGEMENT_CREATE = 'cohorts-management-create'
+export const COHORTS_MANAGEMENT_OVERVIEW = 'cohorts-management-overview'
+export const COHORTS_MANAGEMENT_MEMBERS = 'cohorts-management-members'
+export const COHORTS_MANAGEMENT_MODELS = 'cohorts-management-models'
 
 export const MARKETPLACE_MANAGEMENT_PATH = '/settings/administration/marketplace-management'
 
