@@ -50,6 +50,10 @@ import {
 } from '@/constants'
 import { useTableSelection } from '@/hooks/useTableSelection'
 import { useVueRouter } from '@/hooks/useVueRouter'
+import {
+  buildAddedMessage,
+  formatBulkAssignFailure,
+} from '@/pages/integrations/utils/bulkAssignMessages'
 import { getErrorMessage } from '@/pages/integrations/utils/getErrorMessage'
 import AddUserModal, {
   AddUserFormData,
@@ -396,6 +400,8 @@ const ProjectMembersManager: FC<ProjectMembersManagerProps> = ({
     newRole: ProjectRole
   } | null>(null)
   const [showAddUserModal, setShowAddUserModal] = useState(false)
+  // null until the roster for the open Add dialog has loaded
+  const [memberIds, setMemberIds] = useState<Set<string> | null>(null)
   const [showImportModal, setShowImportModal] = useState(false)
   const [loading, setLoading] = useState(true)
   const [pagination, setPagination] = useState({
@@ -527,22 +533,49 @@ const ProjectMembersManager: FC<ProjectMembersManagerProps> = ({
     [filters.role, filters.search, onlyServiceAccounts, project.name]
   )
 
-  const fetchAllMatchingUsers = useCallback(async () => {
+  const fetchAllUsersPages = useCallback(async (pageFilters: Record<string, any>) => {
     const pageSize = 100
-    // Filters are computed once up front so every page request — including the parallel
-    // ones below — uses the exact same snapshot, regardless of fetch order or timing.
-    const filters = getBaseUserFilters()
-    const firstPage = await userStore.getUsers({ page: 0, perPage: pageSize, filters })
+    const firstPage = await userStore.getUsers({
+      page: 0,
+      perPage: pageSize,
+      filters: pageFilters,
+    })
     const totalPages = Math.ceil(firstPage.pagination.total / pageSize)
 
-    const restPages = await Promise.all(
-      Array.from({ length: Math.max(0, totalPages - 1) }, (_, index) =>
-        userStore.getUsers({ page: index + 1, perPage: pageSize, filters })
-      )
-    )
+    const pages = [firstPage]
+    // Sequential on purpose: a failing page stops the loop instead of firing the remaining requests
+    for (let page = 1; page < totalPages; page += 1) {
+      // biome-ignore lint/performance/noAwaitInLoops: sequential on purpose
+      pages.push(await userStore.getUsers({ page, perPage: pageSize, filters: pageFilters }))
+    }
 
-    return [firstPage, ...restPages].flatMap((result) => result.data)
-  }, [getBaseUserFilters])
+    return pages.flatMap((result) => result.data)
+  }, [])
+
+  // Filters are computed once up front so every page request uses the exact same snapshot.
+  const fetchAllMatchingUsers = useCallback(
+    () => fetchAllUsersPages(getBaseUserFilters()),
+    [fetchAllUsersPages, getBaseUserFilters]
+  )
+
+  useEffect(() => {
+    let cancelled = false
+    if (showAddUserModal) {
+      fetchAllUsersPages({ projects: [project.name] })
+        .then((users) => {
+          if (!cancelled) setMemberIds(new Set(users.map((user) => user.id)))
+        })
+        .catch((error) => {
+          console.error('Failed to load project members:', error)
+          if (!cancelled) toaster.error('Failed to load project members')
+        })
+    } else {
+      setMemberIds(null)
+    }
+    return () => {
+      cancelled = true
+    }
+  }, [showAddUserModal, project.name, fetchAllUsersPages])
 
   // Each predicate runs only when its own filter is active: matchesBudgetUsage rejects members
   // without usage data, which must not hide them while only the category is narrowed.
@@ -816,20 +849,23 @@ const ProjectMembersManager: FC<ProjectMembersManagerProps> = ({
 
   const handleAddUserSubmit = useCallback(
     async (data: AddUserFormData) => {
-      const userId = Array.isArray(data.userIdentifier)
-        ? data.userIdentifier[0]
-        : data.userIdentifier
-
+      let response
       try {
-        await userStore.assignUserToProject(project.name, userId, data.role)
-        toaster.info('User added to project')
-        setShowAddUserModal(false)
+        response = await userStore.assignUsersToProjectBulk(data.userIds, project.name, data.role)
+      } catch (error: any) {
+        console.error('Failed to add users:', error)
+        toaster.error(formatBulkAssignFailure(error?.parsedError, data.labelById))
+        throw error
+      }
+
+      toaster.info(buildAddedMessage(response?.results))
+      setShowAddUserModal(false)
+      try {
         await reloadUsers()
         await onMembersChanged?.()
         await refreshBudgetData()
       } catch (error: any) {
-        console.error('Failed to add user:', error)
-        toaster.error(getErrorMessage(error, 'Failed to add user to project'))
+        console.error('Failed to refresh after adding users:', error)
       }
     },
     [project.name, reloadUsers, onMembersChanged, refreshBudgetData]
@@ -1288,6 +1324,7 @@ const ProjectMembersManager: FC<ProjectMembersManagerProps> = ({
 
       <AddUserModal
         visible={showAddUserModal}
+        memberIds={memberIds}
         onHide={() => setShowAddUserModal(false)}
         onSubmit={handleAddUserSubmit}
       />

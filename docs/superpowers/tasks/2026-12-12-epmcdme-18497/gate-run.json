@@ -1,0 +1,95 @@
+{
+  "schema": 1,
+  "branch": "EPMCDME-18497_bulk-add-project-users",
+  "head": "8c8f150c05f59c7ae12b713ad2782a52fb38fa89",
+  "runner": "npm",
+  "started_at": "2026-12-12T15:11:37Z",
+  "completed_at": "2026-12-12T18:43:21.407Z",
+  "status": "BLOCKED",
+  "drift_detected": false,
+  "gates": [
+    {
+      "id": "lint",
+      "source": "guide",
+      "status": "PASS",
+      "duration_ms": 74448,
+      "command": "npm run lint",
+      "exit_code": 0
+    },
+    {
+      "id": "typecheck",
+      "source": "guide",
+      "status": "PASS",
+      "duration_ms": 42540,
+      "command": "npm run typecheck",
+      "exit_code": 0
+    },
+    {
+      "id": "unit-tests",
+      "source": "guide",
+      "status": "FAIL",
+      "duration_ms": 951205,
+      "command": "npm run test:unit:slnt",
+      "exit_code": 1,
+      "notes": "Test Files  2 failed | 1161 passed (1163); Tests 17 failed | 12937 passed | 1 skipped. Failing: keycloak-theme literals.test.ts (16) and stylesheets main.test.ts (1); outside the bulk-add change area"
+    },
+    {
+      "id": "integration-tests",
+      "source": "guide",
+      "status": "PASS",
+      "duration_ms": 405457,
+      "command": "npm run test:integration:slnt",
+      "exit_code": 0,
+      "notes": "Test Files  95 passed (95); Tests 1291 passed | 1 skipped"
+    },
+    {
+      "id": "secrets",
+      "source": "guide",
+      "status": "PASS",
+      "duration_ms": 31580,
+      "command": "npm run secrets:check",
+      "exit_code": 0,
+      "notes": "gitleaks: no leaks found"
+    },
+    {
+      "id": "license",
+      "source": "guide",
+      "status": "FAIL",
+      "duration_ms": 5465,
+      "command": "npm run license-check",
+      "exit_code": 1,
+      "notes": "Exited 1 on @adobe/css-tools@4.5.0 licensed MIT, which is on the allow list; likely Windows shell quoting of the --onlyAllow arg, not a real violation"
+    },
+    {
+      "id": "sonar",
+      "source": "guide",
+      "status": "SKIPPED",
+      "duration_ms": 0,
+      "command": "npm run sonar-local",
+      "exit_code": null,
+      "notes": "SONAR_TOKEN unset in shell; .env.local not inspected (secret guard)"
+    },
+    {
+      "id": "license-headers",
+      "source": "hook",
+      "status": "PASS",
+      "duration_ms": 2637,
+      "command": "npm run license-headers:check",
+      "exit_code": 0,
+      "notes": "Checked 3225 files, 0 missing license headers"
+    },
+    {
+      "id": "test-harness",
+      "source": "guide",
+      "status": "N/A",
+      "duration_ms": 0,
+      "command": "npm run test-harness",
+      "exit_code": null,
+      "notes": "Excluded by user constraint; user runs it"
+    }
+  ],
+  "failures": {
+    "unit-tests": "//\r\n// Unless required by applicable law or agreed to in writing, software\r\n// distributed under the License is distributed on an \\\"AS IS\\\" BASIS,\r\n// WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.\r\n// See the License for the specific language governing permissions and\r\n// limitations under the License.\r\nimport faviconIco from '@/assets/images/favicons/favicon.ico'\r\nimport faviconSvg from '@/assets/images/favicons/favicon.svg'\r\n\r\n\r\nexport const VENDOR_DEFAULT_THEME_NAME = 'codemie'\r\nexport const VENDOR_DEFAULT_PRODUCT_NAME = 'CodeMie'\r\nexport const VENDOR_DEFAULT_TAB_TITLE = 'EPAM AI/Run CodeMie'\r\nexport const VENDOR_DEFAULT_FAVICON = faviconIco\r\nexport const VENDOR_DEFAULT_FAVICON_SVG = faviconSvg\r\n\"\n\n ❯ src/authentication/keycloak-theme/login/__tests__/literals.test.ts:61:22\n     59|       text = text.split(ALLOWED_THEME_ID.literal).join('')\n     60|     }\n     61|     expect(text).not.toMatch(VENDOR)\n       |                      ^\n     62|   })\n     63| })\n\n⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[16/34]⎯\n\n FAIL  |unit| src/assets/stylesheets/__tests__/main.test.ts > main.scss body font > reads --font-family-body with GeistMono as the fallback\n FAIL  |unit| src/assets/stylesheets/__tests__/main.test.ts > main.scss body font > reads --font-family-body with GeistMono as the fallback\nAssertionError: expected null not to be null\n ❯ src/assets/stylesheets/__tests__/main.test.ts:73:26\n     71|       /\\n\\/\\/ Generic styles to override default HTML\\nbody\\s*{[^}]*}/s\n     72|     )\n     73|     expect(bodyRule).not.toBeNull()\n       |                          ^\n     74|     expect(bodyRule?.[0]).toContain('font-family: var(--font-family-bo…\n     75|   })\n\n⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[17/34]⎯\n\n\n Test Files  2 failed | 1161 passed (1163)\n      Tests  17 failed | 12937 passed | 1 skipped (12955)\n   Start at  15:14:06\n   Duration  944.37s (environment 35%, import 25%, tests 21%, setup 13%, transform 5%, worker 1%)\n\nEnvironment  |unit| jsdom was created 1163 times · 894.22s total, 35% of tracked time\n             create it once per worker with pool: 'vmThreads' (keeps per-file isolation) or isolate: false (shares it across files)\n             learn more: https://vitest.dev/guide/improving-performance#test-environments\n\n",
+    "license": "\n> ai-assistant@0.0.0 license-check\n> npx license-checker --summary --onlyAllow 'MIT;Apache-2.0;ISC;BSD-2-Clause;BSD-3-Clause;0BSD;CC0-1.0;Unlicense;BlueOak-1.0.0;Python-2.0;CC-BY-4.0;Apache*;(MIT OR CC0-1.0);MulanPSL-2.0;MPL-2.0;LGPL-3.0-only;UNLICENSED'\n\nPackage \"@adobe/css-tools@4.5.0\" is licensed under \"MIT\" which is not permitted by the --onlyAllow flag. Exiting.\n"
+  }
+}

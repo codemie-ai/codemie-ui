@@ -13,131 +13,118 @@
 // limitations under the License.
 //
 
-import { FC, useCallback, useRef, useState } from 'react'
-import { useForm } from 'react-hook-form'
+import { yupResolver } from '@hookform/resolvers/yup'
+import { FC, useCallback, useMemo, useRef } from 'react'
+import { Controller, useForm } from 'react-hook-form'
+import * as yup from 'yup'
 
 import MultiSelect from '@/components/form/MultiSelect'
 import Select from '@/components/form/Select'
 import Popup from '@/components/Popup'
-import { useDebouncedApply } from '@/hooks/useDebounceApply'
+import { useUserChipSearch } from '@/hooks/useUserChipSearch'
 import { userStore } from '@/store/user'
 import { ProjectRole } from '@/types/entity/project'
-import toaster from '@/utils/toaster'
 
 interface AddUserModalProps {
   visible: boolean
   onHide: () => void
+  // null while the project roster is still loading: the picker stays locked until it arrives.
+  memberIds: Set<string> | null
   onSubmit: (data: AddUserFormData) => Promise<void>
 }
 
 export interface AddUserFormData {
-  userIdentifier: string
+  userIds: string[]
   role: string
+  labelById: Record<string, string>
 }
 
-const MIN_SEARCH_LENGTH = 1
-const SEARCH_RESULTS_LIMIT = 10
-const SEARCH_DEBOUNCE_MS = 500
+const schema = yup.object({
+  userIds: yup.array().of(yup.string().required()).min(1, 'Select at least one user').required(),
+  role: yup.string().oneOf(Object.values(ProjectRole)).required('Role is required'),
+})
 
-const ERROR_MESSAGES = {
-  SELECT_USER: 'Please select a user',
-  ADD_USER_FAILED: 'Failed to add user',
-}
+type AddUserFormValues = yup.InferType<typeof schema>
+
+const DEFAULT_VALUES: AddUserFormValues = { userIds: [], role: ProjectRole.USER }
+const NO_MEMBERS = new Set<string>()
+
+const searchUsers = (query: string, perPage: number, page: number) =>
+  userStore.searchUsers(query, perPage, page)
 
 const ROLE_OPTIONS = [
   { label: 'User', value: ProjectRole.USER },
   { label: 'Project Admin', value: ProjectRole.ADMINISTRATOR },
 ]
 
-const AddUserModal: FC<AddUserModalProps> = ({ visible, onHide, onSubmit }) => {
+// The global `.p-multiselect` rule fixes the field at 34px and its label truncates, which clips every
+// chip after the first line. Let the field grow with its chips and scroll once they get tall.
+const CHIP_FIELD_CLASS_NAME = [
+  '[&_.p-multiselect]:!h-auto',
+  '[&_.p-multiselect-label-container]:!max-h-40',
+  '[&_.p-multiselect-label-container]:!overflow-y-auto',
+  '[&_.p-multiselect-label]:!overflow-visible',
+  '[&_.p-multiselect-label]:!whitespace-normal',
+  '[&_.p-multiselect-label]:!py-1.5',
+].join(' ')
+
+// Plain function, not a component: MultiSelect calls it as selectedItemTemplate.
+const renderChipLabel = (label: string) => <span>{label}</span>
+
+const AddUserModal: FC<AddUserModalProps> = ({ visible, onHide, memberIds, onSubmit }) => {
+  const inFlightRef = useRef(false)
+  const membersLoading = memberIds === null
+
   const {
+    control,
     handleSubmit,
-    reset,
-    formState: { isSubmitting },
-  } = useForm()
+    watch,
+    reset: resetForm,
+    formState: { isValid, isSubmitting },
+  } = useForm<AddUserFormValues>({
+    mode: 'onChange',
+    defaultValues: DEFAULT_VALUES,
+    resolver: yupResolver(schema),
+  })
+  const selectedIds = watch('userIds')
 
-  const [userIdError, setUserIdError] = useState('')
-  const [userOptions, setUserOptions] = useState<Array<{ label: string; value: string }>>([])
-  const [isLoadingUsers, setIsLoadingUsers] = useState(false)
-  const [selectedUserId, setSelectedUserId] = useState('')
-  const [role, setRole] = useState<string>(ProjectRole.USER)
-  const [userQuery, setUserQuery] = useState('')
+  const { options, loading, hint, onFilter, rememberSelected, labelFor, reset } = useUserChipSearch(
+    { search: searchUsers, excludeIds: memberIds ?? NO_MEMBERS }
+  )
 
-  // Guards against a slow earlier request overwriting a newer one's results.
-  // The debounce timer itself is owned by useDebouncedApply.
-  const requestIdRef = useRef(0)
+  const pickerOptions = useMemo(() => options.map((o) => ({ ...o })), [options])
 
   const resetFormState = useCallback(() => {
-    requestIdRef.current += 1
-    setIsLoadingUsers(false)
+    resetForm(DEFAULT_VALUES)
     reset()
-    setSelectedUserId('')
-    setUserOptions([])
-    setUserIdError('')
-    setRole(ProjectRole.USER)
-    setUserQuery('')
-  }, [reset])
+  }, [resetForm, reset])
 
-  const runSearch = useCallback(async (query: string) => {
-    requestIdRef.current += 1
-    const requestId = requestIdRef.current
-    setIsLoadingUsers(true)
+  const renderSelectedItem = useMemo(
+    () => (id: string) => renderChipLabel(labelFor(id) ?? id),
+    [labelFor, selectedIds]
+  )
+
+  const submit = async ({ userIds, role }: AddUserFormValues) => {
+    if (inFlightRef.current) return
+    inFlightRef.current = true
+
+    const labelById: Record<string, string> = {}
+    userIds.forEach((id) => {
+      const label = labelFor(id)
+      if (label) labelById[id] = label
+    })
+
     try {
-      const users = await userStore.searchUsers(query, SEARCH_RESULTS_LIMIT)
-      if (requestId !== requestIdRef.current) return
-      setUserOptions(users.map((u) => ({ label: `${u.name} (${u.email})`, value: u.id })))
-    } catch (error: any) {
-      if (requestId !== requestIdRef.current) return
-      console.error('Failed to search users:', error)
-      toaster.error(error?.parsedError?.message || error?.message || 'Failed to search users')
-      setUserOptions([])
+      await onSubmit({ userIds, role, labelById })
+      resetFormState()
+    } catch {
+      // Parent already showed the error; keep selection and role for retry.
     } finally {
-      if (requestId === requestIdRef.current) setIsLoadingUsers(false)
+      inFlightRef.current = false
     }
-  }, [])
-
-  const handleUserSearch = useCallback((query: string) => {
-    setSelectedUserId('')
-    setUserIdError('')
-    setUserQuery(query)
-
-    // Too short to search: drop the panel and invalidate any in-flight request
-    // straight away rather than waiting out the debounce window.
-    if (query.length < MIN_SEARCH_LENGTH) {
-      requestIdRef.current += 1
-      setIsLoadingUsers(false)
-      setUserOptions([])
-    }
-  }, [])
-
-  const applyUserSearch = useCallback(() => {
-    if (userQuery.length < MIN_SEARCH_LENGTH) return
-    runSearch(userQuery)
-  }, [userQuery, runSearch])
-
-  useDebouncedApply(userQuery, SEARCH_DEBOUNCE_MS, applyUserSearch)
-
-  const handleUserChange = useCallback((value: string | string[] | null) => {
-    if (!value) {
-      setSelectedUserId('')
-      setUserIdError('')
-      return
-    }
-
-    const userId = Array.isArray(value) ? value[0] : value
-    setSelectedUserId(userId || '')
-    setUserIdError('')
-  }, [])
-
-  const handleFormSubmit = async () => {
-    if (!selectedUserId) {
-      setUserIdError(ERROR_MESSAGES.SELECT_USER)
-      return
-    }
-
-    await onSubmit({ userIdentifier: selectedUserId, role })
-    resetFormState()
   }
+
+  const handleFormSubmit = handleSubmit(submit)
 
   const handleModalHide = () => {
     resetFormState()
@@ -148,44 +135,78 @@ const AddUserModal: FC<AddUserModalProps> = ({ visible, onHide, onSubmit }) => {
     <Popup
       visible={visible}
       onHide={handleModalHide}
-      header="Add User to Project"
-      onSubmit={handleSubmit(handleFormSubmit)}
-      submitText="Add"
-      submitDisabled={isSubmitting || !selectedUserId}
+      header="Add Users to Project"
+      onSubmit={handleFormSubmit}
+      submitText="Save"
+      submitDisabled={!isValid || membersLoading}
+      busy={isSubmitting}
       cancelText="Cancel"
       limitWidth
       withBorderBottom={false}
       overlayClassName="z-60"
     >
-      <form onSubmit={handleSubmit(handleFormSubmit)} className="space-y-4">
+      <form
+        onSubmit={(e) => {
+          e.preventDefault()
+          handleFormSubmit()
+        }}
+        className="space-y-4"
+      >
         <p className="font-ui-mono text-sm font-normal leading-[21px] text-text-quaternary mb-4">
-          Invite a teammate to this project.
+          Invite teammates to this project.
         </p>
 
-        <MultiSelect
-          id="userIdentifier"
-          name="userIdentifier"
-          value={selectedUserId}
-          onChange={(e) => handleUserChange(e.target.value)}
-          options={userOptions}
-          label="User"
-          placeholder="Click to search..."
-          filterPlaceholder="Search for user"
-          onFilter={handleUserSearch}
-          singleValue={true}
-          loading={isLoadingUsers}
-          error={userIdError}
-          size="medium"
+        <Controller
+          name="userIds"
+          control={control}
+          render={({ field }) => (
+            <MultiSelect
+              id="userIds"
+              name="userIds"
+              display="chip"
+              className={CHIP_FIELD_CLASS_NAME}
+              value={field.value}
+              onChange={(e) => {
+                const ids: string[] = e.value ?? []
+                // Must run before the next search replaces the raw results.
+                rememberSelected(ids)
+                field.onChange(ids)
+              }}
+              options={pickerOptions}
+              optionLabel="label"
+              optionValue="value"
+              label="Users"
+              placeholder={
+                membersLoading ? 'Loading project members...' : 'Search users by name or email'
+              }
+              filterPlaceholder="Search for user"
+              onFilter={onFilter}
+              serverSideFilter
+              emptyFilterMessage={hint ? 'Refine your search' : 'Type to search users'}
+              selectedItemTemplate={renderSelectedItem}
+              loading={loading}
+              disabled={membersLoading || isSubmitting}
+              size="medium"
+              fullWidth
+            />
+          )}
         />
 
         <div className="!mt-6">
-          <Select
-            id="role"
+          <Controller
             name="role"
-            value={role}
-            onChange={(e) => setRole(e.value)}
-            options={ROLE_OPTIONS}
-            label="Role"
+            control={control}
+            render={({ field }) => (
+              <Select
+                id="role"
+                name="role"
+                value={field.value}
+                onChange={(e) => field.onChange(e.value)}
+                options={ROLE_OPTIONS}
+                label="Role"
+                disabled={isSubmitting}
+              />
+            )}
           />
           <p className="font-ui-mono text-xs font-normal leading-none text-text-tertiary mt-2">
             Project Admin allows managing project settings & team access.

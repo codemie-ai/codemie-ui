@@ -15,6 +15,8 @@
 
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
+import { ProjectRole } from '@/types/entity/project'
+
 const mockGet = vi.fn()
 const mockPost = vi.fn()
 const mockPut = vi.fn()
@@ -671,11 +673,12 @@ describe('userStore', () => {
       const { userStore } = await import('@/store/user')
       mockGet.mockResolvedValue({ json: async () => ({ data: [] }) })
 
-      await userStore.searchUsers('ali', 10)
+      await userStore.searchUsers('ali', 10, 2)
 
       const params = new URLSearchParams((mockGet.mock.calls[0][0] as string).split('?')[1])
       expect(params.get('search')).toBe('ali')
       expect(params.get('per_page')).toBe('10')
+      expect(params.get('page')).toBe('2')
       expect(JSON.parse(params.get('filters') ?? '{}')).toEqual({ is_active: true })
     })
   })
@@ -719,6 +722,66 @@ describe('userStore', () => {
       mockGet.mockRejectedValue(new Error('down'))
 
       await expect(userStore.loadHostedApplicationsUsers('mine')).resolves.toEqual([])
+    })
+  })
+
+  describe('assignUsersToProjectBulk', () => {
+    const responseBody = { results: [{ user_id: 'u1', action: 'assigned' }] }
+
+    beforeEach(() => {
+      mockPost.mockResolvedValue({ json: () => Promise.resolve(responseBody) })
+    })
+
+    it('posts the users to the assignments endpoint and returns the response body', async () => {
+      const { userStore } = await import('@/store/user')
+
+      const result = await userStore.assignUsersToProjectBulk(
+        ['u1', 'u2'],
+        'my project',
+        ProjectRole.ADMINISTRATOR
+      )
+
+      expect(mockPost).toHaveBeenCalledWith(
+        'v1/projects/my%20project/assignments',
+        {
+          users: [
+            { user_id: 'u1', is_project_admin: true },
+            { user_id: 'u2', is_project_admin: true },
+          ],
+        },
+        { skipErrorHandling: true }
+      )
+      expect(result).toEqual(responseBody)
+    })
+
+    it('omits set_as_default unless the flag is set', async () => {
+      const { userStore } = await import('@/store/user')
+
+      await userStore.assignUsersToProjectBulk(['u1'], 'proj', 'user')
+      await userStore.assignUsersToProjectBulk(['u1'], 'proj', 'user', false)
+
+      expect(mockPost.mock.calls[0][1]).not.toHaveProperty('set_as_default')
+      expect(mockPost.mock.calls[0][1].users[0].is_project_admin).toBe(false)
+      expect(mockPost.mock.calls[1][1]).not.toHaveProperty('set_as_default')
+    })
+
+    it('sends set_as_default when the flag is set', async () => {
+      const { userStore } = await import('@/store/user')
+
+      await userStore.assignUsersToProjectBulk(['u1'], 'proj', 'user', true)
+
+      expect(mockPost.mock.calls[0][1]).toMatchObject({ set_as_default: true })
+    })
+
+    it('rethrows request errors without showing a toast', async () => {
+      const { userStore } = await import('@/store/user')
+      const toaster = (await import('@/utils/toaster')).default
+      mockPost.mockRejectedValue(new Error('boom'))
+
+      const request = userStore.assignUsersToProjectBulk(['u1'], 'proj', 'user')
+
+      await expect(request).rejects.toThrow('boom')
+      expect(toaster.error).not.toHaveBeenCalled()
     })
   })
 

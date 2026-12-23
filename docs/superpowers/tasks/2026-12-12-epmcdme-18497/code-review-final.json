@@ -1,0 +1,90 @@
+{
+  "decision": "request-changes",
+  "rationale": "All four lenses and standards ran; 2 blocking findings (silent 5000-user cap in shared paging helper; post-success refresh errors reported as add failure), 4 advisory, 0 deferred, 3 dismissed as noise (toast HTML already sanitized, spec-intended wording/tuning).",
+  "confidence": "high",
+  "risk_flags": [],
+  "business_review": [
+    { "kind": "story-ac", "item": "AC1-AC6, AC8-AC13", "status": "pass", "notes": "Met per acceptance lens." },
+    { "kind": "story-ac", "item": "AC7: failure keeps dialog open and selection; one message naming affected users", "status": "partial", "notes": "Post-success refresh errors also hit the failure path (CR-002)." },
+    { "kind": "spec", "item": "Paging loop extracted; fetchAllMatchingUsers behavior unchanged", "status": "partial", "notes": "maxPages=50 cap changes behavior (CR-001)." }
+  ],
+  "standards_review": [
+    { "kind": "commit-format", "status": "pass", "notes": "8 subjects in range all match 'EPMCDME-<n>: <Capitalised summary>' with non-zero ticket number" },
+    { "kind": "code-quality", "status": "na", "notes": "guide .ai-run/guides/standards/code-quality.md absent from repo and no ref passed; absent standard, not a gap" },
+    { "kind": "security", "status": "pass", "notes": "guide .ai-run/guides/security/security-practices.md absent; checked changed source files against development/security-patterns.md sinks and found none" }
+  ],
+  "findings": [
+    {
+      "id": "CR-001",
+      "kind": "code",
+      "severity": "major",
+      "triage": "patch",
+      "file": "src/pages/settings/administration/projectsManagement/ProjectMembersManager.tsx",
+      "line": 497,
+      "title": "Paging helper silently caps at 5000 users",
+      "problem": "fetchAllUsersPages adds maxPages = 50 and Math.min on totalPages. fetchAllMatchingUsers shares it, so select-all-matching bulk actions and exports now cover only the first 5000 users; the spec required that behavior stay unchanged. The member-id loader is truncated the same way.",
+      "impact": "With more than 5000 matching users, bulk actions silently skip the rest with no signal; very large projects also show members as selectable.",
+      "recommendation": "Remove the cap so fetchAllMatchingUsers behaves as before the extraction, or throw/signal when it is hit."
+    },
+    {
+      "id": "CR-002",
+      "kind": "code",
+      "severity": "major",
+      "triage": "patch",
+      "file": "src/pages/settings/administration/projectsManagement/ProjectMembersManager.tsx",
+      "line": 798,
+      "title": "Refresh errors reported as add failure",
+      "problem": "In handleAddUserSubmit the catch also wraps reloadUsers, onMembersChanged and refreshBudgetData, which run after the bulk assign succeeded and the success toast and modal close. If one throws, the user sees 'Failed to add users' and the error is rethrown, so the modal keeps a stale selection.",
+      "impact": "Users were actually added but the UI reports failure and invites a retry (AC7 partial).",
+      "recommendation": "Keep only assignUsersToProjectBulk inside the failure try/catch; handle refresh errors separately without rethrowing."
+    },
+    {
+      "id": "CR-003",
+      "kind": "code",
+      "severity": "minor",
+      "triage": "advisory",
+      "file": "src/pages/integrations/utils/bulkAssignMessages.ts",
+      "line": 56,
+      "title": "Failure formatter assumes well-formed entries",
+      "problem": "formatBulkAssignFailure dereferences f.label and f.user_id on every failures entry; a null or malformed entry throws inside the catch handler.",
+      "impact": "Narrow trigger: only a malformed backend payload; the error toast would then not show. Reachability unconfirmed.",
+      "recommendation": "Filter falsy entries before mapping."
+    },
+    {
+      "id": "CR-004",
+      "kind": "code",
+      "severity": "minor",
+      "triage": "advisory",
+      "file": "src/pages/settings/administration/components/AddUserModal.tsx",
+      "title": "Double submit before isSubmitting re-renders",
+      "problem": "handleFormSubmit relies on isSubmitting state; two submits in the same tick (Enter plus click) could both pass the guard.",
+      "impact": "Narrow trigger (same-tick double submit); duplicate idempotent bulk call and toast. Reachability unconfirmed.",
+      "recommendation": "Guard with a useRef in-flight flag at the top of handleFormSubmit."
+    },
+    {
+      "id": "CR-005",
+      "kind": "code",
+      "severity": "minor",
+      "triage": "advisory",
+      "file": "src/pages/settings/administration/projectsManagement/ProjectMembersManager.tsx",
+      "line": 520,
+      "title": "Member-id load race or failure unflagged",
+      "problem": "The member-id effect only console.errors on failure and members are not excluded until it resolves.",
+      "impact": "Spec accepts degraded exclusion on failure; trigger is a failed or slow fetch, and the backend handles already-assigned users as updates.",
+      "recommendation": "Optionally toast on failure or defer search until members load."
+    },
+    {
+      "id": "CR-006",
+      "kind": "code",
+      "severity": "minor",
+      "triage": "advisory",
+      "file": "src/store/user.ts",
+      "line": 712,
+      "title": "No tests for new store action and submit wiring",
+      "problem": "assignUsersToProjectBulk (URL, role to is_project_admin mapping) and ProjectMembersManager handleAddUserSubmit and member-id effect have no tests; AddUserModal tests mock onSubmit.",
+      "impact": "No behavior defect today; a future regression in payload mapping or rethrow would go unnoticed.",
+      "recommendation": "Add a store test for the payload and a manager test for submit success and failure when tests are requested."
+    }
+  ],
+  "deferred": []
+}

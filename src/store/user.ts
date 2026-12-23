@@ -16,6 +16,7 @@
 import { proxy } from 'valtio'
 
 import { FEATURE_FLAGS } from '@/constants'
+import type { BulkAssignmentResponse } from '@/pages/integrations/utils/bulkAssignMessages'
 import type { AnalyticsQueryParams } from '@/types/analytics'
 import { BudgetAssignment } from '@/types/entity/budget'
 import type { HostedScope } from '@/types/entity/hostedApplication'
@@ -64,8 +65,7 @@ interface UserStoreType {
   ) => Promise<Array<{ label: string; value: string }>>
   loadWorkflowsUsers: (params?: { scope?: string }) => Promise<User[]>
   loadProjectSettingsUsers: () => Promise<User[]>
-  searchUsers: (query: string, perPage?: number) => Promise<UserListItem[]>
-  assignUserToProject: (projectName: string, userId: string, role: string) => Promise<void>
+  searchUsers: (query: string, perPage?: number, page?: number) => Promise<UserListItem[]>
   updateUserProjectRole: (projectName: string, userId: string, role: string) => Promise<void>
   unassignUserFromProject: (projectName: string, userId: string) => Promise<void>
   getCurrentUser: () => Promise<User>
@@ -120,6 +120,12 @@ interface UserStoreType {
     role: string,
     setAsDefault?: boolean
   ) => Promise<void>
+  assignUsersToProjectBulk: (
+    userIds: string[],
+    projectName: string,
+    role: string,
+    setAsDefault?: boolean
+  ) => Promise<BulkAssignmentResponse>
   bulkUnassignFromProject: (userIds: string[], projectName: string) => Promise<void>
   bulkSetBudgets: (userIds: string[], assignments: BudgetAssignment[]) => Promise<void>
   resetUserBudget: (userId: string, categories?: string[], silent?: boolean) => Promise<void>
@@ -284,9 +290,10 @@ export const userStore = proxy<UserStoreType>({
       })
   },
 
-  async searchUsers(query: string, perPage = 10) {
+  async searchUsers(query: string, perPage = 10, page = 0) {
     const params = new URLSearchParams()
     params.append('search', query)
+    params.append('page', String(page))
     params.append('per_page', String(perPage))
     params.append('filters', JSON.stringify({ is_active: true }))
 
@@ -299,25 +306,6 @@ export const userStore = proxy<UserStoreType>({
       })
       .catch((error) => {
         console.error('Failed to search users:', error)
-        throw error
-      })
-  },
-
-  async assignUserToProject(projectName: string, userId: string, role: string) {
-    const isProjectAdmin = role === ProjectRole.ADMINISTRATOR
-
-    return api
-      .post(
-        `v1/projects/${encodeURIComponent(projectName)}/assignment`,
-        {
-          user_id: userId,
-          is_project_admin: isProjectAdmin,
-        },
-        { skipErrorHandling: true }
-      )
-      .then((response) => response.json())
-      .catch((error) => {
-        console.error('Failed to assign user to project:', error)
         throw error
       })
   },
@@ -650,20 +638,8 @@ export const userStore = proxy<UserStoreType>({
   },
 
   async bulkUpdateUsersProjectRole(userIds, projectName, role) {
-    const isProjectAdmin = role === ProjectRole.ADMINISTRATOR
-
     try {
-      const users = userIds.map((userId) => ({
-        user_id: userId,
-        is_project_admin: isProjectAdmin,
-      }))
-
-      const response = await api.post(
-        `v1/projects/${encodeURIComponent(projectName)}/assignments`,
-        { users },
-        { skipErrorHandling: true }
-      )
-      await response.json()
+      await userStore.assignUsersToProjectBulk(userIds, projectName, role)
       toaster.info(`Updated role for ${userIds.length} user(s) successfully`)
     } catch (error: any) {
       toaster.error(error?.parsedError?.message || 'Failed to update user roles')
@@ -672,21 +648,8 @@ export const userStore = proxy<UserStoreType>({
   },
 
   async bulkAssignToProject(userIds, projectName, role, setAsDefault = false) {
-    const isProjectAdmin = role === ProjectRole.ADMINISTRATOR
-
     try {
-      const users = userIds.map((userId) => ({
-        user_id: userId,
-        is_project_admin: isProjectAdmin,
-      }))
-
-      const response = await api.post(
-        `v1/projects/${encodeURIComponent(projectName)}/assignments`,
-        // Send the flag only when set; omit the key entirely otherwise
-        { users, ...(setAsDefault && { set_as_default: true }) },
-        { skipErrorHandling: true }
-      )
-      await response.json()
+      await userStore.assignUsersToProjectBulk(userIds, projectName, role, setAsDefault)
       toaster.info(
         setAsDefault
           ? `Assigned ${userIds.length} user(s) to project and set as default`
@@ -703,6 +666,21 @@ export const userStore = proxy<UserStoreType>({
       )
       throw error
     }
+  },
+
+  async assignUsersToProjectBulk(userIds, projectName, role, setAsDefault = false) {
+    const users = userIds.map((userId) => ({
+      user_id: userId,
+      is_project_admin: role === ProjectRole.ADMINISTRATOR,
+    }))
+
+    const response = await api.post(
+      `v1/projects/${encodeURIComponent(projectName)}/assignments`,
+      // Send the flag only when set; omit the key entirely otherwise
+      { users, ...(setAsDefault && { set_as_default: true }) },
+      { skipErrorHandling: true }
+    )
+    return response.json()
   },
 
   async bulkUnassignFromProject(userIds, projectName) {

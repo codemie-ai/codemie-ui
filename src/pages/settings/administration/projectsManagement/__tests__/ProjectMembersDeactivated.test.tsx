@@ -119,6 +119,29 @@ describe('ProjectMembersManager — deactivated members', () => {
     expectNoActiveFilter()
   })
 
+  it('stops requesting further pages after one page fails', async () => {
+    setup(350)
+    vi.spyOn(console, 'error').mockImplementation(() => {})
+    getUsers.mockImplementation(async ({ page, perPage }: { page: number; perPage: number }) => {
+      if (page === 1) throw new Error('page 1 failed')
+      return {
+        data: [buildUser('u1', 'Alice')],
+        pagination: { page, per_page: perPage, total: 350 },
+      }
+    })
+    vi.mocked(useVueRouter).mockReturnValue({
+      ...mockRouterState,
+      query: { overrides: 'platform' },
+    } as never)
+    render(<ProjectMembersManager project={mockProject} />)
+
+    await waitFor(() => expect(getUsers.mock.calls.some(([args]) => args.page === 1)).toBe(true))
+
+    const requestedPages = getUsers.mock.calls.map(([args]) => args.page)
+    expect(requestedPages).not.toContain(2)
+    expect(requestedPages).not.toContain(3)
+  })
+
   it('does not filter by status when selecting all matching users', async () => {
     setup(25)
     render(<ProjectMembersManager project={mockProject} />)

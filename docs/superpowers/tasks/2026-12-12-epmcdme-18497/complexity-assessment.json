@@ -1,0 +1,32 @@
+{
+  "schema": 1,
+  "task": "Let admins multi-select users (chips) in the Project Members Add User dialog and bulk-add them with one role, one confirmation and one per-user failure message (UI only).",
+  "generated": "2026-12-12T00:00:00Z",
+  "dimensions": {
+    "component_scope":      { "score": 4, "label": "L" },
+    "requirements_clarity": { "score": 2, "label": "S" },
+    "technical_risk":       { "score": 4, "label": "L" },
+    "file_change_estimate": { "score": 3, "label": "M" },
+    "dependencies":         { "score": 1, "label": "XS" },
+    "affected_layers":      { "score": 3, "label": "M" }
+  },
+  "total": 17,
+  "size": "M",
+  "size_legend": {
+    "XS": "6-9 — < half day — plan directly",
+    "S": "10-14 — 1 day — plan directly",
+    "M": "15-20 — 2-3 days — brainstorm first",
+    "L": "21-26 — 4-5 days — brainstorm first",
+    "XL": "27-31 — > 1 sprint — recommend splitting",
+    "XXL": "32-36 — > 1 sprint — must split"
+  },
+  "routing": "brainstorming",
+  "key_reasoning": [
+    { "dimension": "component_scope", "reason": "AddUserModal rewritten from single to multi-select with chips and Save/Cancel, ProjectMembersManager submit handler moves to the bulk path, userStore bulk method needs to expose its response and silence its toasts without changing the Users-list consumer, plus a new member-id loader independent of table filters." },
+    { "dimension": "technical_risk", "reason": "Closest pattern is SharePopup (chips, 2-char search, Save/Cancel) but it is sharing-coupled and does not cover per-user failure handling. bulkAssignToProject discards the response and always toasts, and NG5 forbids changing its existing consumer. getErrorMessage would render [object Object] for the unmerged {failures} payload. The modal resets after submit, which conflicts with keeping the selection on failure. The ACs list specific error-path cases (string details vs failures list, no per-user list) and no test template covers them." }
+  ],
+  "red_flags_applied": [
+    "Technical Risk bumped to L: error-path ACs with no existing test template, and the failure payload shape from unmerged backend 18496 is unverified"
+  ],
+  "split_recommendation": null
+}
