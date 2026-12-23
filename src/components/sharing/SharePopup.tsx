@@ -16,6 +16,7 @@
 import React, { useEffect, useRef, useState } from 'react'
 
 import Button from '@/components/Button/Button'
+import ConfirmationModal from '@/components/ConfirmationModal'
 import MultiSelect, { MultiSelectOptionType } from '@/components/form/MultiSelect/MultiSelect'
 import Popup from '@/components/Popup'
 import SharedWithList from '@/components/sharing/SharedWithList'
@@ -23,14 +24,23 @@ import { ButtonType } from '@/constants'
 import { SharableUser, SharedWithUser } from '@/types/entity/sharing'
 import toaster from '@/utils/toaster'
 
+/** Opt-in per-person download access; without it the popup only shares and unshares. */
+export interface SharePopupAccess {
+  allowDownload: (ids: string[]) => Promise<unknown>
+  stopDownload: (ids: string[]) => Promise<unknown>
+  /** What the sharer is told before download is allowed. */
+  confirmText: string
+  errorMessage: (error: unknown) => string
+}
+
 export interface SharePopupProps {
   visible: boolean
   onHide: () => void
   header: string
   headerDescription?: string
   searchUsers: (query: string) => Promise<SharableUser[]>
-  share: (ids: string[]) => Promise<void>
-  unshare: (ids: string[]) => Promise<void>
+  share: (ids: string[]) => Promise<unknown>
+  unshare: (ids: string[]) => Promise<unknown>
   loadSharedWith?: () => Promise<SharedWithUser[]>
   /** Identifies the shared entity; a change while visible reloads the people with access. */
   entityKey?: string
@@ -47,6 +57,7 @@ export interface SharePopupProps {
   extra?: React.ReactNode
   /** A short explanation shown above the user picker, e.g. why granting is unavailable. */
   notice?: React.ReactNode
+  access?: SharePopupAccess
 }
 
 const reconcileSelectedUsers = (
@@ -86,14 +97,16 @@ const SharePopup: React.FC<SharePopupProps> = ({
   texts,
   extra,
   notice,
+  access,
 }) => {
   const [sharedWith, setSharedWith] = useState<SharedWithUser[]>([])
   const [loadError, setLoadError] = useState(false)
   const [selectedUsers, setSelectedUsers] = useState<SharableUser[]>([])
   const [searchOptions, setSearchOptions] = useState<MultiSelectOptionType[]>([])
   const [isSaving, setIsSaving] = useState(false)
-  const [removingId, setRemovingId] = useState<string | null>(null)
+  const [busyIds, setBusyIds] = useState<ReadonlySet<string>>(new Set())
   const [shareError, setShareError] = useState<string | null>(null)
+  const [pendingAllow, setPendingAllow] = useState<SharedWithUser | null>(null)
   const debounceRef = useRef<ReturnType<typeof setTimeout> | null>(null)
   const searchRequestIdRef = useRef(0)
   // Only the latest shared-with load may write the list; superseded responses are dropped.
@@ -181,12 +194,20 @@ const SharePopup: React.FC<SharePopupProps> = ({
     }, 300)
   }
 
+  const setBusy = (id: string, busy: boolean) =>
+    setBusyIds((prev) => {
+      const next = new Set(prev)
+      if (busy) next.add(id)
+      else next.delete(id)
+      return next
+    })
+
   const handleRemove = async (userId: string) => {
     // A list load already in flight predates this removal and would bring the person back.
     loadIdRef.current += 1
     const removedUser = sharedWith.find((u) => u.id === userId)
     setSharedWith((prev) => prev.filter((u) => u.id !== userId))
-    setRemovingId(userId)
+    setBusy(userId, true)
     try {
       await unshare([userId])
       toaster.success(texts.unshared)
@@ -196,8 +217,34 @@ const SharePopup: React.FC<SharePopupProps> = ({
         setSharedWith((prev) => [...prev, removedUser])
       }
     } finally {
-      setRemovingId(null)
+      setBusy(userId, false)
     }
+  }
+
+  const applyAccess = async (user: SharedWithUser, change: (ids: string[]) => Promise<unknown>) => {
+    if (!access) return
+    setBusy(user.id, true)
+    try {
+      await change([user.id])
+    } catch (error) {
+      toaster.error(access.errorMessage(error))
+    } finally {
+      setBusy(user.id, false)
+    }
+    // Reload either way: it supersedes any load already in flight and shows the real state.
+    loadSharedWith()
+  }
+
+  const askAllowDownload = (user: SharedWithUser) => setPendingAllow(user)
+
+  const stopDownload = (user: SharedWithUser) => {
+    if (access) applyAccess(user, access.stopDownload)
+  }
+
+  const confirmAllow = () => {
+    const user = pendingAllow
+    setPendingAllow(null)
+    if (user && access) applyAccess(user, access.allowDownload)
   }
 
   const handleShare = async () => {
@@ -223,7 +270,7 @@ const SharePopup: React.FC<SharePopupProps> = ({
   const selectedIds = selectedUsers.map((u) => u.id)
 
   const handlePopupHide = () => {
-    if (isSaving || removingId) return
+    if (isSaving || busyIds.size > 0) return
     onHide()
   }
 
@@ -288,13 +335,25 @@ const SharePopup: React.FC<SharePopupProps> = ({
           <SharedWithList
             users={sharedWith}
             onRemove={handleRemove}
-            removingId={removingId}
+            busyIds={busyIds}
             viaLinkNote={texts.viaLinkNote}
+            accessActions={access ? { allowDownload: askAllowDownload, stopDownload } : undefined}
           />
         )}
 
         {shareError && <p className="text-xs text-red-500">{shareError}</p>}
       </div>
+      {access && (
+        <ConfirmationModal
+          visible={!!pendingAllow}
+          header="Allow download?"
+          message={access.confirmText}
+          className="w-[560px]"
+          confirmText="Allow download"
+          onCancel={() => setPendingAllow(null)}
+          onConfirm={confirmAllow}
+        />
+      )}
     </Popup>
   )
 }

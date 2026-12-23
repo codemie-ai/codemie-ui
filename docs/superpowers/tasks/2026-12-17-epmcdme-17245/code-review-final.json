@@ -1,0 +1,202 @@
+{
+  "schema": "sdlc-factory/code-review-final@1",
+  "passed": true,
+  "decision": "approve",
+  "gate_decision": {
+    "gate": "code-review.final",
+    "decision": "approve",
+    "source": "hitl",
+    "rationale": "Fix-up checked by user; CR-001/002/004 fixed, CR-003 accepted"
+  },
+  "gates": [
+    {
+      "gate": "code-review.final",
+      "decision": "request-changes",
+      "source": "hitl",
+      "rationale": "Fix all chosen: CR-001, CR-002, CR-004 fix-now"
+    },
+    {
+      "gate": "code-review.final",
+      "decision": "approve",
+      "source": "hitl",
+      "rationale": "Fix-up checked by user; CR-001/002/004 fixed, CR-003 accepted"
+    }
+  ],
+  "reviewed_head": "fdc2e042d13c6bd4f315d7da7971a061360eca7b",
+  "rounds": [
+    "final"
+  ],
+  "rationale": "Edge-case and acceptance lenses and the standards audit ran; no blocking findings. 4 advisory findings (3 minor, 1 AC3 intent question on the refused-list reminder), 0 deferred, 1 dismissed as intended-per-spec. Confidence medium: AC3/AC4/AC8 rated partial by acceptance, download handler outside the diff.",
+  "confidence": "medium",
+  "check_confidence": null,
+  "risk_flags": [],
+  "open": 0,
+  "closed": {
+    "fixed": 0,
+    "moot": 0,
+    "decided": 0,
+    "wont_fix": 0
+  },
+  "findings": [
+    {
+      "id": "CR-001",
+      "kind": "code",
+      "severity": "minor",
+      "triage": "advisory",
+      "file": "src/components/sharing/SharePopup.tsx",
+      "line": 216,
+      "title": "Overlapping access changes share one removingId",
+      "problem": "applyAccess sets a single removingId; a second change on another person overwrites it and the first one's finally clears it early, re-enabling that person's select while the request is pending. Same pattern as handleRemove.",
+      "impact": "Narrow trigger: two people's access changed in quick succession; worst case overlapping requests for the first person. Workaround: wait for the first change.",
+      "recommendation": "Track pending ids in a Set and disable controls by membership.",
+      "status": "fixed",
+      "fix": {
+        "change": "SharePopup tracks in-flight people in a busyIds Set; SharedWithList disables controls by membership",
+        "test": "SharePopup.test.tsx: keeps a person disabled until their own change settles"
+      },
+      "disposition": {
+        "rationale": "fix all chosen",
+        "source": "hitl",
+        "action": "fix-now"
+      }
+    },
+    {
+      "id": "CR-002",
+      "kind": "code",
+      "severity": "minor",
+      "triage": "advisory",
+      "file": "src/components/sharing/SharePopup.tsx",
+      "line": 219,
+      "title": "Access change drops in-flight list refresh",
+      "problem": "applyAccess bumps loadIdRef, so a refresh already in flight (refreshKey) is discarded; the success path only patches the one person locally.",
+      "impact": "Narrow trigger: a refresh in flight while changing access; list stays as before the refresh until the next load. Closing and reopening the dialog reloads.",
+      "recommendation": "After a successful change call loadSharedWith() instead of only patching local state.",
+      "status": "fixed",
+      "fix": {
+        "change": "applyAccess reloads the list after every change (success or failure) instead of patching locally and bumping loadIdRef",
+        "test": "SharePopup.test.tsx: reloads the list after a successful change"
+      },
+      "disposition": {
+        "rationale": "fix all chosen",
+        "source": "hitl",
+        "action": "fix-now"
+      }
+    },
+    {
+      "id": "CR-003",
+      "kind": "code",
+      "severity": "minor",
+      "triage": "advisory",
+      "type": "question",
+      "file": "src/pages/applications/hosted/DownloadReminder.tsx",
+      "line": 51,
+      "title": "Reminder lists no names when list is refused",
+      "problem": "When the shared-with list is refused (activator cannot see sharing), the reminder shows only the generic sentence; AC3 asks to list who has download access.",
+      "impact": "Server refusal means names are unavailable to that person; correct only if the author meant the generic text for this case. Reachability of the refused path depends on server permissions.",
+      "recommendation": "Confirm the generic text without names is the intended AC3 behaviour for people who cannot see the sharing list.",
+      "status": "wont-fix",
+      "disposition": {
+        "rationale": "recommended action accepted",
+        "source": "hitl",
+        "action": "accept"
+      }
+    },
+    {
+      "id": "CR-004",
+      "kind": "code",
+      "severity": "minor",
+      "triage": "advisory",
+      "file": "src/pages/applications/hosted/DownloadReminder.tsx",
+      "line": 61,
+      "title": "Duplicate React keys for same display name",
+      "problem": "The list uses key={name}; two people with download access and the same display name produce duplicate keys.",
+      "impact": "Narrow trigger: identical display names; React warns and may mis-render one entry in the reminder.",
+      "recommendation": "Map users to {id, name} and use key={id}.",
+      "status": "fixed",
+      "fix": {
+        "change": "DownloadReminder maps users to {id,name} and keys by id",
+        "test": "DownloadReminder.test.tsx: lists two people with the same name without duplicate-key warnings"
+      },
+      "disposition": {
+        "rationale": "fix all chosen",
+        "source": "hitl",
+        "action": "fix-now"
+      }
+    }
+  ],
+  "deferred": [],
+  "coverage_graded_at": "final",
+  "business_review": [
+    {
+      "kind": "story-ac",
+      "item": "AC1: allow download shows warning, saved only after confirm; cancel changes nothing",
+      "status": "pass",
+      "notes": "SharePopup pendingAllow + ConfirmationModal; tests cover confirm and cancel"
+    },
+    {
+      "kind": "story-ac",
+      "item": "AC2: per-person allow/stop/remove in dialog; each person shows view-only or view-and-download",
+      "status": "pass",
+      "notes": "SharedWithList per-person Select; link grants get none"
+    },
+    {
+      "kind": "story-ac",
+      "item": "AC3: Activate/Reinstate windows remind who has download access and list them",
+      "status": "partial",
+      "notes": "Reminder in Activate and Reinstate; refused list shows generic text without names (see CR-003)"
+    },
+    {
+      "kind": "story-ac",
+      "item": "AC4: grantee with live version sees Download for live version with original file name",
+      "status": "partial",
+      "notes": "Menu offers Download from can_download_live; download handler not in diff"
+    },
+    {
+      "kind": "story-ac",
+      "item": "AC5 (neg): no live version or suspended gives no Download",
+      "status": "pass",
+      "notes": "Follows server flag; test covers flag off"
+    },
+    {
+      "kind": "story-ac",
+      "item": "AC6 (neg): no download controls without download access or share rights",
+      "status": "pass",
+      "notes": "Server flag gates Download; controls inside SharePopup gated by canShare"
+    },
+    {
+      "kind": "story-ac",
+      "item": "AC7 (neg): assistant sharing unchanged",
+      "status": "pass",
+      "notes": "access prop opt-in; only hostedApplications.ts sets it"
+    },
+    {
+      "kind": "story-ac",
+      "item": "AC8 (neg): grant/download failure shows error, real state, no partial file",
+      "status": "partial",
+      "notes": "Grant failure covered; download failure path not in diff"
+    }
+  ],
+  "standards_review": [
+    {
+      "kind": "commit-format",
+      "status": "pass",
+      "notes": "5 subjects in range all match EPMCDME-<n>: <Capitalised summary> with non-zero ticket number"
+    },
+    {
+      "kind": "code-quality",
+      "status": "na",
+      "notes": "no .ai-run/guides/standards/code-quality.md in the repo and no ref passed; absent standard"
+    },
+    {
+      "kind": "security",
+      "status": "pass",
+      "notes": "no security-practices.md; adjudicated against security-patterns.md; no HTML sinks, untrusted navigation, postMessage, nosonar markers or config secrets"
+    }
+  ],
+  "final_round": {
+    "decision": "approve",
+    "rationale": "Edge-case and acceptance lenses and the standards audit ran; no blocking findings. 4 advisory findings (3 minor, 1 AC3 intent question on the refused-list reminder), 0 deferred, 1 dismissed as intended-per-spec. Confidence medium: AC3/AC4/AC8 rated partial by acceptance, download handler outside the diff.",
+    "confidence": "medium",
+    "risk_flags": []
+  }
+}

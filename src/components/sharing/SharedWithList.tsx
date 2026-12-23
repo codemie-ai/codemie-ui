@@ -13,6 +13,7 @@
 // limitations under the License.
 import UserAvatar from '@/components/Avatar/UserAvatar'
 import Button from '@/components/Button/Button'
+import Select from '@/components/form/Select/Select'
 import { ButtonType } from '@/constants'
 import { SharedWithUser } from '@/types/entity/sharing'
 
@@ -20,13 +21,32 @@ interface SharedWithListProps {
   users: SharedWithUser[]
   /** When set, rows render in the editable (popup) layout with a Remove button. */
   onRemove?: (userId: string) => void
-  removingId?: string | null
+  /** People with a request in flight; their controls are disabled. */
+  busyIds?: ReadonlySet<string>
   viaLinkNote?: string
+  /** When set, each person added by name gets a view-only / view-and-download select. */
+  accessActions?: {
+    allowDownload: (user: SharedWithUser) => void
+    stopDownload: (user: SharedWithUser) => void
+  }
 }
+
+const VIEW_ONLY = 'view'
+const VIEW_AND_DOWNLOAD = 'download'
+const ACCESS_OPTIONS = [
+  { label: 'View only', value: VIEW_ONLY },
+  { label: 'View and download', value: VIEW_AND_DOWNLOAD },
+]
 
 const ViaLinkBadge = () => <span className="text-xs text-text-quaternary shrink-0">via link</span>
 
-const SharedWithList = ({ users, onRemove, removingId, viaLinkNote }: SharedWithListProps) => {
+const SharedWithList = ({
+  users,
+  onRemove,
+  busyIds,
+  viaLinkNote,
+  accessActions,
+}: SharedWithListProps) => {
   if (!onRemove) {
     return (
       <div className="flex flex-col gap-2">
@@ -62,10 +82,26 @@ const SharedWithList = ({ users, onRemove, removingId, viaLinkNote }: SharedWith
               <p className="text-xs text-text-secondary truncate">{user.email}</p>
             </div>
             {user.grant_source === 'link' && <ViaLinkBadge />}
+            {accessActions && user.grant_source !== 'link' && (
+              <Select
+                className="w-44"
+                ariaLabel={`Access for ${user.name}`}
+                a11yCombobox
+                options={ACCESS_OPTIONS}
+                value={user.can_download ? VIEW_AND_DOWNLOAD : VIEW_ONLY}
+                disabled={busyIds?.has(user.id)}
+                onChangeValue={(value) => {
+                  if (!value || value === (user.can_download ? VIEW_AND_DOWNLOAD : VIEW_ONLY))
+                    return
+                  if (value === VIEW_AND_DOWNLOAD) accessActions.allowDownload(user)
+                  else accessActions.stopDownload(user)
+                }}
+              />
+            )}
             <Button
               variant={ButtonType.BASE}
               onClick={() => onRemove(user.id)}
-              disabled={removingId === user.id}
+              disabled={busyIds?.has(user.id)}
               aria-label={`Remove ${user.name}`}
             >
               Remove

@@ -52,6 +52,7 @@ export interface HostedAction {
   tooltip?: string
 }
 
+const DOWNLOAD_LIVE: HostedAction = { key: 'download', label: 'Download live version' }
 const NO_ACTIVE_VERSION = 'No active version yet'
 
 export const hostedActions = (app: HostedApplication): HostedAction[] => {
@@ -61,7 +62,7 @@ export const hostedActions = (app: HostedApplication): HostedAction[] => {
 
   if (isManager(app)) {
     actions.push({ key: 'edit', label: 'Edit' }, { key: 'upload', label: 'Upload new version' })
-    if (app.can_download_live) actions.push({ key: 'download', label: 'Download live version' })
+    if (app.can_download_live) actions.push(DOWNLOAD_LIVE)
     actions.push(
       app.is_global
         ? { key: 'unpublish', label: 'Remove from Marketplace' }
@@ -72,6 +73,8 @@ export const hostedActions = (app: HostedApplication): HostedAction[] => {
           }
     )
   }
+  // The server decides who may download the live original: managers and people granted it.
+  if (!isManager(app) && app.can_download_live) actions.push(DOWNLOAD_LIVE)
   if (canShare(app)) actions.push({ key: 'share', label: 'Share' })
   if (canRemove(app)) actions.push({ key: 'delete', label: 'Delete' })
   if (canModerate(app)) {

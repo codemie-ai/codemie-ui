@@ -15,6 +15,7 @@
 import ConfirmationModal from '@/components/ConfirmationModal'
 import { ButtonType } from '@/constants'
 
+import DownloadReminder from './DownloadReminder'
 import HostedUploadDialog from './HostedUploadDialog'
 import HostedValidationDialog from './HostedValidationDialog'
 
@@ -56,7 +57,7 @@ const HostedDetailsDialogs = ({ details }: { details: Details }) => {
       {confirmVersion && (
         <ConfirmationModal
           visible
-          className="max-sm:!min-w-0"
+          className="w-[480px] max-sm:!min-w-0"
           header={
             confirmVersion.action === 'activate' ? 'Activate this version?' : 'Cancel this version?'
           }
@@ -72,7 +73,11 @@ const HostedDetailsDialogs = ({ details }: { details: Details }) => {
           confirmDisabled={busy}
           onCancel={() => setConfirmVersion(null)}
           onConfirm={() => details.act(confirmVersion.version, confirmVersion.action)}
-        />
+        >
+          {confirmVersion.action === 'activate' && (
+            <DownloadReminder appId={details.id} textClassName="text-text-quaternary" />
+          )}
+        </ConfirmationModal>
       )}
     </>
   )

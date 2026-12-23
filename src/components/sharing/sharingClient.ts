@@ -22,11 +22,17 @@ import api from '@/utils/api'
 export interface SharingClient {
   loadSharedWith(id: string): Promise<SharedWithUser[]>
   searchUsers(id: string, query: string, signal?: AbortSignal): Promise<SharableUser[]>
-  share(id: string, userIds: string[]): Promise<void>
-  unshare(id: string, userIds: string[]): Promise<void>
+  /** Hosted applications answer with the updated list; other entities resolve with nothing. */
+  share(id: string, userIds: string[]): Promise<SharedWithUser[] | void>
+  unshare(id: string, userIds: string[]): Promise<SharedWithUser[] | void>
+  /** Per-person download access (`POST|DELETE {id}/download-access`); hosted applications only. */
+  allowDownload?(id: string, userIds: string[]): Promise<SharedWithUser[]>
+  stopDownload?(id: string, userIds: string[]): Promise<SharedWithUser[]>
 }
 
 export interface SharingClientOptions {
+  /** The entity answers share, unshare and download-access calls with its updated `shared_with`. */
+  downloadAccess?: boolean
   /**
    * Runs around every request, so a store can add its own checks — for example dropping
    * a response that arrives after another user signed in.
@@ -49,10 +55,31 @@ const unwrap = <T>(data: unknown, key: string): T[] => {
  */
 export const createSharingClient = (
   basePath: string | ((id: string) => string),
-  { guard = passThrough }: SharingClientOptions = {}
+  { guard = passThrough, downloadAccess = false }: SharingClientOptions = {}
 ): SharingClient => {
   const itemPath = typeof basePath === 'string' ? (id: string) => `${basePath}/${id}` : basePath
   const path = (id: string, suffix: string) => `${itemPath(id)}/${suffix}`
+
+  const changeList =
+    (method: 'post' | 'delete', suffix: string) => (id: string, userIds: string[]) =>
+      guard(async () => {
+        const response = await api[method](
+          path(id, suffix),
+          { user_ids: userIds },
+          { skipErrorHandling: true }
+        )
+        return unwrap<SharedWithUser>(await response.json(), 'shared_with')
+      })
+
+  if (downloadAccess) {
+    return {
+      ...createSharingClient(basePath, { guard }),
+      share: changeList('post', 'share'),
+      unshare: changeList('delete', 'share'),
+      allowDownload: changeList('post', 'download-access'),
+      stopDownload: changeList('delete', 'download-access'),
+    }
+  }
 
   return {
     loadSharedWith: (id) =>
@@ -87,8 +114,10 @@ export const createSharingClient = (
 export interface BoundSharing {
   loadSharedWith(): Promise<SharedWithUser[]>
   searchUsers(query: string): Promise<SharableUser[]>
-  share(userIds: string[]): Promise<void>
-  unshare(userIds: string[]): Promise<void>
+  share(userIds: string[]): Promise<SharedWithUser[] | void>
+  unshare(userIds: string[]): Promise<SharedWithUser[] | void>
+  allowDownload?(userIds: string[]): Promise<SharedWithUser[]>
+  stopDownload?(userIds: string[]): Promise<SharedWithUser[]>
 }
 
 /**
@@ -108,5 +137,7 @@ export const bindSharing = (
     searchUsers: async (query) => withoutCurrentUser(await client.searchUsers(id, query)),
     share: (userIds) => client.share(id, userIds),
     unshare: (userIds) => client.unshare(id, userIds),
+    allowDownload: client.allowDownload && ((userIds) => client.allowDownload!(id, userIds)),
+    stopDownload: client.stopDownload && ((userIds) => client.stopDownload!(id, userIds)),
   }
 }

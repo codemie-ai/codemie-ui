@@ -97,7 +97,7 @@ export interface HostedApplication extends Entity {
   has_active_version?: boolean
   selected_version_id?: string | null
   active_version_id?: string | null
-  /** Managers only: the live version has a stored original the server will serve. */
+  /** The live version has a stored original the server will serve to this user (managers and people granted download). */
   can_download_live?: boolean
   revision?: number
   etag?: string

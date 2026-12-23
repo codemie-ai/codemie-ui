@@ -17,6 +17,8 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
 
 import { hostedApplicationsStore } from '@/store/hostedApplications'
 import type { HostedApplication, SuspensionRefused } from '@/types/entity/hostedApplication'
+import toaster from '@/utils/toaster'
+
 import HostedSharePopup from '../HostedSharePopup'
 import { hostedRoutes } from '../hostedRoutes'
 
@@ -54,7 +56,7 @@ describe('HostedSharePopup', () => {
   const writeText = vi.fn()
 
   const type = async (value: string) => {
-    fireEvent.click(screen.getByRole('combobox'))
+    fireEvent.click(screen.getByRole('combobox', { name: 'Search users by name or email' }))
     fireEvent.change(await screen.findByPlaceholderText('Search'), { target: { value } })
   }
 
@@ -66,6 +68,8 @@ describe('HostedSharePopup', () => {
     vi.spyOn(hostedApplicationsStore.sharing, 'searchUsers').mockResolvedValue([carol])
     vi.spyOn(hostedApplicationsStore.sharing, 'share').mockResolvedValue(undefined)
     vi.spyOn(hostedApplicationsStore.sharing, 'unshare').mockResolvedValue(undefined)
+    vi.spyOn(hostedApplicationsStore.sharing, 'allowDownload').mockResolvedValue([])
+    vi.spyOn(hostedApplicationsStore.sharing, 'stopDownload').mockResolvedValue([])
     vi.spyOn(hostedApplicationsStore, 'getShareLink').mockResolvedValue({
       id: 'l1',
       token: 'tok 1',
@@ -88,7 +92,7 @@ describe('HostedSharePopup', () => {
     expect(hostedApplicationsStore.sharing.loadSharedWith).not.toHaveBeenCalled()
   })
 
-  it('searches through the store sharing client and offers no access-level control', async () => {
+  it('searches through the store sharing client and offers only per-person download access', async () => {
     render(<HostedSharePopup app={makeApp()} visible onHide={onHide} />)
     expect(await screen.findByText('Share "Demo App"')).toBeInTheDocument()
     await type('carol')
@@ -97,15 +101,67 @@ describe('HostedSharePopup', () => {
     )
     expect(await screen.findByText(carol.name)).toBeInTheDocument()
     expect(screen.queryByText(/read|write|permission|access level/i)).not.toBeInTheDocument()
-    // the only combobox is the user picker
-    expect(screen.getAllByRole('combobox')).toHaveLength(1)
+    // besides the user picker, only the download-access select of the person already added
+    expect(screen.getByRole('combobox', { name: 'Access for Alice' })).toBeInTheDocument()
   })
 
   it('states what the people added can do', async () => {
     render(<HostedSharePopup app={makeApp()} visible onHide={onHide} />)
     expect(
-      await screen.findByText("People you add can open the active version. They can't edit it.")
+      await screen.findByText(
+        "People you add can open the active version. They can't edit it. You can also let them download the original upload."
+      )
     ).toBeInTheDocument()
+  })
+
+  describe('download access', () => {
+    const chooseAccess = async (label: string) => {
+      const combobox = await screen.findByRole('combobox', { name: 'Access for Alice' })
+      fireEvent.click(combobox.closest('.p-dropdown') as HTMLElement)
+      fireEvent.click(await screen.findByRole('option', { name: label, hidden: true }))
+    }
+
+    it('allows download after confirmation and reports the change', async () => {
+      const onChanged = vi.fn()
+      render(<HostedSharePopup app={makeApp()} visible onHide={onHide} onChanged={onChanged} />)
+      await chooseAccess('View and download')
+      expect(await screen.findByText(/full original upload/)).toBeInTheDocument()
+      expect(hostedApplicationsStore.sharing.allowDownload).not.toHaveBeenCalled()
+      fireEvent.click(screen.getByRole('button', { name: 'Allow download' }))
+      await waitFor(() =>
+        expect(hostedApplicationsStore.sharing.allowDownload).toHaveBeenCalledWith('app-1', ['u-2'])
+      )
+      await waitFor(() => expect(onChanged).toHaveBeenCalled())
+    })
+
+    it('stops download at once and reports the change', async () => {
+      vi.spyOn(hostedApplicationsStore.sharing, 'loadSharedWith').mockResolvedValue([
+        { ...alice, can_download: true },
+      ])
+      const onChanged = vi.fn()
+      render(<HostedSharePopup app={makeApp()} visible onHide={onHide} onChanged={onChanged} />)
+      await chooseAccess('View only')
+      await waitFor(() =>
+        expect(hostedApplicationsStore.sharing.stopDownload).toHaveBeenCalledWith('app-1', ['u-2'])
+      )
+      await waitFor(() => expect(onChanged).toHaveBeenCalled())
+    })
+
+    it.each([
+      ['APP_SUSPENDED', 'This application is suspended. Download access cannot be allowed.'],
+      ['CREATOR_ALREADY_HAS_ACCESS', 'The creator of this application already has full access.'],
+    ])('shows a message for %s and reloads the people with access', async (code, message) => {
+      vi.spyOn(hostedApplicationsStore.sharing, 'allowDownload').mockRejectedValue({
+        parsedError: { message: 'raw', details: { code } },
+      })
+      render(<HostedSharePopup app={makeApp()} visible onHide={onHide} />)
+      await chooseAccess('View and download')
+      fireEvent.click(await screen.findByRole('button', { name: 'Allow download' }))
+      await waitFor(() => expect(toaster.error).toHaveBeenCalledWith(message))
+      await waitFor(() =>
+        expect(hostedApplicationsStore.sharing.loadSharedWith).toHaveBeenCalledTimes(2)
+      )
+    })
   })
 
   it('leaves the current user out of the people with access and the search results', async () => {
@@ -147,7 +203,7 @@ describe('HostedSharePopup', () => {
     )
     await screen.findByText(alice.name)
     await screen.findByText('Revoke link')
-    expect(screen.getByRole('combobox').closest('.pointer-events-none')).not.toBeNull()
+    expect(screen.getAllByRole('combobox')[0].closest('.pointer-events-none')).not.toBeNull()
     expect(screen.getByText('Copy share link').closest('button')).toBeDisabled()
     expect(screen.getByText('Revoke link').closest('button')).toBeEnabled()
     const remove = screen.getByRole('button', { name: 'Remove Alice' })

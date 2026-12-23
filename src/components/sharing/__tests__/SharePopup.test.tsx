@@ -261,4 +261,114 @@ describe('SharePopup', () => {
     renderPopup({ notice: 'Sharing is paused.' })
     expect(await screen.findByText('Sharing is paused.')).toBeInTheDocument()
   })
+
+  describe('per-person download access', () => {
+    const allowDownload = vi.fn()
+    const stopDownload = vi.fn()
+    const errorMessage = vi.fn((e: unknown) => `mapped: ${(e as Error).message}`)
+    const access = {
+      allowDownload,
+      stopDownload,
+      confirmText: 'This person can download the full original upload.',
+      errorMessage,
+    }
+    const viewer = { ...alice, can_download: false }
+    const downloader = { ...bob, can_download: true }
+
+    const chooseAccess = async (user: { name: string }, label: string) => {
+      const combobox = await screen.findByRole('combobox', { name: `Access for ${user.name}` })
+      fireEvent.click(combobox.closest('.p-dropdown') as HTMLElement)
+      fireEvent.click(await screen.findByRole('option', { name: label, hidden: true }))
+    }
+
+    beforeEach(() => {
+      allowDownload.mockResolvedValue(undefined)
+      stopDownload.mockResolvedValue(undefined)
+    })
+
+    it('shows no access select without the access prop', async () => {
+      loadSharedWith.mockResolvedValue([viewer])
+      renderPopup()
+      await screen.findByText(alice.name)
+      expect(screen.queryByRole('combobox', { name: `Access for ${alice.name}` })).toBeNull()
+    })
+
+    it('shows the current access of each person and none for link grants', async () => {
+      loadSharedWith.mockResolvedValue([viewer, downloader, { ...carol, grant_source: 'link' }])
+      renderPopup({ access })
+      expect(await screen.findByRole('combobox', { name: 'Access for Alice' })).toBeInTheDocument()
+      expect(screen.getAllByText('View only').length).toBeGreaterThan(0)
+      expect(screen.getAllByText('View and download').length).toBeGreaterThan(0)
+      expect(screen.queryByRole('combobox', { name: 'Access for Carol' })).toBeNull()
+    })
+
+    it('asks for confirmation before allowing download and saves on confirm', async () => {
+      loadSharedWith.mockResolvedValue([viewer])
+      renderPopup({ access })
+      await chooseAccess(alice, 'View and download')
+      expect(await screen.findByText(access.confirmText)).toBeInTheDocument()
+      expect(allowDownload).not.toHaveBeenCalled()
+      fireEvent.click(screen.getByRole('button', { name: 'Allow download' }))
+      await waitFor(() => expect(allowDownload).toHaveBeenCalledWith([alice.id]))
+    })
+
+    it('changes nothing when the confirmation is cancelled', async () => {
+      loadSharedWith.mockResolvedValue([viewer])
+      renderPopup({ access })
+      await chooseAccess(alice, 'View and download')
+      await screen.findByText(access.confirmText)
+      fireEvent.click(screen.getAllByRole('button', { name: 'Cancel' }).at(-1)!)
+      expect(allowDownload).not.toHaveBeenCalled()
+      expect(stopDownload).not.toHaveBeenCalled()
+    })
+
+    it('stops download at once, without confirmation', async () => {
+      loadSharedWith.mockResolvedValue([downloader])
+      renderPopup({ access })
+      await chooseAccess(bob, 'View only')
+      await waitFor(() => expect(stopDownload).toHaveBeenCalledWith([bob.id]))
+      expect(screen.queryByText(access.confirmText)).toBeNull()
+    })
+
+    it('reloads the list after a successful change', async () => {
+      loadSharedWith.mockResolvedValue([viewer])
+      renderPopup({ access })
+      await chooseAccess(alice, 'View and download')
+      fireEvent.click(await screen.findByRole('button', { name: 'Allow download' }))
+      await waitFor(() => expect(allowDownload).toHaveBeenCalled())
+      await waitFor(() => expect(loadSharedWith).toHaveBeenCalledTimes(2))
+    })
+
+    it('keeps a person disabled until their own change settles', async () => {
+      loadSharedWith.mockResolvedValue([downloader, { ...carol, can_download: true }])
+      let release: () => void = () => {}
+      stopDownload.mockImplementationOnce(
+        () =>
+          new Promise<void>((resolve) => {
+            release = resolve
+          })
+      )
+      renderPopup({ access })
+      await chooseAccess(bob, 'View only')
+      await chooseAccess(carol, 'View only')
+      await waitFor(() => expect(stopDownload).toHaveBeenCalledTimes(2))
+      await waitFor(() =>
+        expect(screen.getByRole('combobox', { name: 'Access for Carol' })).toBeEnabled()
+      )
+      expect(screen.getByRole('combobox', { name: 'Access for Bob' })).toBeDisabled()
+      release()
+    })
+
+    it('shows the mapped message and reloads when the change fails', async () => {
+      loadSharedWith.mockResolvedValue([viewer])
+      allowDownload.mockRejectedValue(new Error('CREATOR_ALREADY_HAS_ACCESS'))
+      renderPopup({ access })
+      await chooseAccess(alice, 'View and download')
+      fireEvent.click(await screen.findByRole('button', { name: 'Allow download' }))
+      await waitFor(() =>
+        expect(toaster.error).toHaveBeenCalledWith('mapped: CREATOR_ALREADY_HAS_ACCESS')
+      )
+      await waitFor(() => expect(loadSharedWith).toHaveBeenCalledTimes(2))
+    })
+  })
 })

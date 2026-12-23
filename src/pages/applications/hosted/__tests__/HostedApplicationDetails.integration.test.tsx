@@ -13,7 +13,7 @@
 // limitations under the License.
 
 import './reviewRegressionSetup'
-import { act, fireEvent, render, renderHook, screen, waitFor } from '@testing-library/react'
+import { act, fireEvent, render, renderHook, screen, waitFor, within } from '@testing-library/react'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
 import { assistantsStore } from '@/store/assistants'
@@ -93,8 +93,9 @@ vi.mock('@/components/NavigationMore/NavigationMore', () => ({
   ),
 }))
 vi.mock('@/components/ConfirmationModal', () => ({
-  default: ({ onConfirm, onCancel }: any) => (
+  default: ({ onConfirm, onCancel, children }: any) => (
     <dialog open>
+      {children}
       <button onClick={onConfirm}>Confirm</button>
       <button onClick={onCancel}>Cancel</button>
     </dialog>
@@ -423,6 +424,40 @@ describe('details access model', () => {
     await screen.findByRole('heading', { name: 'Versions' })
     expect(screen.getAllByRole('button', { name: 'Activate version' })).toHaveLength(1)
     expect(screen.queryByRole('button', { name: /make live/i })).not.toBeInTheDocument()
+  })
+
+  describe('download reminder in the Activate window', () => {
+    it('lists people with download access and still confirms with one click', async () => {
+      vi.spyOn(store.sharing, 'loadSharedWith').mockResolvedValue([
+        { id: 'u1', name: 'Dana Download', email: 'd@x', can_download: true },
+        { id: 'u2', name: 'Eli Download', email: 'e@x', can_download: true },
+        { id: 'u3', name: 'Viewer Only', email: 'v@x', can_download: false },
+      ])
+      show(make(), [version()])
+      fireEvent.click(await screen.findByRole('button', { name: 'Activate version' }))
+      const reminder = (await screen.findByText(/full original upload/))
+        .parentElement as HTMLElement
+      const listed = within(reminder)
+        .getAllByRole('listitem')
+        .map((item) => item.textContent)
+      expect(listed).toEqual(['Dana Download', 'Eli Download'])
+      expect(screen.getAllByRole('button', { name: 'Confirm' })).toHaveLength(1)
+    })
+
+    it('shows no reminder when nobody has download access', async () => {
+      show(make(), [version()])
+      fireEvent.click(await screen.findByRole('button', { name: 'Activate version' }))
+      await screen.findByRole('button', { name: 'Confirm' })
+      expect(screen.queryByText(/full original upload/)).not.toBeInTheDocument()
+    })
+
+    it('shows the generic reminder when the list is refused', async () => {
+      vi.spyOn(store.sharing, 'loadSharedWith').mockRejectedValue({ status: 403 })
+      show(make(), [version()])
+      fireEvent.click(await screen.findByRole('button', { name: 'Activate version' }))
+      expect(await screen.findByText(/full original upload/)).toBeInTheDocument()
+      expect(screen.getByRole('button', { name: 'Confirm' })).toBeEnabled()
+    })
   })
 
   it('previews a version on its preview route', async () => {

@@ -116,6 +116,18 @@ describe('hostedActions', () => {
     )
   })
 
+  it('offers Download to a grantee without write when the server allows the live download', () => {
+    const grantee = make({ user_abilities: ['read'], has_active_version: true })
+    expect(keys({ ...grantee, can_download_live: true })).toEqual(['open', 'details', 'download'])
+    expect(find({ ...grantee, can_download_live: true }, 'download')?.label).toBe(
+      'Download live version'
+    )
+    expect(keys(grantee)).not.toContain('download')
+    expect(keys({ ...grantee, suspended: true, suspension_refuses: ['activate'] })).not.toContain(
+      'download'
+    )
+  })
+
   it('shows share only with can_share', () => {
     expect(keys(make({ user_abilities: ['write'] }))).not.toContain('share')
     expect(keys(make({ can_share: true }))).toContain('share')

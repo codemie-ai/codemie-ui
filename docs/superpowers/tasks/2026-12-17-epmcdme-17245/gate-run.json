@@ -1,0 +1,25 @@
+{
+  "schema": 1,
+  "branch": "EPMCDME-17245_grant-hosted-apps-download-per-person",
+  "head": "fdc2e042d13c6bd4f315d7da7971a061360eca7b",
+  "runner": "npm",
+  "started_at": "2026-12-17T10:23:44Z",
+  "completed_at": "2026-12-17T11:00:00Z",
+  "status": "BLOCKED",
+  "drift_detected": false,
+  "gates": [
+    {"id": "lint", "source": "guide", "status": "PASS", "duration_ms": 74388, "command": "npm run lint", "exit_code": 0},
+    {"id": "typecheck", "source": "guide", "status": "PASS", "duration_ms": 36593, "command": "npm run typecheck", "exit_code": 0},
+    {"id": "unit-tests", "source": "guide", "status": "FAIL", "duration_ms": 968330, "command": "npm run test:unit:slnt", "exit_code": 1, "notes": "Test Files 2 failed | 1212 passed (1214); Tests 16 failed | 13919 passed. Failing files are outside the branch diff: src/assets/stylesheets/__tests__/main.test.ts (1) and src/authentication/keycloak-theme/login/__tests__/literals.test.ts (15)."},
+    {"id": "integration-tests", "source": "guide", "status": "PASS", "duration_ms": 587935, "command": "npm run test:integration:slnt", "exit_code": 0, "notes": "Test Files 102 passed (102)"},
+    {"id": "secrets", "source": "guide", "status": "PASS", "duration_ms": 25912, "command": "npm run secrets:check", "exit_code": 0, "notes": "gitleaks: no leaks found"},
+    {"id": "license", "source": "guide", "status": "FAIL", "duration_ms": 6857, "command": "npm run license-check", "exit_code": 1, "notes": "@adobe/css-tools@4.5.0 (MIT) reported as not permitted by --onlyAllow"},
+    {"id": "sonar", "source": "guide", "status": "SKIPPED", "duration_ms": 0, "command": "npm run sonar-local", "exit_code": null, "notes": "Not run: reruns full coverage and integration suites and uploads analysis to Sonar. Run npm run sonar-local locally or leave to CI."},
+    {"id": "license-headers", "source": "hook", "status": "PASS", "duration_ms": 2124, "command": "npm run license-headers:check", "exit_code": 0, "notes": "Checked 3318 files, 0 missing"},
+    {"id": "lint-staged", "source": "hook", "status": "N/A", "duration_ms": 0, "command": "npx lint-staged", "exit_code": null, "notes": "Staged-file hook; covered by lint and typecheck gates"}
+  ],
+  "failures": {
+    "unit-tests": "main.test.ts: reads --font-family-body with GeistMono as the fallback (AssertionError: expected null not to be null). literals.test.ts: 15 Keycloak source files fail 'no vendor literal' because the copyright header matches /codemie|epam|ai\\/run/i.",
+    "license": "Package \"@adobe/css-tools@4.5.0\" is licensed under \"MIT\" which is not permitted by the --onlyAllow flag. Exiting."
+  }
+}

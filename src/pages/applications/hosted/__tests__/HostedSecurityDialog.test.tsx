@@ -58,6 +58,23 @@ describe('HostedSecurityDialog', () => {
     )
   })
 
+  it('reminds who can download when reinstating, and not when suspending', async () => {
+    vi.spyOn(hostedApplicationsStore.sharing, 'loadSharedWith').mockResolvedValue([
+      { id: 'u1', name: 'Dana Download', email: 'd@x', can_download: true },
+    ])
+    const { unmount } = render(
+      <HostedSecurityDialog action="reinstate" app={app} onClose={onClose} onDone={onDone} />
+    )
+    expect(await screen.findByText('Dana Download')).toBeInTheDocument()
+    expect(screen.getByText(/full original upload/)).toBeInTheDocument()
+    fireEvent.change(reasonBox(), { target: { value: 'Cleared' } })
+    expect(submit('Reinstate')).toBeEnabled()
+    unmount()
+    render(<HostedSecurityDialog action="suspend" app={app} onClose={onClose} onDone={onDone} />)
+    expect(screen.queryByText(/full original upload/)).toBeNull()
+    expect(screen.queryByText('Dana Download')).toBeNull()
+  })
+
   it('reinstates with a reason and no version picker', async () => {
     render(<HostedSecurityDialog action="reinstate" app={app} onClose={onClose} onDone={onDone} />)
     expect(screen.queryByRole('combobox')).toBeNull()

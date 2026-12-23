@@ -20,6 +20,8 @@ import Popup from '@/components/Popup'
 import { hostedErrorMessage, hostedApplicationsStore as store } from '@/store/hostedApplications'
 import type { HostedApplication } from '@/types/entity/hostedApplication'
 
+import DownloadReminder from './DownloadReminder'
+
 export type HostedSecurityAction = 'suspend' | 'reinstate'
 
 interface Props {
@@ -94,6 +96,7 @@ const HostedSecurityDialog = ({ action, app, onClose, onDone }: Props) => {
     >
       <div className="flex flex-col gap-4">
         <p className="text-sm text-text-tertiary">{hint}</p>
+        {action === 'reinstate' && <DownloadReminder appId={app.id} />}
         <Textarea
           id={reasonId}
           label="Reason"

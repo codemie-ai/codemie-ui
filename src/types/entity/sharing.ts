@@ -23,6 +23,8 @@ export interface SharedWithUser {
    * share link. Sent for hosted applications.
    */
   grant_source?: 'name' | 'link'
+  /** Whether the person may also download the original upload. Sent for hosted applications. */
+  can_download?: boolean
 }
 
 export interface SharableUser {

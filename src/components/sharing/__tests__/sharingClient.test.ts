@@ -83,6 +83,43 @@ describe('createSharingClient', () => {
     await expect(custom.loadSharedWith('bad')).rejects.toThrow('Invalid identifier')
   })
 
+  it('offers no download access on a plain client', () => {
+    expect(client.allowDownload).toBeUndefined()
+    expect(client.stopDownload).toBeUndefined()
+  })
+
+  describe('with download access', () => {
+    const hosted = createSharingClient('v1/things', { downloadAccess: true })
+
+    it('allows download with POST download-access and returns the unwrapped list', async () => {
+      const granted = { ...alice, can_download: true }
+      vi.mocked(api.post).mockResolvedValue(json({ shared_with: [granted] }))
+      expect(await hosted.allowDownload?.('t-1', ['u-1'])).toEqual([granted])
+      expect(api.post).toHaveBeenCalledWith(
+        'v1/things/t-1/download-access',
+        { user_ids: ['u-1'] },
+        { skipErrorHandling: true }
+      )
+    })
+
+    it('stops download with DELETE download-access', async () => {
+      vi.mocked(api.delete).mockResolvedValue(json({ shared_with: [alice] }))
+      expect(await hosted.stopDownload?.('t-1', ['u-1'])).toEqual([alice])
+      expect(api.delete).toHaveBeenCalledWith(
+        'v1/things/t-1/download-access',
+        { user_ids: ['u-1'] },
+        { skipErrorHandling: true }
+      )
+    })
+
+    it('returns the updated list from share and unshare', async () => {
+      vi.mocked(api.post).mockResolvedValue(json({ shared_with: [alice] }))
+      vi.mocked(api.delete).mockResolvedValue(json({ shared_with: [] }))
+      expect(await hosted.share('t-1', ['u-1'])).toEqual([alice])
+      expect(await hosted.unshare('t-1', ['u-1'])).toEqual([])
+    })
+  })
+
   it('runs every request through the guard', async () => {
     const calls = vi.fn()
     const guard = <T>(run: () => Promise<T>) => {

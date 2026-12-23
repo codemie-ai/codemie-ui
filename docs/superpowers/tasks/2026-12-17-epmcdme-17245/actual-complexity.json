@@ -1,0 +1,23 @@
+{
+  "schema": 1,
+  "generated": "2026-12-17T00:00:00Z",
+  "dimensions": {
+    "component_scope":      { "score": 4, "label": "L" },
+    "requirements_clarity": { "score": 2, "label": "S" },
+    "technical_risk":       { "score": 3, "label": "M" },
+    "file_change_estimate": { "score": 6, "label": "XXL" },
+    "dependencies":         { "score": 1, "label": "XS" },
+    "affected_layers":      { "score": 3, "label": "M" }
+  },
+  "total": 19,
+  "size": "M",
+  "band_range": "15-20",
+  "files_changed": 18,
+  "routing": "brainstorming",
+  "key_reasoning": [
+    { "dimension": "component_scope", "reason": "Shared SharePopup and SharedWithList (opt-in, assistants unchanged), sharingClient, hosted share/security/details dialogs, new DownloadReminder, hostedApplications store and entity types." },
+    { "dimension": "file_change_estimate", "reason": "18 files per diffstat (16+ maps to XXL); about 7 are test files, and the review fix-up re-touched 5 of the same files." }
+  ],
+  "red_flags_applied": [],
+  "split_recommendation": null
+}

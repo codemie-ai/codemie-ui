@@ -117,6 +117,8 @@ export function hostedErrorMessage(error: unknown): string {
       parsedError?: { message?: unknown; details?: { code?: unknown; fields?: unknown } }
     } | null
   )?.parsedError
+  const code = parsed?.details?.code
+  if (typeof code === 'string' && ACCESS_CODE_MESSAGES[code]) return ACCESS_CODE_MESSAGES[code]
   const fields = parsed?.details?.fields
   const fieldText = Array.isArray(fields)
     ? fields
@@ -129,6 +131,12 @@ export function hostedErrorMessage(error: unknown): string {
     typeof text === 'string' && text.length > 0 && text.length <= 500 && text !== 'Unknown error'
   if (usable(fieldText)) return fieldText
   return usable(parsed?.message) ? parsed.message : GENERIC_ERROR
+}
+
+/** Download-access refusals by `error.details.code`. */
+const ACCESS_CODE_MESSAGES: Record<string, string> = {
+  CREATOR_ALREADY_HAS_ACCESS: 'The creator of this application already has full access.',
+  APP_SUSPENDED: 'This application is suspended. Download access cannot be allowed.',
 }
 
 const DOWNLOAD_UNAVAILABLE = 'The original file is not available for download.'
@@ -625,7 +633,10 @@ export const hostedApplicationsStore = proxy<HostedApplicationsStore>({
     )
   },
 
-  sharing: createSharingClient(appPath, { guard: inCurrentAuthentication }),
+  sharing: createSharingClient(appPath, {
+    guard: inCurrentAuthentication,
+    downloadAccess: true,
+  }),
 
   async getShareLink(id) {
     const body = await currentJson(

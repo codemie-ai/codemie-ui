@@ -15,7 +15,7 @@
 import React, { useCallback, useMemo, useState } from 'react'
 
 import { bindSharing, ShareLinkSection, SharePopup } from '@/components/sharing'
-import { hostedApplicationsStore } from '@/store/hostedApplications'
+import { hostedApplicationsStore, hostedErrorMessage } from '@/store/hostedApplications'
 import { userStore } from '@/store/user'
 import type { HostedApplication } from '@/types/entity/hostedApplication'
 import { getRootPath } from '@/utils/helpers'
@@ -30,8 +30,13 @@ interface HostedSharePopupProps {
   onChanged?: () => void
 }
 
-// Grants are view-only (D9); the assistant popup states its own access the same way.
-const RECIPIENT_ACCESS = "People you add can open the active version. They can't edit it."
+// Grants open the active version and never edit it; download of the original is a separate,
+// confirmed choice per person.
+const RECIPIENT_ACCESS =
+  "People you add can open the active version. They can't edit it. You can also let them download the original upload."
+
+const DOWNLOAD_CONFIRM =
+  'This person will be able to download the full original upload of the live version and of every future live version, including files the live site does not serve.'
 
 const VIA_LINK_NOTE = 'They can come back through the link until you revoke it.'
 
@@ -68,6 +73,25 @@ const HostedSharePopup: React.FC<HostedSharePopupProps> = ({ app, visible, onHid
     [sharing, onChanged]
   )
 
+  const access = useMemo(
+    () =>
+      sharing.allowDownload && sharing.stopDownload
+        ? {
+            allowDownload: async (ids: string[]) => {
+              await sharing.allowDownload!(ids)
+              onChanged?.()
+            },
+            stopDownload: async (ids: string[]) => {
+              await sharing.stopDownload!(ids)
+              onChanged?.()
+            },
+            confirmText: DOWNLOAD_CONFIRM,
+            errorMessage: hostedErrorMessage,
+          }
+        : undefined,
+    [sharing, onChanged]
+  )
+
   const getLink = useCallback(() => hostedApplicationsStore.getShareLink(id), [id])
   const createLink = useCallback(() => hostedApplicationsStore.createShareLink(id), [id])
   const revokeLink = useCallback(async () => {
@@ -91,6 +115,7 @@ const HostedSharePopup: React.FC<HostedSharePopupProps> = ({ app, visible, onHid
       entityKey={id}
       refreshKey={refreshKey}
       canGrant={mayGrant}
+      access={access}
       notice={mayGrant ? undefined : SUSPENDED_NOTICE}
       texts={{
         shared: 'Application sharing updated.',
