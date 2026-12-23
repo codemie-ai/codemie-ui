@@ -50,6 +50,8 @@ export interface UserData {
 
 export type UserType = 'regular' | 'external' | 'service_account'
 
+export type UserExportField = 'name' | 'email' | 'user_type' | 'projects'
+
 export interface UserListItem {
   id: string
   name: string | null

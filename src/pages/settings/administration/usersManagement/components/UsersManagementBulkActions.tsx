@@ -18,6 +18,10 @@ import { FC, useCallback, useMemo, useState } from 'react'
 import DropdownButton from '@/components/DropdownButton/DropdownButton'
 import BulkActions from '@/components/Table/BulkActions'
 import BudgetAssignmentsModal from '@/pages/settings/administration/components/BudgetAssignmentsModal'
+import {
+  FILTER_INITIAL_STATE,
+  UsersManagementFilters,
+} from '@/pages/settings/administration/usersManagement/constants'
 import { userStore } from '@/store/user'
 import { BUDGET_CATEGORY_OPTIONS, BudgetAssignment } from '@/types/entity/budget'
 import { UserListItem } from '@/types/entity/user'
@@ -25,6 +29,7 @@ import { UserListItem } from '@/types/entity/user'
 import AssignToProjectPopup from './bulkPopups/AssignToProjectPopup'
 import BulkResetBudgetsPopup from './bulkPopups/BulkResetBudgetsPopup'
 import ChangeRolePopup from './bulkPopups/ChangeRolePopup'
+import ExportUsersCsvPopup from './bulkPopups/ExportUsersCsvPopup'
 import UnassignBudgetsPopup from './bulkPopups/UnassignBudgetsPopup'
 import UnassignFromProjectPopup from './bulkPopups/UnassignFromProjectPopup'
 
@@ -40,6 +45,7 @@ type ActivePopup =
   | 'assignBudgets'
   | 'unassignBudgets'
   | 'resetBudgets'
+  | 'exportCsv'
 
 interface UsersManagementBulkActionsProps {
   selectedUsers: UserListItem[]
@@ -47,6 +53,8 @@ interface UsersManagementBulkActionsProps {
   refresh: () => void
   canManageBudgets?: boolean
   membershipLocked?: boolean
+  filters?: UsersManagementFilters
+  canExport?: boolean
 }
 
 const UsersManagementBulkActions: FC<UsersManagementBulkActionsProps> = ({
@@ -55,6 +63,8 @@ const UsersManagementBulkActions: FC<UsersManagementBulkActionsProps> = ({
   refresh,
   canManageBudgets = false,
   membershipLocked = false,
+  filters = FILTER_INITIAL_STATE,
+  canExport = false,
 }) => {
   const [activePopup, setActivePopup] = useState<ActivePopup | null>(null)
 
@@ -86,8 +96,11 @@ const UsersManagementBulkActions: FC<UsersManagementBulkActionsProps> = ({
             { label: 'Reset Budgets', onClick: () => openPopup('resetBudgets') },
           ]
         : []),
+      ...(canExport
+        ? [{ label: 'Export Selected as CSV', onClick: () => openPopup('exportCsv') }]
+        : []),
     ],
-    [canManageBudgets, membershipLocked, openPopup]
+    [canExport, canManageBudgets, membershipLocked, openPopup]
   )
 
   const handleBudgetSubmit = async (assignments: BudgetAssignment[]) => {
@@ -128,6 +141,15 @@ const UsersManagementBulkActions: FC<UsersManagementBulkActionsProps> = ({
         onClose={closePopup}
         onSave={() => closePopup(true)}
       />
+
+      {canExport && (
+        <ExportUsersCsvPopup
+          selectedUsers={selectedUsers}
+          filters={filters}
+          isOpen={activePopup === 'exportCsv'}
+          onClose={() => closePopup()}
+        />
+      )}
 
       {canManageBudgets && (
         <BudgetAssignmentsModal

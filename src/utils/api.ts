@@ -438,6 +438,33 @@ class API {
     }
   }
 
+  /**
+   * POST a JSON body and save the response as a file. Unlike `downloadFileStream` it throws on
+   * failure (the rejection carries `parsedError`) and shows no toast, so the caller renders the error.
+   */
+  async downloadPost(
+    url: string,
+    body: unknown,
+    fileName: string,
+    options: { signal?: AbortSignal } = {}
+  ): Promise<void> {
+    const response = await fetch(`${this.BASE_URL}/${url}`, {
+      method: 'POST',
+      body: JSON.stringify(body),
+      signal: options.signal,
+      headers: { 'Content-Type': 'application/json', ...this.authHeaders() },
+      ...(getIsLocalAuth() && { credentials: 'include' as RequestCredentials }),
+    })
+
+    if (!response.ok) {
+      const failed = response.clone() as ResponseWithParsedError
+      failed.parsedError = (await this.parseErrorBody(response)).error
+      throw failed
+    }
+
+    saveAs(await response.blob(), fileName)
+  }
+
   private joinUrl(url: string): string {
     const baseSlash = this.BASE_URL.endsWith('/')
     const urlSlash = url.startsWith('/')

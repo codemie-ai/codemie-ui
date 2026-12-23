@@ -1,0 +1,14 @@
+{"schema":1,"branch":"EPMCDME-18580_admin-user-csv-export-ui","head":"1c7533a07ae9b09d35e720ee5ec41f850f58f32c","runner":"npm","started_at":"2026-12-21T15:35:00Z","completed_at":"2026-12-21T16:35:00Z","status":"BLOCKED","drift_detected":false,
+"gates":[
+{"id":"lint","source":"guide","status":"PASS","duration_ms":14464,"command":"npm run lint","exit_code":0,"notes":"Run after npm ci"},
+{"id":"typecheck","source":"guide","status":"PASS","duration_ms":142070,"command":"npm run typecheck","exit_code":0},
+{"id":"unit-tests","source":"guide","status":"FAIL","duration_ms":845031,"command":"npm run test:unit:slnt","exit_code":1,"notes":"Test Files 1 failed | 1219 passed (1220); Tests 1 failed | 14083 passed. Failure in unrelated ProjectMembersModelFilter.test.tsx (not in diff); passes 9/9 when rerun alone, so likely load flake. All changed-area tests passed."},
+{"id":"integration-tests","source":"guide","status":"FAIL","duration_ms":1081990,"command":"npm run test:integration:slnt","exit_code":1,"notes":"Test Files 1 failed | 109 passed (110). Failure in unrelated favorites/FavoritesPagePagination.integration.test.tsx (not in diff): timed out at 30000ms, also failed when rerun alone (1 failed, 18 passed); likely slow-environment timeout, not verified on main."},
+{"id":"secrets","source":"guide","status":"PASS","duration_ms":50910,"command":"npm run secrets:check","exit_code":0,"notes":"gitleaks: no leaks found"},
+{"id":"license","source":"guide","status":"FAIL","duration_ms":7145,"command":"npm run license-check","exit_code":1,"notes":"Reported MIT package @adobe/css-tools@4.5.0 as not permitted: single-quoted --onlyAllow list in the npm script is passed literally by the Windows cmd shell, so this is an environment artifact, not a real licence violation. Needs rerun on a POSIX shell."},
+{"id":"license-headers","source":"hook","status":"PASS","duration_ms":4885,"command":"npm run license-headers:check","exit_code":0,"notes":"0 missing headers"}
+],
+"failures":{
+"unit-tests":"FAIL ProjectMembersModelFilter.test.tsx:207 getByText('Custom User') not found (unrelated; passes alone)",
+"integration-tests":"FAIL FavoritesPagePagination.integration.test.tsx: Test timed out in 30000ms (unrelated; also fails alone)",
+"license":"Package \"@adobe/css-tools@4.5.0\" is licensed under \"MIT\" which is not permitted by the --onlyAllow flag. Exiting."}}

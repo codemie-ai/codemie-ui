@@ -528,6 +528,8 @@ const UsersManagementPage: FC = () => {
                   onClearSelection={clearSelection}
                   canManageBudgets={canManageBudgets}
                   membershipLocked={idpLocked}
+                  filters={effectiveFilters}
+                  canExport={isAdmin && !isMaintainer && !isAuditor}
                 />
               )}
             </div>

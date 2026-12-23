@@ -13,18 +13,20 @@
 // limitations under the License.
 //
 
-import { render, screen } from '@testing-library/react'
+import { fireEvent, render, screen } from '@testing-library/react'
 import { describe, expect, it, vi } from 'vitest'
 
 import UsersManagementBulkActions from '../UsersManagementBulkActions'
 
 vi.mock('@/components/DropdownButton/DropdownButton', () => ({
-  default: ({ items }: { items: { label: string }[] }) => (
-    <ul data-testid="bulk-items">
+  default: ({ items }: { items: { label: string; onClick: () => void }[] }) => (
+    <div data-testid="bulk-items">
       {items.map((i) => (
-        <li key={i.label}>{i.label}</li>
+        <button key={i.label} type="button" onClick={i.onClick}>
+          {i.label}
+        </button>
       ))}
-    </ul>
+    </div>
   ),
 }))
 vi.mock('@/components/Table/BulkActions', () => ({
@@ -36,13 +38,20 @@ vi.mock('@/pages/settings/administration/components/BudgetAssignmentsModal', () 
 vi.mock('../bulkPopups/AssignToProjectPopup', () => ({ default: () => null }))
 vi.mock('../bulkPopups/BulkResetBudgetsPopup', () => ({ default: () => null }))
 vi.mock('../bulkPopups/ChangeRolePopup', () => ({ default: () => null }))
+vi.mock('../bulkPopups/ExportUsersCsvPopup', () => ({
+  default: ({ isOpen, selectedUsers }: any) =>
+    isOpen ? <div data-testid="export-popup">{selectedUsers.length} users</div> : null,
+}))
 vi.mock('../bulkPopups/UnassignBudgetsPopup', () => ({ default: () => null }))
 vi.mock('../bulkPopups/UnassignFromProjectPopup', () => ({ default: () => null }))
 
-const renderBar = (props: { canManageBudgets?: boolean; membershipLocked?: boolean }) =>
+const renderBar = (
+  props: { canManageBudgets?: boolean; membershipLocked?: boolean; canExport?: boolean },
+  selectedUsers: any[] = []
+) =>
   render(
     <UsersManagementBulkActions
-      selectedUsers={[]}
+      selectedUsers={selectedUsers}
       onClearSelection={vi.fn()}
       refresh={vi.fn()}
       {...props}
@@ -66,7 +75,27 @@ describe('UsersManagementBulkActions — IdP managed mode', () => {
   })
 
   it('renders no panel when locked and no budget rights', () => {
-    renderBar({ canManageBudgets: false, membershipLocked: true })
+    renderBar({ canManageBudgets: false, membershipLocked: true, canExport: false })
     expect(screen.queryByTestId('bulk-panel')).not.toBeInTheDocument()
+  })
+
+  it('lists only the CSV export when locked, no budget rights and export is allowed', () => {
+    renderBar({ canManageBudgets: false, membershipLocked: true, canExport: true })
+    expect(screen.getByTestId('bulk-panel')).toBeInTheDocument()
+    expect(screen.getAllByRole('button').map((b) => b.textContent)).toEqual([
+      'Export Selected as CSV',
+    ])
+  })
+
+  it('does not offer the CSV export when canExport is false', () => {
+    renderBar({ canManageBudgets: true })
+    expect(screen.queryByText('Export Selected as CSV')).not.toBeInTheDocument()
+  })
+
+  it('opens the export dialog with the selected users', () => {
+    renderBar({ canExport: true }, [{ id: 'a' }, { id: 'b' }, { id: 'c' }])
+    expect(screen.queryByTestId('export-popup')).not.toBeInTheDocument()
+    fireEvent.click(screen.getByText('Export Selected as CSV'))
+    expect(screen.getByTestId('export-popup')).toHaveTextContent('3 users')
   })
 })

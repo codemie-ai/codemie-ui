@@ -27,24 +27,10 @@ import { useBudgetManagementEnabled } from '@/hooks/useFeatureFlags'
 import {
   FILTER_INITIAL_STATE,
   UsersManagementFilters as IUsersManagementFilters,
+  PLATFORM_ROLE_OPTIONS,
+  STATUS_OPTIONS,
 } from '@/pages/settings/administration/usersManagement/constants'
-import { ProjectRoleBE } from '@/types/entity/project'
-import { FilterOption } from '@/types/filters'
 import { checkEmptyFilters } from '@/utils/filters'
-
-const PLATFORM_ROLE_OPTIONS: FilterOption[] = [
-  { label: 'All', value: 'all' },
-  { label: 'User', value: ProjectRoleBE.USER },
-  { label: 'Project Admin', value: ProjectRoleBE.PLATFORM_ADMIN },
-  { label: 'Super Admin', value: ProjectRoleBE.SUPER_ADMIN },
-  { label: 'Auditor', value: 'auditor' },
-]
-
-const STATUS_OPTIONS: FilterOption[] = [
-  { label: 'All', value: 'all' },
-  { label: 'Active', value: 'true' },
-  { label: 'Deactivated', value: 'false' },
-]
 
 const statusToSelectValue = (isActive: boolean | null | undefined) =>
   isActive == null ? 'all' : String(isActive)

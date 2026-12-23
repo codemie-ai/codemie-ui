@@ -93,4 +93,26 @@ describe('userStore bulk actions', () => {
       expect(toaster.error).toHaveBeenCalledWith('Failed to update budgets for users')
     })
   })
+
+  describe('exportUsersCsv', () => {
+    it('posts exactly user_ids and fields and saves under the given name', async () => {
+      vi.mocked(api.downloadPost).mockResolvedValue(undefined)
+
+      await userStore.exportUsersCsv(['u1', 'u2'], ['name', 'email'], 'out.csv')
+
+      expect(api.downloadPost).toHaveBeenCalledWith(
+        'v1/admin/users/export',
+        { user_ids: ['u1', 'u2'], fields: ['name', 'email'] },
+        'out.csv'
+      )
+    })
+
+    it('propagates the error without a toast', async () => {
+      const error = { parsedError: { message: 'Forbidden' } }
+      vi.mocked(api.downloadPost).mockRejectedValue(error)
+
+      await expect(userStore.exportUsersCsv(['u1'], ['name'], 'out.csv')).rejects.toBe(error)
+      expect(toaster.error).not.toHaveBeenCalled()
+    })
+  })
 })

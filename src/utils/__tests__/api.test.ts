@@ -329,6 +329,65 @@ describe('downloadFileStream', () => {
   })
 })
 
+describe('downloadPost', () => {
+  // The unit setup replaces the api instance, so load the real class instance.
+  let realApi: typeof api
+
+  beforeAll(async () => {
+    realApi = (await vi.importActual<typeof import('@/utils/api')>('@/utils/api')).default
+  })
+
+  beforeEach(() => {
+    vi.clearAllMocks()
+  })
+
+  it('posts the body and saves the CSV blob under the given name', async () => {
+    const blob = new Blob(['a,b'], { type: 'text/csv' })
+    global.fetch = vi.fn().mockResolvedValue({ ok: true, blob: () => Promise.resolve(blob) })
+    const saveAsSpy = vi.spyOn(fileSaver, 'saveAs')
+
+    await realApi.downloadPost('v1/admin/users/export', { user_ids: ['1'] }, 'users.csv')
+
+    const [url, init] = (global.fetch as any).mock.calls[0]
+    expect(url).toContain('v1/admin/users/export')
+    expect(init.method).toBe('POST')
+    expect(init.headers['Content-Type']).toBe('application/json')
+    expect(init.body).toBe(JSON.stringify({ user_ids: ['1'] }))
+    expect(saveAsSpy).toHaveBeenCalledTimes(1)
+    expect(saveAsSpy).toHaveBeenCalledWith(blob, 'users.csv')
+  })
+
+  it('rejects with parsedError on a JSON error and neither saves nor toasts', async () => {
+    global.fetch = vi.fn().mockResolvedValue({
+      ok: false,
+      status: 403,
+      headers: { get: () => 'application/json' },
+      json: () => Promise.resolve({ error: { message: 'Forbidden' } }),
+      clone() {
+        return { ...this }
+      },
+    })
+    const saveAsSpy = vi.spyOn(fileSaver, 'saveAs')
+    const toastSpy = vi.spyOn(toaster, 'error')
+
+    await expect(realApi.downloadPost('v1/admin/users/export', {}, 'x.csv')).rejects.toMatchObject({
+      parsedError: { message: 'Forbidden' },
+    })
+    expect(saveAsSpy).not.toHaveBeenCalled()
+    expect(toastSpy).not.toHaveBeenCalled()
+  })
+
+  it('rejects on a network failure', async () => {
+    global.fetch = vi.fn().mockRejectedValue(new TypeError('Failed to fetch'))
+    const saveAsSpy = vi.spyOn(fileSaver, 'saveAs')
+
+    await expect(realApi.downloadPost('v1/admin/users/export', {}, 'x.csv')).rejects.toThrow(
+      'Failed to fetch'
+    )
+    expect(saveAsSpy).not.toHaveBeenCalled()
+  })
+})
+
 describe('makeRequest URL building', () => {
   // The unit setup replaces api.get/post with mocks, so load the real class instance.
   let realApi: typeof api

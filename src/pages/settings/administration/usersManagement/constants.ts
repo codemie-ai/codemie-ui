@@ -13,6 +13,9 @@
 // limitations under the License.
 //
 
+import { ProjectRoleBE } from '@/types/entity/project'
+import { FilterOption } from '@/types/filters'
+
 export type PlatformRole = 'user' | 'platform_admin' | 'admin' | 'auditor'
 
 export interface UsersManagementFilters {
@@ -32,3 +35,17 @@ export const FILTER_INITIAL_STATE: UsersManagementFilters = {
 }
 
 export const MAX_DISPLAYED_PROJECTS = 3
+
+export const PLATFORM_ROLE_OPTIONS: FilterOption[] = [
+  { label: 'All', value: 'all' },
+  { label: 'User', value: ProjectRoleBE.USER },
+  { label: 'Project Admin', value: ProjectRoleBE.PLATFORM_ADMIN },
+  { label: 'Super Admin', value: ProjectRoleBE.SUPER_ADMIN },
+  { label: 'Auditor', value: 'auditor' },
+]
+
+export const STATUS_OPTIONS: FilterOption[] = [
+  { label: 'All', value: 'all' },
+  { label: 'Active', value: 'true' },
+  { label: 'Deactivated', value: 'false' },
+]

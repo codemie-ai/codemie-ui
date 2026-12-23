@@ -25,6 +25,7 @@ import {
   User,
   UserCreatePayload,
   UserData,
+  UserExportField,
   UserListItem,
   UserType,
   UserUpdatePayload,
@@ -123,6 +124,7 @@ interface UserStoreType {
   bulkSetBudgets: (userIds: string[], assignments: BudgetAssignment[]) => Promise<void>
   resetUserBudget: (userId: string, categories?: string[], silent?: boolean) => Promise<void>
   bulkResetBudgets: (userIds: string[], categories?: string[]) => Promise<void>
+  exportUsersCsv: (userIds: string[], fields: UserExportField[], fileName: string) => Promise<void>
 }
 
 // In-flight GET v1/user; getProjects() awaits it so early callers see the real user record
@@ -727,6 +729,11 @@ export const userStore = proxy<UserStoreType>({
       toaster.error(error?.parsedError?.message || 'Failed to update budgets for users')
       throw error
     }
+  },
+
+  // No toast: the export dialog renders the error itself
+  async exportUsersCsv(userIds, fields, fileName) {
+    await api.downloadPost('v1/admin/users/export', { user_ids: userIds, fields }, fileName)
   },
 
   async resetUserBudget(userId, categories, silent = false) {

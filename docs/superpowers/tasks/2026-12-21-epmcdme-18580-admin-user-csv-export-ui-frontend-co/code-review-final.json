@@ -1,0 +1,201 @@
+{
+  "schema": "sdlc-factory/code-review-final@1",
+  "passed": true,
+  "decision": "approve",
+  "gate_decision": {
+    "gate": "code-review.final",
+    "decision": "approve",
+    "source": "hitl",
+    "rationale": "User approved fix-up 1c7533a07 for CR-001; CR-002..004 fix-later"
+  },
+  "gates": [
+    {
+      "gate": "code-review.final",
+      "decision": "request-changes",
+      "source": "hitl",
+      "rationale": "User chose fix CR-001 only; CR-002..004 fix-later"
+    },
+    {
+      "gate": "code-review.final",
+      "decision": "approve",
+      "source": "hitl",
+      "rationale": "User approved fix-up 1c7533a07 for CR-001; CR-002..004 fix-later"
+    }
+  ],
+  "reviewed_head": "1c7533a07ae9b09d35e720ee5ec41f850f58f32c",
+  "rounds": [
+    "final"
+  ],
+  "rationale": "All four lenses and standards ran; all 10 acceptance criteria pass and nothing blocks. 4 advisory findings (inside the findings total), 0 deferred, 11 dismissed as noise or already handled (see code-review-dismissed.local.md).",
+  "confidence": "high",
+  "check_confidence": null,
+  "risk_flags": [],
+  "open": 0,
+  "closed": {
+    "fixed": 0,
+    "moot": 0,
+    "decided": 0,
+    "wont_fix": 0
+  },
+  "findings": [
+    {
+      "id": "CR-001",
+      "kind": "code",
+      "severity": "minor",
+      "triage": "advisory",
+      "file": "src/pages/settings/administration/__tests__/UsersManagementPage.exportCsv.test.tsx",
+      "line": 101,
+      "title": "Page test does not verify filters passed",
+      "problem": "The page test asserts only that bulkActionsProps.filters is defined while the bulk actions component is mocked, and popup tests pass filters directly, so no test links page filters to the dialog summary.",
+      "impact": "No behaviour defect today: UsersManagementPage.tsx:531 passes effectiveFilters. A regression passing wrong filters would go undetected.",
+      "recommendation": "Set a non-initial filter and assert bulkActionsProps.current.filters equals the effective filters.",
+      "status": "not-rechecked",
+      "disposition": {
+        "rationale": "user chose fix CR-001 only",
+        "source": "hitl",
+        "action": "fix-now"
+      }
+    },
+    {
+      "id": "CR-002",
+      "kind": "code",
+      "severity": "minor",
+      "triage": "advisory",
+      "file": "src/pages/settings/administration/usersManagement/utils/exportFileName.ts",
+      "line": 22,
+      "title": "Reserved and trailing-dot file names unhandled",
+      "problem": "A typed name with a trailing dot or space, a Windows reserved name such as CON, or a very long name is not normalised; sanitizeFileName strips only control chars, slashes and leading dots/spaces.",
+      "impact": "Trigger is an uncommon user-typed name; the browser or OS may rename the saved file. No data loss.",
+      "recommendation": "Strip trailing [. ]+ before adding the extension, prefix reserved names and cap the length.",
+      "status": "wont-fix",
+      "disposition": {
+        "rationale": "recommended action accepted",
+        "source": "hitl",
+        "action": "fix-later"
+      }
+    },
+    {
+      "id": "CR-003",
+      "kind": "code",
+      "severity": "minor",
+      "triage": "advisory",
+      "file": "src/pages/settings/administration/usersManagement/utils/exportFileName.ts",
+      "line": 23,
+      "title": "Default file name date uses UTC",
+      "problem": "The default users-export-YYYY-MM-DD name uses toISOString(), which is the UTC date.",
+      "impact": "Near local midnight the date in the name can differ from the user's local date; cosmetic only.",
+      "recommendation": "Format the date from local year, month and day if local date is intended.",
+      "status": "wont-fix",
+      "disposition": {
+        "rationale": "recommended action accepted",
+        "source": "hitl",
+        "action": "fix-later"
+      }
+    },
+    {
+      "id": "CR-004",
+      "kind": "code",
+      "severity": "minor",
+      "triage": "advisory",
+      "file": "src/utils/api.ts",
+      "line": 451,
+      "title": "200 non-CSV response saved as CSV",
+      "problem": "downloadPost saves any ok response as the file without checking content type, and fetch follows redirects, so a proxy or IdP login page returned with 200 would be saved and the dialog closed as success. Same behaviour as downloadFileStream.",
+      "impact": "Needs an expired session or proxy interception; reachability unconfirmed. User gets a wrong file, no data exposure.",
+      "recommendation": "Treat a non-CSV content-type or opaque redirect as an error before saveAs.",
+      "status": "wont-fix",
+      "disposition": {
+        "rationale": "recommended action accepted",
+        "source": "hitl",
+        "action": "fix-later"
+      }
+    }
+  ],
+  "deferred": [],
+  "coverage_graded_at": "final",
+  "business_review": [
+    {
+      "kind": "story-ac",
+      "item": "AC1: Export Selected as CSV listed in Bulk Actions even when menu would otherwise be empty",
+      "status": "pass",
+      "notes": "Item added when canExport; covered by test"
+    },
+    {
+      "kind": "story-ac",
+      "item": "AC2: Dialog shows count, filters/search, file name, four checked checkboxes",
+      "status": "pass",
+      "notes": "ExportUsersCsvPopup and popup tests"
+    },
+    {
+      "kind": "story-ac",
+      "item": "AC3: Confirm downloads under chosen name with .csv, dialog closes",
+      "status": "pass",
+      "notes": "handleSubmit -> exportUsersCsv -> downloadPost"
+    },
+    {
+      "kind": "story-ac",
+      "item": "AC4: Select All over 100 users sends every selected user",
+      "status": "pass",
+      "notes": "Test with 150 ids"
+    },
+    {
+      "kind": "story-ac",
+      "item": "AC5: Empty file name gives users-export plus date",
+      "status": "pass",
+      "notes": "exportFileName default and test"
+    },
+    {
+      "kind": "story-ac",
+      "item": "AC6: No field checked disables Confirm",
+      "status": "pass",
+      "notes": "submitDisabled when fields empty"
+    },
+    {
+      "kind": "story-ac",
+      "item": "AC7: In-progress state shown, second submit impossible",
+      "status": "pass",
+      "notes": "busy guard and pending-request test"
+    },
+    {
+      "kind": "story-ac",
+      "item": "AC8: On failure dialog stays open with error, retry possible, no file saved",
+      "status": "pass",
+      "notes": "downloadPost throws before saveAs"
+    },
+    {
+      "kind": "story-ac",
+      "item": "AC9: Non-administrator sees no export option",
+      "status": "pass",
+      "notes": "canExport = isAdmin && !isMaintainer && !isAuditor"
+    },
+    {
+      "kind": "story-ac",
+      "item": "AC10: Tests cover required scenarios",
+      "status": "pass",
+      "notes": "Bulk actions, popup and page export tests"
+    }
+  ],
+  "standards_review": [
+    {
+      "kind": "commit-format",
+      "status": "pass",
+      "notes": "5 subjects in range all match EPMCDME-<n>: <Capitalised summary> per git-workflow.md R1"
+    },
+    {
+      "kind": "code-quality",
+      "status": "na",
+      "notes": "no .ai-run/guides/standards/code-quality.md in the repo and no ref passed; absent standard"
+    },
+    {
+      "kind": "security",
+      "status": "na",
+      "notes": "no .ai-run/guides/security/security-practices.md in the repo and no ref passed; absent standard. Ad hoc check found no concrete security issue"
+    }
+  ],
+  "final_round": {
+    "decision": "approve",
+    "rationale": "All four lenses and standards ran; all 10 acceptance criteria pass and nothing blocks. 4 advisory findings (inside the findings total), 0 deferred, 11 dismissed as noise or already handled (see code-review-dismissed.local.md).",
+    "confidence": "high",
+    "risk_flags": []
+  }
+}

@@ -1,0 +1,23 @@
+{
+  "schema": 1,
+  "generated": "2026-12-21T00:00:00Z",
+  "dimensions": {
+    "component_scope":      { "score": 4, "label": "L" },
+    "requirements_clarity": { "score": 2, "label": "S" },
+    "technical_risk":       { "score": 2, "label": "S" },
+    "file_change_estimate": { "score": 6, "label": "XXL" },
+    "dependencies":         { "score": 1, "label": "XS" },
+    "affected_layers":      { "score": 3, "label": "M" }
+  },
+  "total": 18,
+  "size": "M",
+  "band_range": "15-20",
+  "files_changed": 17,
+  "routing": "brainstorming",
+  "key_reasoning": [
+    { "dimension": "component_scope", "reason": "Users page, bulk actions, filters, new ExportUsersCsvPopup, describeFilters and exportFileName helpers, user store, api util, types: several components across UI, store and API client." },
+    { "dimension": "file_change_estimate", "reason": "17 files per diffstat maps to XXL by the file-count rule, but roughly half are test files and the change sits in one feature directory plus store/utils." }
+  ],
+  "red_flags_applied": [],
+  "split_recommendation": null
+}
