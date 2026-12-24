@@ -21,7 +21,7 @@ import { categoriesStore } from '@/store/categories'
 import { hostedApplicationsStore } from '@/store/hostedApplications'
 import { mockAPI } from '@/tests/mockApi'
 import { renderPage } from '@/tests/renderPage'
-import { getFilters } from '@/utils/filters'
+import { getFilters, setFilters } from '@/utils/filters'
 
 const ROUTE = '/settings/administration/categories'
 
@@ -45,6 +45,8 @@ const counts = (overrides: Record<string, number | undefined> = {}) => ({
   marketplaceWorkflowCount: 0,
   projectHostedAppCount: 0,
   marketplaceHostedAppCount: 0,
+  projectSkillCount: 0,
+  marketplaceSkillCount: 0,
   ...overrides,
 })
 
@@ -96,7 +98,7 @@ describe('CategoriesManagementPage usage column (EPMCDME-18040)', () => {
     setHostedViewable(true)
   })
 
-  it('shows project and marketplace counts for assistants, workflows and hosted apps (AC1)', async () => {
+  it('shows project and marketplace counts for assistants, workflows, hosted apps and skills (AC1)', async () => {
     mockCategories([
       category('c1', 'Mixed Category', {
         projectAssistantCount: 1,
@@ -105,6 +107,8 @@ describe('CategoriesManagementPage usage column (EPMCDME-18040)', () => {
         marketplaceWorkflowCount: 4,
         projectHostedAppCount: 5,
         marketplaceHostedAppCount: 6,
+        projectSkillCount: 7,
+        marketplaceSkillCount: 8,
       }),
     ])
     renderPage(ROUTE)
@@ -118,6 +122,8 @@ describe('CategoriesManagementPage usage column (EPMCDME-18040)', () => {
       ['Marketplace workflows', '4'],
       ['Project hosted apps', '5'],
       ['Marketplace hosted apps', '6'],
+      ['Project skills', '7'],
+      ['Marketplace skills', '8'],
     ]
     expected.forEach(([label, value]) => {
       const [target] = tooltipTargets(row, label)
@@ -169,6 +175,8 @@ describe('CategoriesManagementPage usage column (EPMCDME-18040)', () => {
       'Marketplace hosted apps',
       { name: 'hosted-applications-marketplace', query: { category: 'c1' } },
     ],
+    ['Project skills', { name: 'skills-project' }],
+    ['Marketplace skills', { name: 'skills-marketplace' }],
   ])('opens the list from the %s count', async (label, route) => {
     mockCategories([
       category('c1', 'Drill Category', {
@@ -178,6 +186,8 @@ describe('CategoriesManagementPage usage column (EPMCDME-18040)', () => {
         marketplaceWorkflowCount: 4,
         projectHostedAppCount: 5,
         marketplaceHostedAppCount: 6,
+        projectSkillCount: 7,
+        marketplaceSkillCount: 8,
       }),
     ])
     renderPage(ROUTE)
@@ -190,12 +200,12 @@ describe('CategoriesManagementPage usage column (EPMCDME-18040)', () => {
     expect(mockRouterState.push).toHaveBeenLastCalledWith(route)
   })
 
-  it('has six buttons in the usage cell and saves the category for workflows', async () => {
-    mockCategories([category('c1', 'Six Category', { projectWorkflowCount: 3 })])
+  it('has eight buttons in the usage cell and saves the category for workflows', async () => {
+    mockCategories([category('c1', 'Eight Category', { projectWorkflowCount: 3 })])
     renderPage(ROUTE)
-    const row = await rowFor('Six Category')
+    const row = await rowFor('Eight Category')
 
-    expect(within(usageCell(row)).getAllByRole('button')).toHaveLength(6)
+    expect(within(usageCell(row)).getAllByRole('button')).toHaveLength(8)
 
     fireEvent.click(tooltipTargets(row, 'Project workflows')[0])
     expect(getFilters('workflows.all')).toMatchObject({ categories: ['c1'] })
@@ -214,6 +224,8 @@ describe('CategoriesManagementPage usage column (EPMCDME-18040)', () => {
         marketplaceWorkflowCount: 4,
         projectHostedAppCount: 5,
         marketplaceHostedAppCount: 6,
+        projectSkillCount: 7,
+        marketplaceSkillCount: 8,
       }),
     ])
     renderPage(ROUTE)
@@ -224,11 +236,13 @@ describe('CategoriesManagementPage usage column (EPMCDME-18040)', () => {
       .map((button) => button.getAttribute('aria-label'))
     expect(labels).toEqual([
       'Open 1 project assistants in Named Category',
-      'Open 2 marketplace assistants in Named Category',
       'Open 3 project workflows in Named Category',
-      'Open 4 marketplace workflows in Named Category',
       'Open 5 project hosted apps in Named Category',
+      'Open 7 project skills in Named Category',
+      'Open 2 marketplace assistants in Named Category',
+      'Open 4 marketplace workflows in Named Category',
       'Open 6 marketplace hosted apps in Named Category',
+      'Open 8 marketplace skills in Named Category',
     ])
     expect(
       within(usageCell(row)).getByRole('button', {
@@ -263,7 +277,7 @@ describe('CategoriesManagementPage usage column (EPMCDME-18040)', () => {
     renderPage(ROUTE)
     const row = await rowFor('No Hosted Category')
 
-    expect(within(usageCell(row)).getAllByRole('button')).toHaveLength(4)
+    expect(within(usageCell(row)).getAllByRole('button')).toHaveLength(6)
     const [projectHosted] = tooltipTargets(row, 'Project hosted apps')
     const [marketplaceHosted] = tooltipTargets(row, 'Marketplace hosted apps')
     expect(projectHosted.closest('button')).toBeNull()
@@ -296,6 +310,10 @@ describe('CategoriesManagementPage usage column (EPMCDME-18040)', () => {
         description: '',
         projectAssistantCount: 1,
         marketplaceAssistantCount: 1,
+        projectWorkflowCount: 0,
+        marketplaceWorkflowCount: 0,
+        projectHostedAppCount: 0,
+        marketplaceHostedAppCount: 0,
       },
     ])
     renderPage(ROUTE)
@@ -308,7 +326,7 @@ describe('CategoriesManagementPage usage column (EPMCDME-18040)', () => {
 })
 
 const IN_USE_TOOLTIP =
-  'This category is in use by assistants, workflows or hosted apps and cannot be deleted. Remove it from all of them first.'
+  'This category is in use by assistants, workflows, hosted apps or skills and cannot be deleted. Remove it from all of them first.'
 const UNAVAILABLE_TOOLTIP = 'Cannot delete category: usage data unavailable'
 
 const openActions = async (name: string) => {
@@ -322,6 +340,8 @@ describe('CategoriesManagementPage delete gating (EPMCDME-18040)', () => {
   it.each([
     ['workflow-only', { projectWorkflowCount: 2 }],
     ['hosted-app-only', { marketplaceHostedAppCount: 1 }],
+    ['project-skill-only', { projectSkillCount: 2 }],
+    ['marketplace-skill-only', { marketplaceSkillCount: 1 }],
   ])('disables Delete for a %s category and says it is in use (AC3)', async (_label, usage) => {
     mockCategories([category('c1', 'Busy Category', usage)])
     renderPage(ROUTE)
@@ -466,5 +486,162 @@ describe('CategoriesManagementPage edit flow (EPMCDME-18040)', () => {
     })
 
     await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument())
+  })
+})
+
+describe('CategoriesManagementPage skill counters (EPMCDME-19225)', () => {
+  beforeEach(() => {
+    mockRouterState.push.mockClear()
+    localStorage.clear()
+    setHostedViewable(true)
+  })
+
+  it('shows counters, not "-", for a category only skills use', async () => {
+    mockCategories([category('c1', 'Skills Only', { projectSkillCount: 2 })])
+    renderPage(ROUTE)
+    const row = await rowFor('Skills Only')
+
+    expect(within(usageCell(row)).queryByText('-')).not.toBeInTheDocument()
+    expect(within(usageCell(row)).queryByText('Usage unavailable')).not.toBeInTheDocument()
+    expect(tooltipTargets(row, 'Project skills')[0]).toHaveTextContent('2')
+  })
+
+  it('disables Delete for a skills-only category with a tooltip that names skills', async () => {
+    mockCategories([category('c1', 'Skills Only', { marketplaceSkillCount: 1 })])
+    renderPage(ROUTE)
+
+    const deleteItem = await openActions('Skills Only')
+
+    expect(deleteItem).toBeDisabled()
+    expect(deleteItem.dataset.tooltipContent).toContain('skills')
+  })
+
+  it('finds each of the eight counters by its tooltip, with the exact accessible label', async () => {
+    mockCategories([
+      category('c1', 'Labelled', {
+        projectAssistantCount: 1,
+        marketplaceAssistantCount: 2,
+        projectWorkflowCount: 3,
+        marketplaceWorkflowCount: 4,
+        projectHostedAppCount: 5,
+        marketplaceHostedAppCount: 6,
+        projectSkillCount: 7,
+        marketplaceSkillCount: 8,
+      }),
+    ])
+    renderPage(ROUTE)
+    const row = await rowFor('Labelled')
+
+    const expected: Array<[string, string]> = [
+      ['Project assistants', 'Open 1 project assistants in Labelled'],
+      ['Marketplace assistants', 'Open 2 marketplace assistants in Labelled'],
+      ['Project workflows', 'Open 3 project workflows in Labelled'],
+      ['Marketplace workflows', 'Open 4 marketplace workflows in Labelled'],
+      ['Project hosted apps', 'Open 5 project hosted apps in Labelled'],
+      ['Marketplace hosted apps', 'Open 6 marketplace hosted apps in Labelled'],
+      ['Project skills', 'Open 7 project skills in Labelled'],
+      ['Marketplace skills', 'Open 8 marketplace skills in Labelled'],
+    ]
+    expected.forEach(([tooltip, label]) => {
+      const targets = tooltipTargets(row, tooltip)
+      expect(targets, tooltip).toHaveLength(1)
+      expect(targets[0]).toHaveAttribute('aria-label', label)
+    })
+  })
+
+  it('shows no visible "Project" or "Marketplace" row header in the Usage cell', async () => {
+    mockCategories([category('c1', 'No Headers', { projectSkillCount: 1 })])
+    renderPage(ROUTE)
+    const row = await rowFor('No Headers')
+
+    const cell = usageCell(row)
+    expect(within(cell).queryByText('Project')).not.toBeInTheDocument()
+    expect(within(cell).queryByText('Marketplace')).not.toBeInTheDocument()
+  })
+
+  it('lays the counters out in a project row and a marketplace row of four columns each', async () => {
+    mockCategories([
+      category('c1', 'Grid', {
+        projectAssistantCount: 100,
+        marketplaceAssistantCount: 200,
+        projectWorkflowCount: 300,
+        marketplaceWorkflowCount: 400,
+        projectHostedAppCount: 500,
+        marketplaceHostedAppCount: 600,
+        projectSkillCount: 700,
+        marketplaceSkillCount: 800,
+      }),
+    ])
+    renderPage(ROUTE)
+    const row = await rowFor('Grid')
+    const cell = usageCell(row)
+
+    const rows = Array.from(cell.querySelectorAll<HTMLElement>('[data-usage-row]'))
+    expect(rows.map((element) => element.dataset.usageRow)).toEqual(['project', 'marketplace'])
+
+    rows.forEach((element) => {
+      expect(element.className).toContain('grid-cols-4')
+      expect(element.className).not.toMatch(/auto-fit|auto-fill/)
+      expect(element.children).toHaveLength(4)
+    })
+
+    const names = (element: HTMLElement) =>
+      Array.from(element.querySelectorAll<HTMLElement>('[data-tooltip-content]')).map(
+        (counter) => counter.dataset.tooltipContent
+      )
+    expect(names(rows[0])).toEqual([
+      'Project assistants',
+      'Project workflows',
+      'Project hosted apps',
+      'Project skills',
+    ])
+    expect(names(rows[1])).toEqual([
+      'Marketplace assistants',
+      'Marketplace workflows',
+      'Marketplace hosted apps',
+      'Marketplace skills',
+    ])
+
+    // Every counter's nearest row container holds only its own scope.
+    Array.from(cell.querySelectorAll<HTMLElement>('[data-tooltip-content]')).forEach((counter) => {
+      const container = counter.closest<HTMLElement>('[data-usage-row]')
+      const scope = counter.dataset.tooltipContent?.startsWith('Project')
+        ? 'project'
+        : 'marketplace'
+      expect(container?.dataset.usageRow).toBe(scope)
+    })
+  })
+
+  it.each([
+    ['Project skills', 'skills-project', 'skills.project'],
+    ['Marketplace skills', 'skills-marketplace', 'skills.marketplace'],
+  ])(
+    'opens %s and replaces any filter saved before with only the category',
+    async (label, routeName, filterKey) => {
+      mockCategories([
+        category('c1', 'Skill Drill', { projectSkillCount: 1, marketplaceSkillCount: 2 }),
+      ])
+      renderPage(ROUTE)
+      const row = await rowFor('Skill Drill')
+      setFilters(filterKey, { search: 'old', project: ['p1'], categories: ['other'] })
+
+      fireEvent.click(tooltipTargets(row, label)[0])
+
+      expect(mockRouterState.push).toHaveBeenLastCalledWith({ name: routeName })
+      const saved = getFilters<Record<string, unknown>>(filterKey)
+      expect(saved).toMatchObject({ categories: ['c1'] })
+      expect(saved.search).toBeFalsy()
+      expect(saved.project ?? []).toEqual([])
+    }
+  )
+
+  it('keeps the hosted counters plain when hosted apps cannot be viewed, skills stay clickable', async () => {
+    setHostedViewable(false)
+    mockCategories([category('c1', 'Gated', { projectHostedAppCount: 1, projectSkillCount: 1 })])
+    renderPage(ROUTE)
+    const row = await rowFor('Gated')
+
+    expect(tooltipTargets(row, 'Project hosted apps')[0].closest('button')).toBeNull()
+    expect(tooltipTargets(row, 'Project skills')[0].closest('button')).not.toBeNull()
   })
 })

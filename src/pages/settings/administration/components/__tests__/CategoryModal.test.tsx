@@ -25,7 +25,7 @@ vi.mock('@/components/Popup', () => ({
 }))
 
 const WARNING =
-  'This category is in use by assistants, workflows or hosted apps. Changes may affect them.'
+  'This category is in use by assistants, workflows, hosted apps or skills. Changes may affect them.'
 
 const makeCategory = (overrides: Partial<Category> = {}): Category => ({
   id: 'cat-1',
@@ -37,6 +37,8 @@ const makeCategory = (overrides: Partial<Category> = {}): Category => ({
   marketplaceWorkflowCount: 0,
   projectHostedAppCount: 0,
   marketplaceHostedAppCount: 0,
+  projectSkillCount: 0,
+  marketplaceSkillCount: 0,
   ...overrides,
 })
 
@@ -48,10 +50,18 @@ describe('CategoryModal in-use warning (EPMCDME-18040)', () => {
     ['assistant-only', { marketplaceAssistantCount: 1 }],
     ['workflow-only', { projectWorkflowCount: 2 }],
     ['hosted-app-only', { marketplaceHostedAppCount: 3 }],
+    ['project-skill-only', { projectSkillCount: 1 }],
+    ['marketplace-skill-only', { marketplaceSkillCount: 2 }],
   ])('shows the warning for a %s category', (_label, usage) => {
     renderModal(makeCategory(usage))
 
     expect(screen.getByText(WARNING)).toBeInTheDocument()
+  })
+
+  it('shows the warning, naming skills, for a category used only by skills', () => {
+    renderModal(makeCategory({ projectSkillCount: 2 }))
+
+    expect(screen.getByText(WARNING)).toHaveTextContent(/skills/)
   })
 
   it('hides the warning when nothing uses the category', () => {

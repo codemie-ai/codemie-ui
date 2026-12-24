@@ -13,11 +13,12 @@
 // limitations under the License.
 //
 
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, type Mock, vi } from 'vitest'
 
 import { assistantsStore } from '@/store/assistants'
 
 import {
+  CategorySource,
   keepConfirmedCategoryIds,
   resetCategoriesRefresh,
   withoutUnknownCategoryIds,
@@ -87,5 +88,67 @@ describe('keepConfirmedCategoryIds', () => {
 
     await Promise.all([keepConfirmedCategoryIds(['x']), keepConfirmedCategoryIds(['y'])])
     expect(fetchCategories).toHaveBeenCalledTimes(1)
+  })
+})
+
+describe('keepConfirmedCategoryIds with a custom source', () => {
+  let cached: { id: string }[]
+  let refresh: Mock<() => Promise<unknown>>
+  let source: CategorySource
+  let assistantsFetch: ReturnType<typeof vi.spyOn>
+
+  beforeEach(() => {
+    resetCategoriesRefresh()
+    cached = [{ id: 'a' }]
+    refresh = vi.fn<() => Promise<unknown>>()
+    source = { list: () => cached, refresh }
+    assistantsStore.assistantCategories = [{ id: 'z', name: 'Z' }] as never
+    assistantsFetch = vi.spyOn(assistantsStore, 'getAssistantCategories')
+  })
+
+  afterEach(() => {
+    assistantsFetch.mockRestore()
+    assistantsStore.assistantCategories = []
+  })
+
+  it('reads its own list and never touches the assistants store', async () => {
+    await expect(keepConfirmedCategoryIds(['a'], source)).resolves.toEqual(['a'])
+    expect(refresh).not.toHaveBeenCalled()
+    expect(assistantsFetch).not.toHaveBeenCalled()
+  })
+
+  it('refreshes its own source once for two concurrent calls', async () => {
+    refresh.mockImplementation(async () => {
+      cached = [{ id: 'a' }, { id: 'new' }]
+    })
+
+    const results = await Promise.all([
+      keepConfirmedCategoryIds(['new'], source),
+      keepConfirmedCategoryIds(['new', 'gone'], source),
+    ])
+
+    expect(results).toEqual([['new'], ['new']])
+    expect(refresh).toHaveBeenCalledTimes(1)
+    expect(assistantsFetch).not.toHaveBeenCalled()
+  })
+
+  it('resolves null when its refresh throws', async () => {
+    refresh.mockRejectedValue(new Error('500'))
+
+    await expect(keepConfirmedCategoryIds(['gone'], source)).resolves.toBeNull()
+  })
+
+  it('shares in-flight requests per source, not across sources', async () => {
+    const otherRefresh = vi.fn<() => Promise<unknown>>().mockResolvedValue(undefined)
+    const other: CategorySource = { list: () => [], refresh: otherRefresh }
+    refresh.mockResolvedValue(undefined)
+
+    await Promise.all([
+      keepConfirmedCategoryIds(['x'], source),
+      keepConfirmedCategoryIds(['x'], other),
+    ])
+
+    expect(refresh).toHaveBeenCalledTimes(1)
+    expect(otherRefresh).toHaveBeenCalledTimes(1)
   })
 })

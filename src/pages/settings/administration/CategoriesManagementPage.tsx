@@ -16,91 +16,43 @@
 import { FC, ReactNode, useCallback, useEffect, useMemo, useState } from 'react'
 import { useSnapshot } from 'valtio'
 
-import ApplicationsSvg from '@/assets/icons/applications.svg?react'
-import AssistantSvg from '@/assets/icons/assistant-alt.svg?react'
 import Cross18Svg from '@/assets/icons/cross.svg?react'
 import DeleteSvg from '@/assets/icons/delete.svg?react'
 import EditSvg from '@/assets/icons/edit.svg?react'
-import MarketplaceApplicationsSvg from '@/assets/icons/marketplace-applications.svg?react'
-import MarketplaceAssistantSvg from '@/assets/icons/marketplace-assistant.svg?react'
-import MarketplaceWorkflowSvg from '@/assets/icons/marketplace-workflow.svg?react'
 import PlusFilledSvg from '@/assets/icons/plus-filled.svg?react'
-import WorkflowSvg from '@/assets/icons/workflow.svg?react'
 import Button from '@/components/Button'
 import ConfirmationModal from '@/components/ConfirmationModal'
 import InfoWarning from '@/components/InfoWarning'
 import NavigationMore from '@/components/NavigationMore/NavigationMore'
 import Table from '@/components/Table'
 import { ButtonSize, ButtonType, DECIMAL_PAGINATION_OPTIONS, InfoWarningType } from '@/constants'
-import { ASSISTANT_INDEX_SCOPES } from '@/constants/assistants'
 import { FEATURE_FLAGS } from '@/constants/featureFlags'
-import {
-  ASSISTANTS_MARKETPLACE,
-  ASSISTANTS_PROJECT,
-  HOSTED_APPLICATIONS_MARKETPLACE,
-  HOSTED_APPLICATIONS_PROJECT,
-  WORKFLOWS_ALL,
-  WORKFLOWS_MARKETPLACE,
-} from '@/constants/routes'
 import { useFeatureFlag } from '@/hooks/useFeatureFlags'
 import { useVueRouter } from '@/hooks/useVueRouter'
 import SettingsLayout from '@/pages/settings/components/SettingsLayout'
-import { WORKFLOW_LIST_SCOPE } from '@/pages/workflows/constants'
 import { categoriesStore } from '@/store/categories'
 import { hostedApplicationsStore } from '@/store/hostedApplications'
 import { Category } from '@/types/entity/category'
 import { ColumnDefinition, DefinitionTypes } from '@/types/table'
-import { FILTER_ENTITY, setFilters } from '@/utils/filters'
+import { setFilters } from '@/utils/filters'
 import toaster from '@/utils/toaster'
 import { displayValue } from '@/utils/utils'
 
 import CategoryModal, { CategoryFormData } from './components/CategoryModal'
-import { getCategoryUsage } from './utils/categoryUsage'
+import { CategoryUsageCounts, getCategoryUsage } from './utils/categoryUsage'
+import {
+  joinUsageEntityNames,
+  USAGE_ENTITIES,
+  USAGE_SCOPES,
+  UsageEntityId,
+  UsageScope,
+} from './utils/usageEntities'
 
 const ASSISTANT_BUTTON_CLASSES =
-  'flex items-center border rounded-md px-2 py-1 border-border-structural hover:bg-surface-specific-dropdown-hover transition cursor-pointer'
+  'flex items-center justify-center w-full min-w-0 border rounded-md px-2 py-1 border-border-structural hover:bg-surface-specific-dropdown-hover transition cursor-pointer'
 
 const USAGE_VALUE_CLASSES =
-  'flex items-center border rounded-md px-2 py-1 border-border-structural text-text-quaternary'
-
-type UsageEntity = 'assistants' | 'workflows' | 'hosted'
-type UsageScope = 'project' | 'marketplace'
-
-interface UsageDestination {
-  route: string
-  /** Saved list filter the destination reads; set before navigating. */
-  filterKey?: string
-  /** Query the destination reads from the URL; the category is added to it. */
-  query?: Record<string, string>
-}
-
-/** Where each count opens: the list it counts, filtered to the category. */
-const USAGE_DESTINATIONS: Record<UsageEntity, Record<UsageScope, UsageDestination>> = {
-  assistants: {
-    project: {
-      route: ASSISTANTS_PROJECT,
-      filterKey: `${FILTER_ENTITY.ASSISTANTS}.${ASSISTANT_INDEX_SCOPES.VISIBLE_TO_USER}`,
-    },
-    marketplace: {
-      route: ASSISTANTS_MARKETPLACE,
-      filterKey: `${FILTER_ENTITY.ASSISTANTS}.${ASSISTANT_INDEX_SCOPES.MARKETPLACE}`,
-    },
-  },
-  workflows: {
-    project: {
-      route: WORKFLOWS_ALL,
-      filterKey: `${FILTER_ENTITY.WORKFLOWS}.${WORKFLOW_LIST_SCOPE.ALL}`,
-    },
-    marketplace: {
-      route: WORKFLOWS_MARKETPLACE,
-      filterKey: `${FILTER_ENTITY.WORKFLOWS}.${WORKFLOW_LIST_SCOPE.MARKETPLACE}`,
-    },
-  },
-  hosted: {
-    project: { route: HOSTED_APPLICATIONS_PROJECT, query: { is_global: 'false' } },
-    marketplace: { route: HOSTED_APPLICATIONS_MARKETPLACE, query: {} },
-  },
-}
+  'flex items-center justify-center w-full min-w-0 border rounded-md px-2 py-1 border-border-structural text-text-quaternary'
 
 interface UsageCountProps {
   icon: ReactNode
@@ -141,6 +93,8 @@ const UsageCount: FC<UsageCountProps> = ({ icon, tooltip, count, categoryName, o
   )
 }
 
+const SCOPE_LABELS: Record<UsageScope, string> = { project: 'Project', marketplace: 'Marketplace' }
+
 const columnDefinitions: ColumnDefinition[] = [
   {
     key: 'name',
@@ -153,13 +107,13 @@ const columnDefinitions: ColumnDefinition[] = [
     key: 'description',
     label: 'Description',
     type: DefinitionTypes.Custom,
-    headClassNames: 'w-[38.4%]',
+    headClassNames: 'w-[34.4%]',
   },
   {
     key: 'assignments',
     label: 'Usage',
     type: DefinitionTypes.Custom,
-    headClassNames: 'w-[30%]',
+    headClassNames: 'w-[34%] min-w-[20rem]',
   },
   { key: 'actions', label: 'Actions', type: DefinitionTypes.Custom, headClassNames: 'w-[6.6%]' },
 ]
@@ -265,8 +219,10 @@ const CategoriesManagementPage: FC = () => {
   )
 
   const openUsageList = useCallback(
-    (entity: UsageEntity, scope: UsageScope, categoryId: string) => {
-      const { route, filterKey, query } = USAGE_DESTINATIONS[entity][scope]
+    (entity: UsageEntityId, scope: UsageScope, categoryId: string) => {
+      const def = USAGE_ENTITIES.find(({ id }) => id === entity)
+      if (!def) return
+      const { route, filterKey, query } = def.destinations[scope]
       if (filterKey) setFilters(filterKey, { categories: [categoryId] })
       router.push(
         entity === 'hosted'
@@ -275,6 +231,30 @@ const CategoriesManagementPage: FC = () => {
       )
     },
     [router]
+  )
+
+  // One row per scope, project first, each exactly four columns wide: the two scopes never
+  // share a row, whatever the column width.
+  const renderUsageRow = useCallback(
+    (scope: UsageScope, item: Category, counts: CategoryUsageCounts) => (
+      <div key={scope} data-usage-row={scope} className="grid grid-cols-4 gap-2 items-center">
+        {USAGE_ENTITIES.map((entity) => {
+          const Icon = entity.icons[scope]
+          const canOpen = !entity.gatedByHosted || canViewHosted
+          return (
+            <UsageCount
+              key={entity.id}
+              icon={<Icon className="w-5 h-5 shrink-0" />}
+              tooltip={`${SCOPE_LABELS[scope]} ${entity.name}`}
+              count={counts[entity.id][scope]}
+              categoryName={item.name}
+              onClick={canOpen ? () => openUsageList(entity.id, scope, item.id) : undefined}
+            />
+          )
+        })}
+      </div>
+    ),
+    [canViewHosted, openUsageList]
   )
 
   const customRenderColumns = useMemo(
@@ -298,58 +278,7 @@ const CategoriesManagementPage: FC = () => {
 
         return (
           <div className="flex flex-col gap-2">
-            <div className="flex gap-2 items-center">
-              <UsageCount
-                icon={<AssistantSvg className="w-5 h-5" />}
-                tooltip="Project assistants"
-                count={counts.projectAssistants}
-                categoryName={item.name}
-                onClick={() => openUsageList('assistants', 'project', item.id)}
-              />
-              <UsageCount
-                icon={<MarketplaceAssistantSvg className="w-5 h-5" />}
-                tooltip="Marketplace assistants"
-                count={counts.marketplaceAssistants}
-                categoryName={item.name}
-                onClick={() => openUsageList('assistants', 'marketplace', item.id)}
-              />
-            </div>
-            <div className="flex gap-2 items-center">
-              <UsageCount
-                icon={<WorkflowSvg className="w-5 h-5" />}
-                tooltip="Project workflows"
-                count={counts.projectWorkflows}
-                categoryName={item.name}
-                onClick={() => openUsageList('workflows', 'project', item.id)}
-              />
-              <UsageCount
-                icon={<MarketplaceWorkflowSvg className="w-5 h-5" />}
-                tooltip="Marketplace workflows"
-                count={counts.marketplaceWorkflows}
-                categoryName={item.name}
-                onClick={() => openUsageList('workflows', 'marketplace', item.id)}
-              />
-            </div>
-            <div className="flex gap-2 items-center">
-              <UsageCount
-                icon={<ApplicationsSvg className="w-5 h-5" />}
-                tooltip="Project hosted apps"
-                count={counts.projectHostedApps}
-                categoryName={item.name}
-                onClick={
-                  canViewHosted ? () => openUsageList('hosted', 'project', item.id) : undefined
-                }
-              />
-              <UsageCount
-                icon={<MarketplaceApplicationsSvg className="w-5 h-5" />}
-                tooltip="Marketplace hosted apps"
-                count={counts.marketplaceHostedApps}
-                categoryName={item.name}
-                onClick={
-                  canViewHosted ? () => openUsageList('hosted', 'marketplace', item.id) : undefined
-                }
-              />
-            </div>
+            {USAGE_SCOPES.map((scope) => renderUsageRow(scope, item, counts))}
           </div>
         )
       },
@@ -361,7 +290,9 @@ const CategoriesManagementPage: FC = () => {
         let deleteTooltip: string | undefined
         if (shouldDisableDelete) {
           deleteTooltip = usageKnown
-            ? 'This category is in use by assistants, workflows or hosted apps and cannot be deleted. Remove it from all of them first.'
+            ? `This category is in use by ${joinUsageEntityNames(
+                'or'
+              )} and cannot be deleted. Remove it from all of them first.`
             : 'Cannot delete category: usage data unavailable'
         }
 
@@ -388,7 +319,7 @@ const CategoriesManagementPage: FC = () => {
         )
       },
     }),
-    [handleEditCategory, handleDeleteCategory, openUsageList, canViewHosted, loadFailed]
+    [handleEditCategory, handleDeleteCategory, renderUsageRow, loadFailed]
   )
 
   const renderHeaderActions = useMemo(

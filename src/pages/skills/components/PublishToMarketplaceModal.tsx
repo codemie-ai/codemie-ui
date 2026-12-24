@@ -18,6 +18,8 @@ import React, { useEffect, useState } from 'react'
 import Button from '@/components/Button/Button'
 import Popup from '@/components/Popup'
 import { ButtonType } from '@/constants'
+import { useSkillCategories } from '@/pages/skills/hooks/useSkillCategories'
+import { keepKnownSkillCategoryIds } from '@/pages/skills/utils/skillCategories'
 import { skillsStore } from '@/store/skills'
 import { Skill } from '@/types/entity/skill'
 
@@ -40,12 +42,26 @@ const PublishToMarketplaceModal: React.FC<PublishToMarketplaceModalProps> = ({
   const [categoriesError, setCategoriesError] = useState<string>('')
   const [isLoading, setIsLoading] = useState(false)
 
+  const { options, status } = useSkillCategories({ enabled: isOpen })
+  const optionsKey = options.map(({ value }) => value).join('\n')
+
   useEffect(() => {
     if (isOpen) {
       setSelectedCategories(skill.categories ?? [])
       setCategoriesError('')
     }
   }, [isOpen, skill.categories])
+
+  // Once the platform list is known, a seeded id it lacks is not a category: it counts neither
+  // toward the limit nor toward the at-least-one check, and is not published.
+  useEffect(() => {
+    setSelectedCategories((selected) => {
+      const known = keepKnownSkillCategoryIds(selected, options, status)
+      return known.length === selected.length ? selected : known
+    })
+    // optionsKey stands for options: a refetch hands over a new array with the same ids
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [status, optionsKey, isOpen, skill.categories])
 
   const handlePublish = async () => {
     if (selectedCategories.length === 0) {

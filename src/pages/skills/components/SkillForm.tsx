@@ -41,7 +41,9 @@ import { AssistantFormContext } from '@/pages/assistants/components/AssistantFor
 import FormSection from '@/pages/assistants/components/AssistantForm/components/FormSection'
 import ToolsConfiguration from '@/pages/assistants/components/AssistantForm/components/Toolkits/ToolsConfiguration'
 import { useRefineSkillRecommendations } from '@/pages/skills/hooks/useRefineSkillRecommendations'
+import { useSkillCategories } from '@/pages/skills/hooks/useSkillCategories'
 import { SkillFormData } from '@/pages/skills/hooks/useSkillForm'
+import { keepKnownSkillCategoryIds } from '@/pages/skills/utils/skillCategories'
 import { assistantsStore } from '@/store/assistants'
 import { skillsStore } from '@/store/skills'
 import { AssistantToolkit } from '@/types/entity/assistant'
@@ -117,6 +119,20 @@ const SkillForm = forwardRef<SkillFormRef, SkillFormProps>(
       getBuiltinSubagentsCatalog?.()
     }, [])
 
+    const { options: categoryOptions, status: categoriesStatus } = useSkillCategories()
+    const categoryOptionsKey = categoryOptions.map(({ value }) => value).join('\n')
+    const categoriesValueKey = (watch('categories') ?? []).join('\n')
+
+    // Once the platform list is known, a stored id it lacks is not a category: it counts neither
+    // toward the limit nor toward the at-least-one check, and is not saved back.
+    useEffect(() => {
+      const current = getValues('categories') ?? []
+      const known = keepKnownSkillCategoryIds(current, categoryOptions, categoriesStatus)
+      if (known.length !== current.length) setValue('categories', known)
+      // categoryOptionsKey stands for categoryOptions: a refetch hands over a new array
+      // eslint-disable-next-line react-hooks/exhaustive-deps
+    }, [categoriesStatus, categoryOptionsKey, categoriesValueKey])
+
     const [showRefinePromptPopup, setShowRefinePromptPopup] = useState(false)
     const [showRefineModal, setShowRefineModal] = useState(false)
     const [refineFields, setRefineFields] = useState<SkillAIRefineFields>({})
@@ -137,6 +153,8 @@ const SkillForm = forwardRef<SkillFormRef, SkillFormProps>(
       toolkits,
       setValue,
       setAiGeneratedFieldMarkers,
+      categoryOptions,
+      categoriesStatus,
     })
 
     // Derive shared state from visibility
@@ -182,8 +200,13 @@ const SkillForm = forwardRef<SkillFormRef, SkillFormProps>(
       setValue('name', fields.name, { shouldValidate: true, shouldDirty: true })
       setValue('description', fields.description, { shouldValidate: true, shouldDirty: true })
       setValue('content', fields.instructions, { shouldValidate: true, shouldDirty: true })
-      if (fields.categories?.length > 0) {
-        setValue('categories', fields.categories, { shouldValidate: true, shouldDirty: true })
+      const knownCategories = keepKnownSkillCategoryIds(
+        fields.categories ?? [],
+        categoryOptions,
+        categoriesStatus
+      )
+      if (knownCategories.length > 0) {
+        setValue('categories', knownCategories, { shouldValidate: true, shouldDirty: true })
       }
       if (fields.toolkits?.length > 0) {
         setValue('toolkits', fields.toolkits as AssistantToolkit[], { shouldDirty: true })
@@ -192,7 +215,7 @@ const SkillForm = forwardRef<SkillFormRef, SkillFormProps>(
         name: true,
         description: true,
         instructions: true,
-        categories: !!fields.categories?.length,
+        categories: knownCategories.length > 0,
         toolkits: !!fields.toolkits?.length,
       })
     }

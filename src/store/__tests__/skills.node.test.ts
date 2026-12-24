@@ -32,6 +32,8 @@ vi.mock('@/utils/toaster', () => ({
   },
 }))
 
+const CATEGORIES_URL = 'v1/skills/categories'
+
 describe('skillsStore', () => {
   beforeEach(() => {
     vi.clearAllMocks()
@@ -144,6 +146,160 @@ describe('skillsStore', () => {
         max_content_length: 45000,
         min_content_length: 100,
       })
+    })
+  })
+
+  describe('fetchSkillCategories', () => {
+    it('stores and returns the list, passing the options to the request', async () => {
+      const list = [{ value: 'c1', label: 'One' }]
+      mockGet.mockResolvedValue({ json: async () => list })
+
+      const { skillsStore } = await import('@/store/skills')
+      const result = await skillsStore.fetchSkillCategories({ skipErrorHandling: true })
+
+      expect(mockGet).toHaveBeenCalledWith(CATEGORIES_URL, { skipErrorHandling: true })
+      expect(result).toEqual(list)
+      expect(skillsStore.skillCategories).toEqual(list)
+    })
+
+    it('reads a list nested under data', async () => {
+      const list = [{ value: 'c1', label: 'One' }]
+      mockGet.mockResolvedValue({ json: async () => ({ data: { items: list } }) })
+
+      const { skillsStore } = await import('@/store/skills')
+
+      await expect(skillsStore.fetchSkillCategories()).resolves.toEqual(list)
+    })
+
+    it('rejects on a failed request', async () => {
+      mockGet.mockRejectedValue(new Error('500'))
+
+      const { skillsStore } = await import('@/store/skills')
+
+      await expect(skillsStore.fetchSkillCategories()).rejects.toThrow('500')
+    })
+
+    it('rejects on a 200 body with no array and keeps the cached list', async () => {
+      mockGet.mockResolvedValue({ json: async () => ({}) })
+
+      const { skillsStore } = await import('@/store/skills')
+      skillsStore.skillCategories = [{ value: 'keep', label: 'Keep' }]
+
+      await expect(skillsStore.fetchSkillCategories()).rejects.toThrow()
+      expect(skillsStore.skillCategories).toEqual([{ value: 'keep', label: 'Keep' }])
+    })
+
+    it('shows no error toast of its own when skipErrorHandling is set', async () => {
+      mockGet.mockRejectedValue(new Error('500'))
+
+      const { skillsStore } = await import('@/store/skills')
+      const { default: toaster } = await import('@/utils/toaster')
+      await expect(skillsStore.fetchSkillCategories({ skipErrorHandling: true })).rejects.toThrow()
+
+      expect(mockGet).toHaveBeenCalledWith(CATEGORIES_URL, { skipErrorHandling: true })
+      expect(toaster.error).not.toHaveBeenCalled()
+    })
+  })
+
+  describe('getSkillCategories', () => {
+    it.each([
+      ['a 500', () => mockGet.mockRejectedValue(new Error('500'))],
+      ['a body with no array', () => mockGet.mockResolvedValue({ json: async () => ({}) })],
+    ])('resolves [] for %s', async (_name, arrange) => {
+      arrange()
+      vi.spyOn(console, 'error').mockImplementation(() => undefined)
+
+      const { skillsStore } = await import('@/store/skills')
+
+      await expect(skillsStore.getSkillCategories()).resolves.toEqual([])
+    })
+
+    it('leaves error handling on, so a failure still toasts through the api layer', async () => {
+      mockGet.mockResolvedValue({ json: async () => [] })
+
+      const { skillsStore } = await import('@/store/skills')
+      await skillsStore.getSkillCategories()
+
+      expect(mockGet).toHaveBeenCalledWith(CATEGORIES_URL, undefined)
+    })
+  })
+
+  describe('indexSkills', () => {
+    it('keeps the newest call result when responses resolve out of order', async () => {
+      let resolveFirst: (value: unknown) => void = () => undefined
+      mockGet
+        .mockImplementationOnce(
+          () =>
+            new Promise((resolve) => {
+              resolveFirst = resolve
+            })
+        )
+        .mockResolvedValueOnce({ json: async () => ({ data: [{ id: 'new' }] }) })
+
+      const { skillsStore } = await import('@/store/skills')
+      skillsStore.skills = []
+      const first = skillsStore.indexSkills({})
+      const second = skillsStore.indexSkills({})
+      await second
+      resolveFirst({ json: async () => ({ data: [{ id: 'old' }] }) })
+      await first
+
+      expect(skillsStore.skills.map((skill) => skill.id)).toEqual(['new'])
+      expect(skillsStore.loading).toBe(false)
+    })
+
+    it('keeps loading on while only an older call has settled', async () => {
+      let resolveSecond: (value: unknown) => void = () => undefined
+      mockGet
+        .mockResolvedValueOnce({ json: async () => ({ data: [{ id: 'old' }] }) })
+        .mockImplementationOnce(
+          () =>
+            new Promise((resolve) => {
+              resolveSecond = resolve
+            })
+        )
+
+      const { skillsStore } = await import('@/store/skills')
+      skillsStore.skills = []
+      const first = skillsStore.indexSkills({})
+      const second = skillsStore.indexSkills({})
+      await first
+
+      expect(skillsStore.loading).toBe(true)
+      expect(skillsStore.skills).toEqual([])
+
+      resolveSecond({ json: async () => ({ data: [{ id: 'new' }] }) })
+      await second
+
+      expect(skillsStore.skills.map((skill) => skill.id)).toEqual(['new'])
+      expect(skillsStore.loading).toBe(false)
+    })
+
+    it('lets an older call that fails late leave the newest result, toast and loading alone', async () => {
+      let rejectFirst: (reason: unknown) => void = () => undefined
+      mockGet
+        .mockImplementationOnce(
+          () =>
+            new Promise((_resolve, reject) => {
+              rejectFirst = reject
+            })
+        )
+        .mockResolvedValueOnce({ json: async () => ({ data: [{ id: 'new' }] }) })
+
+      const { skillsStore } = await import('@/store/skills')
+      const { default: toaster } = await import('@/utils/toaster')
+      const consoleError = vi.spyOn(console, 'error').mockImplementation(() => undefined)
+      skillsStore.skills = []
+      const first = skillsStore.indexSkills({})
+      const second = skillsStore.indexSkills({})
+      await second
+      rejectFirst(new Error('boom'))
+
+      await expect(first).rejects.toThrow('boom')
+      expect(skillsStore.skills.map((skill) => skill.id)).toEqual(['new'])
+      expect(skillsStore.loading).toBe(false)
+      expect(toaster.error).not.toHaveBeenCalled()
+      expect(consoleError).not.toHaveBeenCalled()
     })
   })
 })

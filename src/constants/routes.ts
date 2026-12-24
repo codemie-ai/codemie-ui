@@ -81,6 +81,8 @@ export const FAVORITES_WORKFLOWS = 'favorites-workflows'
 export const FAVORITES_SKILLS = 'favorites-skills'
 
 export const SKILLS_ALL = 'skills'
+export const SKILLS_PROJECT = 'skills-project'
+export const SKILLS_MARKETPLACE = 'skills-marketplace'
 export const NEW_SKILL = 'new-skill'
 export const SKILL_DETAILS = 'skill-details'
 export const EDIT_SKILL = 'edit-skill'

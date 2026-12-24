@@ -1,0 +1,11 @@
+{"schema":1,"branch":"EPMCDME-17254_skills-platform-categories","head":"e23491daac3ca795268de047eb6e25daa51a4843","runner":"npm","started_at":"2026-12-22T08:05:00Z","completed_at":"2026-12-22T08:11:00Z","status":"PASSED","drift_detected":false,
+"gates":[
+{"id":"lint","source":"guide","status":"PASS","duration_ms":9027,"command":"npm run lint","exit_code":0},
+{"id":"typecheck","source":"guide","status":"PASS","duration_ms":103417,"command":"npm run typecheck","exit_code":0},
+{"id":"unit-tests","source":"guide","status":"PASS","duration_ms":7796,"command":"npx vitest run --project jsdom --reporter=default CategoryModal.test.tsx usageEntities.test.ts","exit_code":0,"notes":"Scoped to jsdom project and 2 changed files (Test Files 2 passed, Tests 10 passed); node project not run (pre-existing 'window is not defined' in setupTests.unit.ts)"},
+{"id":"integration-tests","source":"guide","status":"SKIPPED","command":"npm run test:integration:slnt","notes":"Skip if: only test files changed, no component or store involvement"},
+{"id":"secrets","source":"guide","status":"PASS","duration_ms":73597,"command":"npm run secrets:check","exit_code":0,"notes":"gitleaks: no leaks found"},
+{"id":"license","source":"guide","status":"SKIPPED","command":"npm run license-check","notes":"No dependency changes; not run for scoped test-only change"},
+{"id":"sonar","source":"guide","status":"SKIPPED","command":"npm run sonar-local","notes":"Uploads analysis; not run locally. Only CI/pre-push (opt-in) settles it"},
+{"id":"license-headers","source":"hook","status":"PASS","duration_ms":4054,"command":"npm run license-headers:check","exit_code":0}
+],"failures":{}}

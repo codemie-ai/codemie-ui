@@ -26,6 +26,7 @@ import { InfoWarningType } from '@/constants'
 import { Category } from '@/types/entity/category'
 
 import { getCategoryUsage } from '../utils/categoryUsage'
+import { joinUsageEntityNames } from '../utils/usageEntities'
 
 interface CategoryModalProps {
   visible: boolean
@@ -127,7 +128,9 @@ const CategoryModal: FC<CategoryModalProps> = ({ visible, category, onHide, onSu
         {category && getCategoryUsage(category).total > 0 && (
           <InfoWarning
             type={InfoWarningType.WARNING}
-            message="This category is in use by assistants, workflows or hosted apps. Changes may affect them."
+            message={`This category is in use by ${joinUsageEntityNames(
+              'or'
+            )}. Changes may affect them.`}
           />
         )}
       </form>

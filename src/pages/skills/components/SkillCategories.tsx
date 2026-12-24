@@ -14,14 +14,13 @@
 //
 
 import { MultiSelect as PrimeMultiselect } from 'primereact/multiselect'
-import { forwardRef, useEffect, useMemo, useState } from 'react'
-import { useSnapshot } from 'valtio'
+import { forwardRef, useState } from 'react'
 
 import AIFieldSvg from '@/assets/icons/ai-field.svg?react'
 import InfoBox from '@/components/form/InfoBox'
 import MultiSelect from '@/components/form/MultiSelect'
 import { MAX_SKILL_CATEGORIES } from '@/constants/skills'
-import { skillsStore } from '@/store/skills'
+import { useSkillCategories } from '@/pages/skills/hooks/useSkillCategories'
 
 interface SkillCategoriesProps {
   value?: string[]
@@ -40,19 +39,11 @@ const renderCategoryOption = (option: { label: string }) => <CategoryOption labe
 
 const SkillCategories = forwardRef<PrimeMultiselect, SkillCategoriesProps>(
   ({ value, error: formError, isAIGenerated = false, onChange }, ref) => {
-    const [isLoading, setIsLoading] = useState(true)
     const [localError, setLocalError] = useState('')
-    const { skillCategories } = useSnapshot(skillsStore)
+    const { options: categoryOptions, status } = useSkillCategories()
 
     // Ensure value is always an array
     const controlledValue = value ?? []
-
-    const categoryOptions = useMemo(() => {
-      return skillCategories.map((cat) => ({
-        label: cat.label,
-        value: cat.value,
-      }))
-    }, [skillCategories])
 
     const handleChange = (categoryIds: string[]) => {
       if (categoryIds?.length > MAX_SKILL_CATEGORIES) {
@@ -64,20 +55,6 @@ const SkillCategories = forwardRef<PrimeMultiselect, SkillCategoriesProps>(
     }
 
     const displayError = localError || formError
-
-    useEffect(() => {
-      const fetchData = async () => {
-        try {
-          await skillsStore.getSkillCategories()
-        } catch (err) {
-          console.error('Failed to load categories:', err)
-        } finally {
-          setIsLoading(false)
-        }
-      }
-
-      fetchData()
-    }, [])
 
     return (
       <div className="flex flex-col gap-y-3">
@@ -96,7 +73,7 @@ const SkillCategories = forwardRef<PrimeMultiselect, SkillCategoriesProps>(
           options={categoryOptions}
           value={controlledValue}
           error={displayError}
-          loading={isLoading}
+          loading={status === 'pending'}
           onChange={(e) => handleChange(e.value)}
           renderOption={renderCategoryOption}
         />

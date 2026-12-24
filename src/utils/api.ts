@@ -190,7 +190,7 @@ class API {
   redirectHandler: (response: Response) => void
 
   constructor() {
-    this.BASE_URL = window?._env_?.VITE_API_URL || import.meta.env.VITE_API_URL // nosonar
+    this.BASE_URL = globalThis.window?._env_?.VITE_API_URL || import.meta.env.VITE_API_URL // nosonar
     this.REDIRECT_RESPONSE = 'opaqueredirect'
     this.redirectHandler = () => {
       console.log('api.redirectHandler is not set')

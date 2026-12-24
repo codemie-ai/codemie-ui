@@ -25,6 +25,7 @@ import SkillCard from '../SkillCard'
 // Mock the store
 vi.mock('@/store/skills', () => ({
   skillsStore: {
+    skillCategories: [],
     reactToSkill: vi.fn(),
     removeReaction: vi.fn(),
   },

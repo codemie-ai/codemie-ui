@@ -26,6 +26,7 @@ import SidebarTags from '@/pages/assistants/components/AssistantDetails/componen
 import ToolkitsViewList from '@/pages/assistants/components/ToolkitsViewList/ToolkitsViewList'
 import SkillAssistantsModal from '@/pages/skills/components/SkillAssistantsModal'
 import SkillDetailsActions from '@/pages/skills/components/SkillDetailsActions'
+import { useSkillCategories } from '@/pages/skills/hooks/useSkillCategories'
 import { getVisibilityLabel } from '@/pages/skills/utils/skillUtils'
 import { AssistantToolkit } from '@/types/entity/assistant'
 import { Skill } from '@/types/entity/skill'
@@ -49,6 +50,14 @@ const SkillDetails = ({ skill, onExport, exporting, reloadSkill }: SkillDetailsP
 
   const projectDisplayName =
     projectDisplayNames.get(skill.project) || skill.display_name?.trim() || ''
+
+  // A skill stores category ids. A name shows only once the platform list has settled, and an id
+  // it does not resolve is left out, never shown as a raw id.
+  const { options: categoryOptions, status: categoriesStatus } = useSkillCategories()
+  const categoryNames = useMemo(() => {
+    const names = new Map(categoryOptions.map(({ value, label }) => [value, label]))
+    return (skill.categories ?? []).flatMap((id) => names.get(id) ?? [])
+  }, [skill.categories, categoryOptions])
 
   const skillDetailsLink = useMemo(() => {
     return `${getRootPath()}/skills/${skill.id}`
@@ -156,13 +165,11 @@ const SkillDetails = ({ skill, onExport, exporting, reloadSkill }: SkillDetailsP
             />
           </DetailsSidebarSection>
 
-          {skill.categories && skill.categories.length > 0 && (
+          {categoriesStatus === 'ready' && categoryNames.length > 0 && (
             <DetailsSidebarSection headline="CATEGORIES">
               <SidebarTags
                 noItemsMessage="No categories assigned"
-                items={skill.categories.map((category) => ({
-                  value: category,
-                }))}
+                items={categoryNames.map((name) => ({ value: name }))}
               />
             </DetailsSidebarSection>
           )}

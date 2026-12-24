@@ -14,8 +14,9 @@
 //
 
 import { render } from '@testing-library/react'
-import { describe, expect, it, vi } from 'vitest'
+import { beforeEach, describe, expect, it, vi } from 'vitest'
 
+import { SkillCategoriesStatus } from '@/pages/skills/utils/skillCategories'
 import { Skill, SkillVisibility } from '@/types/entity/skill'
 
 import SkillDetails from '../SkillDetails'
@@ -24,10 +25,25 @@ vi.mock('@/hooks/useProjectDisplayNames', () => ({
   useProjectDisplayNames: () => new Map([['my-project', 'My Display Name']]),
 }))
 
+let tagItems: { value: string }[] | null = null
 vi.mock(
   '@/pages/assistants/components/AssistantDetails/components/sidebar_details/SidebarTags',
-  () => ({ default: () => null })
+  () => ({
+    default: ({ items }: { items: { value: string }[] }) => {
+      tagItems = items
+      return <div data-testid="category-tags">{items.map((item) => item.value).join(',')}</div>
+    },
+  })
 )
+
+let mockStatus: SkillCategoriesStatus = 'ready'
+let mockOptions = [
+  { label: 'Alpha', value: 'a' },
+  { label: 'Beta', value: 'b' },
+]
+vi.mock('@/pages/skills/hooks/useSkillCategories', () => ({
+  useSkillCategories: () => ({ options: mockOptions, status: mockStatus }),
+}))
 
 vi.mock('@/pages/assistants/components/ToolkitsViewList/ToolkitsViewList', () => ({
   default: () => null,
@@ -69,5 +85,57 @@ describe('SkillDetails — project name display', () => {
     const projectValue = getByText('my-project')
     expect(projectValue.getAttribute('data-tooltip-id')).toBe('react-tooltip')
     expect(projectValue.getAttribute('data-tooltip-content')).toBe('My Display Name')
+  })
+})
+
+describe('SkillDetails — categories', () => {
+  const renderWith = (categories: string[]) =>
+    render(<SkillDetails skill={{ ...skill, categories }} onExport={vi.fn()} exporting={false} />)
+
+  beforeEach(() => {
+    tagItems = null
+    mockStatus = 'ready'
+    mockOptions = [
+      { label: 'Alpha', value: 'a' },
+      { label: 'Beta', value: 'b' },
+    ]
+  })
+
+  it('shows the names of the resolved ids once the list is ready', () => {
+    const { getByTestId, getByText } = renderWith(['a', 'b'])
+
+    expect(getByText('CATEGORIES')).toBeInTheDocument()
+    expect(getByTestId('category-tags')).toHaveTextContent('Alpha,Beta')
+  })
+
+  it.each(['pending', 'failed'] as const)('shows no Categories section while %s', (status) => {
+    mockStatus = status
+    const { queryByText } = renderWith(['a', 'b'])
+
+    expect(queryByText('CATEGORIES')).not.toBeInTheDocument()
+    expect(queryByText('No categories assigned')).not.toBeInTheDocument()
+    expect(tagItems).toBeNull()
+  })
+
+  it('shows only the resolved name when the list lacks some ids, never a raw id', () => {
+    mockOptions = [{ label: 'Alpha', value: 'a' }]
+    const { getByTestId } = renderWith(['a', 'b'])
+
+    expect(getByTestId('category-tags')).toHaveTextContent(/^Alpha$/)
+  })
+
+  it('shows no section when the list resolves none of the ids', () => {
+    mockOptions = [{ label: 'Gamma', value: 'g' }]
+    const { queryByText } = renderWith(['a', 'b'])
+
+    expect(queryByText('CATEGORIES')).not.toBeInTheDocument()
+    expect(queryByText('No categories assigned')).not.toBeInTheDocument()
+  })
+
+  it('shows no section for a skill without categories', () => {
+    const { queryByText } = renderWith([])
+
+    expect(queryByText('CATEGORIES')).not.toBeInTheDocument()
+    expect(queryByText('No categories assigned')).not.toBeInTheDocument()
   })
 })

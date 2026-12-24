@@ -17,6 +17,10 @@ import { useCallback } from 'react'
 import { UseFormSetValue } from 'react-hook-form'
 import { useSnapshot } from 'valtio'
 
+import {
+  keepKnownSkillCategoryIds,
+  SkillCategoriesStatus,
+} from '@/pages/skills/utils/skillCategories'
 import { assistantsStore } from '@/store/assistants'
 import {
   AssistantToolkit,
@@ -34,14 +38,29 @@ interface UseRefineSkillRecommendationsProps {
   setAiGeneratedFieldMarkers: (
     markers: SkillAIFieldMarkers | ((prev: SkillAIFieldMarkers) => SkillAIFieldMarkers)
   ) => void
+  categoryOptions: { value: string }[]
+  categoriesStatus: SkillCategoriesStatus
 }
 
 export const useRefineSkillRecommendations = ({
   toolkits,
   setValue,
   setAiGeneratedFieldMarkers,
+  categoryOptions,
+  categoriesStatus,
 }: UseRefineSkillRecommendationsProps) => {
   const { availableToolkits } = useSnapshot(assistantsStore)
+
+  // Only ids the platform list knows are applied; the AI marker is set only when one was.
+  const applyCategories = useCallback(
+    (recommended: string[]) => {
+      const known = keepKnownSkillCategoryIds(recommended, categoryOptions, categoriesStatus)
+      if (known.length === 0) return
+      setValue('categories', known, { shouldValidate: true, shouldDirty: true })
+      setAiGeneratedFieldMarkers((prev) => ({ ...prev, categories: true }))
+    },
+    [setValue, setAiGeneratedFieldMarkers, categoryOptions, categoriesStatus]
+  )
 
   const applyFieldRecommendations = useCallback(
     (fields: FieldRecommendation[]) => {
@@ -61,20 +80,14 @@ export const useRefineSkillRecommendations = ({
             }
             break
           case 'categories':
-            if (Array.isArray(field.recommended)) {
-              setValue('categories', field.recommended, {
-                shouldValidate: true,
-                shouldDirty: true,
-              })
-              setAiGeneratedFieldMarkers((prev) => ({ ...prev, categories: true }))
-            }
+            if (Array.isArray(field.recommended)) applyCategories(field.recommended)
             break
           default:
             break
         }
       }
     },
-    [setValue, setAiGeneratedFieldMarkers]
+    [setValue, setAiGeneratedFieldMarkers, applyCategories]
   )
 
   const applyToolRecommendations = useCallback(

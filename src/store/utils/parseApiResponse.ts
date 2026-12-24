@@ -26,10 +26,10 @@ function findArrayByKeys<T>(obj: Record<string, unknown>, keys: string[]): T[] |
 }
 
 /**
- * Extracts an array from various API response formats.
- * Handles: direct array, { data: [...] }, { [key]: [...] }, { data: { [key]: [...] } }
+ * Like extractArrayFromResponse, but returns null when the body holds no array at all, so a
+ * caller can tell "no items" from "not a list response".
  */
-export function extractArrayFromResponse<T>(result: unknown, keys: string[]): T[] {
+export function findArrayInResponse<T>(result: unknown, keys: string[]): T[] | null {
   if (Array.isArray(result)) {
     return result
   }
@@ -50,5 +50,13 @@ export function extractArrayFromResponse<T>(result: unknown, keys: string[]): T[
     }
   }
 
-  return []
+  return null
+}
+
+/**
+ * Extracts an array from various API response formats.
+ * Handles: direct array, { data: [...] }, { [key]: [...] }, { data: { [key]: [...] } }
+ */
+export function extractArrayFromResponse<T>(result: unknown, keys: string[]): T[] {
+  return findArrayInResponse<T>(result, keys) ?? []
 }

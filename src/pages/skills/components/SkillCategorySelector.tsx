@@ -13,12 +13,11 @@
 // limitations under the License.
 //
 
-import React, { useEffect, useMemo, useState } from 'react'
-import { useSnapshot } from 'valtio'
+import React from 'react'
 
 import MultiSelect from '@/components/form/MultiSelect'
 import { MAX_SKILL_CATEGORIES } from '@/constants/skills'
-import { skillsStore } from '@/store/skills'
+import { useSkillCategories } from '@/pages/skills/hooks/useSkillCategories'
 import { cn } from '@/utils/utils'
 
 interface SkillCategorySelectorProps {
@@ -50,28 +49,7 @@ const SkillCategorySelector: React.FC<SkillCategorySelectorProps> = ({
   placeholder,
   hint,
 }) => {
-  const [isLoading, setIsLoading] = useState(true)
-  const { skillCategories } = useSnapshot(skillsStore)
-
-  const categoryOptions = useMemo(() => {
-    return skillCategories.map((cat) => ({
-      label: cat.label,
-      value: cat.value,
-    }))
-  }, [skillCategories])
-
-  useEffect(() => {
-    const loadCategories = async () => {
-      try {
-        await skillsStore.getSkillCategories()
-      } catch (error) {
-        console.error('Error loading categories:', error)
-      } finally {
-        setIsLoading(false)
-      }
-    }
-    loadCategories()
-  }, [])
+  const { options: categoryOptions, status } = useSkillCategories()
 
   return (
     <div className="flex flex-col">
@@ -99,7 +77,7 @@ const SkillCategorySelector: React.FC<SkillCategorySelectorProps> = ({
         scrollHeight="250px"
         renderOption={renderCategorySelectorOption}
         error={error}
-        loading={isLoading}
+        loading={status === 'pending'}
       />
     </div>
   )

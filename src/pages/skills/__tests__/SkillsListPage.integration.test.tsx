@@ -159,7 +159,7 @@ describe('SkillsListPage - Integration', () => {
 
       await waitFor(() => {
         const { calls } = (global.fetch as unknown as ReturnType<typeof vi.fn>).mock
-        const skillsCall = calls.find(([input]) => String(input).includes('v1/skills'))
+        const skillsCall = calls.find(([input]) => String(input).includes('v1/skills?'))
         expect(skillsCall).toBeDefined()
         expect(decodeURIComponent(String(skillsCall?.[0]))).toContain('"mcp_config_ids":["mcp-1"]')
       })

@@ -1,0 +1,2 @@
+{"ts":"2026-12-22T07:35:29Z","gate_id":"plan.approved","mode":"hitl","verdict":{"decision":"approve","rationale":"User approved plan via ask","follow_ups":[],"confidence":"high","source":"hitl"},"escalated":false}
+{"ts":"2026-12-22T07:57:06Z","gate_id":"code-review.final","mode":"hitl","verdict":{"decision":"approve","rationale":"No findings; user approved","follow_ups":[],"confidence":"high","source":"hitl"},"escalated":false}

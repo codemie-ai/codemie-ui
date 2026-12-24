@@ -59,6 +59,8 @@ describe('category drill-down requests (MR !5009 contract)', () => {
     // The category exists; saved and URL ids that no category has are dropped once the list loads.
     mockAPI('GET', 'v1/assistants/categories', [{ id: CATEGORY, name: 'Dev', description: '' }])
     mockAPI('GET', 'v1/workflows', EMPTY_PAGE)
+    mockAPI('GET', 'v1/skills', EMPTY_PAGE)
+    mockAPI('GET', 'v1/skills/categories', [{ value: CATEGORY, label: 'Dev' }])
   })
 
   it('hosted project: scope=project&is_global=false&category=c1', async () => {
@@ -125,4 +127,24 @@ describe('category drill-down requests (MR !5009 contract)', () => {
       ).toEqual([CATEGORY])
     )
   })
+
+  it.each([
+    ['project', '/skills/project', 'skills.project', undefined],
+    ['marketplace', '/skills/marketplace', 'skills.marketplace', 'marketplace'],
+  ])(
+    'skills %s: the list request carries only the saved category',
+    async (_name, path, filterKey, scope) => {
+      setFilters(filterKey, { categories: [CATEGORY] })
+      renderPage(path)
+
+      await waitFor(() =>
+        expect(
+          requestsTo('v1/skills').filter((url) => filtersOf(url).categories?.length)
+        ).not.toHaveLength(0)
+      )
+      const url = requestsTo('v1/skills').findLast((u) => filtersOf(u).categories?.length)!
+      expect(filtersOf(url).categories).toEqual([CATEGORY])
+      if (scope) expect(filtersOf(url).scope).toBe(scope)
+    }
+  )
 })

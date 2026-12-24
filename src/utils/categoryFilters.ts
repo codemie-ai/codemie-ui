@@ -21,7 +21,7 @@ import { assistantsStore } from '@/store/assistants'
  */
 export const withoutUnknownCategoryIds = (
   ids: string[],
-  categories: { id: string }[]
+  categories: readonly { id: string }[]
 ): string[] => {
   const known = new Set(categories.map(({ id }) => id))
   return ids.filter((id) => known.has(id))
@@ -35,25 +35,38 @@ export const withoutUnknownCategoryIds = (
 export const categoryIdsKey = (categories: readonly { id: string }[]): string =>
   categories.map(({ id }) => id).join('\n')
 
-// One request shared by every caller while it is in flight; cleared once it settles, so a later
-// call never reuses an old answer.
-let refresh: Promise<void> | null = null
+/** Where a category list comes from: its cached list and a way to fetch it again. */
+export interface CategorySource {
+  list: () => readonly { id: string }[]
+  refresh: () => Promise<unknown>
+}
+
+const assistantsSource: CategorySource = {
+  list: () => assistantsStore.assistantCategories,
+  refresh: () => assistantsStore.getAssistantCategories({ skipErrorHandling: true }),
+}
+
+// One request per source shared by every caller while it is in flight; cleared once it settles,
+// so a later call never reuses an old answer.
+const refreshes = new Map<CategorySource, Promise<void>>()
 
 /** Fetches the category list again, sharing a request that is already in flight. */
-export const refreshCategories = (): Promise<void> => {
-  if (refresh) return refresh
-  const request = assistantsStore
-    .getAssistantCategories({ skipErrorHandling: true })
+export const refreshCategories = (source: CategorySource = assistantsSource): Promise<void> => {
+  const inFlight = refreshes.get(source)
+  if (inFlight) return inFlight
+  const request = Promise.resolve()
+    .then(() => source.refresh())
+    .then(() => undefined)
     .finally(() => {
-      refresh = null
+      if (refreshes.get(source) === request) refreshes.delete(source)
     })
-  refresh = request
+  refreshes.set(source, request)
   return request
 }
 
-/** Test-only: forget the shared request. */
+/** Test-only: forget the shared requests. */
 export const resetCategoriesRefresh = () => {
-  refresh = null
+  refreshes.clear()
 }
 
 /**
@@ -61,14 +74,17 @@ export const resetCategoriesRefresh = () => {
  * so an id it lacks is dropped only when a fresh list lacks it too. Resolves null when the fresh
  * list cannot be fetched: then nothing may be dropped.
  */
-export const keepConfirmedCategoryIds = async (ids: string[]): Promise<string[] | null> => {
-  if (withoutUnknownCategoryIds(ids, assistantsStore.assistantCategories).length === ids.length) {
+export const keepConfirmedCategoryIds = async (
+  ids: string[],
+  source: CategorySource = assistantsSource
+): Promise<string[] | null> => {
+  if (withoutUnknownCategoryIds(ids, source.list()).length === ids.length) {
     return ids
   }
   try {
-    await refreshCategories()
+    await refreshCategories(source)
   } catch {
     return null
   }
-  return withoutUnknownCategoryIds(ids, assistantsStore.assistantCategories)
+  return withoutUnknownCategoryIds(ids, source.list())
 }

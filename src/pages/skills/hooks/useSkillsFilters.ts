@@ -14,11 +14,21 @@
 //
 
 import { useCallback, useEffect, useMemo, useState } from 'react'
+import { useSnapshot } from 'valtio'
 
 import { SKILL_FILTER_INITIAL_STATE } from '@/constants/skills'
 import { useMcpEnabled } from '@/hooks/useFeatureFlags'
+import { skillCategorySource } from '@/pages/skills/utils/skillCategories'
+import { skillsStore } from '@/store/skills'
 import { SkillsFilters } from '@/types/entity/skill'
-import { FILTER_ENTITY, FilterKeys, getFilters, setFilters } from '@/utils/filters'
+import { categoryIdsKey, keepConfirmedCategoryIds } from '@/utils/categoryFilters'
+import {
+  FILTER_ENTITY,
+  FilterKeys,
+  getFilters,
+  removeFilterValues,
+  setFilters,
+} from '@/utils/filters'
 import { cleanObject } from '@/utils/helpers'
 
 interface UseSkillsFiltersProps {
@@ -77,6 +87,32 @@ export const useSkillsFilters = ({ scope }: UseSkillsFiltersProps) => {
     const { mcp_config_ids: mcpConfigIds, ...rest } = getSavedFilters()
     if (mcpConfigIds?.length) setFilters(getFilterKey(), rest)
   }, [mcpDisabled, getSavedFilters, getFilterKey])
+
+  // A saved or linked category id of a deleted category would keep filtering the list to nothing.
+  // The cached list may predate a category created elsewhere, so an id it lacks is removed (from
+  // the URL and the saved filters, that field only) only when a fresh list lacks it too; a failed
+  // load removes nothing. No loaded flag gates this: a cache loaded at startup may be stale.
+  const { skillCategories } = useSnapshot(skillsStore)
+  const knownCategoriesKey = useMemo(
+    () => categoryIdsKey(skillCategories.map(({ value }) => ({ id: value }))),
+    [skillCategories]
+  )
+  useEffect(() => {
+    let cancelled = false
+    const savedIds = getSavedFilters().categories ?? []
+    keepConfirmedCategoryIds(savedIds, skillCategorySource).then((kept) => {
+      if (cancelled || !kept || kept.length === savedIds.length) return
+      removeFilterValues(
+        getFilterKey(),
+        'categories',
+        savedIds.filter((id) => !kept.includes(id))
+      )
+      setFilterState(getSavedFilters())
+    })
+    return () => {
+      cancelled = true
+    }
+  }, [knownCategoriesKey, getSavedFilters, getFilterKey])
 
   // Handle filter changes
   const handleFilterChange = useCallback(

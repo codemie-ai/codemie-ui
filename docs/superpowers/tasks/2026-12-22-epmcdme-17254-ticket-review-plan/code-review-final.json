@@ -1,0 +1,86 @@
+{
+  "schema": "sdlc-factory/code-review-final@1",
+  "passed": true,
+  "decision": "approve",
+  "gate_decision": {
+    "gate": "code-review.final",
+    "decision": "approve",
+    "source": "hitl",
+    "rationale": "No findings; user approved"
+  },
+  "gates": [
+    {
+      "gate": "code-review.final",
+      "decision": "approve",
+      "source": "hitl",
+      "rationale": "No findings; user approved"
+    }
+  ],
+  "reviewed_head": "e23491daac3ca795268de047eb6e25daa51a4843",
+  "rounds": [
+    "final"
+  ],
+  "rationale": "Edge-case and acceptance lenses ran cleanly with no findings; 0 deferred, 0 advisory, 0 dismissed. Tests were not executed in this round (pending Stage 7); appInfo.ts local override must stay uncommitted.",
+  "confidence": "high",
+  "check_confidence": null,
+  "risk_flags": [],
+  "open": 0,
+  "closed": {
+    "fixed": 0,
+    "moot": 0,
+    "decided": 0,
+    "wont_fix": 0
+  },
+  "findings": [],
+  "deferred": [],
+  "coverage_graded_at": "final",
+  "business_review": [
+    {
+      "kind": "spec",
+      "item": "Task 1: never commit src/store/appInfo.ts local override",
+      "status": "pending-stage-7",
+      "notes": "Local override present in working tree; must stay unstaged at commit time."
+    },
+    {
+      "kind": "spec",
+      "item": "Task 2: usage counter icons distinct; marketplace skill icon differs from project skill icon",
+      "status": "pass",
+      "notes": "usageEntities.test.ts asserts 8 icons, Set size 8, marketplace !== project."
+    },
+    {
+      "kind": "spec",
+      "item": "Task 3: skills-only category Edit modal shows in-use warning naming skills",
+      "status": "pass",
+      "notes": "CategoryModal.test.tsx adds projectSkillCount: 2 case asserting warning mentions skills."
+    },
+    {
+      "kind": "spec",
+      "item": "Task 4 (3x2 grid) dropped; keep 4x2",
+      "status": "na",
+      "notes": "Dropped by decision; no change expected."
+    }
+  ],
+  "standards_review": [
+    {
+      "kind": "commit-format",
+      "status": "na",
+      "notes": "Standards audit not expected for this profile."
+    },
+    {
+      "kind": "code-quality",
+      "status": "na",
+      "notes": "Standards audit not expected for this profile."
+    },
+    {
+      "kind": "security",
+      "status": "na",
+      "notes": "Standards audit not expected for this profile."
+    }
+  ],
+  "final_round": {
+    "decision": "approve",
+    "rationale": "Edge-case and acceptance lenses ran cleanly with no findings; 0 deferred, 0 advisory, 0 dismissed. Tests were not executed in this round (pending Stage 7); appInfo.ts local override must stay uncommitted.",
+    "confidence": "high",
+    "risk_flags": []
+  }
+}

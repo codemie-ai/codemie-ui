@@ -37,7 +37,7 @@ import api, { DEFAULT_ERROR_MESSAGE, formatErrorMessage } from '@/utils/api'
 import { HttpError } from '@/utils/handleMultipartError'
 import toaster from '@/utils/toaster'
 
-import { extractArrayFromResponse } from './utils/parseApiResponse'
+import { extractArrayFromResponse, findArrayInResponse } from './utils/parseApiResponse'
 
 const SHOW_NEW_SKILL_AI_POPUP = 'codemie-new-skill-ai-popup'
 
@@ -73,6 +73,9 @@ interface SkillsStoreType {
   getSkillCompanionFiles: (id: string) => Promise<SkillCompanionFileMetadata[]>
   getSkillCompanionFileContent: (id: string, path: string) => Promise<SkillCompanionFile>
   getSkillsForProject: (project: string, search?: string) => Promise<Skill[]>
+  fetchSkillCategories: (options?: {
+    skipErrorHandling?: boolean
+  }) => Promise<SkillCategoryDefinition[]>
   getSkillCategories: () => Promise<SkillCategoryDefinition[]>
   reactToSkill: (
     skillId: string,
@@ -106,6 +109,9 @@ interface SkillsStoreType {
   getSkillConfig: () => Promise<SkillConfig>
 }
 
+// Only the newest list request may write the store: a slower, older response must not replace it.
+let indexRequestSequence = 0
+
 export const skillsStore = proxy<SkillsStoreType>({
   skills: [],
   skillsPagination: {
@@ -138,12 +144,17 @@ export const skillsStore = proxy<SkillsStoreType>({
       url += `&sort_by=${sortBy}`
     }
 
+    indexRequestSequence += 1
+    const requestId = indexRequestSequence
+    const isNewest = () => requestId === indexRequestSequence
+
     try {
       skillsStore.loading = true
       const response = await api.get(url)
       const result = await response.json()
 
       const skills = extractArrayFromResponse<Skill>(result, ['data', 'skills', 'items'])
+      if (!isNewest()) return skills
       const resultObj =
         result && typeof result === 'object'
           ? (result as Record<string, any>)
@@ -174,6 +185,7 @@ export const skillsStore = proxy<SkillsStoreType>({
 
       return skills
     } catch (error) {
+      if (!isNewest()) throw error
       console.error('[skillsStore.indexSkills] Error:', error)
       toaster.error('Failed to load skills')
       skillsStore.skills = []
@@ -185,7 +197,7 @@ export const skillsStore = proxy<SkillsStoreType>({
       }
       throw error
     } finally {
-      skillsStore.loading = false
+      if (isNewest()) skillsStore.loading = false
     }
   },
 
@@ -388,22 +400,29 @@ export const skillsStore = proxy<SkillsStoreType>({
     }
   },
 
+  async fetchSkillCategories(options?: {
+    skipErrorHandling?: boolean
+  }): Promise<SkillCategoryDefinition[]> {
+    const response = await api.get('v1/skills/categories', options)
+    const result = await response.json()
+
+    const categories = findArrayInResponse<SkillCategoryDefinition>(result, [
+      'data',
+      'categories',
+      'items',
+    ])
+    if (!categories) {
+      throw new Error('v1/skills/categories returned no category list')
+    }
+
+    // Cache the categories in the store
+    skillsStore.skillCategories = categories
+    return categories
+  },
+
   async getSkillCategories(): Promise<SkillCategoryDefinition[]> {
-    const url = 'v1/skills/categories'
-
     try {
-      const response = await api.get(url)
-      const result = await response.json()
-
-      const categories = extractArrayFromResponse<SkillCategoryDefinition>(result, [
-        'data',
-        'categories',
-        'items',
-      ])
-
-      // Cache the categories in the store
-      skillsStore.skillCategories = categories
-      return categories
+      return await skillsStore.fetchSkillCategories()
     } catch (error) {
       console.error('[skillsStore.getSkillCategories] Error:', error)
       // Return empty array on error; api.ts still toasts unless skipErrorHandling is set

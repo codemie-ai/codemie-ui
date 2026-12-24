@@ -16,6 +16,7 @@
 import { proxy } from 'valtio'
 
 import { assistantsStore } from '@/store/assistants'
+import { skillsStore } from '@/store/skills'
 import { Pagination } from '@/types/common'
 import { Category, CategoryRequest } from '@/types/entity/category'
 import api from '@/utils/api'
@@ -35,15 +36,21 @@ interface CategoriesStore {
 }
 
 /**
- * Re-reads the category list the filters and pickers use, so they follow a change made here.
- * The change has already succeeded: a failure to re-read is logged and never fails it.
+ * Re-reads the category lists the filters and pickers use (assistants and skills), so they follow
+ * a change made here. The change has already succeeded: a failure to re-read is logged and never
+ * fails it, and one list failing does not stop the other.
  */
 const refreshAssistantCategories = async () => {
-  try {
-    await assistantsStore.getAssistantCategories({ skipErrorHandling: true })
-  } catch (error) {
-    console.error('Categories Store Error (refreshAssistantCategories):', error)
-  }
+  const refreshes: Array<Promise<unknown>> = [
+    assistantsStore.getAssistantCategories({ skipErrorHandling: true }),
+    skillsStore.fetchSkillCategories({ skipErrorHandling: true }),
+  ]
+  const results = await Promise.allSettled(refreshes)
+  results.forEach((result) => {
+    if (result.status === 'rejected') {
+      console.error('Categories Store Error (refreshAssistantCategories):', result.reason)
+    }
+  })
 }
 
 const DEFAULT_PAGE = 0

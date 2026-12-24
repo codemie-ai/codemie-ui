@@ -43,9 +43,26 @@ vi.mock('@/hooks/useProjectDisplayNames', () => ({
   useProjectDisplayNames: () => new Map(),
 }))
 
-vi.mock('@/store/skills', () => ({
-  skillsStore: { getSkillCategories: vi.fn().mockResolvedValue([]) },
-}))
+const PLATFORM_CATEGORIES = [
+  { value: 'cat-1', label: 'Platform one' },
+  { value: 'cat-2', label: 'Platform two' },
+]
+
+vi.mock('@/store/skills', async () => {
+  const { proxy } = await import('valtio')
+  const store = proxy({
+    skillCategories: [] as { value: string; label: string }[],
+    fetchSkillCategories: vi.fn(),
+  })
+  store.fetchSkillCategories.mockImplementation(async () => {
+    store.skillCategories = [
+      { value: 'cat-1', label: 'Platform one' },
+      { value: 'cat-2', label: 'Platform two' },
+    ]
+    return store.skillCategories
+  })
+  return { skillsStore: store }
+})
 
 vi.mock('@/store/user', () => ({
   userStore: { loadSkillsUsers: vi.fn().mockResolvedValue([]) },
@@ -179,4 +196,27 @@ describe('SkillsFilters — MCP Servers filter', () => {
 
     expect(capturedFilterDefinitions.map((d) => d.name)).not.toContain('mcp_config_ids')
   })
+})
+
+describe('SkillsFilters — Categories filter', () => {
+  afterEach(() => {
+    vi.clearAllMocks()
+  })
+
+  it.each(['all', 'marketplace', 'favorites'])(
+    'offers exactly the platform categories on the %s tab',
+    async (scope) => {
+      render(
+        <SkillsFiltersComponent
+          onFilterChange={vi.fn()}
+          filters={{} as SkillsFilters}
+          activeScope={scope as any}
+        />
+      )
+      await act(async () => {})
+
+      const categories = capturedFilterDefinitions.find((d) => d.name === 'categories')
+      expect(categories.options).toEqual(PLATFORM_CATEGORIES)
+    }
+  )
 })

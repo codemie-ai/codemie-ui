@@ -1,0 +1,34 @@
+{
+  "schema": 1,
+  "task": "Add skill counters to the categories admin Usage column in a restructured grid with links to filtered Skills lists, and switch Skills to platform categories (picker, list filter, details, stale-id cleanup).",
+  "generated": "2026-12-17T00:00:00Z",
+  "dimensions": {
+    "component_scope":      { "score": 5, "label": "XL" },
+    "requirements_clarity": { "score": 4, "label": "L" },
+    "technical_risk":       { "score": 4, "label": "L" },
+    "file_change_estimate": { "score": 5, "label": "XL" },
+    "dependencies":         { "score": 1, "label": "XS" },
+    "affected_layers":      { "score": 3, "label": "M" }
+  },
+  "total": 22,
+  "size": "L",
+  "size_legend": {
+    "XS": "6-9 — < half day — plan directly",
+    "S": "10-14 — 1 day — plan directly",
+    "M": "15-20 — 2-3 days — brainstorm first",
+    "L": "21-26 — 4-5 days — brainstorm first",
+    "XL": "27-31 — > 1 sprint — recommend splitting",
+    "XXL": "32-36 — > 1 sprint — must split"
+  },
+  "routing": "brainstorming",
+  "key_reasoning": [
+    { "dimension": "component_scope", "reason": "Two subsystems in one repo: the categories admin page (CategoriesManagementPage, CategoryModal, categoryUsage, Category type, routes constants) and the Skills feature (SkillsFilters, useSkillsFilters, SkillCategories, SkillCategorySelector, SkillDetails, skills store). The stale-id cleanup needs categoryFilters.keepConfirmedCategoryIds generalized. It is hard-wired to assistantsStore today, so that is a shared utility change and a new abstraction." },
+    { "dimension": "requirements_clarity", "reason": "Several decisions are open. The grid is 3x2 in the design comment but 4x2 in the proposal. Row order is open. Marketplace skill icon is a placeholder. The stored skill category value (id vs name) and the shapes of AI-refine and old saved values are unverified. The backend contract is not on main, so the UI is built against a mock." },
+    { "dimension": "technical_risk", "reason": "The closest pattern is the EPMCDME-18040 counters and drill-down, which covers the counters well. It does not cover Skills: no loaded flag, swallowed fetch errors, and no id-to-name mapping in SkillDetails. Delete safety depends on the all-counts-present availability rule, so an older backend disables Delete. Saved-filter cleanup must not drop valid ids. Nearest calibration example is epmcdme-10401 (L, 22), which agrees." },
+    { "dimension": "file_change_estimate", "reason": "About 12-14 source files modified plus 3-5 new files. Existing six-count fixtures and assertions in the admin page integration tests, categoryUsage, CategoryModal and the Skills filter mocks also change. Source-only count is XL. Counting tests it would reach XXL, but the XL score is kept because most test edits are mechanical." }
+  ],
+  "red_flags_applied": [
+    "Touches core shared utilities (categoryFilters.ts, filters.ts usage): Component Scope at XL already, no further bump"
+  ],
+  "split_recommendation": null
+}

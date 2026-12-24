@@ -1,0 +1,356 @@
+{
+  "schema": "sdlc-factory/code-review-final@1",
+  "passed": true,
+  "decision": "approve",
+  "gate_decision": {
+    "gate": "code-review.check",
+    "decision": "approve",
+    "source": "hitl",
+    "rationale": "Check round approve (CR-003, CR-004 resolved). CR-001 code fix verified; its missing modal reopen test was added by the orchestrator at the user's instruction as src/pages/skills/components/__tests__/PublishToMarketplaceModal.reopen.test.tsx (real hook, only fetchSkillCategories mocked; fails with reset-on-close removed, passes restored). Test-only addition, not re-reviewed (no third round). CR-002, CR-005 fix-later."
+  },
+  "gates": [
+    {
+      "gate": "code-review.final",
+      "decision": "request-changes",
+      "source": "hitl",
+      "rationale": "Fix set CR-001, CR-003, CR-004 fix-now per user; CR-002, CR-005 fix-later."
+    },
+    {
+      "gate": "code-review.check",
+      "decision": "approve",
+      "source": "hitl",
+      "rationale": "Check round approve (CR-003, CR-004 resolved). CR-001 code fix verified; its missing modal reopen test was added by the orchestrator at the user's instruction as src/pages/skills/components/__tests__/PublishToMarketplaceModal.reopen.test.tsx (real hook, only fetchSkillCategories mocked; fails with reset-on-close removed, passes restored). Test-only addition, not re-reviewed (no third round). CR-002, CR-005 fix-later."
+    }
+  ],
+  "reviewed_head": "fafd23dc762579fcb9ea838731a59b04f713c631",
+  "rounds": [
+    "final",
+    "check"
+  ],
+  "rationale": "The prior verdict had no blocking findings, so finding_status is empty and nothing blocks. Of the three fix-set advisories, CR-003 and CR-004 are resolved; CR-001's code fix is in place but the modal-level reopen test the user asked for is missing, so it stays unresolved (advisory only).",
+  "confidence": "high",
+  "check_confidence": "high",
+  "risk_flags": [],
+  "open": 0,
+  "closed": {
+    "fixed": 0,
+    "moot": 0,
+    "decided": 0,
+    "wont_fix": 0
+  },
+  "findings": [
+    {
+      "id": "CR-001",
+      "kind": "code",
+      "severity": "minor",
+      "triage": "advisory",
+      "file": "src/pages/skills/components/PublishToMarketplaceModal.tsx",
+      "line": 57,
+      "title": "Reopened publish modal prunes against stale list",
+      "problem": "useSkillCategories resets status to 'pending' only when enabled is true, so after a first open the status stays 'ready' while the modal is closed (the hook's doc comment says it stays pending). On reopen, the prune effect runs in the same commit as the hook's reset and uses the stale 'ready' status with the cached options. A seeded id that exists in the fresh list but not in the cached one is dropped from selectedCategories, and the seed effect (deps isOpen, skill.categories) never restores it when the new fetch settles.",
+      "impact": "Trigger is narrow: a category created elsewhere between two opens in one session, and the skill already carries its id. Workaround is to close and reopen after the list refreshes. The skill would then be published without that category.",
+      "recommendation": "Reset status to 'pending' when enabled turns false, or skip the prune until the fetch started by this open settles; correct the hook doc comment.",
+      "status": "unresolved",
+      "check_notes": "Hook now resets status to pending on every effect run, so a reopened modal waits for a fresh list, and the prune stays off until it settles. The test the user asked for (open, close, fresh list gains the skill's category, reopen, category stays selected) is not in PublishToMarketplaceModal.test.tsx; only a hook-level pending-on-disable test was added.",
+      "fix": {
+        "change": "useSkillCategories resets status to pending whenever it is disabled, so a reopened publish modal does not prune against the stale ready list",
+        "test": "src/pages/skills/hooks/__tests__/useSkillCategories.test.ts: goes back to pending when disabled again"
+      },
+      "disposition": {
+        "rationale": "User instruction: when the publish modal closes, useSkillCategories status must go back to pending. On reopen nothing may be pruned until the fetch started by that open settles. Add a test: open, close, the fresh list gains a category the skill already has, reopen, the category stays selected.",
+        "source": "hitl",
+        "action": "fix-now"
+      }
+    },
+    {
+      "id": "CR-002",
+      "kind": "code",
+      "severity": "minor",
+      "triage": "advisory",
+      "file": "src/pages/skills/components/SkillForm.tsx",
+      "line": 132,
+      "title": "Unknown-id cleanup skips dirty and validate flags",
+      "problem": "The effect removes ids missing from the platform list with setValue('categories', known) and no shouldDirty or shouldValidate, so the pruned value is submitted while the form still reads as pristine and a displayed categories error is not re-evaluated. Reachability of a stale error was not confirmed.",
+      "impact": "Reachability unconfirmed. Only matters if a category error is already shown, or the form's save control depends on isDirty, when the list settles with unknown ids.",
+      "recommendation": "Pass { shouldDirty: true, shouldValidate: true } if the form should treat the cleanup as a change; otherwise note the intent in a comment.",
+      "status": "wont-fix",
+      "disposition": {
+        "rationale": "recommended action accepted",
+        "source": "hitl",
+        "action": "fix-later"
+      }
+    },
+    {
+      "id": "CR-003",
+      "kind": "code",
+      "severity": "minor",
+      "triage": "advisory",
+      "file": "src/pages/skills/hooks/useSkillCategories.ts",
+      "line": 36,
+      "title": "One categories request and toast per hook instance",
+      "problem": "Each hook instance starts its own fetchSkillCategories() with no sharing and without skipErrorHandling. SkillForm, SkillCategories and SkillCategorySelector mount together, and SkillsFilters, SkillDetails and the publish modal each add one.",
+      "impact": "Several identical GETs per screen, and one error toast per instance when the request fails (SkillDetails newly toasts). Only on a failed categories request; the data stays correct.",
+      "recommendation": "Share one in-flight promise across instances, or pass { skipErrorHandling: true } and toast once.",
+      "status": "resolved",
+      "check_notes": "Sharing sits in useSkillCategories (module-level in-flight promise cleared in finally), not in fetchSkillCategories. Tests: two instances send one request, a failed shared request is failed in both with one call, a later mount sends a new request.",
+      "fix": {
+        "change": "useSkillCategories instances share one in-flight fetchSkillCategories request, so one GET and one error toast per screen",
+        "test": "src/pages/skills/hooks/__tests__/useSkillCategories.test.ts: shares one request between instances; reports a shared failed request"
+      },
+      "disposition": {
+        "rationale": "User instruction: share one in-flight request between useSkillCategories instances only, so one failure shows one toast. Do NOT put the sharing inside fetchSkillCategories: the admin refresh after creating, editing or deleting a category must always send its own new request, and background calls with skipErrorHandling must stay silent without hiding the toast of a visible picker. Clear the shared request once it settles. Add tests: two pickers mounted together send one request and show one toast on failure; a later mount sends a new request.",
+        "source": "hitl",
+        "action": "fix-now"
+      }
+    },
+    {
+      "id": "CR-004",
+      "kind": "code",
+      "severity": "minor",
+      "triage": "advisory",
+      "file": "src/store/__tests__/skills.test.ts",
+      "title": "No test for a stale indexSkills request that fails",
+      "problem": "Both new indexSkills tests only resolve successfully. The `if (!isNewest()) throw error` guard in the catch block, which stops an older failing request from clearing the list, toasting and resetting state over the newest result, is not exercised.",
+      "impact": "Dropping the guard would go unnoticed. The trigger is narrow: an older request failing after a newer one was issued.",
+      "recommendation": "Add a case where the first call rejects after the second resolves; assert skills still hold the second result, no error toast and loading is false.",
+      "status": "resolved",
+      "check_notes": "skills.test.ts adds a case where the older indexSkills rejects after the newer resolves; asserts newer skills kept, loading false, no toaster.error, no console.error. Matches the isNewest rethrow guard in skills.ts.",
+      "fix": {
+        "change": "Added a test for an older indexSkills call that fails after a newer one resolved",
+        "test": "src/store/__tests__/skills.test.ts: lets an older call that fails late leave the newest result, toast and loading alone"
+      },
+      "disposition": {
+        "rationale": "User instruction: add the missing test for an older indexSkills request that fails after a newer one succeeded (skills keep the newer result, no error toast, loading false).",
+        "source": "hitl",
+        "action": "fix-now"
+      }
+    },
+    {
+      "id": "CR-005",
+      "kind": "code",
+      "severity": "minor",
+      "triage": "advisory",
+      "file": "src/store/skills.ts",
+      "line": 147,
+      "title": "Shared request counter across indexSkills callers",
+      "problem": "indexRequestSequence is module-wide, so any indexSkills caller (the skills list via useSkills, the chat picker via fetchSkillsWithFilters) discards another caller's in-flight store write. A superseded call returns its parsed array without storing it and rethrows on error without a toast.",
+      "impact": "Reachability unconfirmed: the skills page and the chat picker are normally on different routes, so no live overlapping pair was found. If they overlapped, the list page would show the other caller's skills and pagination.",
+      "recommendation": "Scope the sequence per consumer or scope, or note that the store is single-consumer.",
+      "status": "wont-fix",
+      "disposition": {
+        "rationale": "recommended action accepted",
+        "source": "hitl",
+        "action": "fix-later"
+      }
+    }
+  ],
+  "deferred": [],
+  "coverage_graded_at": "final",
+  "business_review": [
+    {
+      "kind": "story-ac",
+      "item": "AC-19 (UI): the category picker for a skill offers the platform categories",
+      "status": "pass",
+      "notes": "Pickers take options from useSkillCategories (v1/skills/categories, value=id); tests assert options and stored ids"
+    },
+    {
+      "kind": "story-ac",
+      "item": "AC-22: Usage column shows marketplace and project skill counters; labels and tooltips say what is counted",
+      "status": "pass",
+      "notes": "Tooltip and exact aria-label asserted for all eight counters"
+    },
+    {
+      "kind": "story-ac",
+      "item": "AC-23 (negative, UI): a category used only by skills shows as used and Delete is unavailable",
+      "status": "pass",
+      "notes": "Skill keys counted into total; integration tests cover skills-only category"
+    },
+    {
+      "kind": "story-ac",
+      "item": "AC-24: Skills list offers a category filter built from the platform categories",
+      "status": "pass",
+      "notes": "SkillsFilters uses useSkillCategories; tests cover all, marketplace and favorites scopes"
+    },
+    {
+      "kind": "story-ac",
+      "item": "AC-25: project count opens the project Skills list and marketplace count opens the marketplace, each with only the category filter",
+      "status": "pass",
+      "notes": "Routes skills-project/skills-marketplace registered; whole-object setFilters replaces saved filter; tests assert it"
+    },
+    {
+      "kind": "story-ac",
+      "item": "Design comment: counters in a grid, 4 columns x 2 rows, project on top",
+      "status": "pass",
+      "notes": "Two grid-cols-4 rows, asserted by test"
+    },
+    {
+      "kind": "story-ac",
+      "item": "Decision: no visible row headers in the Usage grid",
+      "status": "pass",
+      "notes": "No header elements rendered; test asserts it"
+    },
+    {
+      "kind": "story-ac",
+      "item": "Also required: SkillDetails shows category names, not ids",
+      "status": "pass",
+      "notes": "Ids resolved via useSkillCategories; ready/pending/failed/partial tested"
+    },
+    {
+      "kind": "story-ac",
+      "item": "Also required: saved Skills filters with old values; dead ids removed only when a fresh list also lacks them",
+      "status": "pass",
+      "notes": "useSkillsFilters effect with keepConfirmedCategoryIds; failed refresh removes nothing"
+    },
+    {
+      "kind": "spec",
+      "item": "1 (AC-19): pickers offer platform categories, ids stored, limit 3; seeds and AI paths keep only known ids",
+      "status": "pass",
+      "notes": "keepKnownSkillCategoryIds used in form, publish seed and AI paths; tests incl. pending/failed"
+    },
+    {
+      "kind": "spec",
+      "item": "2 (AC-22): Usage column skill counters with tooltip and accessible label; no visible row headers",
+      "status": "pass",
+      "notes": "Exact aria-label asserted per counter"
+    },
+    {
+      "kind": "spec",
+      "item": "3 (AC-23): skills-only category shows as used, Delete unavailable; tooltip and modal warning name skills",
+      "status": "pass",
+      "notes": "joinUsageEntityNames used in tooltip and CategoryModal; tests assert text"
+    },
+    {
+      "kind": "spec",
+      "item": "4 (AC-24): Skills list category filter built from platform categories in all scopes",
+      "status": "pass",
+      "notes": "SkillsFilters.test.tsx it.each over scopes"
+    },
+    {
+      "kind": "spec",
+      "item": "5 (AC-25): count links open skills-project / skills-marketplace with only categories:[id], replacing saved filter",
+      "status": "pass",
+      "notes": "Whole-object setFilters; test with prior saved filter"
+    },
+    {
+      "kind": "spec",
+      "item": "6: details fetch list on mount; section only when at least one id resolved; never 'No categories assigned' for skill with ids",
+      "status": "pass",
+      "notes": "Section gated on ready and non-empty names; four states tested"
+    },
+    {
+      "kind": "spec",
+      "item": "7: dead saved/URL category id removed only when a fresh list lacks it; failed or non-array load removes nothing",
+      "status": "pass",
+      "notes": "fetchSkillCategories throws on no array; unit tests for removal, failure, startup cache"
+    },
+    {
+      "kind": "spec",
+      "item": "8: Usage cell does not clip or overlap at narrow width with three-digit counts (browser check)",
+      "status": "pending-stage-7",
+      "notes": "Implemented with min-w and shrink-0; browser check left to Stage 7"
+    },
+    {
+      "kind": "spec",
+      "item": "9: tests cover each criterion; fixtures move to eight counts; tooltip and label asserted per counter",
+      "status": "pass",
+      "notes": "Tests added or updated across the listed suites; execution is Stage 7"
+    },
+    {
+      "kind": "spec",
+      "item": "Approach: USAGE_ENTITIES table is single source for counts, availability, cell and copy",
+      "status": "pass",
+      "notes": "categoryUsage, page and modal derive from the table"
+    },
+    {
+      "kind": "spec",
+      "item": "Approach: refresh helpers take optional source; fetchSkillCategories throws; admin refresh re-reads skills; newest list response wins",
+      "status": "pass",
+      "notes": "categoryFilters, skills store and categories store changes match; tests present"
+    },
+    {
+      "kind": "spec",
+      "item": "Decisions: skill counters always clickable; keep all-counts-present availability rule",
+      "status": "pass",
+      "notes": "No feature gate on skills; availability checks all eight counts"
+    },
+    {
+      "kind": "spec",
+      "item": "Non-goal: SkillCategoryBadge untouched; no backend or contract change",
+      "status": "pass",
+      "notes": "No such files in changed_files"
+    }
+  ],
+  "standards_review": [
+    {
+      "kind": "commit-format",
+      "status": "pass",
+      "notes": "8 subjects in diff_base..HEAD all match git-workflow.md R1 (EPMCDME-<n>: <Capitalised summary>, non-zero ticket number)"
+    },
+    {
+      "kind": "code-quality",
+      "status": "na",
+      "notes": "no .ai-run/guides/standards/code-quality.md in the repo and no ref passed; absent standard, not a gap"
+    },
+    {
+      "kind": "security",
+      "status": "pass",
+      "notes": "adjudicated against .ai-run/guides/development/security-patterns.md; no HTML sinks, redirects, env reads or logging of data in changed source"
+    }
+  ],
+  "final_round": {
+    "decision": "approve",
+    "rationale": "All four lenses and standards ran; no blocking finding survived reachability checks. 5 advisory (minor) findings kept, 0 deferred, 10 dismissed (see code-review-dismissed.local.md); the narrow-width Usage layout check is pending Stage 7.",
+    "confidence": "high",
+    "risk_flags": []
+  },
+  "change_impact": {
+    "source": "arch-review",
+    "overall": "medium",
+    "level": "medium",
+    "components": [
+      {
+        "name": "Categories admin page and usage counts",
+        "level": "medium",
+        "why": "Adds project and marketplace skill counters and extends the all-counts-present rule that decides whether Delete is available; the backend enforces the delete, so no permission or schema is touched.",
+        "files": 9
+      },
+      {
+        "name": "Skills list, filters, details and pickers",
+        "level": "medium",
+        "why": "Skills filters rewrite saved filters and URL, Details shows names from the platform list, and the form and publish seeds change; behaviour is extended, not an access or security path.",
+        "files": 21
+      },
+      {
+        "name": "Skills store",
+        "level": "medium",
+        "why": "The skill category list gains a loaded signal and failure handling that the filter cleanup depends on.",
+        "files": 1
+      },
+      {
+        "name": "Shared category helpers, admin refresh and constants",
+        "level": "medium",
+        "why": "Two route constants are added, and the shared dead-id helpers and the admin refresh may gain a source so Skills can reuse them; the three sibling callers keep their default path.",
+        "files": 3
+      }
+    ],
+    "critical_hits": [],
+    "fixup_critical_hits": [],
+    "unlisted_files": [
+      "src/store/__tests__/categories.test.ts",
+      "src/store/__tests__/skills.test.ts",
+      "src/store/utils/parseApiResponse.ts",
+      "src/utils/__tests__/categoryFilters.test.ts"
+    ],
+    "outside_plan": [
+      "src/pages/settings/administration/__tests__/categoryDrilldownRequests.integration.test.tsx",
+      "src/pages/skills/__tests__/SkillsListPage.integration.test.tsx",
+      "src/pages/skills/components/SkillCategorySelector.tsx",
+      "src/pages/skills/components/__tests__/PublishToMarketplaceModal.test.tsx",
+      "src/pages/skills/components/__tests__/SkillCard.test.tsx",
+      "src/pages/skills/components/__tests__/SkillForm.categories.test.tsx",
+      "src/store/utils/parseApiResponse.ts"
+    ],
+    "confirmed": false,
+    "effect": "no step-down: medium"
+  }
+}

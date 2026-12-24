@@ -18,6 +18,7 @@ import { describe, expect, it } from 'vitest'
 import { Category } from '@/types/entity/category'
 
 import { getCategoryUsage } from '../categoryUsage'
+import { joinUsageEntityNames, USAGE_ENTITIES } from '../usageEntities'
 
 const makeCategory = (overrides: Partial<Category> = {}): Category => ({
   id: 'cat-1',
@@ -28,11 +29,24 @@ const makeCategory = (overrides: Partial<Category> = {}): Category => ({
   marketplaceWorkflowCount: 0,
   projectHostedAppCount: 0,
   marketplaceHostedAppCount: 0,
+  projectSkillCount: 0,
+  marketplaceSkillCount: 0,
   ...overrides,
 })
 
+const ALL_COUNT_FIELDS = [
+  'projectAssistantCount',
+  'marketplaceAssistantCount',
+  'projectWorkflowCount',
+  'marketplaceWorkflowCount',
+  'projectHostedAppCount',
+  'marketplaceHostedAppCount',
+  'projectSkillCount',
+  'marketplaceSkillCount',
+] as const
+
 describe('getCategoryUsage', () => {
-  it('sums all six counts when every count is present', () => {
+  it('sums all eight counts when every count is present', () => {
     const usage = getCategoryUsage(
       makeCategory({
         projectAssistantCount: 1,
@@ -41,18 +55,18 @@ describe('getCategoryUsage', () => {
         marketplaceWorkflowCount: 4,
         projectHostedAppCount: 5,
         marketplaceHostedAppCount: 6,
+        projectSkillCount: 7,
+        marketplaceSkillCount: 8,
       })
     )
 
     expect(usage.available).toBe(true)
-    expect(usage.total).toBe(21)
+    expect(usage.total).toBe(36)
     expect(usage.counts).toEqual({
-      projectAssistants: 1,
-      marketplaceAssistants: 2,
-      projectWorkflows: 3,
-      marketplaceWorkflows: 4,
-      projectHostedApps: 5,
-      marketplaceHostedApps: 6,
+      assistants: { project: 1, marketplace: 2 },
+      workflows: { project: 3, marketplace: 4 },
+      hosted: { project: 5, marketplace: 6 },
+      skills: { project: 7, marketplace: 8 },
     })
   })
 
@@ -77,16 +91,36 @@ describe('getCategoryUsage', () => {
     expect(usage.total).toBe(1)
   })
 
-  it.each([
-    'projectAssistantCount',
-    'marketplaceAssistantCount',
-    'projectWorkflowCount',
-    'marketplaceWorkflowCount',
-    'projectHostedAppCount',
-    'marketplaceHostedAppCount',
-  ] as const)('is unavailable when %s is missing', (field) => {
+  it('is available and used for a category only skills use', () => {
+    const usage = getCategoryUsage(makeCategory({ projectSkillCount: 2 }))
+
+    expect(usage.available).toBe(true)
+    expect(usage.total).toBe(2)
+    expect(usage.counts.skills).toEqual({ project: 2, marketplace: 0 })
+  })
+
+  it.each(ALL_COUNT_FIELDS)('is unavailable when %s is missing', (field) => {
     const usage = getCategoryUsage(makeCategory({ [field]: undefined }))
 
     expect(usage.available).toBe(false)
+  })
+
+  it.each(ALL_COUNT_FIELDS)('counts %s toward the total', (field) => {
+    const usage = getCategoryUsage(makeCategory({ [field]: 3 }))
+
+    expect(usage.total).toBe(3)
+  })
+
+  it('has a count key in the model for every field the usage table names', () => {
+    const keys = USAGE_ENTITIES.flatMap(({ countKeys }) => Object.values(countKeys))
+
+    expect([...keys].sort()).toEqual([...ALL_COUNT_FIELDS].sort())
+  })
+})
+
+describe('joinUsageEntityNames', () => {
+  it('lists every entity of the table, ending with the conjunction', () => {
+    expect(joinUsageEntityNames('and')).toBe('assistants, workflows, hosted apps and skills')
+    expect(joinUsageEntityNames('or')).toBe('assistants, workflows, hosted apps or skills')
   })
 })

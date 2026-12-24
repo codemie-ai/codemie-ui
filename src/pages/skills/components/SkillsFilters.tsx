@@ -24,7 +24,7 @@ import { useMcpEnabled } from '@/hooks/useFeatureFlags'
 import { useMcpServerOptions } from '@/hooks/useMcpServerOptions'
 import { useProjectOptions } from '@/hooks/useProjectOptions'
 import { useResolvedProjectOptions } from '@/hooks/useResolvedProjectOptions'
-import { skillsStore } from '@/store/skills'
+import { useSkillCategories } from '@/pages/skills/hooks/useSkillCategories'
 import { userStore } from '@/store/user'
 import { SkillsFilters, SkillVisibility } from '@/types/entity/skill'
 import { User } from '@/types/entity/user'
@@ -59,7 +59,7 @@ const SkillsFiltersComponent: React.FC<SkillsFiltersProps> = ({
   const [isLoadingProjects, setIsLoadingProjects] = useState(false)
   const [isChecked, setIsChecked] = useState(false)
   const [createdByOptions, setCreatedByOptions] = useState<FilterOption[]>([])
-  const [categoryOptions, setCategoryOptions] = useState<FilterOption[]>([])
+  const { options: categoryOptions } = useSkillCategories()
   const [mcpSearchTerm, setMcpSearchTerm] = useState('')
   const [isLoadingMcp, setIsLoadingMcp] = useState(false)
   const { mcpServerOptions, loadMcpServerOptions } = useMcpServerOptions(
@@ -98,19 +98,6 @@ const SkillsFiltersComponent: React.FC<SkillsFiltersProps> = ({
     }
   }, [])
 
-  const loadCategoryOptions = useCallback(async () => {
-    try {
-      const categories = await skillsStore.getSkillCategories()
-      const options = categories.map((category) => ({
-        label: category.label,
-        value: category.value,
-      }))
-      setCategoryOptions(options)
-    } catch (error) {
-      console.error('Error loading category options:', error)
-    }
-  }, [])
-
   const applyMcpSearch = useCallback(async () => {
     await loadMcpServerOptions(mcpSearchTerm)
     setIsLoadingMcp(false)
@@ -127,11 +114,10 @@ const SkillsFiltersComponent: React.FC<SkillsFiltersProps> = ({
     const loadData = async () => {
       await loadProjectOptions('')
       await loadCreatedByOptions()
-      await loadCategoryOptions()
       await loadMcpServerOptions('')
     }
     loadData()
-  }, [loadProjectOptions, loadCreatedByOptions, loadCategoryOptions, loadMcpServerOptions])
+  }, [loadProjectOptions, loadCreatedByOptions, loadMcpServerOptions])
 
   const filterDefinitions = useMemo<FilterDefinition[]>(
     () =>

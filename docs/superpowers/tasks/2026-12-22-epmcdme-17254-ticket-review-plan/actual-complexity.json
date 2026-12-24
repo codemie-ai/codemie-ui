@@ -1,0 +1,23 @@
+{
+  "schema": 1,
+  "generated": "2026-12-22T00:00:00Z",
+  "dimensions": {
+    "component_scope":      { "score": 1, "label": "XS" },
+    "requirements_clarity": { "score": 1, "label": "XS" },
+    "technical_risk":       { "score": 1, "label": "XS" },
+    "file_change_estimate": { "score": 2, "label": "S" },
+    "dependencies":         { "score": 1, "label": "XS" },
+    "affected_layers":      { "score": 1, "label": "XS" }
+  },
+  "total": 7,
+  "size": "XS",
+  "band_range": "6-9",
+  "files_changed": 2,
+  "routing": "writing-plans",
+  "key_reasoning": [
+    { "dimension": "file_change_estimate", "reason": "Two test-only files changed (CategoryModal.test.tsx, usageEntities.test.ts), 43 insertions, no production code touched; 2 files maps to S." },
+    { "dimension": "component_scope", "reason": "Tests only exercise existing CategoryModal and USAGE_ENTITIES; no layer boundary crossed, no new components." }
+  ],
+  "red_flags_applied": [],
+  "split_recommendation": null
+}

@@ -1,0 +1,104 @@
+{
+  "schema": 1,
+  "branch": "EPMCDME-17254_skills-platform-categories",
+  "head": "fafd23dc762579fcb9ea838731a59b04f713c631",
+  "runner": "npm",
+  "started_at": "2026-12-17T17:31:23Z",
+  "completed_at": "2026-12-17T17:52:29.857Z",
+  "status": "BLOCKED",
+  "drift_detected": false,
+  "gates": [
+    {
+      "id": "lint",
+      "source": "guide",
+      "status": "PASS",
+      "duration_ms": 78818,
+      "command": "npm run lint",
+      "exit_code": 0
+    },
+    {
+      "id": "typecheck",
+      "source": "guide",
+      "status": "PASS",
+      "duration_ms": 41371,
+      "command": "npm run typecheck",
+      "exit_code": 0
+    },
+    {
+      "id": "unit-tests",
+      "source": "guide",
+      "status": "FAIL",
+      "duration_ms": 705990,
+      "command": "npm run test:unit:slnt",
+      "exit_code": 1,
+      "notes": "Test Files 2 failed | 1218 passed (1220); Tests 16 failed | 13985 passed. Failing files: src/assets/stylesheets/__tests__/main.test.ts, src/authentication/keycloak-theme/login/__tests__/literals.test.ts; neither is touched by the branch diff. Run on Windows (backslash paths in literals test, regex on \n in main.test): likely platform-related, not confirmed. Ran after npm ci."
+    },
+    {
+      "id": "integration-tests",
+      "source": "guide",
+      "status": "PASS",
+      "duration_ms": 289301,
+      "command": "npm run test:integration:slnt",
+      "exit_code": 0,
+      "notes": "Test Files 102 passed (102); Tests 1432 passed | 1 skipped"
+    },
+    {
+      "id": "secrets",
+      "source": "guide",
+      "status": "PASS",
+      "duration_ms": 15379,
+      "command": "npm run secrets:check",
+      "exit_code": 0,
+      "notes": "gitleaks scanned ~47 MB, \"no leaks found\"; scan ran for real"
+    },
+    {
+      "id": "license",
+      "source": "guide",
+      "status": "FAIL",
+      "duration_ms": 2272,
+      "command": "npm run license-check",
+      "exit_code": 1,
+      "notes": "Package \"@adobe/css-tools@4.5.0\" is licensed under \"MIT\" which is not permitted by --onlyAllow. MIT is in the allow list, so the single-quoted allow-list argument is probably mangled by the Windows shell (npm runs scripts via cmd.exe); not confirmed. Recorded FAIL per the guide Fail criterion."
+    },
+    {
+      "id": "sonar",
+      "source": "guide",
+      "status": "SKIPPED",
+      "duration_ms": 848,
+      "command": "npm run sonar-local",
+      "exit_code": 0,
+      "notes": "[sonar-local] Skipping Sonar scan because SONAR_TOKEN is not set. Export SONAR_TOKEN (and reach the Sonar host) to run it locally; CI sonar task will still analyse."
+    },
+    {
+      "id": "license-headers",
+      "source": "hook",
+      "status": "PASS",
+      "duration_ms": 1432,
+      "command": "npm run license-headers:check",
+      "exit_code": 0,
+      "notes": "Checked 3326 files, 0 missing license headers. Source: .husky/pre-commit, not a guide gate."
+    },
+    {
+      "id": "lint-staged",
+      "source": "hook",
+      "status": "N/A",
+      "duration_ms": 0,
+      "command": "npx lint-staged",
+      "exit_code": null,
+      "notes": "Runs on staged files only (nothing staged); its tsc --noEmit is covered by the typecheck gate and eslint by lint."
+    },
+    {
+      "id": "ci-pipeline",
+      "source": "ci",
+      "status": "N/A",
+      "duration_ms": 0,
+      "command": ".gitlab-ci.yml wait-ci-init",
+      "exit_code": null,
+      "notes": "Only waits on external ci-pipeline and compliance-report contexts defined outside the repository (gitleaks-scan, dockerfile-lint, dockerbuild-verify, sonar); cannot be run locally. Only CI can settle those."
+    }
+  ],
+  "failures": {
+    "unit-tests": "      />\r\n    ) : null\r\n\r\n  // The vendor default theme passes no logo node, so the layout renders its built-in logo.\r\n  const logoNode: ReactNode | undefined =\r\n    brand.state === 'vendor-default' ? undefined : brandLogoNode\r\n\r\n  return (\r\n    <StandaloneLayout\r\n      logoNode={logoNode}\r\n      showGradients={brand.state === 'branded' || brand.state === 'vendor-default'}\r\n    >\r\n      <div className=\\\"flex flex-col items-center\\\">\r\n        {}\r\n        {displayMessage &&\r\n          kcContext.message &&\r\n          kcContext.message.type === 'error' &&\r\n          !kcContext.messagesPerField?.existsError('username', 'password') && (\r\n            <div className=\\\"mb-6 w-[400px] rounded-lg bg-failed-secondary/10 px-4 py-3 text-sm text-failed-secondary\\\">\r\n              <span>{kcContext.message.summary}</span>\r\n            </div>\r\n          )}\r\n\r\n        {children}\r\n      </div>\r\n    </StandaloneLayout>\r\n  )\r\n}\r\n\"\n\n ❯ src/authentication/keycloak-theme/login/__tests__/literals.test.ts:64:22\n     62|       text = text.split(ALLOWED_THEME_ID.literal).join('')\n     63|     }\n     64|     expect(text).not.toMatch(VENDOR)\n       |                      ^\n     65|   })\n     66| })\n\n⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[16/32]⎯\n\n\n Test Files  2 failed | 1218 passed (1220)\n      Tests  16 failed | 13985 passed | 1 skipped (14002)\n   Start at  17:34:31\n   Duration  700.50s (environment 33%, tests 25%, import 21%, setup 14%, transform 8%, worker 1%)\n\nEnvironment  |unit| jsdom was created 1220 times · 603.85s total, 33% of tracked time\n             create it once per worker with pool: 'vmThreads' (keeps per-file isolation) or isolate: false (shares it across files)\n             learn more: https://vitest.dev/guide/improving-performance#test-environments\n\n",
+    "license": "Package \"@adobe/css-tools@4.5.0\" is licensed under \"MIT\" which is not permitted by the --onlyAllow flag. Exiting."
+  }
+}

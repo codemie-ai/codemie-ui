@@ -15,43 +15,35 @@
 
 import { Category } from '@/types/entity/category'
 
-export interface CategoryUsageCounts {
-  projectAssistants: number
-  marketplaceAssistants: number
-  projectWorkflows: number
-  marketplaceWorkflows: number
-  projectHostedApps: number
-  marketplaceHostedApps: number
-}
+import { USAGE_ENTITIES, USAGE_SCOPES, UsageEntityId, UsageScope } from './usageEntities'
+
+export type CategoryUsageCounts = Record<UsageEntityId, Record<UsageScope, number>>
 
 export interface CategoryUsage {
-  /** True only when the API returned all six counts. */
+  /** True only when the API returned every count of every entity. */
   available: boolean
-  /** Sum of all six counts; a missing count contributes 0. */
+  /** Sum of all counts; a missing count contributes 0. */
   total: number
   counts: CategoryUsageCounts
 }
 
 export const getCategoryUsage = (category: Category): CategoryUsage => {
-  const counts: CategoryUsageCounts = {
-    projectAssistants: category.projectAssistantCount ?? 0,
-    marketplaceAssistants: category.marketplaceAssistantCount ?? 0,
-    projectWorkflows: category.projectWorkflowCount ?? 0,
-    marketplaceWorkflows: category.marketplaceWorkflowCount ?? 0,
-    projectHostedApps: category.projectHostedAppCount ?? 0,
-    marketplaceHostedApps: category.marketplaceHostedAppCount ?? 0,
-  }
+  let available = true
+  let total = 0
+  const counts = {} as CategoryUsageCounts
 
-  const available = [
-    category.projectAssistantCount,
-    category.marketplaceAssistantCount,
-    category.projectWorkflowCount,
-    category.marketplaceWorkflowCount,
-    category.projectHostedAppCount,
-    category.marketplaceHostedAppCount,
-  ].every((count) => typeof count === 'number')
-
-  const total = Object.values(counts).reduce((sum, count) => sum + count, 0)
+  USAGE_ENTITIES.forEach(({ id, countKeys }) => {
+    counts[id] = { project: 0, marketplace: 0 }
+    USAGE_SCOPES.forEach((scope) => {
+      const count = category[countKeys[scope]]
+      if (typeof count === 'number') {
+        counts[id][scope] = count
+        total += count
+      } else {
+        available = false
+      }
+    })
+  })
 
   return { available, total, counts }
 }
