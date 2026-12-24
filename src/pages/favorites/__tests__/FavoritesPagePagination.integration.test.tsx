@@ -88,26 +88,28 @@ describe('FavoritesPage - Pagination (narrowed for assistants, skills and workfl
   })
 
   it('never shows pagination controls and always fetches fixed page=0&per_page=12 for the "all" view', async () => {
+    // 13 of each, one past per_page: this view renders all three lists, and 25 of each took
+    // about 20 s alone and over the 30 s test timeout under load.
     mockAPI('GET', 'v1/preferences/test-user-id/favorites/assistants', {
       data: createItems(createAssistantFixture, 13, 'Assistant'),
       page: 0,
       per_page: 12,
-      pages: 3,
-      total: 25,
+      pages: 2,
+      total: 13,
     })
     mockAPI('GET', 'v1/preferences/test-user-id/favorites/skills', {
       data: createItems(createSkillFixture, 13, 'Skill'),
       page: 0,
       per_page: 12,
-      pages: 3,
-      total: 25,
+      pages: 2,
+      total: 13,
     })
     mockAPI('GET', 'v1/preferences/test-user-id/favorites/workflows', {
       data: createItems(createWorkflowFixture, 13, 'Workflow'),
       page: 0,
       per_page: 12,
-      pages: 3,
-      total: 25,
+      pages: 2,
+      total: 13,
     })
     mockAPI('GET', 'v1/user/reactions', { items: [] })
 

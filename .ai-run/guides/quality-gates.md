@@ -76,6 +76,7 @@ The Husky pre-commit hook runs these automatically on every `git commit`:
 | Gate | Command | Notes |
 |---|---|---|
 | Staged file lint/format | `npx lint-staged` | Runs prettier and `biome check --write` on staged code files, then `npm run typecheck` over the whole project, and adds missing licence headers under `src/` (`package.json::lint-staged`) |
+| Cognitive complexity (info) | `node_modules/.bin/biome lint --only=complexity/noExcessiveCognitiveComplexity <staged files>` | Lists functions above 15 in the staged `.ts`/`.tsx`/`.js`/`.jsx` files, as Sonar `typescript:S3776` does on new code; never blocks the commit and is skipped when `node_modules` has no Biome (`.husky/pre-commit`). Do not use `npx biome`: without the local binary it downloads an unrelated npm package |
 | License headers | `npm run license-headers:check` | Checks all source files for license header |
 | Secret detection | `npm run secrets:check` | Scans for accidentally committed secrets |
 

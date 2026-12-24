@@ -148,7 +148,8 @@ npm run sonar-local          # Run shared local SonarQube check
   behind — see `.ai-run/guides/testing/testing-patterns.md` § Shared Workers.
 - **Compiled modules are cached** in `node_modules/.vitest-cache` (`fsModuleCache`). Clear it with
   `npx vitest --clearCache` if results look stale.
-- **Test timeout is 30 s** (`TEST_TIMEOUT_MS` in `vitest.config.ts`) to absorb
+- **Test timeout is 30 s**, and so is the hook timeout
+  (`TEST_TIMEOUT_MS` in `vitest.config.ts`), to absorb
   coverage overhead in CI. A test that times out only in CI is not a code bug — see
   `.ai-run/guides/testing/testing-patterns.md` § Tests Failing in CI but Passing Locally.
 
@@ -197,7 +198,7 @@ Behavior:
 - If the configured SonarQube server is unreachable, the command prints a clear skip message and exits successfully
 - Test failures, invalid Sonar credentials, and Sonar quality gate failures still fail the command after printing Sonar details
 
-This same command is also executed by the Husky pre-push hook, but only when `CODEMIE_PREPUSH_ENABLED` is `true`, `1` or `on` (case-insensitive; set it in your shell or in `.env.local`). It is off by default: the hook then prints a single skip line and lets the push through. The Husky pre-commit hook runs only the staged-file, license-header, and secrets checks.
+This same command is also executed by the Husky pre-push hook, but only when `CODEMIE_PREPUSH_ENABLED` is `true`, `1` or `on` (case-insensitive; set it in your shell or in `.env.local`). It is off by default: the hook then prints a single skip line and lets the push through. The Husky pre-commit hook runs the staged-file checks, lists the staged functions above cognitive complexity 15 (information only, never blocks), and runs the license-header and secrets checks.
 
 ## AI Code Review
 

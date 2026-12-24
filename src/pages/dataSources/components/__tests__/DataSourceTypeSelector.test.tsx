@@ -13,7 +13,7 @@
 // limitations under the License.
 //
 
-import { render, screen } from '@testing-library/react'
+import { render, screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { describe, expect, it } from 'vitest'
 
@@ -50,8 +50,21 @@ describe('DataSourceTypeSelector dark-theme focus regression (EPMCDME-14856)', (
     expect(firstOpenItem.className).not.toContain('bg-surface-base-navigation')
 
     // Description field steals focus — mirrors clicking the Description
-    // textarea while the Datasource Type dropdown is open.
+    // textarea while the Datasource Type dropdown is open. PrimeReact binds the outside click
+    // that closes the panel when its open transition ends, in the same call that marks the panel
+    // `p-connected-overlay-enter-done`, so click only once the panel carries that class.
+    await waitFor(
+      () =>
+        expect(document.querySelector('.p-autocomplete-panel')).toHaveClass(
+          'p-connected-overlay-enter-done'
+        ),
+      { timeout: 5000 }
+    )
     await user.click(screen.getByLabelText('Description'))
+    // A click on the input does not reopen the panel until its 100 ms close transition ends.
+    await waitFor(() => expect(document.querySelector('.p-autocomplete-panel')).toBeNull(), {
+      timeout: 5000,
+    })
 
     await openAutocompleteDropdown(autocomplete, user)
     const reopenedItem = await findAutocompleteOption('Git')

@@ -190,8 +190,9 @@ describe('ProjectMembersManager — Model Settings filter', () => {
     await waitFor(() =>
       expect(vi.mocked(userStore.getUsers).mock.calls.length).toBeGreaterThan(callsBefore)
     )
-    expect(screen.getByText('Custom User')).toBeInTheDocument()
-    expect(screen.getByText('Project User')).toBeInTheDocument()
+    // The refetch renders its rows a tick after getUsers is called: wait for the rows, not for the call alone.
+    expect(await screen.findByText('Custom User')).toBeInTheDocument()
+    expect(await screen.findByText('Project User')).toBeInTheDocument()
 
     resolveOverrides([
       {
@@ -205,8 +206,11 @@ describe('ProjectMembersManager — Model Settings filter', () => {
       },
     ])
 
-    await waitFor(() => expect(screen.queryByText('Project User')).not.toBeInTheDocument())
-    expect(screen.getByText('Custom User')).toBeInTheDocument()
+    // Both in one wait: while the filtered list reloads, neither row is shown for a moment.
+    await waitFor(() => {
+      expect(screen.queryByText('Project User')).not.toBeInTheDocument()
+      expect(screen.getByText('Custom User')).toBeInTheDocument()
+    })
   })
 
   it('does not wipe the list under "Custom" when loading the overrides failed', async () => {
@@ -225,8 +229,9 @@ describe('ProjectMembersManager — Model Settings filter', () => {
     await waitFor(() =>
       expect(vi.mocked(userStore.getUsers).mock.calls.length).toBeGreaterThan(callsBefore)
     )
-    expect(screen.getByText('Custom User')).toBeInTheDocument()
-    expect(screen.getByText('Project User')).toBeInTheDocument()
+    // The refetch renders its rows a tick after getUsers is called: wait for the rows, not for the call alone.
+    expect(await screen.findByText('Custom User')).toBeInTheDocument()
+    expect(await screen.findByText('Project User')).toBeInTheDocument()
   })
 })
 

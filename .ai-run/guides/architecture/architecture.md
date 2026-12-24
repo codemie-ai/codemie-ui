@@ -198,6 +198,16 @@ and is spread into the root children array (`src/router.tsx::routes`).
 
 ---
 
+## Backward Compatibility
+
+Users keep bookmarks and saved state, and the UI and the backend are deployed separately. Keep old routes and query
+parameters working (redirect a renamed route, still read an old parameter name), and keep reading what the client
+already stored (localStorage, saved settings): migrate it or fall back to a default, never fail on it. Tolerate a
+missing or a new API field, so the UI works with the backend both before and after its change. The backend ships
+first; the UI change that needs it follows.
+
+---
+
 ## Boundaries (DO/DON'T)
 
 | DO | DON'T |

@@ -87,6 +87,8 @@ const jsonResponse = (body: unknown, status = 200) =>
 
 const typeNewSiteUrl = async (user: ReturnType<typeof userEvent.setup>) => {
   const input = await screen.findByLabelText('SharePoint Site URL')
+  // The form fills the loaded values in an effect after the field first renders.
+  await waitFor(() => expect(input).toHaveValue(SITE_URL), { timeout: 5000 })
   await user.clear(input)
   await user.type(input, NEW_SITE_URL)
   return input

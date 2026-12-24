@@ -1,0 +1,273 @@
+{
+  "schema": "sdlc-factory/code-review-final@1",
+  "passed": true,
+  "decision": "approve",
+  "gate_decision": {
+    "gate": "code-review.check",
+    "decision": "approve",
+    "source": "hitl",
+    "rationale": "Standing instruction from the user: take the recommended option. Check round approved at 8ee6626d: the blocking finding and 3 of 4 fix-set advisories resolved; the remaining two 1 s waits are raised in a separate test-only commit."
+  },
+  "gates": [
+    {
+      "gate": "code-review.check",
+      "decision": "approve",
+      "source": "hitl",
+      "rationale": "Standing instruction from the user: take the recommended option. Check round approved at 8ee6626d: the blocking finding and 3 of 4 fix-set advisories resolved; the remaining two 1 s waits are raised in a separate test-only commit."
+    }
+  ],
+  "reviewed_head": "8ee6626d48a11ceeec57ace0d27980a46f9732e4",
+  "rounds": [
+    "final",
+    "check"
+  ],
+  "rationale": "This targeted re-check at HEAD 8ee6626d graded the fix set. The one blocking finding, CR-001 (story AC3, plan-before-code rule), is resolved by the 'Plan before you code' paragraph at CONTRIBUTING.md:97-100, so the round approves. business_review is carried forward unchanged, so its AC3 'fail' row is from before this fix. Of the four advisory ids in the fix set, CR-003, CR-005 and CR-006 are resolved. CR-007 is only partly fixed and does not block: the Popup wait is now 5000 ms, but the DataSourceTypeSelector and DataSourceEditPage waits still use the 1 s default. CR-002 and CR-004 were not in the fix set. There are 0 findings and, by design, no new findings. The dispatched diff path check/code-review.local.diff was missing; the run_dir file code-review-check.local.diff matches the given sha256.",
+  "confidence": "high",
+  "check_confidence": "high",
+  "risk_flags": [],
+  "open": 0,
+  "closed": {
+    "fixed": 1,
+    "moot": 0,
+    "decided": 0,
+    "wont_fix": 0
+  },
+  "findings": [
+    {
+      "id": "CR-001",
+      "kind": "code",
+      "severity": "critical",
+      "triage": "patch",
+      "file": "CONTRIBUTING.md",
+      "line": 85,
+      "title": "CONTRIBUTING.md lacks the plan-before-code rule",
+      "problem": "Story AC3 asks CONTRIBUTING.md to require a plan before code: one row per acceptance criterion with its change and its test, error paths included. The rewritten file has no such rule: 'plan' appears only in the wizard sentence (CONTRIBUTING.md:46, 'ticket, plan, branch, ...'), and section 2 (CONTRIBUTING.md:84-85) asks only for acceptance criteria you can test on the ticket. The sister backend MR for the same story carries this rule as a 'Plan before you code' paragraph in its CONTRIBUTING.md.",
+      "impact": "A required story acceptance criterion ships unmet: contributors to this repository get no instruction to map each criterion to a change and a test, error paths included, before coding, so the story cannot close on this MR.",
+      "recommendation": "Add a 'Plan before you code' rule to CONTRIBUTING.md (section 2 after the ticket rules, or just before 'Size and split' in section 3): before writing code, write down one row per acceptance criterion with the change it needs and the test that proves it, with error and empty-input paths as rows of their own, and keep the plan out of the repository. The sister backend MR for the same story meets this criterion with a 'Plan before you code' paragraph in its CONTRIBUTING.md that can be mirrored, naming codemie and codemie-sdk as the companion repositories.",
+      "status": "resolved",
+      "check_notes": "CONTRIBUTING.md:97-100, section 2 after the ticket rules: 'Plan before you code', per criterion the change, repository and proving test, error/empty/loading states as own rows; plan kept out of repo",
+      "disposition": {
+        "rationale": "fix all chosen",
+        "source": "hitl",
+        "action": "fix-now"
+      }
+    },
+    {
+      "id": "CR-002",
+      "kind": "code",
+      "severity": "minor",
+      "triage": "advisory",
+      "file": ".husky/pre-commit",
+      "line": 5,
+      "title": "Biome-ignored config files never get listed",
+      "problem": "The listing passes the staged paths to biome lint, but biome.json:9-16 files.includes excludes **/*.config.js, **/*.config.ts, **/assets/** and **/*.e2e.{js,ts}, and --no-errors-on-unmatched hides the skip. The tracked vite.config.ts, tailwind.config.ts and postcss.config.js are therefore never listed, while quality-gates.md:77 and CONTRIBUTING.md:109 say the hook covers the staged .ts/.tsx/.js/.jsx files.",
+      "impact": "Narrow trigger: only a function above complexity 15 inside one of those config files, which Sonar does analyse (sonar.exclusions drops only tailwind.config.js), reaches Sonar S3776 with no local listing. Info-only step, nothing blocks; Sonar's own report is the workaround.",
+      "recommendation": "Name the Biome-ignored paths in the quality-gates.md row and CONTRIBUTING.md:109 (for example 'except files biome.json ignores: *.config.*, *.e2e.*, assets/'), or lint those files with a dedicated Biome config whose includes cover them.",
+      "status": "wont-fix",
+      "disposition": {
+        "rationale": "information-only listing; config files hold no functions worth the S3776 count, and Sonar still reports them in CI",
+        "source": "hitl",
+        "action": "accept"
+      }
+    },
+    {
+      "id": "CR-003",
+      "kind": "code",
+      "severity": "minor",
+      "triage": "advisory",
+      "file": ".husky/pre-commit",
+      "line": 5,
+      "title": "Long staged list overflows Windows command line",
+      "problem": "Every staged path goes into a single npx biome lint call; lint-staged chunks its own runs, this line does not. On Windows npm runs the bin through cmd.exe, whose command line stops at 8191 characters, roughly 100 staged files at this repository's path lengths.",
+      "impact": "Narrow trigger: a commit of about 100 or more code files on Windows. The call fails, || true swallows the error, and that commit gets no complexity listing; the commit itself is not blocked.",
+      "recommendation": "Feed the list through xargs in batches, e.g. git diff --cached -z --name-only --diff-filter=ACMR -- '*.ts' '*.tsx' '*.js' '*.jsx' | xargs -0 -r -n 40 npx biome lint --only=complexity/noExcessiveCognitiveComplexity --no-errors-on-unmatched || true (also fixes CR-005).",
+      "status": "resolved",
+      "check_notes": ".husky/pre-commit:6-9 drops npx and cmd.exe (8191 limit) for node_modules/.bin/biome and pipes the list through xargs -0 -r, which splits a long list into several runs",
+      "disposition": {
+        "rationale": "fix all chosen",
+        "source": "hitl",
+        "action": "fix-now"
+      }
+    },
+    {
+      "id": "CR-004",
+      "kind": "code",
+      "severity": "minor",
+      "triage": "advisory",
+      "file": ".husky/pre-commit",
+      "line": 5,
+      "title": "Partially staged files listed from working tree",
+      "problem": "Biome reads the working-tree file, not the index blob. lint-staged restores the unstaged hunks before this line runs, so for a partially staged file (git add -p) the listing reflects changes that are not being committed.",
+      "impact": "Narrow trigger: partial staging. The listing can name a function only the unstaged hunk made complex, or miss one the committed version has; info only, never blocks.",
+      "recommendation": "Lint the index copy instead, e.g. per staged file: git show \":$f\" | npx biome lint --only=complexity/noExcessiveCognitiveComplexity --stdin-file-path=\"$f\"; or state in quality-gates.md that the listing reads the working tree.",
+      "status": "wont-fix",
+      "disposition": {
+        "rationale": "information-only listing; a partially staged file is listed from its working copy, which is what the author is about to commit next",
+        "source": "hitl",
+        "action": "accept"
+      }
+    },
+    {
+      "id": "CR-005",
+      "kind": "code",
+      "severity": "minor",
+      "triage": "advisory",
+      "file": ".husky/pre-commit",
+      "line": 5,
+      "title": "Unquoted staged list splits paths with spaces",
+      "problem": "$staged is expanded unquoted, so a staged path containing a space or a glob character (*, ?, [) is word-split or glob-expanded into separate arguments.",
+      "impact": "Narrow trigger: no tracked file has such a name today (git ls-files lists none), so only a newly added one hits it. That file is skipped or a different file is linted, and || true hides the error; info only.",
+      "recommendation": "Pass NUL-separated paths through xargs: git diff --cached -z --name-only --diff-filter=ACMR -- '*.ts' '*.tsx' '*.js' '*.jsx' | xargs -0 -r npx biome lint --only=complexity/noExcessiveCognitiveComplexity --no-errors-on-unmatched || true (add -n 40 to also fix CR-003).",
+      "status": "resolved",
+      "check_notes": ".husky/pre-commit:7-8 uses git diff -z with xargs -0, so paths with spaces or glob characters reach biome whole and unexpanded",
+      "disposition": {
+        "rationale": "fix all chosen",
+        "source": "hitl",
+        "action": "fix-now"
+      }
+    },
+    {
+      "id": "CR-006",
+      "kind": "code",
+      "severity": "minor",
+      "triage": "advisory",
+      "file": "README.md",
+      "line": 203,
+      "title": "README still lists three pre-commit checks",
+      "problem": "README.md:203 says 'The Husky pre-commit hook runs only the staged-file, license-header, and secrets checks.' This change adds the cognitive-complexity listing to .husky/pre-commit, and quality-gates.md:77 and CONTRIBUTING.md:109 list it, so the README sentence is now stale.",
+      "impact": "A README reader gets a hook description that contradicts the hook and the two other docs; no behaviour consequence, the added step is info only.",
+      "recommendation": "Update the sentence, e.g. 'The Husky pre-commit hook runs the staged-file checks, an info-only cognitive-complexity listing, and the license-header and secrets checks.'",
+      "status": "resolved",
+      "check_notes": "README.md:203 now names the info-only cognitive-complexity listing alongside the staged-file, license-header and secrets checks",
+      "disposition": {
+        "rationale": "fix all chosen",
+        "source": "hitl",
+        "action": "fix-now"
+      }
+    },
+    {
+      "id": "CR-007",
+      "kind": "code",
+      "severity": "minor",
+      "triage": "advisory",
+      "file": "src/components/Popup/__tests__/Popup.test.tsx",
+      "line": 287,
+      "title": "New test waits use 1 s default timeout",
+      "problem": "The new waits at Popup.test.tsx:287-291, DataSourceTypeSelector.test.tsx:56-63 and DataSourceEditPage.test.tsx:91 wait for a transition end or the form-fill effect with the Testing Library default of 1000 ms: the jsdom project's setup files (setupTests.tsx, setupTests.unit.ts, setupTests.sharedModules.ts) set no asyncUtilTimeout; only setupTests.integration.ts raises it to 15000 ms.",
+      "impact": "Narrow trigger: CI load delaying a short PrimeReact transition or the fill effect past 1 s; the wait then fails the test, which retry: 1 (vite.config.ts) reruns once. Every findBy in the same suite already shares this default.",
+      "recommendation": "If CI shows these waits timing out, pass an explicit timeout (e.g. { timeout: 5000 }) or set asyncUtilTimeout for the jsdom project in setupTests.unit.ts.",
+      "status": "unresolved",
+      "check_notes": "partly fixed: Popup.test.tsx:287-294 waitFor now passes { timeout: 5000 }; the DataSourceTypeSelector.test.tsx:56-63 and DataSourceEditPage.test.tsx:91 waits still use the 1000 ms default",
+      "disposition": {
+        "rationale": "fix all chosen",
+        "source": "hitl",
+        "action": "fix-now"
+      }
+    }
+  ],
+  "deferred": [],
+  "coverage_graded_at": "final",
+  "business_review": [
+    {
+      "kind": "story-ac",
+      "item": "Scope: contributor-facing rules, a commit-hook info check and intermittent-test fixes; no application code",
+      "status": "pass",
+      "notes": "diff touches docs, .husky/pre-commit, vite.config.ts test projects and six *.test.tsx files; no non-test file under src/"
+    },
+    {
+      "kind": "story-ac",
+      "item": "AC1: CONTRIBUTING.md lists every gate an MR passes in order, each with what to do when it fails",
+      "status": "pass",
+      "notes": "gates table CONTRIBUTING.md:20-40 with a 'How to pass' cell per gate; section 7 (:200-215) says what to do per failing status"
+    },
+    {
+      "kind": "story-ac",
+      "item": "AC2: CONTRIBUTING.md states the compliance ticket rules and that no Jira token is needed for any local step",
+      "status": "pass",
+      "notes": "CONTRIBUTING.md:88-95 key first, six types, three statuses, assignee, Done/Closed/Resolved never reopened; 'No token is needed' at :66-67"
+    },
+    {
+      "kind": "story-ac",
+      "item": "AC3: CONTRIBUTING.md asks for a plan before code: one row per acceptance criterion with its change and test, error paths included",
+      "status": "fail",
+      "notes": "not implemented: 'plan' appears only in the wizard sentence at CONTRIBUTING.md:46; section 2 (:84-85) asks only for testable criteria on the ticket. See CR-001"
+    },
+    {
+      "kind": "story-ac",
+      "item": "AC4: CONTRIBUTING.md has a size and split rule: above about 1,000 changed lines of code split the MR",
+      "status": "pass",
+      "notes": "'Size and split' at CONTRIBUTING.md:112-115 with the git diff --shortstat count command"
+    },
+    {
+      "kind": "story-ac",
+      "item": "AC5: CONTRIBUTING.md covers tests failing without a code reason (retry: 1, triage on main, no retries or sleeps) and names Sonar S3776 and S1192",
+      "status": "pass",
+      "notes": "CONTRIBUTING.md:139-144 cites retry: 1 (vite.config.ts:209), rerun on main, never add retries or sleeps; :133-137 name typescript:S3776 and typescript:S1192"
+    },
+    {
+      "kind": "story-ac",
+      "item": "AC6: commit hook lists functions above cognitive complexity 15 in staged .ts/.tsx/.js/.jsx files, info only, no-op when none staged",
+      "status": "pass",
+      "notes": ".husky/pre-commit:4-5 collects staged ACMR files, runs biome lint --only on the complexity rule, guarded by [ -n ] and || true; Biome-ignored config files: CR-002"
+    },
+    {
+      "kind": "story-ac",
+      "item": "AC7: CONTRIBUTING.md says when a Low or Medium risk MR may be set to merge when its pipeline succeeds",
+      "status": "pass",
+      "notes": "'Auto-merge' at CONTRIBUTING.md:240-245: Low/Medium tier, Maintainer other than the author, no unresolved thread, sha pinned to the approved head"
+    },
+    {
+      "kind": "story-ac",
+      "item": "AC8: CONTRIBUTING.md links where to read more and names the SDLC Factory contribute skill as the wizard",
+      "status": "pass",
+      "notes": "'Where to read more' table at CONTRIBUTING.md:49-57; wizard paragraph at :45-47 names /sdlc-factory:contribute"
+    },
+    {
+      "kind": "story-ac",
+      "item": "AC9: AGENTS.md lists every guide under .ai-run/guides and routes reuse-first and backward-compatibility rules",
+      "status": "pass",
+      "notes": "all 34 guides named in AGENTS.md; reuse rule AGENTS.md:64; backward-compat rule :74 points to architecture.md:201 '## Backward Compatibility'"
+    },
+    {
+      "kind": "story-ac",
+      "item": "AC10: the earlier pre-push Jira check and flaky-test quarantine are absent",
+      "status": "pass",
+      "notes": "pre-push runs only the opt-in sonar-local; no jira:check script, no scripts/jira, no quarantine guard in src/setupTests*"
+    },
+    {
+      "kind": "story-ac",
+      "item": "AC11: the intermittent-test fixes change tests and test config only, keep each test's assertions, and pass",
+      "status": "pending-stage-7",
+      "notes": "only *.test.tsx files and the jsdom/node hookTimeout in vite.config.ts change; assertions kept; the passing run is Stage 7 evidence"
+    },
+    {
+      "kind": "story-ac",
+      "item": "AC12: every command, file path, npm script and section a doc names exists in the repository",
+      "status": "pass",
+      "notes": "npm scripts, guide sections, .gitlab-ci.yml jobs and .gitignore entries named in the docs resolve; codemie/CONTRIBUTING.md and ~/.codemie/test-harness.json are outside the repo by design"
+    }
+  ],
+  "standards_review": [
+    {
+      "kind": "commit-format",
+      "status": "pass",
+      "notes": "git-workflow.md R1: all 59 subjects in 806af762..HEAD match ^EPMCDME-[1-9][0-9]*: [A-Z]; branch matches Branch Naming R1; squash merge applies at merge time"
+    },
+    {
+      "kind": "code-quality",
+      "status": "na",
+      "notes": "no code-quality guide: .ai-run/guides/standards/code-quality.md is absent from the repo and no ref was passed; absent standard, not adjudicated"
+    },
+    {
+      "kind": "security",
+      "status": "na",
+      "notes": "no security-practices guide (.ai-run/guides/security/ holds only CVE-remediation guides); no concrete security issue in the 13 changed files"
+    }
+  ],
+  "final_round": {
+    "decision": "request-changes",
+    "rationale": "Story AC3 is unmet: the rewritten CONTRIBUTING.md has no plan-before-code rule (one row per acceptance criterion with its change and test, error paths included), so the round requests changes on CR-001 (critical); the other criteria pass and AC11's passing run is left to Stage 7. 7 findings: 1 blocking and 6 advisory (four on the info-only complexity line in .husky/pre-commit, a stale README hook sentence, the 1 s default timeout of the new test waits); 0 deferred; 2 dismissed (.mjs/.cjs outside AC6 scope, a pre-existing minor test race), listed in code-review-dismissed.local.md. Balanced profile: blind and verification-gap lenses not dispatched by design; edge-case, acceptance and standards ran (code-quality and security rows na, no project guide, not a gap) and every candidate was checked against source.",
+    "confidence": "high",
+    "risk_flags": []
+  }
+}

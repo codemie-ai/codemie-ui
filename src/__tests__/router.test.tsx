@@ -34,6 +34,9 @@ const findRouteById = <R extends RouteNode>(list: R[], id: string): R | undefine
     undefined
   )
 
+// A test that imports the whole app cold gets a 300 s timeout: under istanbul coverage the cold
+// import took about 150 to 185 s on a developer machine, past the earlier 120 s.
+
 const mockAppInfoStore = vi.hoisted(() => ({
   configs: [] as any[],
   isConfigFetched: false,
@@ -62,7 +65,7 @@ describe('workflowRoutes - WOKRFLOW_EXECUTIONS optional executionId', () => {
     expect(matches?.at(-1)?.route.id).toBe(WOKRFLOW_EXECUTIONS)
     expect(matches?.at(-1)?.params.workflowId).toBe('wf-123')
     expect(matches?.at(-1)?.params.executionId).toBeUndefined()
-  }, 120000)
+  }, 300000)
 
   it('still matches the path with an executionId param', async () => {
     const routes = await importRoutes()
@@ -71,7 +74,7 @@ describe('workflowRoutes - WOKRFLOW_EXECUTIONS optional executionId', () => {
     expect(matches?.at(-1)?.route.id).toBe(WOKRFLOW_EXECUTIONS)
     expect(matches?.at(-1)?.params.workflowId).toBe('wf-123')
     expect(matches?.at(-1)?.params.executionId).toBe('exec-1')
-  }, 120000)
+  }, 300000)
 })
 
 describe('router', () => {
@@ -92,7 +95,7 @@ describe('router', () => {
         'create-data-source',
       ])
     )
-  }, 120000)
+  }, 300000)
 
   it('guards the new CodeMinion route with features:codeminions', async () => {
     // Integration tests bypass FeatureGuard globally, so the route wiring is pinned here
@@ -110,7 +113,7 @@ describe('router', () => {
     expect(route?.path).toBe('assistants/codeminion/new')
     expect(element.type).toBe(FeatureGuard)
     expect(element.props.featureFlags).toBe(FEATURE_FLAGS.CODEMINIONS)
-  }, 120000)
+  }, 300000)
 
   it('guards every cohort route with the cohorts flag and platform-admin access', async () => {
     const { routes } = await import('@/router')
@@ -143,7 +146,7 @@ describe('router', () => {
         undefined
       )
     expect(findPath(routes, '/settings/administration/codeminions')).toBeUndefined()
-  }, 120000)
+  }, 300000)
 
   describe('once the customer config is fetched', () => {
     beforeEach(() => vi.resetModules())
@@ -155,7 +158,7 @@ describe('router', () => {
       const routes = await importRoutes()
       const ids = routes.find((r) => r.id === 'root')!.children!.map((r) => r.id)
       expect(ids).toEqual(expect.arrayContaining(['data-sources', 'create-data-source']))
-    }, 120000)
+    }, 300000)
 
     it('registers dataSourceRoutes when one retrieval flag is enabled', async () => {
       mockAppInfoStore.configs = [{ id: 'features:datasources', settings: { enabled: true } }]
@@ -163,6 +166,6 @@ describe('router', () => {
       const routes = await importRoutes()
       const ids = routes.find((r) => r.id === 'root')!.children!.map((r) => r.id)
       expect(ids).toEqual(expect.arrayContaining(['data-sources', 'create-data-source']))
-    }, 120000)
+    }, 300000)
   })
 })

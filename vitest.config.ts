@@ -29,7 +29,13 @@ const project = (
   plugins: TestProjectInlineConfiguration['plugins'] = []
 ): TestProjectInlineConfiguration => ({
   plugins,
-  test: { isolate: false, testTimeout: TEST_TIMEOUT_MS, ...options },
+  // A beforeEach that imports a store cold pays the same coverage overhead as a test, hence hookTimeout.
+  test: {
+    isolate: false,
+    testTimeout: TEST_TIMEOUT_MS,
+    hookTimeout: TEST_TIMEOUT_MS,
+    ...options,
+  },
   server: { ws: false, hmr: false },
 })
 

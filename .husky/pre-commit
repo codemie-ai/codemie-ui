@@ -1,4 +1,11 @@
 [ -f "$(dirname "$0")/../.env.local" ] && . "$(dirname "$0")/../.env.local"
 npx lint-staged
+# Sonar typescript:S3776: list functions above cognitive complexity 15 in the staged files (info only, never blocks).
+# Only the repository's own Biome: `npx biome` would download an unrelated npm package when node_modules lacks it.
+# NUL-separated, so paths with spaces stay whole; xargs splits a long list into several runs.
+if [ -x node_modules/.bin/biome ]; then
+  git diff --cached --name-only -z --diff-filter=ACMR -- '*.ts' '*.tsx' '*.js' '*.jsx' \
+    | xargs -0 -r node_modules/.bin/biome lint --only=complexity/noExcessiveCognitiveComplexity --no-errors-on-unmatched || true
+fi
 npm run license-headers:check
 npm run secrets:check

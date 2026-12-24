@@ -282,6 +282,17 @@ describe('Popup — stacked dialogs', () => {
       </>
     )
 
+    // Each dialog moves focus into itself (onShow) when its open transition ends; under load
+    // that lands mid-walk and pulls focus away, so start once both dialogs have opened.
+    await waitFor(
+      () => {
+        const dialogs = screen.getAllByRole('dialog')
+        expect(dialogs).toHaveLength(2)
+        dialogs.forEach((dialog) => expect(dialog).toHaveClass('p-dialog-enter-done'))
+      },
+      { timeout: 5000 }
+    )
+
     // PrimeReact sets aria-label="Close" on the close button (overriding the
     // mocked icon's aria-label), so query by PrimeReact's structural attribute.
     const allCloseButtons = Array.from(

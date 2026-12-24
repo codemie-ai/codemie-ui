@@ -21,8 +21,14 @@ from the same source tree.
 | Architecture | `.ai-run/guides/architecture/architecture.md` | System design and where a change belongs |
 | Routing | `.ai-run/guides/architecture/routing-patterns.md` | Route definition and navigation |
 | Components | `.ai-run/guides/components/component-patterns.md` | Component construction and organization |
+| Reusable Components | `.ai-run/guides/components/reusable-components.md` | Catalog of the shared components in `src/components/` |
 | Patterns | `.ai-run/guides/patterns/state-management.md` | Valtio stores, hooks, forms, modals, accessibility |
+| Custom Hooks | `.ai-run/guides/patterns/custom-hooks.md` | When to extract a hook, naming, the global hooks in `src/hooks/` |
 | Development | `.ai-run/guides/development/api-integration.md` | Backend calls, errors, constants, performance |
+| Constants | `.ai-run/guides/development/constants-usage.md` | Extracting magic values: constant types, files, naming |
+| Date Formatting | `.ai-run/guides/development/date-formatting.md` | Showing a date or time, adding a date picker |
+| Refactoring | `.ai-run/guides/development/refactoring-patterns.md` | Splitting a component near the 300-line limit |
+| Workflow Editor | `.ai-run/guides/development/workflow-editor-patterns.md` | The React Flow workflow editor: nodes, edges, serialization, layout |
 | Styling | `.ai-run/guides/styling/styling-guide.md` | Tailwind conventions and theming |
 | Testing | `.ai-run/guides/testing/testing-patterns.md` | Unit and integration test patterns |
 | Local Verification | `.ai-run/guides/testing/local-verification.md` | Harness run, browser scenarios and screenshots before an MR |
@@ -55,6 +61,7 @@ from the same source tree.
 | Rule | Trigger | Action |
 |---|---|---|
 | Check Guides First | ANY task | Match request to category and load the P0 guide before searching broadly |
+| Search for an existing component, hook, util or constant and reuse it before writing a new one | Writing a new component, hook, util or constant | load `.ai-run/guides/components/reusable-components.md` and `.ai-run/guides/patterns/custom-hooks.md` |
 | Testing | "write tests" / "run tests" | ONLY then |
 | Git Operations | "commit" / "push" / "PR" / "MR" | Only then; load `.ai-run/guides/standards/git-workflow.md` |
 | Shell | ANY shell command | Use bash/Linux-compatible syntax |
@@ -64,6 +71,7 @@ from the same source tree.
 | Commit a manifest and its lock file together | Changing `package.json` dependencies | load `.ai-run/guides/security/dependencies.md` |
 | Run gates one at a time and report each result; never chain them | Running more than one gate | load `.ai-run/guides/quality-gates.md` |
 | Sanitize at the producer anything rendered through dangerouslySetInnerHTML | Rendering HTML from markdown, an API or an agent | load `.ai-run/guides/development/security-patterns.md` |
+| Keep old routes, query parameters and stored client state working, and the UI working with the backend before and after its change | Changing a route, a query parameter, stored client state, or how an API response is read | load `.ai-run/guides/architecture/architecture.md` § Backward Compatibility |
 <!-- ai-run-init:critical-rules end -->
 
 <!-- ai-run-init:commands start -->
