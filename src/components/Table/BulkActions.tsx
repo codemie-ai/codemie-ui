@@ -23,14 +23,21 @@ import Button from '../Button'
 interface BulkActionsProps {
   selected: number
   onUnselect: () => void
+  selectionLabel?: string
   children?: ReactNode
   className?: string
 }
 
-const BulkActions: FC<BulkActionsProps> = ({ selected, onUnselect, children, className }) => {
+const BulkActions: FC<BulkActionsProps> = ({
+  selected,
+  onUnselect,
+  selectionLabel,
+  children,
+  className,
+}) => {
   if (selected === 0) return null
 
-  const selectionText = `${selected} selected`
+  const selectionText = selectionLabel ?? `${selected} selected`
 
   return (
     <div

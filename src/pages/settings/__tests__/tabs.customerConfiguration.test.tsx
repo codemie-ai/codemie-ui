@@ -15,6 +15,9 @@
 
 import { describe, expect, it, vi } from 'vitest'
 
+import { SettingsTab } from '@/constants'
+import type { User } from '@/types/entity/user'
+
 vi.mock('@/utils/featureFlags', () => ({
   isBudgetManagementEnabled: () => true,
   isMcpEnabled: () => false,
@@ -22,6 +25,7 @@ vi.mock('@/utils/featureFlags', () => ({
   isCohortsEnabled: () => false,
   isTeamsEnabled: () => false,
   isMarketplaceManagementEnabled: () => false,
+  isCodeMinionsEnabled: () => false,
 }))
 
 vi.mock('@/utils/enterpriseEdition', () => ({
@@ -32,28 +36,39 @@ vi.mock('@/assets/icons/lightning.svg?react', () => ({ default: () => null }))
 vi.mock('@/assets/icons/profile-tab.svg?react', () => ({ default: () => null }))
 vi.mock('@/assets/icons/aws.svg?react', () => ({ default: () => null }))
 
-const adminChildIds = async (isAdmin: boolean, isMaintainer: boolean, isProjectAdmin = false) => {
+const adminChildIds = async (user: Partial<User>, codeMinions = false) => {
   const { getNavigationTabs } = await import('@/pages/settings/tabs')
-  const tabs = getNavigationTabs(isAdmin, false, isMaintainer, isProjectAdmin, false)
-  const adminTab = tabs.find((t) => t.id === 'administration')
+  const tabs = getNavigationTabs({
+    user: user as User,
+    flags: { codeMinions },
+  })
+  const adminTab = tabs.find((t) => t.id === SettingsTab.ADMINISTRATION)
   return adminTab?.children?.map((c) => c.id) ?? []
 }
 
 describe('Customer Configuration tab visibility', () => {
   it('an admin sees the tab', async () => {
-    expect(await adminChildIds(true, false)).toContain('customer_configuration')
+    expect(await adminChildIds({ isAdmin: true })).toContain('customer_configuration')
   })
 
   // the write guard admits maintainers, so navigation must too
   it('a maintainer who is not an admin sees the tab', async () => {
-    expect(await adminChildIds(false, true)).toContain('customer_configuration')
+    expect(await adminChildIds({ isMaintainer: true })).toContain('customer_configuration')
   })
 
   it('a project admin does not see the tab', async () => {
-    expect(await adminChildIds(false, false, true)).not.toContain('customer_configuration')
+    expect(await adminChildIds({ applicationsAdmin: ['proj-1'] })).not.toContain(
+      'customer_configuration'
+    )
   })
 
   it('a regular user does not see the tab', async () => {
-    expect(await adminChildIds(false, false)).not.toContain('customer_configuration')
+    expect(await adminChildIds({})).not.toContain('customer_configuration')
+  })
+
+  it('a project admin sees CodeMinions when enabled without gaining Customer Configuration', async () => {
+    const childIds = await adminChildIds({ applicationsAdmin: ['proj-1'] }, true)
+    expect(childIds).toContain(SettingsTab.CODEMINIONS)
+    expect(childIds).not.toContain('customer_configuration')
   })
 })

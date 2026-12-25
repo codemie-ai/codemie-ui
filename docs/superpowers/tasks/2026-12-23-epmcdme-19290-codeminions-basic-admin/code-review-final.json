@@ -1,0 +1,994 @@
+{
+  "schema": "sdlc-factory/code-review-final@1",
+  "passed": true,
+  "decision": "approve",
+  "gate_decision": {
+    "gate": "code-review.check",
+    "decision": "approve",
+    "source": "deterministic",
+    "rationale": "All 30 blocking code findings (CR-002 through CR-031) verified resolved in check round across 18 files (high confidence, 0 findings remaining); CR-001 waived wont-fix; fixup_critical_hits: none"
+  },
+  "gates": [
+    {
+      "gate": "code-review.final",
+      "decision": "request-changes",
+      "source": "deterministic",
+      "rationale": "Requesting changes for 31 blocking defects (13 critical, 18 major) across /access and operation_id bulk contracts, AC3/4/5/8 UI & preview flows, races, malformed-date crash, broken router.test.tsx, test gaps, and CR-001 branch naming; confidence low due to oversized diff"
+    },
+    {
+      "gate": "code-review.check",
+      "decision": "approve",
+      "source": "deterministic",
+      "rationale": "All 30 blocking code findings (CR-002 through CR-031) verified resolved in check round across 18 files (high confidence, 0 findings remaining); CR-001 waived wont-fix; fixup_critical_hits: none"
+    }
+  ],
+  "reviewed_head": "b0694a806b3ba88bc3ec51b0e1fa54b7d8a091c3",
+  "rounds": [
+    "final",
+    "check"
+  ],
+  "rationale": "All 30 blocking code findings in fix_set_ids (CR-002 through CR-031) are verified resolved against current source at HEAD across all 18 changed files within budget, with zero unresolved findings remaining. CR-001 (branch naming) was waived outside fix_set_ids and 4 advisory items (CR-032 through CR-035) were not in fix_set_ids; business_review and standards_review are carried forward unchanged from prior_verdict.",
+  "confidence": "low",
+  "check_confidence": "high",
+  "risk_flags": [
+    "auth",
+    "security",
+    "breaking-change",
+    "public-api"
+  ],
+  "open": 0,
+  "closed": {
+    "fixed": 30,
+    "moot": 0,
+    "decided": 0,
+    "wont_fix": 1
+  },
+  "findings": [
+    {
+      "id": "CR-001",
+      "kind": "evidence",
+      "severity": "major",
+      "triage": "patch",
+      "file": "branch EPMCDME-19290-CodeMinions-Basic-Admin",
+      "title": "Branch name violates git-workflow R1 convention",
+      "problem": "Current branch name EPMCDME-19290-CodeMinions-Basic-Admin uses a hyphen and PascalCase instead of .ai-run/guides/standards/git-workflow.md Branch Naming Convention R1 (EPMCDME-<n>_<short-description> with underscore and kebab-case).",
+      "impact": "Violates the repository's documented git-workflow branch naming standard and may fail branch-naming checks or review conventions.",
+      "recommendation": "Rename the branch to EPMCDME-19290_codeminions-basic-admin (underscore plus lowercase kebab-case) before merging.",
+      "status": "wont-fix",
+      "disposition": {
+        "rationale": "Coordinator confirmed keeping the Orca-assigned shared branch name EPMCDME-19290-CodeMinions-Basic-Admin across all task-folder worktrees rather than renaming it.",
+        "source": "hitl",
+        "action": "wont-fix"
+      }
+    },
+    {
+      "id": "CR-002",
+      "kind": "code",
+      "severity": "major",
+      "triage": "patch",
+      "file": "src/__tests__/router.test.tsx",
+      "line": 136,
+      "title": "Existing router test contradicts new CodeMinions admin route",
+      "problem": "Broken verification gap: src/__tests__/router.test.tsx:136-145 still asserts expect(findPath(routes, '/settings/administration/codeminions')).toBeUndefined(), which contradicts the new CODEMINIONS_ADMIN_PATH route added at src/router.tsx:789-793, and no router test pins the new route registration.",
+      "impact": "Existing router unit tests will fail against this change, and a future regression removing or mis-pointing the /settings/administration/codeminions route entry has no route-table test catching it.",
+      "recommendation": "Update src/__tests__/router.test.tsx:136-145 to assert that CODEMINIONS_ADMIN_PATH ('/settings/administration/codeminions') is registered with id SettingsTab.CODEMINIONS and Component CodeMinionsAdminPage without FeatureGuard.",
+      "status": "resolved",
+      "check_notes": "src/__tests__/router.test.tsx:136-152 now asserts CODEMINIONS_ADMIN_PATH is registered with id SettingsTab.CODEMINIONS, defined Component, and no FeatureGuard.",
+      "fix": {
+        "change": "Updated router.test.tsx to assert CODEMINIONS_ADMIN_PATH is registered with SettingsTab.CODEMINIONS and Component without FeatureGuard.",
+        "test": "src/__tests__/router.test.tsx"
+      }
+    },
+    {
+      "id": "CR-003",
+      "kind": "code",
+      "severity": "major",
+      "triage": "patch",
+      "file": "src/hooks/useScopedTableSelection.ts",
+      "line": 103,
+      "title": "Ineligible rows stay trapped in selectedIds after refresh",
+      "problem": "useScopedTableSelection only clears selectedIds when filterKey changes and never prunes IDs that become ineligible when items refreshes (e.g., after a single-row Stop or Revoke). Because selected, onSelectRow, and onSelectAllChange filter by eligiblePageIds, the newly ineligible row renders unchecked while its ID remains stuck in selectedIds and selectedIdList.",
+      "impact": "Ghost selection keeps selectedCount nonzero and BulkActions visible after a selected row becomes ineligible, and neither row toggles nor header select-all can clear it.",
+      "recommendation": "Prune any IDs from selectedIds that appear in the current items page with isRowSelectable(item) === false (or reconcile against current page ineligibility when items updates).",
+      "status": "resolved",
+      "check_notes": "src/hooks/useScopedTableSelection.ts:103-146 computes ineligiblePageIds and prunes them from selectedIds and excludedIds on items updates; covered in useScopedTableSelection.test.ts:249-277.",
+      "fix": {
+        "change": "Pruned IDs from selectedIds and excludedIds in useScopedTableSelection when refreshed items become ineligible.",
+        "test": "src/hooks/__tests__/useScopedTableSelection.test.ts"
+      }
+    },
+    {
+      "id": "CR-004",
+      "kind": "code",
+      "severity": "major",
+      "triage": "patch",
+      "file": "src/hooks/useScopedTableSelection.ts",
+      "line": 116,
+      "title": "Select all matching triggers on single page with ineligible rows",
+      "problem": "useScopedTableSelection computes selectedCount = isAllMatching ? totalCount : selectedIds.size and canSelectAllMatching = !isAllMatching && isAllPageSelected && totalCount > selectedCount. Because totalCount includes ineligible rows on the page, selecting all eligible rows on a single-page result still enables Select all matching and inflates selectedCount.",
+      "impact": "Operators see a misleading \"Select all matching\" prompt on a single-page table with stopped/revoked/read-only rows and an overstated selected count that includes ineligible rows.",
+      "recommendation": "Gate canSelectAllMatching on totalCount > items.length (there are actually rows beyond the current page) and track or display eligible counts rather than raw totalCount.",
+      "status": "resolved",
+      "check_notes": "src/hooks/useScopedTableSelection.ts:166 gates canSelectAllMatching on totalCount > items.length, SessionsTab.tsx:516-518 displays preview.eligible_count, and useScopedTableSelection.test.ts:279-297 pins single-page behavior.",
+      "fix": {
+        "change": "Gated canSelectAllMatching on totalCount > items.length so single-page tables with ineligible rows do not offer select-all-matching.",
+        "test": "src/hooks/__tests__/useScopedTableSelection.test.ts"
+      }
+    },
+    {
+      "id": "CR-005",
+      "kind": "code",
+      "severity": "critical",
+      "triage": "patch",
+      "file": "src/hooks/useScopedTableSelection.ts",
+      "line": 132,
+      "title": "Unchecking a row in all_matching mode drops other pages",
+      "problem": "useScopedTableSelection omits excludedIds state for all_matching mode; when isAllMatching is true and an operator unchecks a row via onSelectRow (lines 132-135) or toggleRow (lines 156-163), the hook exits all_matching mode and replaces selectedIds with only the remaining eligible rows on the current page.",
+      "impact": "Fails AC5 and the spec requirement for useScopedTableSelection ({ mode: 'all_matching', excludedIds, filterKey }): deselecting one row in all-matching mode silently discards every selected session across all other pages.",
+      "recommendation": "Add excludedIds: Set<TId> state for all_matching mode so unchecking a row adds its ID to excludedIds (and re-checking removes it), subtract excludedIds from count/selection projection, and pass excludedIds into bulk preview.",
+      "status": "resolved",
+      "check_notes": "src/hooks/useScopedTableSelection.ts adds excludedIds/excludedIdList in all_matching mode across onSelectRow, toggleRow, selection projection, and filterKey reset; SessionsTab.tsx:408 forwards excluded_session_ids to previewBulk.",
+      "fix": {
+        "change": "Added excludedIds state to useScopedTableSelection so unchecking rows in all_matching mode preserves selections on other pages and passes excluded_session_ids to previewBulk.",
+        "test": "src/hooks/__tests__/useScopedTableSelection.test.ts"
+      }
+    },
+    {
+      "id": "CR-006",
+      "kind": "code",
+      "severity": "major",
+      "triage": "patch",
+      "file": "src/pages/settings/administration/codeminions/BulkOutcomePanel.tsx",
+      "line": 82,
+      "title": "Backward-compatibility parsing shims and dual query params",
+      "problem": "Multiple files introduce tolerant multi-shape shims despite the explicit zero backward-compatibility shims requirement: BulkOutcomePanel.tsx:30-38,82-85 falls back across target_id/session_id/snapshot_id/id and reason/message/code; SessionsTab.tsx:128-131 and SnapshotsTab.tsx:100-103 send both owner and initiator query params; and SessionsTab.tsx:83-96 and SnapshotsTab.tsx:76-80 synthesize local fallbacks when per-row can_stop/can_revoke/can_delete flags are absent.",
+      "impact": "Violates the explicit zero-shims contract requirement, sends duplicate owner and initiator query parameters that can conflict with strict backend parameter validation, and risks client-side drift from server-authoritative per-row eligibility flags.",
+      "recommendation": "Remove multi-shape fallbacks in BulkOutcomePanel.tsx, send only the finalized initiator/owner query parameter name agreed in the backend contract, and rely strictly on server-provided per-row can_stop, can_revoke, and can_delete booleans.",
+      "status": "resolved",
+      "check_notes": "BulkOutcomePanel.tsx:69-79 reads canonical item.id and message/code strictly; SessionsTab.tsx:110-112 and SnapshotsTab.tsx:85-87 send only initiator (no owner); both tabs rely strictly on row can_stop/can_revoke/can_delete.",
+      "fix": {
+        "change": "Removed multi-shape ID/reason shims in BulkOutcomePanel, removed duplicate owner query params on both tabs, and relied strictly on server per-row can_stop/can_revoke/can_delete flags.",
+        "test": "src/pages/settings/administration/codeminions/__tests__/BulkOutcomePanel.test.tsx, SessionsTab.test.tsx, SnapshotsTab.test.tsx"
+      }
+    },
+    {
+      "id": "CR-007",
+      "kind": "code",
+      "severity": "critical",
+      "triage": "patch",
+      "file": "src/pages/settings/administration/codeminions/BulkOutcomePanel.tsx",
+      "line": 113,
+      "title": "Summary counts ignore operation totals when rows are partial",
+      "problem": "BulkOutcomePanel computes summary counts solely by reducing rows whenever rows.length > 0, completely ignoring operation.succeeded, operation.failed, operation.skipped, and operation.total.",
+      "impact": "Fails AC10 whenever operation.items is paginated (e.g. per_page=100 of 500) or partially populated while running: summary badges undercount outcomes and show Pending: 0 even while targets remain unfinished.",
+      "recommendation": "Prefer authoritative counts from operation (succeeded, failed, skipped, and Math.max(0, total - succeeded - failed - skipped)) whenever operation is present, falling back to reducing rows only when operation is absent.",
+      "status": "resolved",
+      "check_notes": "BulkOutcomePanel.tsx:99-114 prefers authoritative operation counts (succeeded, failed, skipped, and total - succeeded - failed - skipped for pending) over rows; covered in BulkOutcomePanel.test.tsx:100-127.",
+      "fix": {
+        "change": "Updated BulkOutcomePanel to prefer authoritative operation summary counts (succeeded, failed, skipped, total) whenever operation is present.",
+        "test": "src/pages/settings/administration/codeminions/__tests__/BulkOutcomePanel.test.tsx"
+      }
+    },
+    {
+      "id": "CR-008",
+      "kind": "code",
+      "severity": "major",
+      "triage": "patch",
+      "file": "src/pages/settings/administration/codeminions/CodeMinionsAdminPage.tsx",
+      "line": 113,
+      "title": "Bulk polling timers and visibility listener leak on unmount",
+      "problem": "CodeMinionsAdminPage never calls codeminionsAdminOperationsStore.stopBulkPolling() in its unmount cleanup, and SessionsTab also leaves polling active to survive tab switches.",
+      "impact": "Navigating away from /settings/administration/codeminions while an async bulk operation is polling leaks the setTimeout loop and global document visibilitychange listener, issuing background poll requests across other app pages.",
+      "recommendation": "Add an unmount cleanup effect in CodeMinionsAdminPage calling codeminionsAdminOperationsStore.stopBulkPolling().",
+      "status": "resolved",
+      "check_notes": "CodeMinionsAdminPage.tsx:131 calls codeminionsAdminOperationsStore.stopBulkPolling() in unmount cleanup; covered in CodeMinionsAdminPage.test.tsx:537-553.",
+      "fix": {
+        "change": "Called codeminionsAdminOperationsStore.stopBulkPolling() in CodeMinionsAdminPage unmount cleanup.",
+        "test": "src/pages/settings/administration/codeminions/__tests__/CodeMinionsAdminPage.test.tsx"
+      }
+    },
+    {
+      "id": "CR-009",
+      "kind": "code",
+      "severity": "critical",
+      "triage": "patch",
+      "file": "src/pages/settings/administration/codeminions/CodeMinionsAdminPage.tsx",
+      "line": 146,
+      "title": "403 redirects to profile without toast; bare-status lockout",
+      "problem": "CodeMinionsAdminPage.tsx:146 redirects forbidden (403) access to /settings/profile with no toast instead of /settings/administration with a toast as required by the Role & Flag Gate spec, and CodeMinionsAdminPage.tsx:96-107 plus codeminionsAdminOperations.ts:346-352,448-456 treat any bare 404/403 status as disabled/forbidden without checking an explicit codeminions_disabled reason code where required.",
+      "impact": "Violates the approved Role & Flag Gate spec: unauthorized users land on the wrong settings page without explanation, and unrelated 404 errors can falsely trigger disabled lockout and customer-config refresh.",
+      "recommendation": "Redirect 403 forbidden state to /settings/administration with a plain-text toast notification, and distinguish explicit codeminions_disabled responses from generic 403/404 errors when applying disabled lockout.",
+      "status": "resolved",
+      "check_notes": "CodeMinionsAdminPage.tsx:145-155 redirects 403 to /settings/administration with a toaster.error toast; codeminionsAdminOperations.ts:352-360,382-391 re-probes /access on list/action 403/404 and applies disabled lockout exclusively on /access 404 or explicit codeminions_disabled per requirements.local.md.",
+      "fix": {
+        "change": "Redirected 403 forbidden access to /settings/administration with a plain-text toaster.error notification and handled explicit codeminions_disabled responses alongside /access 404 re-probe.",
+        "test": "src/pages/settings/administration/codeminions/__tests__/CodeMinionsAdminPage.test.tsx"
+      }
+    },
+    {
+      "id": "CR-010",
+      "kind": "code",
+      "severity": "critical",
+      "triage": "patch",
+      "file": "src/pages/settings/administration/codeminions/CodeMinionsAdminPage.tsx",
+      "line": 186,
+      "title": "Snapshot session-ID jump filters by search instead of session_id",
+      "problem": "CodeMinionsAdminPage.handleViewSession maps the Snapshots-to-Sessions Session ID click to serializeSessionsUrlFilters({ search: sessionId }) instead of a dedicated session_id URL parameter. Same root cause as CR-015.",
+      "impact": "Partially fails AC4 and the spec AC4 jump contract: returning to Sessions uses a generic search parameter instead of filtering solely by session_id, which can match non-target sessions or fail strict session_id filtering.",
+      "recommendation": "Add session_id to SessionsUrlFilterState and update handleViewSession to navigate with { page: DEFAULT_PAGE, per_page: snapshotsFilters.per_page, session_id: sessionId } clearing all other filters.",
+      "status": "resolved",
+      "check_notes": "CodeMinionsAdminPage.tsx:186-201 navigates to Sessions using session_id (clearing other filters) via serializeSessionsUrlFilters; covered in CodeMinionsAdmin.integration.test.tsx:246-252.",
+      "fix": {
+        "change": "Updated CodeMinionsAdminPage.handleViewSession to navigate using session_id instead of search.",
+        "test": "src/pages/settings/administration/codeminions/__tests__/CodeMinionsAdmin.integration.test.tsx"
+      }
+    },
+    {
+      "id": "CR-011",
+      "kind": "code",
+      "severity": "critical",
+      "triage": "patch",
+      "file": "src/pages/settings/administration/codeminions/CodeMinionsAdminPage.tsx",
+      "line": 444,
+      "title": "Bulk-all confirm stays enabled when preview fails or is empty",
+      "problem": "CodeMinionsAdminPage passes confirmDisabled={bulkAllPreviewLoading} and count={bulkAllPreview?.eligible_count ?? 2} to the bulk-all SessionActionModal, and handleConfirmBulkAll (lines 239-253) executes scope 'all' without checking that bulkAllPreview succeeded with a valid operation_id and eligible_count > 0. Preview-error and execute-error paths are also untested in CodeMinionsAdminPage.test.tsx.",
+      "impact": "Violates AC8, AC9, and security-guard standards: if previewBulk fails or returns 0 eligible sessions, Confirm re-enables with a bogus fallback count of 2 and lets an admin trigger a destructive tenant-wide Stop/Revoke all without a frozen preview.",
+      "recommendation": "Set confirmDisabled={bulkAllPreviewLoading || !bulkAllPreview || !bulkAllPreview.operation_id || bulkAllPreview.eligible_count <= 0}, guard handleConfirmBulkAll on a valid preview with operation_id and eligible_count > 0, remove the ?? 2 fallback, and add preview/execute rejection tests in CodeMinionsAdminPage.test.tsx.",
+      "status": "resolved",
+      "check_notes": "CodeMinionsAdminPage.tsx:238-259,444-451,473 disables confirm and guards handleConfirmBulkAll on valid preview operation_id and eligible_count > 0, removes ?? 2 fallback, and CodeMinionsAdminPage.test.tsx:491-535 tests preview rejection and 0-eligible confirm lock.",
+      "fix": {
+        "change": "Disabled bulk-all Confirm when preview fails or has no operation_id / eligible_count <= 0, guarded handleConfirmBulkAll, removed ?? 2 fallback, and added preview-error/zero-eligible tests.",
+        "test": "src/pages/settings/administration/codeminions/__tests__/CodeMinionsAdminPage.test.tsx"
+      }
+    },
+    {
+      "id": "CR-012",
+      "kind": "code",
+      "severity": "critical",
+      "triage": "patch",
+      "file": "src/pages/settings/administration/codeminions/SessionActionModal.tsx",
+      "line": 54,
+      "title": "Confirmation modal copy omits required AC6, AC7 and AC8 warnings",
+      "problem": "SessionActionModal uses generic Stop/Revoke wording that omits required story disclosures: Stop (lines 66-67) omits background-work termination, compute release, not waking sleeping sessions, and not promising recovery without a usable snapshot (AC6); Revoke (lines 79-80) omits closing pending approvals, terminating background work, creating no recovery snapshot, and allowing new sessions (AC7); and Stop all / Revoke all omit covering all projects and pages regardless of filters, warning new sessions can still start if enabled, and noting Revoke all includes previously stopped resumable sessions (AC8).",
+      "impact": "Fails AC8 and leaves AC6/AC7 operator confirmations incomplete, risking accidental tenant-wide stops/revocations without informing admins of scope and consequences.",
+      "recommendation": "Support explicit scope/bulk-all copy variants in SessionActionModal covering all required AC6, AC7, and AC8 disclosures (all projects/pages ignoring filters, new sessions can start if enabled, stopped resumable sessions included in Revoke all, background work/compute/snapshot/approval caveats).",
+      "status": "resolved",
+      "check_notes": "SessionActionModal.tsx:54-101 adds scope-aware Stop/Revoke/Bulk-All warnings covering all AC6, AC7, and AC8 disclosures; verified in BulkOutcomePanel.test.tsx:161-225.",
+      "fix": {
+        "change": "Added scope-aware AC6, AC7, and AC8 disclosures to SessionActionModal covering background work, compute release, sleeping sessions, pending approvals, no recovery snapshot, new sessions, all projects/pages, and stopped resumable sessions.",
+        "test": "src/pages/settings/administration/codeminions/__tests__/BulkOutcomePanel.test.tsx"
+      }
+    },
+    {
+      "id": "CR-013",
+      "kind": "code",
+      "severity": "major",
+      "triage": "patch",
+      "file": "src/pages/settings/administration/codeminions/SessionsTab.tsx",
+      "line": 222,
+      "title": "Superseded listSessions requests clear loading and overwrite state",
+      "problem": "SessionsTab.fetchSessions calls execute(async () => codeminionsAdminOperationsStore.listSessions(apiFilters)) without passing the AbortSignal, calls setLoading(false) unconditionally in finally even when execute returns null for a superseded request, and relies on useAbortController which rethrows non-AbortError rejections without checking generation.",
+      "impact": "Under rapid filter or pagination changes, a superseded request finishes on the wire and overwrites store.counts.sessions, clears loading while the newer request is still in flight, or displays a stale load error over fresh data.",
+      "recommendation": "Pass the AbortSignal from execute((signal) => ...) through listSessions (linking it with withDeadline), track request generation before clearing loading or setting loadError, and skip mutating store.counts.sessions on aborted requests.",
+      "status": "resolved",
+      "check_notes": "SessionsTab.tsx:212-235 forwards execute((signal) => ...) into listSessions and guards state/error/loading on fetchGenRef; codeminionsAdminOperations.ts:212-240,500-517 links AbortSignal and skips counts mutation when aborted.",
+      "fix": {
+        "change": "Forwarded AbortSignal into listSessions with linked deadline and guarded loading/loadError/counts updates on latest request generation.",
+        "test": "src/pages/settings/administration/codeminions/__tests__/SessionsTab.test.tsx"
+      }
+    },
+    {
+      "id": "CR-014",
+      "kind": "code",
+      "severity": "major",
+      "triage": "patch",
+      "file": "src/pages/settings/administration/codeminions/SessionsTab.tsx",
+      "line": 244,
+      "title": "Sessions table and tab count stay stale after async bulk ends",
+      "problem": "SessionsTab increments reloadTick immediately after executeBulk resolves (when status is still pending/running) and never reacts to countsVersion or bulk.activeOperation transitioning out of pending/running during polling.",
+      "impact": "When an async bulk stop or revoke completes via polling, the store invalidates counts (hiding the Sessions tab count badge) while the Sessions table continues showing stale pre-operation statuses until a manual reload.",
+      "recommendation": "Subscribe to countsVersion (or detect bulk.activeOperation transitioning from pending/running to a terminal status) in SessionsTab to trigger a table reload and refresh the tab count.",
+      "status": "resolved",
+      "check_notes": "SessionsTab.tsx:241-249 detects bulk.activeOperation transitioning out of pending/running via prevBulkPendingRef and increments reloadTick to refresh rows and tab count.",
+      "fix": {
+        "change": "Triggered SessionsTab reload when bulk.activeOperation transitions from pending/running to a terminal status.",
+        "test": "src/pages/settings/administration/codeminions/__tests__/SessionsTab.test.tsx"
+      }
+    },
+    {
+      "id": "CR-015",
+      "kind": "code",
+      "severity": "critical",
+      "triage": "patch",
+      "file": "src/pages/settings/administration/codeminions/SessionsTab.tsx",
+      "line": 277,
+      "title": "Sessions tab misses AC3 snapshot column, Clear filters and filters",
+      "problem": "SessionsTab fails multiple AC3 and spec requirements: it renders snapshot_count (line 479) instead of the required latest snapshot status column (missing from AdminSessionItem), omits a Clear filters button, makes Revoked mutually exclusive with the 9 SessionStatus values in one select (lines 277-318, 521-536) instead of a combinable filter, and uses search plus created_from/created_to (urlFilters.ts:50-63,152-160) instead of session_id and started_from/started_to.",
+      "impact": "Fails AC3 and the Tabs/URL/Tables spec: admins cannot view latest snapshot status, clear all Sessions filters in one click, combine revoked with a SessionStatus value, or filter by session_id and start date range.",
+      "recommendation": "Add the latest snapshot status column (and latest_snapshot_status on AdminSessionItem), add a Clear filters button, separate the revoked filter from the 9-value SessionStatus filter, and replace search/created_from/created_to with session_id and started_from/started_to in SessionsTab and urlFilters.ts.",
+      "status": "resolved",
+      "check_notes": "SessionsTab.tsx adds Latest snapshot column (latest_snapshot_status), Clear filters button, separate combinable Status (9 values) and Revoked selects, and session_id/started_from/started_to aligned with urlFilters.ts.",
+      "fix": {
+        "change": "Added Latest snapshot column, Clear filters button, separate combinable Revoked filter, and session_id/started_from/started_to filters in SessionsTab and urlFilters.",
+        "test": "src/pages/settings/administration/codeminions/__tests__/SessionsTab.test.tsx, urlFilters.node.test.ts"
+      }
+    },
+    {
+      "id": "CR-016",
+      "kind": "code",
+      "severity": "critical",
+      "triage": "patch",
+      "file": "src/pages/settings/administration/codeminions/SessionsTab.tsx",
+      "line": 397,
+      "title": "Sessions bulk actions skip previewBulk and allow stale submit",
+      "problem": "SessionsTab executes selected and filtered bulk Stop/Revoke directly via executeBulk without calling previewBulk first to freeze targets and obtain eligible_count/operation_id; it displays raw total in all-matching mode (line 505) and reads live selection on confirm instead of a frozen preview, so a debounced text filter firing while the modal is open clears selection and submits executeBulk with ids: [].",
+      "impact": "Fails AC5 and AC9 (targets are not frozen or filtered to confirmed eligible sessions before confirmation, and post-confirmation matches are not excluded) and breaks execution against the finalized operation_id bulk contract.",
+      "recommendation": "Call codeminionsAdminOperationsStore.previewBulk when opening the SessionsTab bulk modal (passing ids or filtered scope plus excludedIds), display preview.eligible_count, disable Confirm while loading or when preview fails/eligible_count === 0, and execute using the frozen preview.operation_id.",
+      "status": "resolved",
+      "check_notes": "SessionsTab.tsx:387-462,516-525 calls previewBulk with snapshotted scope/ids/excludedIds, displays preview.eligible_count, disables confirm until preview succeeds with eligible_count > 0, and executes frozen preview.operation_id.",
+      "fix": {
+        "change": "Wired SessionsTab bulk actions through previewBulk before confirm, displaying preview.eligible_count and executing with frozen preview.operation_id.",
+        "test": "src/pages/settings/administration/codeminions/__tests__/SessionsTab.test.tsx"
+      }
+    },
+    {
+      "id": "CR-017",
+      "kind": "code",
+      "severity": "major",
+      "triage": "patch",
+      "file": "src/pages/settings/administration/codeminions/SessionsTab.tsx",
+      "line": 412,
+      "title": "Filtered bulk payload sends page and per_page pagination fields",
+      "problem": "SessionsTab passes buildApiSessionsFilter(filters) directly as filters for filtered-scope bulk actions, which includes page and per_page pagination fields.",
+      "impact": "Sends pagination parameters inside the filter object of an all-matching bulk request, risking backend validation errors or inadvertently scoping the bulk operation to a single page.",
+      "recommendation": "Omit page and per_page when constructing the filter payload passed to bulk preview/execute for scope 'filtered'.",
+      "status": "resolved",
+      "check_notes": "SessionsTab.tsx:86-135,406 uses buildBulkSessionsFilter omitting page and per_page for filtered bulk preview; verified in SessionsTab.test.tsx:637-649.",
+      "fix": {
+        "change": "Omitted page and per_page pagination fields from filtered-scope bulk preview payloads via buildBulkSessionsFilter.",
+        "test": "src/pages/settings/administration/codeminions/__tests__/SessionsTab.test.tsx"
+      }
+    },
+    {
+      "id": "CR-018",
+      "kind": "code",
+      "severity": "major",
+      "triage": "patch",
+      "file": "src/pages/settings/administration/codeminions/SessionsTab.tsx",
+      "line": 425,
+      "title": "handleRetryUnfinished lacks catch block and error feedback",
+      "problem": "SessionsTab.handleRetryUnfinished awaits codeminionsAdminOperationsStore.retryBulkOperation(operationId) inside try/finally with no catch block, while store requests set skipErrorHandling: true so no global toast is shown.",
+      "impact": "When retrying an unfinished bulk operation fails (409, 500, or network error), clicking Retry unfinished produces an unhandled promise rejection and shows zero error feedback to the admin while silently re-enabling the button.",
+      "recommendation": "Add a catch block in handleRetryUnfinished that surfaces the formatted error in BulkOutcomePanel (or an alert banner) and add a rejection test case in SessionsTab.test.tsx.",
+      "status": "resolved",
+      "check_notes": "SessionsTab.tsx:464-483,798 catches retryBulkOperation errors into retryError shown in BulkOutcomePanel; rejection path tested in SessionsTab.test.tsx:624-631.",
+      "fix": {
+        "change": "Added catch block in SessionsTab.handleRetryUnfinished surfacing formatted retry error in BulkOutcomePanel.",
+        "test": "src/pages/settings/administration/codeminions/__tests__/SessionsTab.test.tsx"
+      }
+    },
+    {
+      "id": "CR-019",
+      "kind": "code",
+      "severity": "critical",
+      "triage": "patch",
+      "file": "src/pages/settings/administration/codeminions/SessionsTab.tsx",
+      "line": 547,
+      "title": "Unassigned filter exposed without checking can_view_unassigned",
+      "problem": "SessionsTab.tsx:547 renders the Unassigned project option and SnapshotsTab.tsx:379 renders the Unassigned checkbox unconditionally without checking access.can_view_unassigned. Same root cause as CR-030.",
+      "impact": "Partially fails AC2 and the role-scoping spec by exposing the Unassigned scope control to Project Admins who are not authorized to view unassigned sessions or snapshots.",
+      "recommendation": "Gate the Unassigned filter option in SessionsTab.tsx and the Unassigned checkbox in SnapshotsTab.tsx on Boolean(access?.can_view_unassigned).",
+      "status": "resolved",
+      "check_notes": "SessionsTab.tsx:603-605 and SnapshotsTab.tsx:376-386 gate the Unassigned filter control on Boolean(access?.can_view_unassigned); covered in both tab test suites.",
+      "fix": {
+        "change": "Gated Unassigned filter option in SessionsTab and Unassigned checkbox in SnapshotsTab on Boolean(access?.can_view_unassigned).",
+        "test": "src/pages/settings/administration/codeminions/__tests__/SessionsTab.test.tsx, SnapshotsTab.test.tsx"
+      }
+    },
+    {
+      "id": "CR-020",
+      "kind": "code",
+      "severity": "major",
+      "triage": "patch",
+      "file": "src/pages/settings/administration/codeminions/SnapshotsTab.tsx",
+      "line": 171,
+      "title": "Superseded listSnapshots requests clear loading and overwrite state",
+      "problem": "SnapshotsTab.fetchSnapshots ignores the AbortSignal passed by useAbortController.execute, clears loading unconditionally in finally when execute returns null for a superseded request, and can surface stale rejections via loadError. Same root cause as CR-013.",
+      "impact": "Rapid filter or page changes on Snapshots can clear the loading indicator prematurely while a newer fetch is running, overwrite store.counts.snapshots with stale totals, or show an obsolete error banner.",
+      "recommendation": "Forward the AbortSignal from execute((signal) => ...) into listSnapshots, guard setLoading(false) and setLoadError on the latest request generation, and avoid writing store.counts.snapshots for aborted calls.",
+      "status": "resolved",
+      "check_notes": "SnapshotsTab.tsx:157-179 forwards execute((signal) => ...) into listSnapshots and guards state/error/loading with fetchGenRef; codeminionsAdminOperations.ts:519-536 skips counts update when aborted.",
+      "fix": {
+        "change": "Forwarded AbortSignal into listSnapshots with linked deadline and guarded loading/loadError/counts updates on latest request generation.",
+        "test": "src/pages/settings/administration/codeminions/__tests__/SnapshotsTab.test.tsx"
+      }
+    },
+    {
+      "id": "CR-021",
+      "kind": "code",
+      "severity": "major",
+      "triage": "patch",
+      "file": "src/pages/settings/administration/codeminions/__tests__/SessionsTab.test.tsx",
+      "line": 320,
+      "title": "List API filter payloads lack test assertions on both tabs",
+      "problem": "Regression verification gap: neither SessionsTab.test.tsx nor SnapshotsTab.test.tsx inspects the filter arguments passed to codeminionsAdminOperationsStore.listSessions or listSnapshots (only checking onFiltersChange or bare toHaveBeenCalled).",
+      "impact": "Regressions dropping, duplicating, or misnaming query parameters in buildApiSessionsFilter or buildApiSnapshotsFilter (such as session_id, started_from/started_to, unassigned, initiator, status, revoked, or state) pass both test suites undetected.",
+      "recommendation": "Add tests in SessionsTab.test.tsx and SnapshotsTab.test.tsx rendering populated URL filter states and asserting the exact API filter objects passed to listSessions and listSnapshots.",
+      "status": "resolved",
+      "check_notes": "SessionsTab.test.tsx:491-534 and SnapshotsTab.test.tsx:544-583 render populated URL filter states and assert the exact API filter payloads passed to listSessions and listSnapshots.",
+      "fix": {
+        "change": "Added exact API filter payload assertions for listSessions and listSnapshots in SessionsTab.test.tsx and SnapshotsTab.test.tsx.",
+        "test": "src/pages/settings/administration/codeminions/__tests__/SessionsTab.test.tsx, SnapshotsTab.test.tsx"
+      }
+    },
+    {
+      "id": "CR-022",
+      "kind": "code",
+      "severity": "major",
+      "triage": "patch",
+      "file": "src/pages/settings/administration/codeminions/__tests__/SessionsTab.test.tsx",
+      "line": 325,
+      "title": "Bulk execute, single revoke, and retry flows untested in SessionsTab",
+      "problem": "Regression verification gap: SessionsTab.test.tsx:325-391 verifies that Stop/Revoke selected buttons render but never clicks them, only tests single-row Stop (not Revoke), and never exercises handleRetryUnfinished or clearBulkState on BulkOutcomePanel.",
+      "impact": "Regressions in SessionsTab bulk preview/execute wiring (selected and filtered scopes), selection clearing, single-row revoke confirmation, or Retry unfinished error/success handling would pass all tests.",
+      "recommendation": "Add tests in SessionsTab.test.tsx executing Stop/Revoke selected (selected and filtered scopes), confirming single-row Revoke, clicking Retry unfinished (success and failure), and dismissing BulkOutcomePanel.",
+      "status": "resolved",
+      "check_notes": "SessionsTab.test.tsx:536-650 tests single-row Revoke, bulk selected Stop (preview+execute), filtered Revoke preview, Retry unfinished error handling, and BulkOutcomePanel Dismiss.",
+      "fix": {
+        "change": "Added tests covering SessionsTab bulk preview/execute (selected and filtered), single-row Revoke, Retry unfinished error feedback, and BulkOutcomePanel dismiss.",
+        "test": "src/pages/settings/administration/codeminions/__tests__/SessionsTab.test.tsx"
+      }
+    },
+    {
+      "id": "CR-023",
+      "kind": "code",
+      "severity": "major",
+      "triage": "patch",
+      "file": "src/pages/settings/administration/codeminions/urlFilters.ts",
+      "line": 138,
+      "title": "URL filter parser allows project and unassigned to coexist",
+      "problem": "parseSessionsUrlFilters (lines 138-145), parseSnapshotsUrlFilters (lines 229-235), and buildTabSwitchParams (lines 287-297) preserve both project and unassigned=true simultaneously, causing both to be sent to the API while SessionsTab.tsx:283-286 displays only Unassigned and hides the active project filter.",
+      "impact": "Opening a deep-link URL with both project and unassigned=true sends contradictory filters to the backend while the UI masks the active project filter.",
+      "recommendation": "Enforce mutual exclusion in parseSessionsUrlFilters, parseSnapshotsUrlFilters, and buildTabSwitchParams (when unassigned is true, omit project).",
+      "status": "resolved",
+      "check_notes": "urlFilters.ts:145-151,195-199,232-238,263-267,296-306 enforces mutual exclusion between unassigned and project across both codecs and buildTabSwitchParams; covered in urlFilters.node.test.ts.",
+      "fix": {
+        "change": "Enforced mutual exclusion between unassigned=true and project in parseSessionsUrlFilters, parseSnapshotsUrlFilters, serializers, and buildTabSwitchParams.",
+        "test": "src/pages/settings/administration/codeminions/__tests__/urlFilters.node.test.ts"
+      }
+    },
+    {
+      "id": "CR-024",
+      "kind": "code",
+      "severity": "critical",
+      "triage": "patch",
+      "file": "src/pages/settings/administration/codeminions/urlFilters.ts",
+      "line": 152,
+      "title": "Malformed date query param crashes DatePicker with RangeError",
+      "problem": "parseSessionsUrlFilters accepts any non-empty string for created_from/created_to without validating parseability; DatePicker.tsx:184 passes new Date(value) (an Invalid Date) directly to ReactDatePicker selected.",
+      "impact": "Opening a deep-link URL with a malformed date query parameter (e.g. ?created_from=invalid) crashes SessionsTab during render with RangeError: Invalid time value.",
+      "recommendation": "Validate date query parameters in urlFilters.ts (e.g. Number.isFinite(Date.parse(raw))) and drop malformed values during URL normalization.",
+      "status": "resolved",
+      "check_notes": "urlFilters.ts:75-82,162-166,213-219 validates started_from/started_to with Number.isFinite(Date.parse(...)) and drops malformed date values; covered in urlFilters.node.test.ts:115-120.",
+      "fix": {
+        "change": "Validated started_from and started_to with Date.parse in urlFilters.ts and dropped malformed date query params.",
+        "test": "src/pages/settings/administration/codeminions/__tests__/urlFilters.node.test.ts"
+      }
+    },
+    {
+      "id": "CR-025",
+      "kind": "code",
+      "severity": "major",
+      "triage": "patch",
+      "file": "src/store/__tests__/codeminionsAdminOperations.node.test.ts",
+      "line": 550,
+      "title": "Store tests omit 403 re-probe lockout and poll stop/restart paths",
+      "problem": "Regression verification gap: codeminionsAdminOperations.node.test.ts covers 404 re-probe lockout and synchronous retry completion, but never tests (1) a 403/404 action whose /access re-probe returns 403 triggering applyForbiddenLockout, (2) retryBulkOperation returning pending/running restarting polling, or (3) bulk polling terminating on 401/lockedOut.",
+      "impact": "Regressions leaving the store unlocked after mid-session role revocation, failing to resume polling on async bulk retries, or continuing to poll after auth expiry/lockout would not fail unit tests.",
+      "recommendation": "Add unit tests in src/store/__tests__/codeminionsAdminOperations.node.test.ts for 403 re-probe lockout, async retry polling restart, and poll termination on 401 or lockedOut.",
+      "status": "resolved",
+      "check_notes": "codeminionsAdminOperations.node.test.ts:203-217,664-687 adds unit tests for 403 /access re-probe forbidden lockout, async retry restarting polling, and poll termination on 401.",
+      "fix": {
+        "change": "Added store unit tests for 403 /access re-probe lockout, async retry polling restart, and poll termination on 401/lockedOut.",
+        "test": "src/store/__tests__/codeminionsAdminOperations.node.test.ts"
+      }
+    },
+    {
+      "id": "CR-026",
+      "kind": "code",
+      "severity": "critical",
+      "triage": "patch",
+      "file": "src/store/codeminionsAdminOperations.ts",
+      "line": 310,
+      "title": "Unserialized fetchAccess lets stale 200 overwrite 403/404 lockouts",
+      "problem": "CodeMinionsAdminPage.tsx:113-133 fires probeAccess() on both visibilitychange and focus (which commonly fire together), and codeminionsAdminOperationsStore.fetchAccess neither deduplicates in-flight probes nor checks a monotonic generation before probeAccess (lines 310-327) resets accessStatus = 'ready', lockedOut = false, and authExpired = false; listeners also keep re-probing when authExpired is true and re-invoking refreshCustomerConfig on repeated 404s.",
+      "impact": "An earlier in-flight 200 /access response resolving after a newer 403/404 lockout or auth expiry overwrites the lockout back to ready (violating AC2/AC15), and tab focus triggers duplicate /access and /v1/config calls.",
+      "recommendation": "Deduplicate and monotonically version /access probes inside codeminionsAdminOperationsStore so stale responses cannot overwrite newer lockouts or reset(), skip focus/visibility re-probes when authExpired is true, and avoid redundant refreshCustomerConfig calls when already disabled (while retaining re-probe on disabled state for AC15 re-enablement).",
+      "status": "resolved",
+      "check_notes": "codeminionsAdminOperations.ts:242-244,285-345 deduplicates in-flight probeAccess, enforces monotonic accessGeneration across lockouts/authExpired/reset, avoids duplicate refreshCustomerConfig when already disabled, and CodeMinionsAdminPage.tsx:114-124 skips re-probes when authExpired.",
+      "fix": {
+        "change": "Deduplicated and monotonically versioned /access probes in codeminionsAdminOperationsStore, skipped focus/visibility re-probes when authExpired, and avoided redundant refreshCustomerConfig when already disabled.",
+        "test": "src/store/__tests__/codeminionsAdminOperations.node.test.ts"
+      }
+    },
+    {
+      "id": "CR-027",
+      "kind": "code",
+      "severity": "major",
+      "triage": "patch",
+      "file": "src/store/codeminionsAdminOperations.ts",
+      "line": 380,
+      "title": "Stale bulk polls overwrite activeOperation and break single-flight",
+      "problem": "stopBulkPolling (lines 622-629) resets bulkPollInFlight = false without aborting an in-flight getBulkOperation request; getBulkOperation (lines 574-589) mutates bulk.activeOperation and calls invalidateCounts() before executeBulkPollTick checks generation !== bulkPollGeneration, and executeBulkPollTick's finally (line 412) clears bulkPollInFlight unconditionally across generations.",
+      "impact": "A slow in-flight poll settling after clearBulkState(), lockout, reset(), or a newly started executeBulk() can resurrect a dismissed BulkOutcomePanel, overwrite the newer active operation, or clear bulkPollInFlight for the active generation and allow overlapping concurrent polls.",
+      "recommendation": "Abort the in-flight poll AbortController inside stopBulkPolling(), gate bulk.activeOperation / invalidateCounts mutations on the current poll generation, and only clear bulkPollInFlight inside finally when generation === bulkPollGeneration.",
+      "status": "resolved",
+      "check_notes": "codeminionsAdminOperations.ts:415-465,625-637 aborts in-flight poll controller in stopBulkPolling, reads via fetchBulkOperationRaw without pre-check mutation, and gates state/inFlight resets on generation === bulkPollGeneration.",
+      "fix": {
+        "change": "Aborted in-flight poll AbortController on stopBulkPolling, gated activeOperation/invalidateCounts mutations on poll generation, and cleared bulkPollInFlight only for the active generation.",
+        "test": "src/store/__tests__/codeminionsAdminOperations.node.test.ts"
+      }
+    },
+    {
+      "id": "CR-028",
+      "kind": "code",
+      "severity": "major",
+      "triage": "patch",
+      "file": "src/store/codeminionsAdminOperations.ts",
+      "line": 394,
+      "title": "Bulk polling retries indefinitely every 2s on repeated errors",
+      "problem": "executeBulkPollTick only stops polling when normalized.isAuthExpired or codeminionsAdminOperationsStore.lockedOut is true; repeated 400, 404 (with /access still 200), 5xx, or 30s timeout failures keep rescheduling every BULK_POLL_INTERVAL_MS (2s) with no backoff or consecutive error cap.",
+      "impact": "Violates the spec's bounded polling requirement and spams the bulk status and /access endpoints indefinitely when an operation ID expires or the backend fails repeatedly.",
+      "recommendation": "Stop polling immediately on non-retryable 400/404 poll errors (when /access remains 200) and apply exponential backoff plus a bounded consecutive-error limit for 5xx/timeout errors while surfacing pollError for manual retry.",
+      "status": "resolved",
+      "check_notes": "codeminionsAdminOperations.ts:43-45,270-273,444-453 stops polling immediately on 400/404 errors and applies exponential backoff capped at 30s and 5 consecutive errors; covered in codeminionsAdminOperations.node.test.ts:731-759.",
+      "fix": {
+        "change": "Stopped bulk polling immediately on non-retryable 400/404 poll errors and added exponential backoff plus a bounded consecutive-error limit for 5xx/timeout errors.",
+        "test": "src/store/__tests__/codeminionsAdminOperations.node.test.ts"
+      }
+    },
+    {
+      "id": "CR-029",
+      "kind": "code",
+      "severity": "critical",
+      "triage": "patch",
+      "file": "src/store/codeminionsAdminOperations.ts",
+      "line": 547,
+      "title": "Bulk operations mismatch finalized operation_id and polling contract",
+      "problem": "AdminBulkPreviewResponse (codeminionAdmin.ts:176-189) omits operation_id, feature_enabled, and ineligible_count; executeBulk sends preview_token plus action/scope/ids/filters instead of { operation_id, reason? }; getBulkOperation (lines 574-589) sends no page, per_page, or outcome query params; and retryBulkOperation (lines 591-601) sends an undefined body instead of { reason? }.",
+      "impact": "Data-contract breakage against the finalized codemie backend contract in requirements.local.md: every bulk preview, execute, paginated result poll, and retry fails or misparses against the server.",
+      "recommendation": "Align AdminBulkPreviewResponse, AdminBulkExecuteRequest, getBulkOperation, and retryBulkOperation with requirements.local.md: expect { operation_id, action, scope, feature_enabled, eligible_count, ineligible_count } from preview, POST { operation_id, reason? } to /bulk/execute, pass page=0/per_page/outcome to GET /bulk/{operation_id}, and POST { reason? } (at least {}) to /bulk/{operation_id}/retry.",
+      "status": "resolved",
+      "check_notes": "codeminionAdmin.ts:183-217 and codeminionsAdminOperations.ts:395-413,563-623 align preview response (operation_id, feature_enabled, eligible_count, ineligible_count), execute ({ operation_id, reason? }), getBulkOperation (page=0, per_page=100, outcome), and retry ({ reason? }/{}).",
+      "fix": {
+        "change": "Aligned bulk preview, execute ({ operation_id, reason? }), GET /bulk/{id} (page/per_page/outcome), and retry ({ reason? }) with the finalized operation_id contract.",
+        "test": "src/store/__tests__/codeminionsAdminOperations.node.test.ts"
+      }
+    },
+    {
+      "id": "CR-030",
+      "kind": "code",
+      "severity": "critical",
+      "triage": "patch",
+      "file": "src/types/entity/codeminionAdmin.ts",
+      "line": 61,
+      "title": "AdminAccess type and Project filter mismatch finalized /access schema",
+      "problem": "AdminAccessProject and AdminAccess (lines 61-73) define projects as { project, can_write, enabled? } instead of the finalized contract { name, display_name, can_write }, and omit show_nav_entry, can_read, can_write, can_view_unassigned, can_manage_unassigned, and codeminions. Both SessionsTab.tsx:542-546 and SnapshotsTab.tsx:365-369 read proj.project.",
+      "impact": "Data-contract breakage and broken runtime path against the real codemie backend: proj.project evaluates to undefined, breaking the Project filter dropdown on both tabs, and missing capability flags prevent proper UI gating (AC2).",
+      "recommendation": "Update AdminAccessProject to { name: string; display_name: string; can_write: boolean }, add show_nav_entry, can_read, can_write, can_view_unassigned, can_manage_unassigned, and codeminions: { id: string; name: string }[] to AdminAccess, and render proj.name / proj.display_name in SessionsTab and SnapshotsTab.",
+      "status": "resolved",
+      "check_notes": "codeminionAdmin.ts:61-82 updates AdminAccessProject to { name, display_name, can_write } and adds show_nav_entry, can_read, can_write, can_view_unassigned, can_manage_unassigned, and codeminions; both tabs render proj.name/proj.display_name.",
+      "fix": {
+        "change": "Updated AdminAccessProject to { name, display_name, can_write }, added all 6 finalized capability/codeminions fields to AdminAccess, and updated both tabs to use proj.name and proj.display_name.",
+        "test": "src/pages/settings/administration/codeminions/__tests__/SessionsTab.test.tsx, SnapshotsTab.test.tsx"
+      }
+    },
+    {
+      "id": "CR-031",
+      "kind": "code",
+      "severity": "major",
+      "triage": "patch",
+      "file": "src/types/entity/codeminionAdmin.ts",
+      "line": 78,
+      "title": "Shared session/snapshot entity types contradict nullable/filter usage",
+      "problem": "AdminSessionItem.project and AdminSnapshotItem.project are typed as non-null string while Unassigned rows carry null; per-row flags (can_stop, can_revoke, can_delete), snapshot assistant_id/assistant_name, and filter fields (unassigned, initiator, codeminion, started_from/started_to, session_id) are omitted from codeminionAdmin.ts and patched locally with Omit/intersection casts in SessionsTab.tsx and SnapshotsTab.tsx.",
+      "impact": "Callers of codeminionsAdminOperationsStore.listSessions/listSnapshots receive inaccurate types that require unsafe local casts and mask schema drift across tabs.",
+      "recommendation": "Update AdminSessionItem, AdminSnapshotItem, AdminSessionsFilter, and AdminSnapshotsFilter in src/types/entity/codeminionAdmin.ts to match the finalized nullable and filter shapes, and remove the local Omit/intersection workarounds in both tabs.",
+      "status": "resolved",
+      "check_notes": "codeminionAdmin.ts:87-166 updates AdminSessionItem, AdminSnapshotItem, AdminSessionsFilter, and AdminSnapshotsFilter with nullable project, per-row flags, assistant fields, and finalized filters; both tabs remove local Omit/intersection casts.",
+      "fix": {
+        "change": "Updated AdminSessionItem, AdminSnapshotItem, AdminSessionsFilter, and AdminSnapshotsFilter with nullable project, per-row capability booleans, and finalized filter fields, removing local Omit/intersection workarounds.",
+        "test": "src/pages/settings/administration/codeminions/__tests__/SessionsTab.test.tsx, SnapshotsTab.test.tsx"
+      }
+    },
+    {
+      "id": "CR-032",
+      "kind": "code",
+      "severity": "minor",
+      "triage": "advisory",
+      "file": "src/pages/settings/administration/codeminions/CodeMinionsAdminPage.tsx",
+      "line": 342,
+      "title": "Page-level authExpired banner branch lacks unit test coverage",
+      "problem": "Regression verification gap: CodeMinionsAdminPage.tsx:342-358 renders data-testid='codeminions-auth-expired' when authExpired is true, but neither CodeMinionsAdminPage.test.tsx nor CodeMinionsAdmin.integration.test.tsx exercises this branch.",
+      "impact": "Low immediate impact because codeminionsAdminOperations.node.test.ts already tests 401/opaqueredirect setting authExpired and the JSX guard is minimal, though reordering guards in CodeMinionsAdminPage would go uncaught at the page-test level.",
+      "recommendation": "Add a page test in CodeMinionsAdminPage.test.tsx simulating 401/opaqueredirect and asserting codeminions-auth-expired renders while tabs and bulk-all buttons are hidden.",
+      "status": "wont-fix",
+      "disposition": {
+        "rationale": "no gate row: recommended action",
+        "source": "default",
+        "action": "fix-later"
+      }
+    },
+    {
+      "id": "CR-033",
+      "kind": "code",
+      "severity": "minor",
+      "triage": "advisory",
+      "file": "src/pages/settings/components/SettingsLayout.tsx",
+      "line": 49,
+      "title": "Five SettingsLayout feature flags lack wrapper test coverage",
+      "problem": "Regression verification gap: SettingsLayout.tsx:49-65 manually wires seven feature flags from appInfoStore.configs to getNavigationTabs without checking isConfigFetched, but tests through SettingsLayout only assert CODEMINIONS and MARKETPLACE_MANAGEMENT (leaving mcp, costCenters, cohorts, budgetManagement, and enterprise untested through SettingsLayout).",
+      "impact": "Narrow trigger: App.tsx:92 blocks rendering <Outlet /> until isConfigFetched is true and all seven flags are currently mapped 1:1 to their constants, so breakage would only occur on a future SettingsLayout edit or standalone rendering without App.",
+      "recommendation": "Read isConfigFetched from useSnapshot(appInfoStore) in SettingsLayout.tsx and add a wrapper test asserting all seven flags forward properly and evaluate to false when isConfigFetched is false.",
+      "status": "wont-fix",
+      "disposition": {
+        "rationale": "no gate row: recommended action",
+        "source": "default",
+        "action": "fix-later"
+      }
+    },
+    {
+      "id": "CR-034",
+      "kind": "code",
+      "severity": "minor",
+      "triage": "advisory",
+      "file": "src/utils/internalPath.ts",
+      "line": 18,
+      "title": "isSafeInternalPath throws TypeError on non-string link.path",
+      "problem": "isSafeInternalPath calls path.startsWith('/') without checking typeof path === 'string', and SettingCard.tsx:63 passes API-sourced setting.link.path directly into it.",
+      "impact": "Narrow trigger: only fires if the backend returns a malformed link object whose path is missing, null, or non-string; if triggered, it crashes SettingCard and CustomerConfigurationPage with a TypeError instead of failing closed.",
+      "recommendation": "Accept unknown (or guard if (typeof path !== 'string') return false) at the top of isSafeInternalPath and add a non-string test case in SettingCard.test.tsx.",
+      "status": "wont-fix",
+      "disposition": {
+        "rationale": "no gate row: recommended action",
+        "source": "default",
+        "action": "fix-later"
+      }
+    },
+    {
+      "id": "CR-035",
+      "kind": "code",
+      "severity": "minor",
+      "triage": "advisory",
+      "type": "question",
+      "file": "unknown",
+      "title": "Companion codemie change for backend EPMCDME-19290 criteria",
+      "problem": "Multiple story and contract criteria belong to the companion codemie backend repository rather than codemie-ui: AC2 server-side RBAC enforcement, AC6 runtime/background termination and sleeping-session guard, AC7 revocation enforcement/approval closing/snapshot suppression/late-event blocking, AC10 server shutdown confirmation and retry execution, AC13 GET /v1/config/declarations link label and description copy, AC14 blocking start/wake/continue and preserving existing sessions when flag turns off, and AC16 omitting task/prompt from API responses and errors.",
+      "impact": "These backend behaviors cannot be verified in this codemie-ui diff and must ship in lockstep with codemie since both repos deploy together with zero shims.",
+      "recommendation": "Confirm which companion codemie MR/change delivers these backend criteria (or whether the product owner tracks them separately in codemie) and verify them end-to-end across both repositories before release.",
+      "status": "wont-fix",
+      "disposition": {
+        "rationale": "no gate row: recommended action",
+        "source": "default",
+        "action": "fix-later"
+      }
+    }
+  ],
+  "deferred": [],
+  "coverage_graded_at": "final",
+  "business_review": [
+    {
+      "kind": "story-ac",
+      "item": "AC1: Settings -> Administration -> CodeMinions opens Sessions by default with Snapshots only, role-scoped across roles",
+      "status": "pass",
+      "notes": "tabs.tsx adds flag/role-gated CODEMINIONS nav; CodeMinionsAdminPage renders Sessions (default) and Snapshots only."
+    },
+    {
+      "kind": "story-ac",
+      "item": "AC2: Unauthorized discovery/mutation blocked; permission recheck at execution; unassigned write restricted; no config/events/approvals",
+      "status": "partial",
+      "notes": "Config/events/approvals omitted and 403/404 reprobe /access; SessionsTab:547 and SnapshotsTab:379 expose Unassigned without can_view_unassigned. Backend RBAC delivered by codemie."
+    },
+    {
+      "kind": "story-ac",
+      "item": "AC3: Sessions shows required columns incl. latest snapshot status; combinable filters, Clear filters, and pagination",
+      "status": "fail",
+      "notes": "Missing latest snapshot status column (shows snapshot_count) and Clear filters button; uses search/created_from instead of session_id/started_from; Revoked mutually exclusive with status."
+    },
+    {
+      "kind": "story-ac",
+      "item": "AC4: View snapshots filters Snapshots by session ID; selecting session ID returns to Sessions; filtered URL restores state",
+      "status": "partial",
+      "notes": "View snapshots isolates session_id and URL restores tab/filters via react-router useSearchParams; handleViewSession jumps using search=sessionId instead of session_id."
+    },
+    {
+      "kind": "story-ac",
+      "item": "AC5: Cross-page selection shows explicit count/scope, clears on filter change, and acts only on confirmed eligible sessions",
+      "status": "fail",
+      "notes": "SessionsTab skips previewBulk, shows total instead of eligible count in all-matching mode, and useScopedTableSelection drops other pages on uncheck (omits excludedIds)."
+    },
+    {
+      "kind": "story-ac",
+      "item": "AC6: Confirming Stop ends active/background work, releases compute, keeps eligible snapshot, does not wake sleeping or promise recovery",
+      "status": "fail",
+      "notes": "delivered by codemie: runtime stop, compute release, sleeping guard are backend behaviors; SessionActionModal.tsx:66-67 also omits background-work/compute/snapshot-availability copy."
+    },
+    {
+      "kind": "story-ac",
+      "item": "AC7: Confirming Revoke removes continuation rights, closes approvals, ends work, creates no snapshot, blocks restarts, allows new sessions",
+      "status": "fail",
+      "notes": "delivered by codemie: revocation, approvals, snapshot suppression, late-event blocking are backend behaviors; SessionActionModal.tsx:79-80 omits approval/snapshot/new-session copy."
+    },
+    {
+      "kind": "story-ac",
+      "item": "AC8: Only Maintainers/Global Admins run Stop/Revoke all; confirmation covers all projects/pages, eligible count, and new-session warning",
+      "status": "fail",
+      "notes": "Header buttons gated by can_bulk_all, but SessionActionModal omits all-projects/pages, new-session, and stopped-resumable copy; confirm stays enabled when previewBulk fails."
+    },
+    {
+      "kind": "story-ac",
+      "item": "AC9: Stop/Revoke confirmation identifies target/count/scope, explains Revoke irreversibility, Cancel changes nothing, excludes new matches",
+      "status": "partial",
+      "notes": "Modal identifies target/scope, explains Revoke irreversibility, Cancel is clean; SessionsTab bulk actions skip previewBulk and bulk-all allows confirming on null preview."
+    },
+    {
+      "kind": "story-ac",
+      "item": "AC10: Partial failure/delayed shutdown distinguishes outcomes; revocation != shutdown; Retry unfinished retries unfinished incl. disabled",
+      "status": "partial",
+      "notes": "BulkOutcomePanel shows 4 states and pending notice; counts reduce rows instead of operation totals when paginated; handleRetryUnfinished lacks catch. Backend retry delivered by codemie."
+    },
+    {
+      "kind": "story-ac",
+      "item": "AC11: Snapshots filters by project, initiator, session ID, state and displays all 8 required columns with pagination",
+      "status": "pass",
+      "notes": "SnapshotsTab renders all 8 columns (Unassigned for null project) and project, unassigned, initiator, session_id, state filters, Clear filters, and pagination."
+    },
+    {
+      "kind": "story-ac",
+      "item": "AC12: Individual snapshot Delete modal identifies snapshot, warns irreversibility/continuation loss, Cancel preserves, reports 409/503",
+      "status": "pass",
+      "notes": "SnapshotsTab Delete modal identifies snapshot, warns irreversibility/continuation loss, locks in-flight, refreshes on 200, and displays literal 409/503 errors without closing."
+    },
+    {
+      "kind": "story-ac",
+      "item": "AC13: Customer Configuration CodeMinions card always offers Manage sessions and snapshots and explains switching off leaves work running",
+      "status": "partial",
+      "notes": "delivered by codemie: SettingCard unconditionally renders plain-text description and validated internal Link even when off; declaration link label/description come from codemie."
+    },
+    {
+      "kind": "story-ac",
+      "item": "AC14: Flag off blocks start/wake/continue, leaves existing sessions running, and hides CodeMinions nav entry for everyone",
+      "status": "partial",
+      "notes": "delivered by codemie: tabs.tsx:98 hides CodeMinions nav for all roles whenever flags.codeMinions is false; blocking start/wake/continue and preserving sessions live in codemie."
+    },
+    {
+      "kind": "story-ac",
+      "item": "AC15: Flag off keeps Maintainer/Global Admin access with disabled notice; locks out Project Admins/Auditors; re-enabling restores access",
+      "status": "pass",
+      "notes": "Static route without FeatureGuard, allowUnmatchedRoute avoids Not found, disabled InfoWarning shown for global admins, 404 lockout refreshes config, focus/visibility re-probes."
+    },
+    {
+      "kind": "story-ac",
+      "item": "AC16: Administrative session list/detail/stop/revoke responses omit task field and never echo initial prompt in results or errors",
+      "status": "partial",
+      "notes": "delivered by codemie: UI types and SessionsTab omit task/config/events/approvals; server-side omission of task in responses and errors lives in codemie."
+    },
+    {
+      "kind": "story-ac",
+      "item": "AC17: Pure Auditor gets read-only full scope incl. unassigned with operational metadata only; all writes/bulk/config unavailable",
+      "status": "pass",
+      "notes": "SessionsTab, SnapshotsTab, and CodeMinionsAdminPage hide selection, bulk, Stop/Revoke/Delete, and Actions column when write_scope==='none'; server write denial in codemie."
+    },
+    {
+      "kind": "story-ac",
+      "item": "NG1: No kill switch, persistent user blocks, auto-shutdown on flag change, or count-based nav visibility",
+      "status": "pass",
+      "notes": "None implemented in the diff; nav visibility depends solely on flags.codeMinions and role predicate."
+    },
+    {
+      "kind": "story-ac",
+      "item": "NG2: No changes to Projects management or project shortcut",
+      "status": "pass",
+      "notes": "Projects management page and routes are untouched."
+    },
+    {
+      "kind": "story-ac",
+      "item": "NG3: No global defaults, quota/member overrides, sandbox sizing, or idle settings",
+      "status": "pass",
+      "notes": "None implemented in the diff."
+    },
+    {
+      "kind": "story-ac",
+      "item": "NG4: No transcripts, event/approval inspection, acting for owners, custom reason notifications, diagnostics, dashboards, or Action audit",
+      "status": "pass",
+      "notes": "None implemented in the diff."
+    },
+    {
+      "kind": "story-ac",
+      "item": "NG5: No bulk snapshot deletion, manual snapshot creation/restoration, or retention policy changes",
+      "status": "pass",
+      "notes": "SnapshotsTab has no selection checkboxes, bulk actions, create/restore, or retention controls."
+    },
+    {
+      "kind": "story-ac",
+      "item": "Backend Contract: GET /v1/config/declarations adds link and updated description",
+      "status": "fail",
+      "notes": "delivered by codemie: SettingDeclaration.link added in customerConfiguration.ts:41; backend endpoint declaration update lives in codemie."
+    },
+    {
+      "kind": "story-ac",
+      "item": "Backend Contract: GET /v1/admin/codeminions/access response shape matches finalized contract",
+      "status": "fail",
+      "notes": "codeminionAdmin.ts:61-73 types projects as { project, can_write, enabled? } instead of { name, display_name, can_write } and omits 6 capability/codeminions fields."
+    },
+    {
+      "kind": "story-ac",
+      "item": "Backend Contract: 0-indexed pagination (page=0) across Sessions, Snapshots, and Bulk results",
+      "status": "partial",
+      "notes": "Sessions and Snapshots default to page=0; getBulkOperation (codeminionsAdminOperations.ts:575-586) omits page, per_page, and outcome query params."
+    },
+    {
+      "kind": "story-ac",
+      "item": "Backend Contract: GET /sessions, POST /sessions/{id}/stop|revoke, separate revoked? query filter alongside 9-value SessionStatus",
+      "status": "pass",
+      "notes": "Store calls v1/admin/codeminions/sessions, /stop, /revoke; urlFilters defines all 9 SessionStatus values and separate revoked?: boolean."
+    },
+    {
+      "kind": "story-ac",
+      "item": "Backend Contract: Server-persisted bulk ops keyed by operation_id (preview -> execute { operation_id, reason? } -> GET /bulk/{id} -> retry)",
+      "status": "fail",
+      "notes": "Preview omits operation_id/ineligible_count; executeBulk sends preview_token+action/scope/ids/filters; getBulkOperation omits pagination/outcome; retry sends undefined body."
+    },
+    {
+      "kind": "story-ac",
+      "item": "Backend Contract: GET /snapshots and DELETE /snapshots/{id} (409 conflict, 503 provider_unavailable/delete_failed)",
+      "status": "pass",
+      "notes": "Store calls v1/admin/codeminions/snapshots and DELETE /snapshots/{id} with skipErrorHandling preserving literal status/code/message."
+    },
+    {
+      "kind": "story-ac",
+      "item": "Backend Contract / Non-goals: Zero backward-compatibility shims or tolerant parsing for old API shapes",
+      "status": "fail",
+      "notes": "Diff includes multi-shape ID/reason fallbacks in BulkOutcomePanel, local can_stop/can_revoke/can_delete fallbacks, and dual owner+initiator query params on both tabs."
+    },
+    {
+      "kind": "spec",
+      "item": "Nav & Route: SettingsTab.CODEMINIONS, CODEMINIONS_ADMIN_PATH, shared predicate, static route without FeatureGuard, allowUnmatchedRoute",
+      "status": "pass",
+      "notes": "Implemented across constants, permissions.ts, tabs.tsx, router.tsx:789-793, Layout.tsx, and SettingsLayout.tsx with activeId='' avoiding Profile fallback."
+    },
+    {
+      "kind": "spec",
+      "item": "Role & Flag Gate: /access sole authority, useFeatureFlag, 403 -> /settings/administration + toast, explicit codeminions_disabled, refreshCustomerConfig",
+      "status": "fail",
+      "notes": "CodeMinionsAdminPage:146 redirects 403 to /settings/profile without toast; store/page treat bare 404/403 as disabled/forbidden without checking explicit codeminions_disabled."
+    },
+    {
+      "kind": "spec",
+      "item": "Tabs, URL & Tables: 4 components, lazy tab counts, react-router useSearchParams, started_from/started_to & session_id on Sessions, resets",
+      "status": "fail",
+      "notes": "Split into 4 components with lazy counts and react-router useSearchParams (page=0 matches requirements.local.md); uses created_from/created_to and search instead of started_*/session_id."
+    },
+    {
+      "kind": "spec",
+      "item": "useScopedTableSelection<TId>: mode 'ids' | 'all_matching' with excludedIds and filterKey reset, Table/BulkActions adapter",
+      "status": "fail",
+      "notes": "Omits excludedIds in all_matching mode (drops other pages on row uncheck); Table and BulkActions adapter implemented."
+    },
+    {
+      "kind": "spec",
+      "item": "Customer Config: SettingDeclaration.link, field-key-agnostic SettingCard with plain-text description/Link, fail-closed isSafeInternalPath",
+      "status": "pass",
+      "notes": "Implemented in customerConfiguration.ts:41, SettingCard.tsx:60-70, and utils/internalPath.ts:18-36; unlinked cards unchanged."
+    },
+    {
+      "kind": "spec",
+      "item": "Admin Client & Bulk: dedicated store (no mock), skipErrorHandling, AbortSignal deadlines, 3-step preview->execute->poll->retry, BulkOutcomePanel",
+      "status": "partial",
+      "notes": "Dedicated store with skipErrorHandling, 30s deadlines, GET /bulk/{operation_id} (per requirements.local.md); SessionsTab skips previewBulk for selected/filtered actions."
+    },
+    {
+      "kind": "spec",
+      "item": "Tests: cover tabs*, unmocked SettingsLayout+Layout, /access+lockout+refresh, URL codecs, selection, 3-step bulk, snapshot delete, Auditor, SettingCard",
+      "status": "partial",
+      "notes": "Test suites exist, but router.test.tsx:136 contradicts new route, key flows lack assertions, and current tests encode spec deviations; runtime execution is Stage 7."
+    }
+  ],
+  "standards_review": [
+    {
+      "kind": "commit-format",
+      "status": "partial",
+      "notes": "All 7 commit subjects match git-workflow.md R1; branch EPMCDME-19290-CodeMinions-Basic-Admin violates Branch Naming R1 (needs EPMCDME-<n>_<short-description> kebab-case)."
+    },
+    {
+      "kind": "code-quality",
+      "status": "na",
+      "notes": "Guide .ai-run/guides/standards/code-quality.md is absent; all 36 changed files carry license headers with no nosonar/biome-ignore/eslint-disable/@ts-ignore in non-test files."
+    },
+    {
+      "kind": "security",
+      "status": "partial",
+      "notes": "Adjudicated against development/security-patterns.md. Sinks/Link/isSafeInternalPath/encoding conform; bulk-all confirm stays enabled after failed previewBulk without preview_token."
+    }
+  ],
+  "final_round": {
+    "decision": "request-changes",
+    "rationale": "Requesting changes for 31 blocking defects (13 critical, 18 major) across finalized /access and operation_id bulk API contracts, missing AC3/AC4/AC5/AC8 UI and preview flows, destructive bulk-all confirm and fetchAccess lockout races, a malformed-date render crash, a broken router.test.tsx assertion, test gaps, and a branch-naming standard violation. Confidence is low because the diff is oversized, preventing diff-scoped lenses from inspecting all 36 changed files end-to-end, though all 4 lenses and standards ran and 2.3 verified every candidate within budget. Total 35 findings include 4 advisory items (3 minor, 1 cross-repo codemie question); 0 deferred and 3 dismissed as false-positive or intended per finalized contract.",
+    "confidence": "low",
+    "risk_flags": [
+      "auth",
+      "security",
+      "breaking-change",
+      "public-api"
+    ]
+  },
+  "change_impact": {
+    "source": "arch-review",
+    "overall": "critical",
+    "level": "critical",
+    "components": [
+      {
+        "name": "Settings routing, navigation and layout access",
+        "level": "critical",
+        "why": "Registers /settings/administration/codeminions without FeatureGuard, adds role- and flag-gated Settings navigation across four roles, updates shared Layout unmatched-route rendering, and adds shared permission predicates.",
+        "files": 5
+      },
+      {
+        "name": "CodeMinions admin console",
+        "level": "critical",
+        "why": "Enforces in-page role and flag access gating (including disabled-state revocation and read-only Auditor mode), executes destructive bulk and installation-wide Stop/Revoke/Delete actions, and omits sensitive task prompts.",
+        "files": 12
+      },
+      {
+        "name": "Customer Configuration card and declarations",
+        "level": "critical",
+        "why": "Renders API-sourced internal links on shared SettingCard (consumed by CustomerConfigurationPage and MarketplaceSettingsTab), requiring CWE-601 open-redirect and safe text-sink validation.",
+        "files": 2
+      },
+      {
+        "name": "CodeMinions admin store, app config refresh and types",
+        "level": "critical",
+        "why": "Owns /v1/admin/codeminions/access authorization state, 3-step /bulk/preview, /bulk/execute, /bulk/status and snapshot delete API calls, auth/error classification, and global appInfoStore config refresh.",
+        "files": 3
+      },
+      {
+        "name": "Scoped table selection hook",
+        "level": "medium",
+        "why": "Adds reusable cross-page ID and filter-scope table selection adapting to shared Table and BulkActions without altering existing useTableSelection callers.",
+        "files": 1
+      },
+      {
+        "name": "Settings and route constants",
+        "level": "minor",
+        "why": "Adds SettingsTab.CODEMINIONS and CODEMINIONS_ADMIN_PATH constants with no behaviour change to existing routes.",
+        "files": 2
+      }
+    ],
+    "critical_hits": [
+      "CodeMinions admin console",
+      "CodeMinions admin store, app config refresh and types",
+      "Customer Configuration card and declarations",
+      "Settings routing, navigation and layout access"
+    ],
+    "fixup_critical_hits": [],
+    "unlisted_files": [
+      "src/__tests__/router.test.tsx",
+      "src/hooks/__tests__/useScopedTableSelection.test.ts",
+      "src/pages/settings/__tests__/tabs.admin.test.tsx",
+      "src/pages/settings/__tests__/tabs.auditor.test.tsx",
+      "src/pages/settings/__tests__/tabs.codeminions.test.tsx",
+      "src/pages/settings/__tests__/tabs.customerConfiguration.test.tsx",
+      "src/pages/settings/__tests__/tabs.test.tsx",
+      "src/pages/settings/administration/__tests__/CustomerConfigurationPage.test.tsx",
+      "src/pages/settings/administration/components/__tests__/SettingCard.test.tsx",
+      "src/store/__tests__/appInfo.refreshCustomerConfig.node.test.ts",
+      "src/store/__tests__/codeminionsAdminOperations.node.test.ts",
+      "src/utils/internalPath.ts"
+    ],
+    "outside_plan": [
+      "src/__tests__/router.test.tsx"
+    ],
+    "confirmed": false,
+    "effect": "raise: critical area CodeMinions admin console, CodeMinions admin store, app config refresh and types, Customer Configuration card and declarations, Settings routing, navigation and layout access touched"
+  }
+}

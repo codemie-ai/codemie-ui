@@ -38,6 +38,7 @@ export interface SettingDeclaration {
   overridden: boolean
   value: Record<string, SettingValue>
   fields: FieldDeclaration[]
+  link?: { label: string; path: string } | null
 }
 
 export interface SettingUpdateResponse {

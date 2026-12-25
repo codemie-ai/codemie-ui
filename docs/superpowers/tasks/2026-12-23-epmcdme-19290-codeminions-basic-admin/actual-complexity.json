@@ -1,0 +1,35 @@
+{
+  "schema": 1,
+  "generated": "2026-12-23T18:22:00Z",
+  "dimensions": {
+    "component_scope":      { "score": 5, "label": "XL" },
+    "requirements_clarity": { "score": 2, "label": "S" },
+    "technical_risk":       { "score": 4, "label": "L" },
+    "file_change_estimate": { "score": 6, "label": "XXL" },
+    "dependencies":         { "score": 1, "label": "XS" },
+    "affected_layers":      { "score": 3, "label": "M" }
+  },
+  "total": 21,
+  "size": "L",
+  "band_range": "21-26",
+  "files_changed": 37,
+  "routing": "brainstorming",
+  "key_reasoning": [
+    {
+      "dimension": "file_change_estimate",
+      "reason": "Diffstat reports 37 files changed (8919 insertions, 322 deletions), including 15 test files and 22 production files across pages, hooks, store, types, utils, and routing."
+    },
+    {
+      "dimension": "component_scope",
+      "reason": "Spanning multiple subsystems and new abstractions inside codemie-ui: CodeMinionsAdminPage, SessionsTab, SnapshotsTab, BulkOutcomePanel, SessionActionModal, urlFilters, useScopedTableSelection hook, codeminionsAdminOperations Valtio store, internalPath utility, permissions helper, and SettingCard/SettingsLayout/router integration."
+    },
+    {
+      "dimension": "technical_risk",
+      "reason": "Implements role/project/auditor scoping, isSafeInternalPath open-redirect sanitization for SettingCard internal links, async bulk operation polling with timeout/backoff/abort and partial-failure retry, and disabled/forbidden/auth-expired lockout handling."
+    }
+  ],
+  "red_flags_applied": [
+    "Technical Risk at L (4): authorization/scoping enforcement and open-redirect sanitization (isSafeInternalPath)"
+  ],
+  "split_recommendation": null
+}

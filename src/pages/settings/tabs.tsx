@@ -18,226 +18,202 @@ import AdminTabSvg from '@/assets/icons/lightning.svg?react'
 import ProfileTabSvg from '@/assets/icons/profile-tab.svg?react'
 import { LayoutTab } from '@/components/Layouts/Layout/Layout'
 import { SettingsTab } from '@/constants'
-import { MARKETPLACE_MANAGEMENT_PATH } from '@/constants/routes'
+import {
+  CODEMINIONS_ADMIN_PATH,
+  COHORTS_PATH,
+  MARKETPLACE_MANAGEMENT_PATH,
+} from '@/constants/routes'
+import type { User } from '@/types/entity/user'
 import { isEnterpriseEdition } from '@/utils/enterpriseEdition'
 import {
   isBudgetManagementEnabled,
+  isCodeMinionsEnabled,
   isCohortsEnabled,
   isCostCentersEnabled,
   isMarketplaceManagementEnabled,
   isMcpEnabled,
-  isTeamsEnabled,
 } from '@/utils/featureFlags'
+import { canAccessCodeMinionsAdminNav, canAccessUsersTab } from '@/utils/permissions'
 
-// Enterprise-only admin items. Users management is intentionally NOT part of this list —
-// it is available to Admin, Maintainer, and Auditor regardless of Enterprise Edition
-// (see `usersManagementTab` below).
-const getEnterpriseAdminItems = (isMcpFeatureEnabled: boolean): LayoutTab[] => [
-  {
-    id: SettingsTab.CATEGORIES_MANAGEMENT,
-    name: 'Categories management',
-    title: 'Categories management',
-    url: '/settings/administration/categories',
-  },
-  ...(isMcpFeatureEnabled
-    ? [
-        {
-          id: SettingsTab.MCP_MANAGEMENT,
-          name: 'MCPs management',
-          title: 'MCPs catalog management',
-          url: '/settings/administration/mcps',
-        },
-      ]
-    : []),
-  {
-    id: SettingsTab.PROVIDERS_MANAGEMENT,
-    name: 'Providers management',
-    title: 'Providers management',
-    url: '/settings/administration/providers',
-  },
-]
-
-interface AdminChildrenContext {
-  isAdmin: boolean
-  isAuditor: boolean
-  isMaintainer: boolean
-  isPlatformAdmin: boolean
-  isProjectAdmin: boolean
-  isMcpFeatureEnabled: boolean
-  isCostCentersFeatureEnabled: boolean
-  isCohortsFeatureEnabled: boolean
-  isTeamsBotEnabled: boolean
-  isMarketplaceMgmtEnabled: boolean
-  isEnterprise: boolean
-  projectsTab: LayoutTab
-  activityEventsTab: LayoutTab[]
-  usersManagementTab: LayoutTab[]
-  budgetsManagementTab: LayoutTab[]
+export interface NavigationFeatureFlags {
+  mcp: boolean
+  costCenters: boolean
+  cohorts: boolean
+  budgetManagement: boolean
+  marketplaceManagement: boolean
+  codeMinions: boolean
+  enterprise: boolean
 }
 
-const buildAdministrationChildren = (ctx: AdminChildrenContext): LayoutTab[] => {
-  const customerConfigurationTab: LayoutTab = {
-    id: SettingsTab.CUSTOMER_CONFIGURATION,
-    name: 'Customer Configuration',
-    title: 'Customer Configuration',
-    url: '/settings/administration/customer-configuration',
-  }
-  const costCentersTab: LayoutTab[] = ctx.isCostCentersFeatureEnabled
-    ? [
-        {
-          id: SettingsTab.COST_CENTERS_MANAGEMENT,
-          name: 'Cost centers management',
-          title: 'Cost centers management',
-          url: '/settings/administration/cost-centers',
-        },
-      ]
-    : []
-  // Personal data: platform admins only, not maintainers.
-  const cohortsTab: LayoutTab[] =
-    ctx.isCohortsFeatureEnabled && ctx.isPlatformAdmin
-      ? [
-          {
-            id: SettingsTab.COHORTS_MANAGEMENT,
-            name: 'Cohorts management',
-            title: 'Cohorts management',
-            url: '/settings/administration/cohorts',
-          },
-        ]
-      : []
-  if (ctx.isAdmin) {
-    return [
-      ...ctx.activityEventsTab,
-      customerConfigurationTab,
-      ...costCentersTab,
-      ...cohortsTab,
-      ctx.projectsTab,
-      ...ctx.usersManagementTab,
-      ...ctx.budgetsManagementTab,
-      ...(ctx.isMarketplaceMgmtEnabled
-        ? [
-            {
-              id: SettingsTab.MARKETPLACE_MANAGEMENT_OVERVIEW,
-              name: 'Marketplace management',
-              title: 'Marketplace management',
-              // Sub-navigation lives in the in-page MarketplaceTabsBar, which
-              // also carries the pending/cleanup counts. Duplicating it as
-              // sidebar `children` gave two controls for the same three URLs,
-              // and the sidebar's prefix matching highlighted "Overview" on all
-              // three routes.
-              url: MARKETPLACE_MANAGEMENT_PATH,
-            },
-          ]
-        : []),
-      {
+export interface NavigationTabsOptions {
+  user?: User | null
+  awsSupported?: boolean
+  flags?: Partial<NavigationFeatureFlags>
+}
+
+interface DeclarativeTab {
+  visible: boolean
+  tab: LayoutTab
+}
+
+const buildAdministrationChildren = (
+  user: User | null | undefined,
+  flags: NavigationFeatureFlags
+): LayoutTab[] => {
+  const isPlatformAdmin = !!user?.isAdmin
+  const isMaintainer = !!user?.isMaintainer
+  const isAdminOrMaintainer = isPlatformAdmin || isMaintainer
+  const isAuditor = !!user?.isAuditor
+
+  const items: DeclarativeTab[] = [
+    {
+      visible: isMaintainer,
+      tab: {
+        id: SettingsTab.ACTIVITY_EVENTS,
+        name: 'Activity events',
+        title: 'Activity events',
+        url: '/settings/administration/activity-events',
+      },
+    },
+    {
+      visible: flags.budgetManagement && (isAdminOrMaintainer || isAuditor),
+      tab: {
+        id: SettingsTab.BUDGETS_MANAGEMENT,
+        name: 'Budgets management',
+        title: 'Budgets management',
+        url: '/settings/administration/budgets',
+      },
+    },
+    {
+      visible: flags.enterprise && isAdminOrMaintainer,
+      tab: {
+        id: SettingsTab.CATEGORIES_MANAGEMENT,
+        name: 'Categories management',
+        title: 'Categories management',
+        url: '/settings/administration/categories',
+      },
+    },
+    {
+      visible: flags.codeMinions && canAccessCodeMinionsAdminNav(user),
+      tab: {
+        id: SettingsTab.CODEMINIONS,
+        name: 'CodeMinions',
+        title: 'CodeMinions',
+        url: CODEMINIONS_ADMIN_PATH,
+      },
+    },
+    // Personal data: platform admins only, not maintainers.
+    {
+      visible: flags.cohorts && isPlatformAdmin,
+      tab: {
+        id: SettingsTab.COHORTS_MANAGEMENT,
+        name: 'Cohorts management',
+        title: 'Cohorts management',
+        url: COHORTS_PATH,
+      },
+    },
+    {
+      visible: flags.costCenters && (isAdminOrMaintainer || isAuditor),
+      tab: {
+        id: SettingsTab.COST_CENTERS_MANAGEMENT,
+        name: 'Cost centers management',
+        title: 'Cost centers management',
+        url: '/settings/administration/cost-centers',
+      },
+    },
+    {
+      visible: isAdminOrMaintainer,
+      tab: {
+        id: SettingsTab.CUSTOMER_CONFIGURATION,
+        name: 'Customer Configuration',
+        title: 'Customer Configuration',
+        url: '/settings/administration/customer-configuration',
+      },
+    },
+    {
+      visible: flags.marketplaceManagement && isAdminOrMaintainer,
+      tab: {
+        id: SettingsTab.MARKETPLACE_MANAGEMENT_OVERVIEW,
+        name: 'Marketplace management',
+        title: 'Marketplace management',
+        // Sub-navigation lives in the in-page MarketplaceTabsBar, which
+        // also carries the pending/cleanup counts. Duplicating it as
+        // sidebar `children` gave two controls for the same three URLs,
+        // and the sidebar's prefix matching highlighted "Overview" on all
+        // three routes.
+        url: MARKETPLACE_MANAGEMENT_PATH,
+      },
+    },
+    {
+      visible: flags.enterprise && flags.mcp && isAdminOrMaintainer,
+      tab: {
+        id: SettingsTab.MCP_MANAGEMENT,
+        name: 'MCPs management',
+        title: 'MCPs catalog management',
+        url: '/settings/administration/mcps',
+      },
+    },
+    {
+      visible: isAdminOrMaintainer,
+      tab: {
         id: SettingsTab.MODELS_MANAGEMENT,
         name: 'Model management',
         title: 'Model management',
         url: '/settings/administration/models',
       },
-      ...(ctx.isEnterprise ? getEnterpriseAdminItems(ctx.isMcpFeatureEnabled) : []),
-    ].sort((a, b) => a.name.localeCompare(b.name))
-  }
-  if (ctx.isAuditor) {
-    return [
-      ...costCentersTab,
-      ctx.projectsTab,
-      ...ctx.usersManagementTab,
-      ...ctx.budgetsManagementTab,
-    ].sort((a, b) => a.name.localeCompare(b.name))
-  }
-  return [
-    ...ctx.activityEventsTab,
-    // the write guard admits maintainers too, so the tab must reach them
-    ...(ctx.isMaintainer ? [customerConfigurationTab] : []),
-    ctx.projectsTab,
-    ...(ctx.isMaintainer && ctx.isMarketplaceMgmtEnabled
-      ? [
-          {
-            id: SettingsTab.MARKETPLACE_MANAGEMENT_OVERVIEW,
-            name: 'Marketplace management',
-            title: 'Marketplace management',
-            url: MARKETPLACE_MANAGEMENT_PATH,
-          },
-        ]
-      : []),
+    },
+    {
+      visible: true,
+      tab: {
+        id: SettingsTab.PROJECTS_MANAGEMENT,
+        name: 'Projects management',
+        title: 'Projects management',
+        url: '/settings/administration/projects',
+      },
+    },
+    {
+      visible: flags.enterprise && isAdminOrMaintainer,
+      tab: {
+        id: SettingsTab.PROVIDERS_MANAGEMENT,
+        name: 'Providers management',
+        title: 'Providers management',
+        url: '/settings/administration/providers',
+      },
+    },
+    // Available to Admin, Maintainer, and Auditor regardless of Enterprise Edition.
+    {
+      visible: canAccessUsersTab(user),
+      tab: {
+        id: SettingsTab.USERS_MANAGEMENT,
+        name: 'Users management',
+        title: 'Users management',
+        url: '/settings/administration/users',
+      },
+    },
   ]
+
+  return items
+    .filter((entry) => entry.visible)
+    .map((entry) => entry.tab)
+    .sort((a, b) => a.name.localeCompare(b.name))
 }
 
-export const getNavigationTabs = (
-  isAdmin: boolean, // admin or maintainer
+export const getNavigationTabs = ({
+  user,
   awsSupported = false,
-  isMaintainer = false,
-  isProjectAdmin = false,
-  isAuditor = false,
-  isPlatformAdmin = false
-): LayoutTab[] => {
-  const isMcpFeatureEnabled = isMcpEnabled()
-  const isCostCentersFeatureEnabled = isCostCentersEnabled()
-  const isCohortsFeatureEnabled = isCohortsEnabled()
-  const isBudgetMgmtEnabled = isBudgetManagementEnabled()
-  const isTeamsBotEnabled = isTeamsEnabled()
-  const isMarketplaceMgmtEnabled = isMarketplaceManagementEnabled()
-  const isEnterprise = isEnterpriseEdition()
-
-  const budgetsManagementTab: LayoutTab[] =
-    isBudgetMgmtEnabled && (isAdmin || isMaintainer || isAuditor)
-      ? [
-          {
-            id: SettingsTab.BUDGETS_MANAGEMENT,
-            name: 'Budgets management',
-            title: 'Budgets management',
-            url: '/settings/administration/budgets',
-          },
-        ]
-      : []
-
-  const usersManagementTab: LayoutTab[] =
-    isAdmin || isMaintainer || isAuditor
-      ? [
-          {
-            id: SettingsTab.USERS_MANAGEMENT,
-            name: 'Users management',
-            title: 'Users management',
-            url: '/settings/administration/users',
-          },
-        ]
-      : []
-
-  const activityEventsTab: LayoutTab[] = isMaintainer
-    ? [
-        {
-          id: SettingsTab.ACTIVITY_EVENTS,
-          name: 'Activity events',
-          title: 'Activity events',
-          url: '/settings/administration/activity-events',
-        },
-      ]
-    : []
-
-  const projectsTab: LayoutTab = {
-    id: SettingsTab.PROJECTS_MANAGEMENT,
-    name: 'Projects management',
-    title: 'Projects management',
-    url: '/settings/administration/projects',
+  flags,
+}: NavigationTabsOptions = {}): LayoutTab[] => {
+  const resolvedFlags: NavigationFeatureFlags = {
+    mcp: flags?.mcp ?? isMcpEnabled(),
+    costCenters: flags?.costCenters ?? isCostCentersEnabled(),
+    cohorts: flags?.cohorts ?? isCohortsEnabled(),
+    budgetManagement: flags?.budgetManagement ?? isBudgetManagementEnabled(),
+    marketplaceManagement: flags?.marketplaceManagement ?? isMarketplaceManagementEnabled(),
+    codeMinions: flags?.codeMinions ?? isCodeMinionsEnabled(),
+    enterprise: flags?.enterprise ?? isEnterpriseEdition(),
   }
 
-  const administrationChildren = buildAdministrationChildren({
-    isAdmin,
-    isAuditor,
-    isMaintainer,
-    isPlatformAdmin,
-    isProjectAdmin,
-    isMcpFeatureEnabled,
-    isCostCentersFeatureEnabled,
-    isCohortsFeatureEnabled,
-    isTeamsBotEnabled,
-    isMarketplaceMgmtEnabled,
-    isEnterprise,
-    projectsTab,
-    activityEventsTab,
-    usersManagementTab,
-    budgetsManagementTab,
-  })
+  const administrationChildren = buildAdministrationChildren(user, resolvedFlags)
 
   const administrationTab: LayoutTab = {
     id: SettingsTab.ADMINISTRATION,

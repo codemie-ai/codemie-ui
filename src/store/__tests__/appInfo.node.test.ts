@@ -657,7 +657,7 @@ describe('appInfoStore customer config refetch', () => {
     expect(mockGet).toHaveBeenCalledTimes(1)
   })
 
-  it('refetch bypasses the fetched flag so a saved change is visible without a reload', async () => {
+  it('refresh bypasses the fetched flag so a saved change is visible without a reload', async () => {
     mockGet.mockResolvedValue(
       okResponse([{ id: 'chatDisclaimer', settings: { enabled: true, text: 'first' } }])
     )
@@ -666,8 +666,9 @@ describe('appInfoStore customer config refetch', () => {
     mockGet.mockResolvedValue(
       okResponse([{ id: 'chatDisclaimer', settings: { enabled: true, text: 'second' } }])
     )
-    await appInfoStore.refetchCustomerConfig()
+    await appInfoStore.refreshCustomerConfig()
 
+    expect('refetchCustomerConfig' in appInfoStore).toBe(false)
     expect(mockGet).toHaveBeenCalledTimes(2)
     expect(getConfigItemSettings(appInfoStore.configs, 'chatDisclaimer')).toMatchObject({
       enabled: true,

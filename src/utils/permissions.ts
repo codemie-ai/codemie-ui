@@ -38,3 +38,16 @@ export const canFilterProjectsByCostCenter = (user: User | null | undefined): bo
  */
 export const canViewAiAttribution = (user: User | null | undefined): boolean =>
   !!(user?.isAdmin || user?.isMaintainer || (user?.applicationsAdmin?.length ?? 0) > 0)
+
+/**
+ * Whether the current user can see the CodeMinions administration entry in Settings navigation —
+ * platform admins, maintainers, project admins, and auditors. Plain members without any of these
+ * roles do not see it. Callers check the CodeMinions feature flag separately.
+ */
+export const canAccessCodeMinionsAdminNav = (user: User | null | undefined): boolean =>
+  !!(
+    user?.isAdmin ||
+    user?.isMaintainer ||
+    user?.isAuditor ||
+    (user?.applicationsAdmin?.length ?? 0) > 0
+  )

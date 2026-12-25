@@ -14,13 +14,17 @@
 //
 
 import { cleanup, fireEvent, render, screen } from '@testing-library/react'
+import { MemoryRouter } from 'react-router'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 
 import { SettingDeclaration } from '@/types/entity/customerConfiguration'
 
 import SettingCard from '../SettingCard'
 
-const declaration = (value: Record<string, string>): SettingDeclaration => ({
+const declaration = (
+  value: Record<string, string>,
+  overrides: Partial<SettingDeclaration> = {}
+): SettingDeclaration => ({
   component_id: 'chatDisclaimer',
   label: 'Chat disclaimer',
   description: null,
@@ -39,6 +43,7 @@ const declaration = (value: Record<string, string>): SettingDeclaration => ({
       markup: 'markdown',
     },
   ],
+  ...overrides,
 })
 
 describe('SettingCard', () => {
@@ -95,5 +100,116 @@ describe('SettingCard', () => {
     )
 
     expect(screen.getByLabelText('Disclaimer text')).toHaveValue('newly typed')
+  })
+
+  describe('link and plain-text rendering', () => {
+    it('renders a valid internal link via react-router Link with plain-text label', () => {
+      render(
+        <MemoryRouter>
+          <SettingCard
+            setting={declaration(
+              { text: '' },
+              {
+                label: 'CodeMinions',
+                description: 'Enable CodeMinions for the platform',
+                link: {
+                  label: 'Configure CodeMinions',
+                  path: '/settings/administration/codeminions',
+                },
+              }
+            )}
+            onSave={vi.fn()}
+            onReset={vi.fn()}
+          />
+        </MemoryRouter>
+      )
+
+      const link = screen.getByRole('link', { name: 'Configure CodeMinions' })
+      expect(link).toHaveAttribute('href', '/settings/administration/codeminions')
+    })
+
+    it('renders label, description, and link label as plain text without HTML injection', () => {
+      const { container } = render(
+        <MemoryRouter>
+          <SettingCard
+            setting={declaration(
+              { text: '' },
+              {
+                label: '<b>Bold Label</b>',
+                description: '<img src=x onerror=alert(1)>Plain description',
+                link: {
+                  label: '<script>alert(1)</script>Open settings',
+                  path: '/settings/administration/codeminions',
+                },
+              }
+            )}
+            onSave={vi.fn()}
+            onReset={vi.fn()}
+          />
+        </MemoryRouter>
+      )
+
+      expect(screen.getByText('<b>Bold Label</b>')).toBeInTheDocument()
+      expect(screen.getByText('<img src=x onerror=alert(1)>Plain description')).toBeInTheDocument()
+      const link = screen.getByRole('link', { name: '<script>alert(1)</script>Open settings' })
+      expect(link).toHaveAttribute('href', '/settings/administration/codeminions')
+      expect(container.querySelector('b')).toBeNull()
+      expect(container.querySelector('img')).toBeNull()
+      expect(container.querySelector('script')).toBeNull()
+    })
+
+    it('renders no link when link is null or omitted', () => {
+      const { rerender } = render(
+        <MemoryRouter>
+          <SettingCard
+            setting={declaration({ text: '' }, { link: null })}
+            onSave={vi.fn()}
+            onReset={vi.fn()}
+          />
+        </MemoryRouter>
+      )
+
+      expect(screen.queryByRole('link')).not.toBeInTheDocument()
+
+      rerender(
+        <MemoryRouter>
+          <SettingCard setting={declaration({ text: '' })} onSave={vi.fn()} onReset={vi.fn()} />
+        </MemoryRouter>
+      )
+
+      expect(screen.queryByRole('link')).not.toBeInTheDocument()
+    })
+
+    it.each([
+      '//evil.com',
+      String.raw`/\evil.com`,
+      'javascript:alert(1)',
+      'https://evil.com',
+      '/ok\u0000',
+      '/ok\nnext',
+      '/ok\u001fctrl',
+      '/ok\u007fdel',
+      'relative/path',
+    ])('omits unsafe CWE-601 path %j', (unsafePath) => {
+      render(
+        <MemoryRouter>
+          <SettingCard
+            setting={declaration(
+              { text: '' },
+              {
+                link: {
+                  label: 'Suspicious link',
+                  path: unsafePath,
+                },
+              }
+            )}
+            onSave={vi.fn()}
+            onReset={vi.fn()}
+          />
+        </MemoryRouter>
+      )
+
+      expect(screen.queryByRole('link')).not.toBeInTheDocument()
+    })
   })
 })

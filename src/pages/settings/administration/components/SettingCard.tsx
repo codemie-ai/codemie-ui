@@ -14,11 +14,13 @@
 //
 
 import { FC, useEffect, useState } from 'react'
+import { Link } from 'react-router'
 
 import Button from '@/components/Button'
 import SchemaForm from '@/components/SchemaForm'
 import { ButtonType } from '@/constants'
 import { SettingDeclaration, SettingValue } from '@/types/entity/customerConfiguration'
+import { isSafeInternalPath } from '@/utils/internalPath'
 import { cn } from '@/utils/utils'
 
 interface Props {
@@ -57,6 +59,14 @@ const SettingCard: FC<Props> = ({ setting, onSave, onReset }) => {
           <h3 className="text-base font-semibold text-text-primary">{setting.label}</h3>
           {setting.description && (
             <p className="text-sm-1 text-text-secondary">{setting.description}</p>
+          )}
+          {setting.link && isSafeInternalPath(setting.link.path) && (
+            <Link
+              to={setting.link.path}
+              className="text-sm-1 text-text-accent hover:underline w-fit"
+            >
+              {setting.link.label}
+            </Link>
           )}
         </div>
         <span

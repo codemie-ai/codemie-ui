@@ -27,6 +27,7 @@ import {
   APPLICATION_IFRAME,
   APPLICATIONS,
   CLONE_DATA_SOURCE,
+  CODEMINIONS_ADMIN_PATH,
   COHORTS_MANAGEMENT,
   COHORTS_MANAGEMENT_CREATE,
   COHORTS_MANAGEMENT_MEMBERS,
@@ -102,6 +103,7 @@ import CategoriesManagementPage from '@/pages/settings/administration/Categories
 import CostCenterDetailsPage from '@/pages/settings/administration/CostCenterDetailsPage'
 import CostCentersManagementPage from '@/pages/settings/administration/CostCentersManagementPage'
 import CustomerConfigurationPage from '@/pages/settings/administration/CustomerConfigurationPage'
+import CodeMinionsAdminPage from '@/pages/settings/administration/codeminions/CodeMinionsAdminPage'
 import CohortDetailsPage from '@/pages/settings/administration/cohortsManagement/CohortDetailsPage'
 import CohortsManagementPage from '@/pages/settings/administration/cohortsManagement/CohortsManagementPage'
 import CreateCohortPage from '@/pages/settings/administration/cohortsManagement/CreateCohortPage'
@@ -783,6 +785,11 @@ const settingsRoutes: RouteObject[] = [
     id: 'administration-users',
     path: '/settings/administration/users',
     element: <UsersManagementPage />,
+  },
+  {
+    id: SettingsTab.CODEMINIONS,
+    path: CODEMINIONS_ADMIN_PATH,
+    Component: CodeMinionsAdminPage,
   },
   {
     // Single layout route: SettingsLayout + the tab bar are rendered once

@@ -80,7 +80,7 @@ const CustomerConfigurationPage: FC = () => {
   // the saved value only reaches Chat once the tab-wide config cache is refreshed
   const refresh = useCallback(async () => {
     await customerConfigurationStore.indexSettings()
-    await appInfoStore.refetchCustomerConfig()
+    await appInfoStore.refreshCustomerConfig()
   }, [])
 
   const handleSave = useCallback(

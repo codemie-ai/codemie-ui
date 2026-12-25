@@ -14,6 +14,7 @@
 //
 
 import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
+import { MemoryRouter } from 'react-router'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 import { appInfoStore } from '@/store/appInfo'
@@ -79,7 +80,7 @@ describe('CustomerConfigurationPage', () => {
     customerConfigurationStore.indexSettings = vi.fn().mockResolvedValue([])
     customerConfigurationStore.saveSetting = vi.fn().mockResolvedValue({})
     customerConfigurationStore.resetSetting = vi.fn().mockResolvedValue(undefined)
-    appInfoStore.refetchCustomerConfig = vi.fn().mockResolvedValue([])
+    appInfoStore.refreshCustomerConfig = vi.fn().mockResolvedValue([])
   })
 
   afterEach(cleanup)
@@ -204,7 +205,7 @@ describe('CustomerConfigurationPage', () => {
         text: 'Mind the gap',
       })
     })
-    await waitFor(() => expect(appInfoStore.refetchCustomerConfig).toHaveBeenCalled())
+    await waitFor(() => expect(appInfoStore.refreshCustomerConfig).toHaveBeenCalled())
   })
 
   it('resets an overridden setting', async () => {
@@ -291,7 +292,7 @@ describe('CustomerConfigurationPage', () => {
       render(<CustomerConfigurationPage />)
       fireEvent.click(await screen.findByRole('button', { name: /reset all to default/i }))
 
-      await waitFor(() => expect(appInfoStore.refetchCustomerConfig).toHaveBeenCalled())
+      await waitFor(() => expect(appInfoStore.refreshCustomerConfig).toHaveBeenCalled())
     })
 
     it('disables the control when nothing is overridden', async () => {
@@ -359,5 +360,51 @@ describe('CustomerConfigurationPage', () => {
     await waitFor(() =>
       expect(screen.getAllByText('Restrict to catalog MCP servers').length).toBeGreaterThan(0)
     )
+  })
+
+  it('renders a link only on linked cards and leaves unlinked cards without links', async () => {
+    withSettings([
+      declaration({
+        component_id: 'chatDisclaimer',
+        label: 'Chat disclaimer',
+        description: 'Shown below the chat input',
+        link: null,
+      }),
+      declaration({
+        component_id: 'codeminions',
+        label: 'CodeMinions',
+        description: 'Manage CodeMinions platform availability',
+        value: { enabled: true },
+        fields: [
+          {
+            name: 'enabled',
+            type: 'switch',
+            label: 'Enable CodeMinions',
+            description: null,
+            required: false,
+            max_length: null,
+            pattern: null,
+            pattern_message: null,
+            markup: 'plain',
+          },
+        ],
+        link: {
+          label: 'Manage CodeMinions',
+          path: '/settings/administration/codeminions',
+        },
+      }),
+    ])
+
+    render(
+      <MemoryRouter>
+        <CustomerConfigurationPage />
+      </MemoryRouter>
+    )
+
+    const link = await screen.findByRole('link', { name: 'Manage CodeMinions' })
+    expect(link).toHaveAttribute('href', '/settings/administration/codeminions')
+    expect(screen.getAllByRole('link')).toHaveLength(1)
+    expect(screen.getByText('Chat disclaimer')).toBeInTheDocument()
+    expect(screen.getByText('Shown below the chat input')).toBeInTheDocument()
   })
 })

@@ -17,7 +17,10 @@ import { render, screen } from '@testing-library/react'
 import { MemoryRouter } from 'react-router'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
-const flags = vi.hoisted(() => ({ marketplaceManagement: false }))
+import { SettingsTab } from '@/constants'
+import type { User } from '@/types/entity/user'
+
+const flags = vi.hoisted(() => ({ marketplaceManagement: false, codeMinions: false }))
 
 vi.mock('@/utils/featureFlags', () => ({
   isBudgetManagementEnabled: () => false,
@@ -26,6 +29,7 @@ vi.mock('@/utils/featureFlags', () => ({
   isCohortsEnabled: () => false,
   isTeamsEnabled: () => false,
   isMarketplaceManagementEnabled: () => flags.marketplaceManagement,
+  isCodeMinionsEnabled: () => flags.codeMinions,
 }))
 
 vi.mock('@/utils/enterpriseEdition', () => ({
@@ -59,14 +63,21 @@ vi.mock('@/pages/settings/components/SettingsLayout', () => ({
 
 const getAdminChildIds = async (): Promise<string[]> => {
   const { getNavigationTabs } = await import('@/pages/settings/tabs')
-  const tabs = getNavigationTabs(true, false, false, false, false)
-  const adminTab = tabs.find((t) => t.id === 'administration')
+  const tabs = getNavigationTabs({
+    user: { isAdmin: true } as User,
+    flags: {
+      marketplaceManagement: flags.marketplaceManagement,
+      codeMinions: flags.codeMinions,
+    },
+  })
+  const adminTab = tabs.find((t) => t.id === SettingsTab.ADMINISTRATION)
   return adminTab?.children?.map((c) => c.id) ?? []
 }
 
 describe('getNavigationTabs — marketplace management feature flag', () => {
   beforeEach(() => {
     flags.marketplaceManagement = false
+    flags.codeMinions = false
   })
 
   it('hides marketplace management when the flag is off', async () => {
@@ -85,6 +96,13 @@ describe('getNavigationTabs — marketplace management feature flag', () => {
     flags.marketplaceManagement = false
     const childIds = await getAdminChildIds()
     expect(childIds).toContain('projects_management')
+  })
+
+  it('toggles CodeMinions tab independently of marketplace management', async () => {
+    flags.codeMinions = true
+    const childIds = await getAdminChildIds()
+    expect(childIds).toContain(SettingsTab.CODEMINIONS)
+    expect(childIds).not.toContain('marketplace-management-overview')
   })
 })
 

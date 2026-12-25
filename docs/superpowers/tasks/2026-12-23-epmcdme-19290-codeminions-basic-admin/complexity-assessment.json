@@ -1,0 +1,46 @@
+{
+  "schema": 1,
+  "task": "Implement EPMCDME-19290 CodeMinions Basic Admin in codemie-ui: Settings -> Administration -> CodeMinions with Sessions and Snapshots tabs, role/project/auditor scoping, bulk stop/revoke and stop-all/revoke-all with partial-failure retry, disabled-state access, and optional Customer Configuration SettingCard internal link.",
+  "generated": "2026-12-23T16:08:00Z",
+  "dimensions": {
+    "component_scope": { "score": 5, "label": "XL" },
+    "requirements_clarity": { "score": 3, "label": "M" },
+    "technical_risk": { "score": 5, "label": "XL" },
+    "file_change_estimate": { "score": 5, "label": "XL" },
+    "dependencies": { "score": 1, "label": "XS" },
+    "affected_layers": { "score": 3, "label": "M" }
+  },
+  "total": 22,
+  "size": "L",
+  "size_legend": {
+    "XS": "6-9 — < half day — plan directly",
+    "S": "10-14 — 1 day — plan directly",
+    "M": "15-20 — 2-3 days — brainstorm first",
+    "L": "21-26 — 4-5 days — brainstorm first",
+    "XL": "27-31 — > 1 sprint — recommend splitting",
+    "XXL": "32-36 — > 1 sprint — must split"
+  },
+  "routing": "brainstorming",
+  "key_reasoning": [
+    {
+      "dimension": "component_scope",
+      "reason": "Spans 4+ components across multiple subsystems in codemie-ui: Settings navigation/routing (tabs.tsx, SettingsLayout.tsx, router.tsx, SettingsTab/routes), new CodeMinions admin layout with role/flag-off guard, Sessions tab (filters, date range, cross-page selection, Stop/Revoke, Stop all/Revoke all, partial-failure/retry outcome UI), Snapshots tab (filters, Delete modal), new admin API client/store, and Customer Configuration SettingDeclaration/SettingCard optional internal link."
+    },
+    {
+      "dimension": "technical_risk",
+      "reason": "No existing pattern covers combined flag-off + role gating (FeatureGuard throws 404 unconditionally, PlatformAdminGuard blocks maintainers, tabs.tsx ignores isProjectAdmin), cross-page eligible-only selection with frozen targets and idempotent partial-failure retry exceeds useTableSelection, useSearchParams sessionStorage persistence conflicts with AC4 bare-URL behavior, and 5 existing tabs*.test.tsx files mock @/utils/featureFlags without isCodeMinionsEnabled. Backend API contracts are also unverified outside this checkout."
+    },
+    {
+      "dimension": "file_change_estimate",
+      "reason": "11-15 existing files modified (types, constants, router.tsx, tabs.tsx, SettingCard.tsx, CustomerConfigurationPage.tsx, 5 tabs*.test.tsx files, SettingCard/CustomerConfigurationPage tests) plus 4-6+ new files for the admin store/client, Sessions/Snapshots tabs, modals, hooks, and unit/integration tests."
+    },
+    {
+      "dimension": "calibration_check",
+      "reason": "Matches bundle L example epmcdme-10401-add-provider-with-configuration-ui.json (total 22, L); this task has more UI files and higher authz/gating risk offset by clearer requirements (AC1-AC17 + mockup) and zero new packages."
+    }
+  ],
+  "red_flags_applied": [
+    "Technical Risk bumped from L (4) to XL (5): affects authentication/authorization and role gating (AC2, AC15, AC17 — combined flag-off + role access control and internal link safety)."
+  ],
+  "split_recommendation": null
+}

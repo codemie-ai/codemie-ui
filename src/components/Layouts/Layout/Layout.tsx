@@ -36,6 +36,7 @@ interface Props {
   sidebar?: ReactNode
   onBack?: () => void
   rightContent?: ReactNode
+  allowUnmatchedRoute?: boolean
 }
 
 const Layout = ({
@@ -47,6 +48,7 @@ const Layout = ({
   subTitle,
   contentTitle,
   rightContent,
+  allowUnmatchedRoute = false,
 }: Props) => {
   const tabsFlat = React.useMemo(() => {
     const flattenTabs = (items: LayoutTab[]): LayoutTab[] => {
@@ -68,19 +70,19 @@ const Layout = ({
     return currentPath?.startsWith(tab.url) && !tab.children
   })
 
-  if (!currentTab) {
+  if (!currentTab && !allowUnmatchedRoute) {
     return <div className="flex items-center justify-center h-full">Not found</div>
   }
 
   return (
     <div className="flex min-h-full h-full">
       <Sidebar title={title ?? ''} description={subTitle ?? ''}>
-        <SidebarNavigation tabs={tabs} activeId={currentTab.id} />
+        <SidebarNavigation tabs={tabs} activeId={currentTab?.id ?? ''} />
         <div className="mt-6" />
         {sidebar}
       </Sidebar>
       <PageLayout
-        title={contentTitle ?? currentTab.title}
+        title={contentTitle ?? currentTab?.title ?? ''}
         onBack={onBack}
         rightContent={rightContent}
       >

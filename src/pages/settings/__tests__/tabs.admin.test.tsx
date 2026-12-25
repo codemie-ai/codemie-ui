@@ -15,7 +15,15 @@
 
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
-const flags = vi.hoisted(() => ({ budget: true, enterprise: false, cohorts: false }))
+import { SettingsTab } from '@/constants'
+import type { User } from '@/types/entity/user'
+
+const flags = vi.hoisted(() => ({
+  budget: true,
+  enterprise: false,
+  cohorts: false,
+  codeMinions: false,
+}))
 
 vi.mock('@/utils/featureFlags', () => ({
   isBudgetManagementEnabled: () => flags.budget,
@@ -24,6 +32,7 @@ vi.mock('@/utils/featureFlags', () => ({
   isCohortsEnabled: () => flags.cohorts,
   isTeamsEnabled: () => false,
   isMarketplaceManagementEnabled: () => false,
+  isCodeMinionsEnabled: () => flags.codeMinions,
 }))
 
 vi.mock('@/utils/enterpriseEdition', () => ({
@@ -36,8 +45,19 @@ vi.mock('@/assets/icons/aws.svg?react', () => ({ default: () => null }))
 
 const adminChildIds = async (): Promise<string[]> => {
   const { getNavigationTabs } = await import('@/pages/settings/tabs')
-  const tabs = getNavigationTabs(true, false, false, false, false)
-  return tabs.find((t) => t.id === 'administration')?.children?.map((c) => c.id) ?? []
+  const tabs = getNavigationTabs({
+    user: { isAdmin: true } as User,
+    flags: {
+      budgetManagement: flags.budget,
+      enterprise: flags.enterprise,
+      cohorts: flags.cohorts,
+      codeMinions: flags.codeMinions,
+      mcp: false,
+      costCenters: false,
+      marketplaceManagement: false,
+    },
+  })
+  return tabs.find((t) => t.id === SettingsTab.ADMINISTRATION)?.children?.map((c) => c.id) ?? []
 }
 
 describe('getNavigationTabs — admin role Budget Management visibility', () => {
@@ -45,6 +65,7 @@ describe('getNavigationTabs — admin role Budget Management visibility', () => 
     flags.budget = true
     flags.enterprise = false
     flags.cohorts = false
+    flags.codeMinions = false
   })
 
   it('admin sees Budgets management without Enterprise Edition', async () => {
@@ -69,40 +90,47 @@ describe('getNavigationTabs — admin role Budget Management visibility', () => 
     expect(await adminChildIds()).not.toContain('budgets_management')
   })
 
-  it('admin has no CodeMinions tab, even with the feature flag on', async () => {
-    expect(await adminChildIds()).not.toContain('codeminions_enablement')
+  it('admin sees CodeMinions tab only when the feature flag is on', async () => {
+    expect(await adminChildIds()).not.toContain(SettingsTab.CODEMINIONS)
+
+    flags.codeMinions = true
+    expect(await adminChildIds()).toContain(SettingsTab.CODEMINIONS)
   })
 
   it('shows Cohorts management under administration only when isCohortsEnabled', async () => {
     const { getNavigationTabs } = await import('@/pages/settings/tabs')
-    const adminChildren = (isAdmin: boolean, isAuditor: boolean) =>
-      getNavigationTabs(isAdmin, false, false, false, isAuditor, isAdmin).find(
-        (t) => t.id === 'administration'
-      )?.children ?? []
+    const adminChildren = (user: Partial<User>) =>
+      getNavigationTabs({
+        user: user as User,
+        flags: { cohorts: flags.cohorts },
+      }).find((t) => t.id === SettingsTab.ADMINISTRATION)?.children ?? []
 
-    expect(adminChildren(true, false).map((c) => c.name)).not.toContain('Cohorts management')
+    expect(adminChildren({ isAdmin: true }).map((c) => c.name)).not.toContain('Cohorts management')
 
     flags.cohorts = true
-    const names = adminChildren(true, false).map((c) => c.name)
-    const cohorts = adminChildren(true, false).find((c) => c.name === 'Cohorts management')
+    const names = adminChildren({ isAdmin: true }).map((c) => c.name)
+    const cohorts = adminChildren({ isAdmin: true }).find((c) => c.name === 'Cohorts management')
     expect(cohorts?.id).toBe('cohorts_management')
     expect(cohorts?.url).toBe('/settings/administration/cohorts')
     expect(names).toEqual([...names].sort((a, b) => a.localeCompare(b)))
-    expect(adminChildren(false, true).map((c) => c.name)).not.toContain('Cohorts management')
+    expect(adminChildren({ isAuditor: true }).map((c) => c.name)).not.toContain(
+      'Cohorts management'
+    )
   })
 
   it('shows Cohorts management to platform admins only, not to maintainers', async () => {
     flags.cohorts = true
     const { getNavigationTabs } = await import('@/pages/settings/tabs')
-    const names = (isMaintainer: boolean, isPlatformAdmin: boolean) =>
+    const names = (user: Partial<User>) =>
       (
-        getNavigationTabs(true, false, isMaintainer, false, false, isPlatformAdmin).find(
-          (t) => t.id === 'administration'
-        )?.children ?? []
+        getNavigationTabs({
+          user: user as User,
+          flags: { cohorts: true },
+        }).find((t) => t.id === SettingsTab.ADMINISTRATION)?.children ?? []
       ).map((c) => c.name)
 
-    expect(names(false, true)).toContain('Cohorts management')
-    expect(names(true, false)).not.toContain('Cohorts management')
-    expect(names(true, true)).toContain('Cohorts management')
+    expect(names({ isAdmin: true })).toContain('Cohorts management')
+    expect(names({ isMaintainer: true })).not.toContain('Cohorts management')
+    expect(names({ isAdmin: true, isMaintainer: true })).toContain('Cohorts management')
   })
 })

@@ -105,6 +105,7 @@ export const COHORTS_MANAGEMENT_MEMBERS = 'cohorts-management-members'
 export const COHORTS_MANAGEMENT_MODELS = 'cohorts-management-models'
 
 export const MARKETPLACE_MANAGEMENT_PATH = '/settings/administration/marketplace-management'
+export const CODEMINIONS_ADMIN_PATH = '/settings/administration/codeminions'
 
 export const SETTINGS_AWS_AGENTCORE_RUNTIMES = 'aws-agentcore-runtimes-settings'
 export const SETTINGS_AWS_AGENTCORE_RUNTIMES_LIST = 'aws-agentcore-runtimes-settings-detail'

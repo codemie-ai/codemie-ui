@@ -137,15 +137,22 @@ describe('router', () => {
     })
   }, 120000)
 
-  it('no longer serves a CodeMinions enablement admin route: the switch lives in the project modal', async () => {
+  it('registers CODEMINIONS_ADMIN_PATH without FeatureGuard', async () => {
     const routes = await importRoutes()
+    const { CODEMINIONS_ADMIN_PATH } = await import('@/constants/routes')
+    const { SettingsTab } = await import('@/constants')
+    const { FeatureGuard } = await import('@/components/FeatureGuard')
     type AppRoute = (typeof routes)[number]
     const findPath = (list: AppRoute[], path: string): AppRoute | undefined =>
       list.reduce<AppRoute | undefined>(
         (found, r) => found ?? (r.path === path ? r : findPath(r.children ?? [], path)),
         undefined
       )
-    expect(findPath(routes, '/settings/administration/codeminions')).toBeUndefined()
+    const route = findPath(routes, CODEMINIONS_ADMIN_PATH)
+    expect(route).toBeDefined()
+    expect(route?.id).toBe(SettingsTab.CODEMINIONS)
+    expect(route?.Component).toBeDefined()
+    expect((route?.element as { type?: unknown } | undefined)?.type).not.toBe(FeatureGuard)
   }, 300000)
 
   describe('once the customer config is fetched', () => {

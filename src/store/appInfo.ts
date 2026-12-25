@@ -86,7 +86,7 @@ export interface AppInfoStoreType {
   fetchPasswordMinLength: () => Promise<PasswordMinLengthState>
   resetPasswordMinLength: () => void
   fetchCustomerConfig: () => Promise<ConfigItem[]>
-  refetchCustomerConfig: () => Promise<ConfigItem[]>
+  refreshCustomerConfig: () => Promise<ConfigItem[]>
   getIdpProvider: () => string
   getMcpAuthOrigin: () => string | null
   getMcpAuthTimeoutSeconds: () => string | null
@@ -230,6 +230,7 @@ export const mapLlmRouter = (router: any): LLMRouterOption => ({
 })
 
 let sttModelsRequest: Promise<ModelOption[]> | null = null
+let refreshCustomerConfigInFlight: Promise<ConfigItem[]> | null = null
 
 const fetchAudioModels = async (): Promise<ModelOption[]> => {
   try {
@@ -346,10 +347,32 @@ export const appInfoStore = proxy<AppInfoStoreType>({
     )
   },
 
-  // Config is fetched once per tab, so a saved change needs an explicit refetch to become visible
-  async refetchCustomerConfig() {
-    this.isConfigFetched = false
-    return this.fetchCustomerConfig()
+  // Refreshes configs in place without flipping `isConfigFetched` to false, so mounted views
+  // do not flash loading/unmounted states while the updated config is in flight.
+  async refreshCustomerConfig() {
+    if (refreshCustomerConfigInFlight) {
+      return refreshCustomerConfigInFlight
+    }
+
+    refreshCustomerConfigInFlight = (async () => {
+      try {
+        const response = await api.get('v1/config')
+        const nextConfigs = (await response.json()) as ConfigItem[]
+        if (!Array.isArray(nextConfigs)) {
+          throw new TypeError('Invalid config payload')
+        }
+        this.configs = nextConfigs
+        this.isConfigFetched = true
+        return this.configs
+      } catch (error) {
+        console.error('Error refreshing config:', error)
+        return this.configs
+      } finally {
+        refreshCustomerConfigInFlight = null
+      }
+    })()
+
+    return refreshCustomerConfigInFlight
   },
 
   async fetchCustomerConfig() {

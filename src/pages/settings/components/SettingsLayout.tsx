@@ -17,6 +17,7 @@ import { FC, ReactNode, useEffect } from 'react'
 import { useSnapshot } from 'valtio'
 
 import { Layout } from '@/components/Layouts/Layout'
+import { FEATURE_FLAGS } from '@/constants/featureFlags'
 import { appInfoStore } from '@/store/appInfo'
 import { userStore } from '@/store/user'
 import { isConfigItemEnabled } from '@/utils/settings'
@@ -28,9 +29,16 @@ interface Props {
   content?: ReactNode
   onBack?: () => void
   rightContent?: ReactNode
+  allowUnmatchedRoute?: boolean
 }
 
-const SettingsLayout: FC<Props> = ({ contentTitle, content, onBack, rightContent }: Props) => {
+const SettingsLayout: FC<Props> = ({
+  contentTitle,
+  content,
+  onBack,
+  rightContent,
+  allowUnmatchedRoute,
+}: Props) => {
   const { user } = useSnapshot(userStore) as typeof userStore
   const { configs } = useSnapshot(appInfoStore) as typeof appInfoStore
 
@@ -38,22 +46,31 @@ const SettingsLayout: FC<Props> = ({ contentTitle, content, onBack, rightContent
     appInfoStore.fetchCustomerConfig()
   }, [])
 
+  const isFlagEnabled = (flag: string) =>
+    configs.find((c) => c.id === flag)?.settings?.enabled ?? false
+
   return (
     <Layout
-      tabs={getNavigationTabs(
-        user?.isAdmin || user?.isMaintainer || false,
-        isConfigItemEnabled(configs, 'vendorIntegrationAWS'),
-        user?.isMaintainer ?? false,
-        (user?.applicationsAdmin?.length ?? 0) > 0,
-        user?.isAuditor ?? false,
-        user?.isAdmin ?? false
-      )}
+      tabs={getNavigationTabs({
+        user,
+        awsSupported: isConfigItemEnabled(configs, 'vendorIntegrationAWS'),
+        flags: {
+          mcp: isFlagEnabled(FEATURE_FLAGS.MCP_CONNECT),
+          costCenters: isFlagEnabled(FEATURE_FLAGS.COST_CENTERS),
+          cohorts: isFlagEnabled(FEATURE_FLAGS.COHORTS),
+          budgetManagement: isFlagEnabled(FEATURE_FLAGS.BUDGET_MANAGEMENT),
+          marketplaceManagement: isFlagEnabled(FEATURE_FLAGS.MARKETPLACE_MANAGEMENT),
+          codeMinions: isFlagEnabled(FEATURE_FLAGS.CODEMINIONS),
+          enterprise: isFlagEnabled(FEATURE_FLAGS.ENTERPRISE_EDITION),
+        },
+      })}
       content={content}
       title="Settings"
       subTitle="Manage settings and preferences for your workspace"
       contentTitle={contentTitle}
       onBack={onBack}
       rightContent={rightContent}
+      allowUnmatchedRoute={allowUnmatchedRoute}
     />
   )
 }

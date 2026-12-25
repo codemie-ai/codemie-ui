@@ -1,0 +1,70 @@
+{
+  "schema": 1,
+  "branch": "EPMCDME-19290-CodeMinions-Basic-Admin",
+  "head": "f21d224cbe4da58ed857d343f6247538c8bad09a",
+  "runner": "npm",
+  "started_at": "2026-12-23T18:17:15Z",
+  "completed_at": "2026-12-23T18:18:10Z",
+  "status": "PASSED",
+  "drift_detected": false,
+  "gates": [
+    {
+      "id": "lint",
+      "source": "guide",
+      "status": "PASS",
+      "duration_ms": 975,
+      "command": "npm run lint",
+      "exit_code": 0
+    },
+    {
+      "id": "build",
+      "source": "guide",
+      "status": "PASS",
+      "duration_ms": 12200,
+      "command": "npm run build",
+      "exit_code": 0
+    },
+    {
+      "id": "typecheck",
+      "source": "guide",
+      "status": "PASS",
+      "duration_ms": 2500,
+      "command": "npm run typecheck",
+      "exit_code": 0
+    },
+    {
+      "id": "license-headers",
+      "source": "guide",
+      "status": "PASS",
+      "duration_ms": 4000,
+      "command": "npm run license-headers:check",
+      "exit_code": 0
+    },
+    {
+      "id": "license-check",
+      "source": "guide",
+      "status": "PASS",
+      "duration_ms": 3000,
+      "command": "npm run license-check",
+      "exit_code": 0
+    },
+    {
+      "id": "secrets",
+      "source": "hook",
+      "status": "PASS",
+      "duration_ms": 7140,
+      "command": "npm run secrets:check",
+      "exit_code": 0
+    },
+    {
+      "id": "unit",
+      "source": "guide",
+      "status": "SKIPPED",
+      "duration_ms": 0,
+      "command": "npm run test",
+      "exit_code": 0,
+      "notes": "skipped per user policy: tests run on CI"
+    }
+  ],
+  "failures": {}
+}

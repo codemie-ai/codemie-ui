@@ -29,6 +29,11 @@ export interface UseTableSelectionReturn<TItem> {
   clearSelection: () => void
 }
 
+/**
+ * @deprecated Prefer `useScopedTableSelection` from `@/hooks/useScopedTableSelection` for new
+ * admin tables. `useScopedTableSelection` supports explicit vs. all-matching selection scopes,
+ * exclusion lists, and filter-change resets without fetching every row into memory.
+ */
 export function useTableSelection<TItem>({
   totalCount,
   currentItems,
