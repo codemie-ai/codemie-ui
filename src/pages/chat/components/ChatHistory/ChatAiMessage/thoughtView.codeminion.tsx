@@ -20,8 +20,45 @@ import { ThoughtView } from '@/components/Thought/Thought'
 import { ThoughtIcon, ThoughtStatus } from '@/components/Thought/ThoughtHeader'
 import { Thought, ThoughtAuthorType } from '@/types/entity/conversation'
 import { displayUrl, formatApprovalScope, gatewayRecordRequest } from '@/utils/codeminionCards'
-import { AGENT_TEXT_ID, NESTED_TEXT_ID, SETUP_ID, splitGatewayMark } from '@/utils/codeminionSteps'
+import {
+  AGENT_TEXT_ID,
+  backgroundTaskMeta,
+  isBackgroundDelivery,
+  isBackgroundRunning,
+  isBackgroundStep,
+  NESTED_TEXT_ID,
+  SETUP_ID,
+  splitGatewayMark,
+} from '@/utils/codeminionSteps'
 import { groupGatewayChildren } from '@/utils/gatewayGrouping'
+
+/** Context from the parent message passed to a step view. */
+export interface StepViewContext {
+  inProgress: boolean
+  isOnWaitingPath: boolean
+}
+
+/** Neutral non-Success badge for non-empty background delivery wrapper thoughts. */
+const BACKGROUND_DELIVERY_STATUS: ThoughtStatus = {
+  status: StatusEnum.NotStarted,
+  label: 'Update',
+}
+
+/** Resolves the terminal badge status and label for a finished background step. */
+const resolveBackgroundStatus = (thought: Thought): ThoughtStatus | undefined => {
+  const meta = backgroundTaskMeta(thought)
+  if (!meta || isBackgroundRunning(thought)) return undefined
+  if (meta.state === 'failed' || thought.error) {
+    return { status: StatusEnum.Error, label: 'Failed' }
+  }
+  if (meta.state === 'stopped' || thought.aborted) {
+    return { status: StatusEnum.Warning, label: 'Stopped' }
+  }
+  if (meta.state === 'completed') {
+    return { status: StatusEnum.Success, label: 'Success' }
+  }
+  return { status: StatusEnum.NotStarted, label: 'Ended' }
+}
 
 /** How a CodeMinion's steps read in its chat: the `codeminion` step view of createThoughtView */
 
@@ -132,6 +169,11 @@ const isSubagent = (thought: Thought): boolean =>
   )
 
 const codeMinionIcon = (thought: Thought): ThoughtIcon => {
+  const bgMeta = backgroundTaskMeta(thought)
+  if (bgMeta) {
+    return bgMeta.kind === 'subagent' || isSubagent(thought) ? 'subagent' : 'tool'
+  }
+  if (isBackgroundDelivery(thought)) return 'tool'
   if (thought.source === 'gateway') return 'gateway'
   const setupPart = SETUP_PART_ICONS.find(([id]) => id.test(thought.id))
   if (setupPart) return setupPart[1]
@@ -173,9 +215,12 @@ const approvalRequest = (thought: Thought, rawScope: unknown): unknown => {
 const metadataText = (value: unknown): string | undefined =>
   typeof value === 'string' ? value : undefined
 
-// A CodeMinion gateway thought is verified; its approval shows the scope in place of the raw input
+// A CodeMinion gateway thought is verified; its approval shows the scope in place of the raw input.
+// Background steps and deliveries are never styled as gateway-verified shield cards.
 const applyGatewayView = (view: ThoughtView, thought: Thought): void => {
-  if (thought.source !== 'gateway') return
+  if (thought.source !== 'gateway' || isBackgroundStep(thought) || isBackgroundDelivery(thought)) {
+    return
+  }
   view.verified = true
   // The outcome shows once, in the status: the title loses its ✓/✗
   const split = thought.author_name ? splitGatewayMark(thought.author_name) : null
@@ -202,9 +247,35 @@ const applyGatewayView = (view: ThoughtView, thought: Thought): void => {
   )
 }
 
+const applyBackgroundView = (
+  view: ThoughtView,
+  thought: Thought,
+  context?: StepViewContext
+): boolean => {
+  if (isBackgroundDelivery(thought)) {
+    if (!thought.message?.trim()) {
+      view.hidden = true
+      return true
+    }
+    view.status = BACKGROUND_DELIVERY_STATUS
+    return false
+  }
+  if (!isBackgroundStep(thought)) return false
+  if (context && !context.inProgress && !context.isOnWaitingPath && isBackgroundRunning(thought)) {
+    view.pinExpanded = false
+  }
+  const outcome = resolveBackgroundStatus(thought)
+  if (outcome) view.status = outcome
+  return false
+}
+
 // What a CodeMinion step shows: text in its place, or a call (its icon, arguments, a setup log's
-// fold) and, for the gateway, its verified record or card
-export const applyCodeMinionView = (view: ThoughtView, thought: Thought): void => {
+// fold), background task outcome/delivery handling, and for the gateway, its verified record or card
+export const applyCodeMinionView = (
+  view: ThoughtView,
+  thought: Thought,
+  context?: StepViewContext
+): void => {
   // The agent's text between its steps, a subagent's own text included, reads as text in its place
   if (
     thought.author_type === ThoughtAuthorType.Text ||
@@ -214,6 +285,7 @@ export const applyCodeMinionView = (view: ThoughtView, thought: Thought): void =
     view.asText = true
     return
   }
+  if (applyBackgroundView(view, thought, context)) return
   view.icon = codeMinionIcon(thought)
   applyCallView(view, thought)
   if (SETUP_ID.test(thought.id)) {

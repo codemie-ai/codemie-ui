@@ -269,6 +269,30 @@ describe('ChatPrompt in a CodeMinion chat', () => {
 
     expect(screen.getByTestId('editor')).toBeEnabled()
   })
+
+  it('calls stopChatGeneration with turn scope when clicking Stop generation in a CodeMinion chat', () => {
+    mockChatsStore.currentChat = {
+      ...chat('codeminion'),
+      history: [[{ role: 'Assistant', inProgress: true }]],
+    }
+
+    render(<ChatPrompt />)
+    fireEvent.click(screen.getByRole('button', { name: 'Stop generation' }))
+
+    expect(mockChatGenerationStore.stopChatGeneration).toHaveBeenCalledWith('chat-1', 'turn')
+  })
+
+  it('calls stopChatGeneration without scope in a non-CodeMinion chat', () => {
+    mockChatsStore.currentChat = {
+      ...chat('codemie'),
+      history: [[{ role: 'Assistant', inProgress: true }]],
+    }
+
+    render(<ChatPrompt />)
+    fireEvent.click(screen.getByRole('button', { name: 'Stop generation' }))
+
+    expect(mockChatGenerationStore.stopChatGeneration).toHaveBeenCalledWith('chat-1')
+  })
 })
 
 describe('ChatPrompt while a turn runs elsewhere', () => {

@@ -16,6 +16,46 @@
 import type { ToolCallAction } from '@/types/chatGeneration'
 import type { ChatMessage, Thought } from '@/types/entity/conversation'
 
+/** Walks a thought tree depth-first, passing each thought and its ancestor chain. */
+export function walkThoughts(
+  thoughts: readonly Thought[] | undefined,
+  visitor: (thought: Thought, ancestors: readonly Thought[]) => void,
+  ancestors: readonly Thought[] = []
+): void {
+  if (!thoughts?.length) return
+  for (const thought of thoughts) {
+    visitor(thought, ancestors)
+    if (thought.children?.length) {
+      walkThoughts(thought.children, visitor, [...ancestors, thought])
+    }
+  }
+}
+
+/** Collects every thought in the tree matching `predicate`, depth-first. */
+export function collectThoughts(
+  thoughts: readonly Thought[] | undefined,
+  predicate: (thought: Thought) => boolean
+): Thought[] {
+  const out: Thought[] = []
+  walkThoughts(thoughts, (thought) => {
+    if (predicate(thought)) out.push(thought)
+  })
+  return out
+}
+
+/** Collects the ids of all ancestors of every thought matching `predicate`. */
+export function collectAncestorIds(
+  thoughts: readonly Thought[] | undefined,
+  predicate: (thought: Thought) => boolean
+): Set<string> {
+  const out = new Set<string>()
+  walkThoughts(thoughts, (thought, ancestors) => {
+    if (!predicate(thought)) return
+    for (const ancestor of ancestors) out.add(ancestor.id)
+  })
+  return out
+}
+
 export function findPath(thoughts: Thought[] | undefined, id: string | undefined): Thought[] {
   if (!thoughts || !id) return []
   for (const thought of thoughts) {
@@ -34,9 +74,8 @@ export function findThought(thoughts: Thought[] | undefined, id: string): Though
 // The waiting steps of a pause (spec rule 1): every interrupted step at any depth, depth-first.
 // The single source for the buttons, the scroll order, the batch body and the on-send update.
 export function collectWaitingSteps(thoughts?: Thought[], out: Thought[] = []): Thought[] {
-  thoughts?.forEach((thought) => {
+  walkThoughts(thoughts, (thought) => {
     if (thought.interrupted === true) out.push(thought)
-    collectWaitingSteps(thought.children, out)
   })
   return out
 }

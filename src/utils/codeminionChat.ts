@@ -16,6 +16,7 @@
 import { findCreatedSurfaceIds } from '@/a2ui/envelopes'
 import type { A2uiEnvelope } from '@/a2ui/types'
 import { StatusEnum, type StatusType } from '@/components/StatusBadge/StatusBadge'
+import { MONTHLY_QUOTA_COPY } from '@/constants'
 import { messageFeatures } from '@/pages/chat/hooks/useAssistantFeatures'
 import type { ConversationState } from '@/types/entity/conversationStream'
 import { findQuestionHeaders } from '@/utils/codeminionCards'
@@ -64,10 +65,13 @@ export const stateInfo = (
 /** The CodeMinion source's own detail; read only for CodeMinion text */
 export interface CodeMinionDetail {
   session_id?: string
+  generation?: number
   phase?: string
   failure?: { reason?: string; message?: string } | null
   continue_until?: string | null
   stop_reason?: string | null
+  limit_scope?: 'project' | 'member' | null
+  active_background_tasks?: number
   /** Sent only with `stop_reason: 'limit'`: true when an unapplied answer is stored for the session */
   answer_saved?: boolean
   recovery?: { snapshot_time?: string | null; recovered_at?: string | null } | null
@@ -85,10 +89,25 @@ export const STOP_REASON_TEXT: Record<string, string> = {
   limit: 'The session stopped because a compute limit was reached.',
 }
 
+export const limitStopMessage = (detail?: Pick<CodeMinionDetail, 'limit_scope'> | null): string => {
+  const scope = detail?.limit_scope
+  if (scope === 'project' || scope === 'member') return MONTHLY_QUOTA_COPY[scope]
+  return STOP_REASON_TEXT.limit
+}
+
 export const codeminionDetail = (state: ConversationState | null | undefined): CodeMinionDetail => {
   const detail = state?.sources?.codeminion?.detail
   return detail && typeof detail === 'object' ? (detail as CodeMinionDetail) : {}
 }
+
+const isLiveState = (state: ConversationState | null | undefined): boolean =>
+  state?.reply === 'running' || state?.reply === 'waiting'
+
+/** True when the session is stopped (`continue`, `closed`, or `stop_reason: 'limit'`) */
+export const isSessionStopped = (state: ConversationState | null | undefined): boolean =>
+  state?.input === 'closed' ||
+  state?.input === 'continue' ||
+  codeminionDetail(state).stop_reason === 'limit'
 
 export type CodeMinionLifecycleKind = 'sleeping' | 'waking' | 'recovering' | 'recovered'
 export interface CodeMinionLifecycle {
@@ -110,6 +129,10 @@ export const codeminionLifecycle = (
   }
   return null
 }
+
+/** True when the CodeMinion session is asleep, not live, and not stopped */
+export const isSessionSleeping = (state: ConversationState | null | undefined): boolean =>
+  codeminionLifecycle(state)?.kind === 'sleeping' && !isLiveState(state) && !isSessionStopped(state)
 
 /** A CodeMinion question is open: the chat's latest entry waits on the user's answer */
 export const isQuestionOpen = (state: ConversationState | null | undefined): boolean =>

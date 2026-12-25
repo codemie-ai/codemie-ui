@@ -1,0 +1,765 @@
+{
+  "schema": "sdlc-factory/code-review-final@1",
+  "passed": true,
+  "decision": "request-changes",
+  "gate_decision": {
+    "gate": "code-review.check",
+    "decision": "approve",
+    "source": "hitl",
+    "rationale": "HITL override: CR-001 disposed as wont-fix (keep Orca-assigned multi-repo branch name); all 18 other findings (17 code fixes + CR-016) verified resolved; fixup_critical_hits: none"
+  },
+  "gates": [
+    {
+      "gate": "code-review.final",
+      "decision": "request-changes",
+      "source": "deterministic",
+      "rationale": "Full profile code review returned request-changes with 19 blocking findings (7 critical, 12 major); entering fix-and-check round"
+    },
+    {
+      "gate": "code-review.check",
+      "decision": "request-changes",
+      "source": "deterministic",
+      "rationale": "Targeted check verified 18/19 blocking findings resolved (all 17 code fixes + CR-016); only CR-001 (Orca-assigned branch name vs git-workflow R1) remains unresolved; fixup_critical_hits: none"
+    },
+    {
+      "gate": "code-review.check",
+      "decision": "approve",
+      "source": "hitl",
+      "rationale": "HITL override: CR-001 disposed as wont-fix (keep Orca-assigned multi-repo branch name); all 18 other findings (17 code fixes + CR-016) verified resolved; fixup_critical_hits: none"
+    }
+  ],
+  "reviewed_head": "0b34a1fe43edd2af73eb961d5e85c73cb250314c",
+  "rounds": [
+    "final",
+    "check"
+  ],
+  "rationale": "Verified all 19 fix-set blocking findings at HEAD bc37acb8: 18 resolved (all 17 code fixes confirmed in current source and CR-016 resolved by mapped decision record) and 1 unresolved (CR-001). CR-001 (kind: evidence, triage: patch) remains in fix_set_ids with only a decision waiver keeping the branch name unchanged and no artifacts or commands; either rename the branch with command evidence or record a formal waiver outside fix_set_ids via sdlc-review-record.",
+  "confidence": "low",
+  "check_confidence": "medium",
+  "risk_flags": [
+    "security",
+    "breaking-change",
+    "public-api"
+  ],
+  "open": 0,
+  "closed": {
+    "fixed": 17,
+    "moot": 0,
+    "decided": 1,
+    "wont_fix": 1
+  },
+  "findings": [
+    {
+      "id": "CR-001",
+      "kind": "evidence",
+      "severity": "major",
+      "triage": "patch",
+      "file": "branch EPMCDME-19280-CodeMinions-Background-jobs-and-monitors",
+      "title": "Branch name violates git-workflow R1 convention",
+      "problem": ".ai-run/guides/standards/git-workflow.md Branch Naming Convention R1 requires EPMCDME-<n>_<short-description> (an underscore after the ticket key and a short lowercase kebab-case description), whereas the current branch EPMCDME-19280-CodeMinions-Background-jobs-and-monitors uses a hyphen and mixed case.",
+      "impact": "Violates a documented blocking repository workflow standard (commit-format partial conformance) and may be rejected by branch-naming gates or MR checks.",
+      "recommendation": "Rename the branch to EPMCDME-19280_codeminions-background-jobs-and-monitors (or EPMCDME-19280_background-jobs-and-monitors) before opening the MR.",
+      "status": "wont-fix",
+      "check_notes": "CR-001 is kind: evidence (triage: patch) and remains in fix_set_ids, but fix_evidence supplies only a decision waiver keeping the branch unchanged with no artifacts or commands; rename the branch with command evidence or waive CR-001 out of fix_set_ids via sdlc-review-record.",
+      "fix": {
+        "change": "Waived branch rename per PO/story-dispatch decision; kept assigned Orca multi-repo branch unchanged and recorded rationale in fix_evidence",
+        "test": "n/a"
+      },
+      "decision": {
+        "outcome": "Waived outside review-fix: keep branch EPMCDME-19280-CodeMinions-Background-jobs-and-monitors unchanged",
+        "rationale": "Branch was pre-created and explicitly assigned by the Orca multi-repo story dispatch across codeminions-runtime, codemie, and codemie-ui, and is bound in state.local.json for sdlc-state's branch guard."
+      },
+      "disposition": {
+        "rationale": "Keep the Orca-assigned multi-repo branch name EPMCDME-19280-CodeMinions-Background-jobs-and-monitors across all three repos; do not rename locally (approved by coordinator HITL override).",
+        "source": "hitl",
+        "action": "wont-fix"
+      }
+    },
+    {
+      "id": "CR-002",
+      "kind": "code",
+      "severity": "major",
+      "triage": "patch",
+      "file": "src/pages/chat/components/ChatHistory/ChatAiMessage/thoughtView.tsx",
+      "line": 227,
+      "title": "in_progress clears local Allow/Deny choice status",
+      "problem": "In createThoughtView, `if (thought.in_progress) { view.status = undefined }` runs before `else if (canShowDecision && choice) { view.status = CHOSEN_THOUGHT_STATUS[choice] }`. Because collectWaitingSteps and normaliseThought allow interrupted steps with `in_progress: true`, choosing Allow or Deny clears `view.status` instead of showing the chosen status.",
+      "impact": "When a waiting/interrupted step carries `in_progress: true`, clicking Allow or Deny leaves the badge showing In Progress instead of Allowed/Denied until the batch completes (reachability at live stream producers partially unconfirmed within budget, but hydrate/normaliseThought permits the state).",
+      "recommendation": "Evaluate if (canShowDecision && choice) before if (thought.in_progress) so selecting Allow or Deny on an interrupted step with in_progress: true displays CHOSEN_THOUGHT_STATUS[choice].",
+      "status": "resolved",
+      "check_notes": "src/pages/chat/components/ChatHistory/ChatAiMessage/thoughtView.tsx:225-229 evaluates (canShowDecision && choice) before thought.in_progress so Allow/Deny choices render CHOSEN_THOUGHT_STATUS.",
+      "fix": {
+        "change": "Evaluated canShowDecision && choice before thought.in_progress in createThoughtView",
+        "test": "src/pages/chat/components/ChatHistory/ChatAiMessage/__tests__/thoughtView.codeminion.test.tsx"
+      }
+    },
+    {
+      "id": "CR-003",
+      "kind": "code",
+      "severity": "major",
+      "triage": "patch",
+      "file": "src/pages/chat/components/ChatHistory/ChatAiMessage/thoughtView.tsx",
+      "line": 233,
+      "title": "aborted/error branch clears gateway Denied badge",
+      "problem": "In createThoughtView, `else if (thought.error || thought.aborted) { view.status = undefined }` runs ahead of `else if (deniedStatus) { view.status = deniedStatus }`. Gateway denied/expired frames set `aborted: true` (confirmed at src/store/chatGeneration.ts:635), so `view.status` is cleared before `DENIED_GATEWAY_STATUS` applies.",
+      "impact": "Gateway-denied thoughts carrying `aborted: true` render a Warning/Aborted badge from ThoughtHeader instead of the Error/Denied badge.",
+      "recommendation": "Move else if (deniedStatus) { view.status = deniedStatus } ahead of else if (thought.error || thought.aborted) { view.status = undefined } so gateway-denied thoughts carrying aborted: true keep DENIED_GATEWAY_STATUS.",
+      "status": "resolved",
+      "check_notes": "src/pages/chat/components/ChatHistory/ChatAiMessage/thoughtView.tsx:235-239 evaluates deniedStatus before (thought.error || thought.aborted), preserving DENIED_GATEWAY_STATUS on aborted gateway-denied thoughts.",
+      "fix": {
+        "change": "Evaluated deniedStatus before thought.error || thought.aborted in createThoughtView",
+        "test": "src/pages/chat/components/ChatHistory/ChatAiMessage/__tests__/thoughtView.codeminion.test.tsx"
+      }
+    },
+    {
+      "id": "CR-004",
+      "kind": "code",
+      "severity": "major",
+      "triage": "patch",
+      "file": "src/store/__tests__/conversationEvents.test.ts",
+      "line": 1271,
+      "title": "session_terminal test omits held-frame purge check",
+      "problem": "Broken verification gap in 'a session_terminal frame with history_ref null latches the chat, purges held frames, and closes background steps': the test calls openSteps() and dispatches one session_terminal frame without queuing any held frame or mocking/resolving api.get, so it never verifies that conversationPlacement.purgeHeld(chat.id) ran.",
+      "impact": "If conversationPlacement.purgeHeld(chat.id) is deleted or broken in applyTurnFrames (src/store/conversationEvents.ts:214-219), in-flight held refreshes can still release post-stop entries while this test continues to pass.",
+      "recommendation": "In 'a session_terminal frame with history_ref null latches the chat, purges held frames, and closes background steps', queue a held frame for an unknown ref with a deferred api.get mock before dispatching session_terminal, then resolve the deferred refresh and assert the held entry is not added to chat.history.",
+      "status": "resolved",
+      "check_notes": "src/store/__tests__/conversationEvents.test.ts:1271-1325 queues a held frame with a deferred api.get mock before session_terminal, resolves the refresh, and asserts chat.history length is unchanged.",
+      "fix": {
+        "change": "Added deferred api.get held-frame purge verification to session_terminal test",
+        "test": "src/store/__tests__/conversationEvents.test.ts"
+      }
+    },
+    {
+      "id": "CR-005",
+      "kind": "code",
+      "severity": "major",
+      "triage": "patch",
+      "file": "src/store/__tests__/conversationEvents.test.ts",
+      "line": 1795,
+      "title": "POST /stop test passes without purgeHeld running",
+      "problem": "Broken verification gap in 'POST /stop collects aliased refs into the stop latch and purges held frames': the test mocks api.get with an unresolved promise and asserts `conversationPlacement.place(CHAT_ID, minionKey('held-before-stop'), vi.fn())` returns `{ status: 'held' }`, which is returned both when appending to an unpurged pending entry and when creating a fresh entry.",
+      "impact": "Removing or breaking conversationPlacement.purgeHeld(chatId) in chatGenerationStore.stopChatGeneration (src/store/chatGeneration.ts:2035) would allow pre-stop held frames to release when their refresh resolves without causing this test to fail.",
+      "recommendation": "Hold the deferred api.get promise in 'POST /stop collects aliased refs into the stop latch and purges held frames', call stopChatGeneration(CHAT_ID), resolve that pre-stop refresh with held-before-stop, and assert chat.history did not grow (or assert api.get is called a second time on re-place).",
+      "status": "resolved",
+      "check_notes": "src/store/__tests__/conversationEvents.test.ts:1853-1895 holds a deferred api.get refresh before stopChatGeneration, resolves it with the pre-stop held entry, and asserts chat.history did not grow.",
+      "fix": {
+        "change": "Added deferred api.get held-frame purge verification to POST /stop test",
+        "test": "src/store/__tests__/conversationEvents.test.ts"
+      }
+    },
+    {
+      "id": "CR-006",
+      "kind": "code",
+      "severity": "major",
+      "triage": "patch",
+      "file": "src/store/__tests__/conversationState.test.ts",
+      "line": 160,
+      "title": "Existing conversationState tests fail new contract",
+      "problem": "Broken verification gap: src/store/__tests__/conversationState.test.ts (untouched in this diff) still asserts the removed isEnded/isAtRest contract for applyConversationState (src/store/conversationEvents.ts:69-78). Lines 160-167 dispatch `minion('sleeping')` (which sets `input: 'continue'`, matching isSessionStopped instead of isSessionSleeping) and expect `closeProcessSteps(CHAT_ID, 'idle')`; lines 169-188 dispatch an open question (`reply: 'waiting', input: 'answer'`) and expect `closeProcessSteps(CHAT_ID, 'idle')`, whereas the new contract intentionally leaves steps open.",
+      "impact": "The existing unit test suite fails against this branch and fails to verify the new sleeping vs stopped vs open-question semantics in applyConversationState.",
+      "recommendation": "Update src/store/__tests__/conversationState.test.ts:160-188 so sleeping uses input: 'message' when expecting closeProcessSteps(CHAT_ID, 'idle'), add a test verifying sleeping with input: 'continue' calls closeProcessSteps(CHAT_ID), and update the open-question test (input: 'answer') to expect closeProcessSteps not to be called.",
+      "status": "resolved",
+      "check_notes": "src/store/__tests__/conversationState.test.ts:159-216 updated sleeping with input: 'message' to expect 'idle', added sleeping with input: 'continue' expecting stopped close, and updated open-question (input: 'answer') to expect no closeProcessSteps call.",
+      "fix": {
+        "change": "Updated conversationState.test.ts sleeping/stopped/open-question expectations to match new contract",
+        "test": "src/store/__tests__/conversationState.test.ts"
+      }
+    },
+    {
+      "id": "CR-007",
+      "kind": "code",
+      "severity": "major",
+      "triage": "patch",
+      "file": "src/store/chatGeneration.ts",
+      "line": 1521,
+      "title": "Retry/edit sends FE array index as historyIndex",
+      "problem": "In createChatGeneration, `historyIndex` is an FE array index (passed to transformChatHistoryFEtoBE slice and _addMessageToHistory), while `nextHistoryIndex` now derives from backend `group[0]?.historyIndex`. However, `resolvedHistoryIndex = Number.isInteger(historyIndex) ? (historyIndex as number) : nextHistoryIndex` sends the raw FE array index as backend `data.historyIndex` on retry or edit.",
+      "impact": "When `chat.history` has sparse or non-contiguous backend `historyIndex` values (so `chat.history[i][0].historyIndex !== i`), retrying or editing a turn sends the wrong backend `historyIndex` and can collide with an earlier turn.",
+      "recommendation": "Resolve backend historyIndex from the target FE group when retrying or editing: Number.isInteger(historyIndex) ? (chat.history[historyIndex as number]?.[0]?.historyIndex ?? (historyIndex as number)) : nextHistoryIndex.",
+      "status": "resolved",
+      "check_notes": "src/store/chatGeneration.ts:1522-1525 resolves backend historyIndex via chat.history[historyIndex]?.[0]?.historyIndex ?? historyIndex instead of sending the raw FE array index.",
+      "fix": {
+        "change": "Resolved backend historyIndex from target FE group[0]?.historyIndex on retry/edit in createChatGeneration",
+        "test": "src/store/__tests__/chatGeneration.test.ts"
+      }
+    },
+    {
+      "id": "CR-008",
+      "kind": "code",
+      "severity": "critical",
+      "triage": "patch",
+      "file": "src/store/chatGeneration.ts",
+      "line": 3007,
+      "title": "Send stream clamps resumed turn before live state",
+      "problem": "createChatGeneration calls `noteUserSend(chat.id)` at line 1588 and immediately starts `_sendRequest` at line 1589, but `noteUserSend` (src/store/conversationStopLatch.ts:103-108) leaves `entry.latched = true` until a live SSE `conversation_state` arrives. Send-stream chunks processed by `_applyTrailingThoughts` (line 3007) and `_handleChunk` (line 3035) evaluate `isLatched(chatId, entryRefKey(historyItem.entryKey))`, which returns `true` while `entry.latched` is still set.",
+      "impact": "When resuming a stopped chat, every thought and newly spawned background task arriving on the new turn's HTTP send stream before the SSE live `conversation_state` is clamped to `in_progress: false` and terminal `state: 'stopped'`, breaking the resumed turn and AC3/AC8.",
+      "recommendation": "Track or exempt the newly sent post-stop turn from the chat-wide latch while awaitingResume is true (for example, check only pre-stop refs or !isAwaitingResume(chatId) for the active send stream in _handleChunk and _applyTrailingThoughts) so new-turn frames are not clamped to stopped before the SSE live conversation_state arrives.",
+      "status": "resolved",
+      "check_notes": "src/store/conversationStopLatch.ts:111-116 adds isSendStreamLatched (exempting non-pre-stop entries while awaitingResume is true), and src/store/chatGeneration.ts:3008,3038 use it in _applyTrailingThoughts and _handleChunk.",
+      "fix": {
+        "change": "Added isSendStreamLatched in conversationStopLatch and used it in _handleChunk/_applyTrailingThoughts to exempt resumed turn while awaitingResume",
+        "test": "src/store/__tests__/chatGeneration.applyFrames.node.test.ts"
+      }
+    },
+    {
+      "id": "CR-009",
+      "kind": "code",
+      "severity": "critical",
+      "triage": "patch",
+      "file": "src/store/chats.ts",
+      "line": 722,
+      "title": "getChat stores bare entryKey.ref instead of kind:ref",
+      "problem": "chatsStore.getChat builds `loadedEntryKeys` from bare `msg.entryKey?.ref` values (e.g. `'ref-1'`) and passes them to `syncStopLatchFromState`, whereas every `isLatched` lookup (`conversationEvents.ts:53,176,226,229,245`, `chatGeneration.ts:401,3007,3035`, `conversationPlacement.ts:70,323`) queries `${kind}:${ref}` (e.g. `'codeminion:ref-1'`). Broken verification gap: `src/store/__tests__/chats.test.ts:758` asserts the bare ref `'ref-1'`, hiding the mismatch.",
+      "impact": "After reloading a stopped chat and later resuming (clearing the chat-wide latch), `isLatched(chatId, `${kind}:${ref}`)` misses every pre-stop entry hydrated by `getChat`, allowing late pre-stop frames to reopen stopped background steps (violating AC7, AC8, and spec §4).",
+      "recommendation": "Pass conversationPlacement.collectRefsAndAliases(chat) (which formats ${kind}:${ref} keys and includes aliases) to syncStopLatchFromState in chatsStore.getChat, and update src/store/__tests__/chats.test.ts:758 to assert isLatched('chat-bg', 'assistant:ref-1') (or matching kind:ref).",
+      "status": "resolved",
+      "check_notes": "src/store/chats.ts:722-726 passes conversationPlacement.collectRefsAndAliases(chat) (kind:ref keys and aliases) to syncStopLatchFromState, and src/store/__tests__/chats.test.ts:758-782 asserts 'assistant:ref-1' stays latched after resume.",
+      "fix": {
+        "change": "Passed conversationPlacement.collectRefsAndAliases(chat) into syncStopLatchFromState in chatsStore.getChat",
+        "test": "src/store/__tests__/chats.test.ts"
+      }
+    },
+    {
+      "id": "CR-010",
+      "kind": "code",
+      "severity": "major",
+      "triage": "patch",
+      "file": "src/store/chats.ts",
+      "line": 726,
+      "title": "getChat skips conversationStateStore fallback on latch",
+      "problem": "In chatsStore.getChat, line 710 computes `sessionStopped` from `liveState ?? conversationStateStore.get(id)`, but line 726 passes bare `liveState` to `syncStopLatchFromState(id, liveState, loadedEntryKeys)`. When `raw.live.state` is omitted while `conversationStateStore` already holds a stopped state, `syncStopLatchFromState` returns immediately at `if (!state) return`.",
+      "impact": "History hydrates with stopped steps, but the stop latch remains disarmed (and missing the newly hydrated pre-stop refs) until a later state read succeeds, leaving a window where late frames can reopen stopped steps (AC8, spec §4).",
+      "recommendation": "Pass liveState ?? conversationStateStore.get(id) to syncStopLatchFromState in chatsStore.getChat so an already-known stopped state arms the stop latch and records loaded pre-stop refs even when raw.live.state is absent.",
+      "status": "resolved",
+      "check_notes": "src/store/chats.ts:724 passes liveState ?? conversationStateStore.get(id) to syncStopLatchFromState, covered by src/store/__tests__/chats.test.ts:784-797.",
+      "fix": {
+        "change": "Passed liveState ?? conversationStateStore.get(id) into syncStopLatchFromState in chatsStore.getChat",
+        "test": "src/store/__tests__/chats.test.ts"
+      }
+    },
+    {
+      "id": "CR-011",
+      "kind": "code",
+      "severity": "critical",
+      "triage": "patch",
+      "file": "src/store/chats.ts",
+      "line": 818,
+      "title": "pollIncompleteChat omits sessionStopped option",
+      "problem": "Missing adoption gap: pollIncompleteChat calls `transformChatBEtoFE(body)` without `{ sessionStopped }`, unlike getChat, readUnshownChat, getSharedChat, and conversationPlacement.fetchFresh; `src/store/__tests__/chats.pollIncompleteChat.test.ts` has no test covering `sessionStopped` or `background_task`.",
+      "impact": "When fallback polling runs on a stopped CodeMinion session, normaliseThought keeps running `background_task` steps `in_progress: true` and `syncPolledChatHistory` writes active background indicators back into chat history (violating AC7 and spec §1).",
+      "recommendation": "Derive sessionStopped = isSessionStopped(body.live?.state ?? conversationStateStore.get(id)) in pollIncompleteChat, pass { sessionStopped } to transformChatBEtoFE(body, { sessionStopped }), and add a regression test in src/store/__tests__/chats.pollIncompleteChat.test.ts.",
+      "status": "resolved",
+      "check_notes": "src/store/chats.ts:815-816 derives sessionStopped from body.live?.state ?? conversationStateStore.get(id) and passes { sessionStopped } to transformChatBEtoFE, with a regression test at src/store/__tests__/chats.pollIncompleteChat.test.ts:1615-1671.",
+      "fix": {
+        "change": "Derived sessionStopped from body.live?.state ?? conversationStateStore.get(id) and passed it to transformChatBEtoFE in pollIncompleteChat",
+        "test": "src/store/__tests__/chats.pollIncompleteChat.test.ts"
+      }
+    },
+    {
+      "id": "CR-012",
+      "kind": "code",
+      "severity": "critical",
+      "triage": "patch",
+      "file": "src/store/conversationEvents.ts",
+      "line": 214,
+      "title": "session_terminal latches chat without gateway origin check",
+      "problem": "applyTurnFrames checks `if (item.chat.some(isSessionTerminalFrame))` and immediately calls `engageStopLatch`, `conversationPlacement.purgeHeld`, and `closeProcessSteps` without checking `item.origin === 'gateway'`.",
+      "impact": "Breaks the agent-versus-gateway trust boundary: an untrusted `agent` turn_frames payload containing `metadata: { session_terminal: true }` can stop-latch the user's chat, purge pending follow-up frames, and forcibly close all running background tasks.",
+      "recommendation": "Gate session_terminal handling on gateway provenance: if (item.origin === 'gateway' && item.chat.some(isSessionTerminalFrame)) { ... }, and add a unit test verifying an agent-origin session_terminal frame does not latch or stop background tasks.",
+      "status": "resolved",
+      "check_notes": "src/store/conversationEvents.ts:214 gates session_terminal handling on item.origin === 'gateway', with a unit test at src/store/__tests__/conversationEvents.test.ts:1327-1350 verifying agent-origin frames do not latch or close tasks.",
+      "fix": {
+        "change": "Gated session_terminal handling in applyTurnFrames on item.origin === 'gateway'",
+        "test": "src/store/__tests__/conversationEvents.test.ts"
+      }
+    },
+    {
+      "id": "CR-013",
+      "kind": "code",
+      "severity": "critical",
+      "triage": "patch",
+      "file": "src/store/conversationEvents.ts",
+      "line": 238,
+      "title": "setLive reopens finished entries without isOpenTurn",
+      "problem": "In applyTurnFrames, both the held `conversationPlacement.place` callback (line 238) and the `entry !== loaded` branch (line 248) call `if (!latched) setLive(entry)` without checking `isOpenTurn(entry)` (unlike line 249's `else if (!seen.has(entry) && isOpenTurn(entry))`).",
+      "impact": "When a post-turn frame triggers placement refresh and fetches an already-finished turn or finished follow-up entry (`inProgress: false`), `setLive(entry)` reopens `entry.inProgress = true` and leaves it stuck active if no `last` frame follows (violating AC5 and spec §3).",
+      "recommendation": "Guard setLive(entry) with isOpenTurn(entry) in both the held place() callback (line 238) and the entry !== loaded direct branch (line 248) so late frames on finished fetched turns or follow-ups do not reopen entry.inProgress.",
+      "status": "resolved",
+      "check_notes": "src/store/conversationEvents.ts:239,249 guard setLive(entry) with isOpenTurn(entry) in both the held place() callback and the entry !== loaded direct branch, covered by src/store/__tests__/conversationEvents.test.ts:1897-1944.",
+      "fix": {
+        "change": "Guarded setLive(entry) with isOpenTurn(entry) in both held and direct placement paths in applyTurnFrames",
+        "test": "src/store/__tests__/conversationEvents.test.ts"
+      }
+    },
+    {
+      "id": "CR-014",
+      "kind": "code",
+      "severity": "major",
+      "triage": "patch",
+      "file": "src/store/conversationStopLatch.ts",
+      "line": 48,
+      "title": "Stale stopped state clears awaitingResume flag",
+      "problem": "When engageStopLatch is called for an already-latched chat, line 48 unconditionally resets `entry.awaitingResume = false`. If a delayed `stopping`/`stopped` conversation_state arrives after `noteUserSend(chat.id)` and before the new turn's live state (with an unchanged or null `session_id`), `syncStopLatchFromState` clears `awaitingResume` and subsequently rejects the live state because both `rotated` and `resumedAfterSend` are false.",
+      "impact": "A race with a delayed stopped snapshot permanently wedges the chat-wide stop latch on resume, causing subsequent live turn updates and background tasks to remain clamped until reload.",
+      "recommendation": "Do not reset entry.awaitingResume = false when engageStopLatch re-enters an already-latched entry (only initialize awaitingResume: false on first engage or when a newer stop/session_id is observed), so a delayed stopped snapshot after noteUserSend cannot permanently block resume.",
+      "status": "resolved",
+      "check_notes": "src/store/conversationStopLatch.ts:32-54,72-80 adds preserveAwaitingResume on re-entry for same/missing session_id so delayed stopping/stopped snapshots after noteUserSend do not clear awaitingResume.",
+      "fix": {
+        "change": "Preserved awaitingResume in engageStopLatch when syncStopLatchFromState re-enters an already-latched entry with same/missing session_id",
+        "test": "src/store/__tests__/conversationStopLatch.node.test.ts"
+      }
+    },
+    {
+      "id": "CR-015",
+      "kind": "code",
+      "severity": "critical",
+      "triage": "patch",
+      "file": "src/store/conversationStream.ts",
+      "line": 975,
+      "title": "Auto-detach clears stop latch after terminal state",
+      "problem": "conversationEventsStore.detach calls `clearStopLatch(chatId)`, wiping both the chat-wide latch and persisted `preStopRefs`. Inside `_dispatch` (lines 1280-1293), a terminal/stopped `conversation_state` first invokes `applyConversationState` (engaging the stop latch) and immediately calls `detach(chatId)` whenever `!isLive(event.state) && !keepsListening(event.state, chat)` (such as `input: 'closed'` or a non-listening stopped session).",
+      "impact": "The stop latch and all recorded `preStopRefs` are wiped immediately after being engaged, allowing any still-draining HTTP send stream to reopen stopped background steps and losing pre-stop protection before a subsequent Continue (violating AC7 and AC8).",
+      "recommendation": "Preserve the active stop latch and preStopRefs when detach is triggered by a stopped conversation_state (for example, guard clearStopLatch(chatId) with !isSessionStopped(conversationStateStore.get(chatId)) or separate stream auto-detach from explicit chat teardown/reset_epoch).",
+      "status": "resolved",
+      "check_notes": "src/store/conversationStream.ts:967-981,1295-1299 adds preserveStopLatch option to detach and passes preserveStopLatch: isLatched(chatId) on auto-detach after non-live conversation_state.",
+      "fix": {
+        "change": "Added preserveStopLatch option to detach and set it on stopped conversation_state auto-detach in _dispatch",
+        "test": "src/store/__tests__/conversationStream.test.ts"
+      }
+    },
+    {
+      "id": "CR-016",
+      "kind": "decision",
+      "severity": "critical",
+      "triage": "decision_needed",
+      "file": "src/types/entity/conversation.ts",
+      "line": 132,
+      "title": "Reconcile spec.md and requirements.local.md contract",
+      "problem": "Approved spec.md §2/§5 and requirements.local.md conflict on three co-deployed wire contract details: (a) spec.md includes `'cancelled'` in BackgroundTaskState (mapped to Warning/Stopped) while requirements.local.md locks 5 states and codeminionSteps.ts:47 rejects `'cancelled'` as malformed; (b) spec.md §5 specifies `origin_tool_call_id` and `event_type` on BackgroundDeliveryMeta while requirements.local.md and conversation.ts:156-163 use `event_id` and `deliveries[]`; (c) requirements.local.md locks lowercase `role: 'user' | 'assistant'` while spec.md §5 specifies `'User' | 'Assistant'` and conversation.ts:427 accepts both alongside odd-index parity fallback in chatHelpers.ts:160-161.",
+      "impact": "Leaves AC4, spec §2, spec §5, and Non-goals only partially satisfied; if the backend emits `'cancelled'` or spec-shaped delivery metadata, the UI will drop `background_task`/`background_delivery` metadata as malformed.",
+      "recommendation": "Confirm with the product owner and co-deployed codemie contract owner whether requirements.local.md is authoritative (5 BackgroundTaskState values without 'cancelled', BackgroundDeliveryMeta with event_id/deliveries[], lowercase role) or spec.md §2/§5 is authoritative ('cancelled' mapped to Warning/Stopped, origin_tool_call_id/event_type, Title-Case role), and align either spec.md or conversation.ts/codeminionSteps.ts accordingly.",
+      "status": "decided",
+      "check_notes": "fix_evidence.findings['CR-016'].decision records outcome (Option A: requirements.local.md locked v1 contract is authoritative; spec.md §2/§5 updated in place) with non-empty rationale at HEAD bc37acb8.",
+      "fix": {
+        "change": "Aligned spec.md §2/§5 in place with locked v1 contract in requirements.local.md and recorded decision in fix_evidence",
+        "test": "n/a"
+      },
+      "decision": {
+        "outcome": "Option A: requirements.local.md locked v1 contract is authoritative; spec.md §2/§5 updated in place",
+        "rationale": "Co-deployed codemie and codeminions-runtime lock 5 BackgroundTaskState values (running|completed|failed|stopped|unknown, no cancelled, plus optional stop_reason), BackgroundDeliveryMeta with event_id and deliveries[], and lowercase role normalized case-insensitively with parity fallback."
+      }
+    },
+    {
+      "id": "CR-017",
+      "kind": "code",
+      "severity": "major",
+      "triage": "patch",
+      "file": "src/utils/chatHelpers.ts",
+      "line": 160,
+      "title": "isAssistantHistoryItem crashes when role is null",
+      "problem": "isAssistantHistoryItem evaluates `item.role !== undefined ? item.role.toLowerCase() === 'assistant' : indexInGroup % 2 === 1`. Because `null !== undefined` is true, a backend history item serialized with `role: null` throws a `TypeError` calling `.toLowerCase()` on `null`.",
+      "impact": "Crashes transformChatBEtoFE and prevents opening the conversation if the backend serializes `role: null` on legacy or non-follow-up history rows (reachability unconfirmed against backend serializer, but sibling optional fields in HistoryItemBackend are nullable).",
+      "recommendation": "Change item.role !== undefined to typeof item.role === 'string' (or item.role != null) in isAssistantHistoryItem so null backend role values fall back safely instead of throwing a TypeError.",
+      "status": "resolved",
+      "check_notes": "src/utils/chatHelpers.ts:160-161 checks typeof item.role === 'string' in isAssistantHistoryItem so null backend role values fall back to parity instead of throwing.",
+      "fix": {
+        "change": "Guarded isAssistantHistoryItem with typeof item.role === 'string' so null role falls back to parity",
+        "test": "src/utils/__tests__/chatHelpers.test.ts"
+      }
+    },
+    {
+      "id": "CR-018",
+      "kind": "code",
+      "severity": "major",
+      "triage": "patch",
+      "file": "src/utils/codeminionSteps.ts",
+      "line": 199,
+      "title": "mergeBackgroundStep lets undefined source forge task",
+      "problem": "In mergeBackgroundStep, line 195 protects gateway steps fail-closed (`incomingSource !== 'gateway'`), but line 199 guards plain-step promotion fail-open with `if (!existingMeta && incomingMeta && incomingSource === 'agent') return false`. Send-stream frames are non-gateway frames passed with `source: undefined` (src/store/chatGeneration.ts:3036,3049), bypassing the check.",
+      "impact": "An untrusted non-gateway frame arriving on the HTTP send stream can attach `metadata.background_task` to an existing plain thought and promote it into a persistent background step.",
+      "recommendation": "Fail closed on non-gateway promotion by changing incomingSource === 'agent' to incomingSource !== 'gateway' at src/utils/codeminionSteps.ts:199 (matching line 195), unless legitimate background_task promotion on the send stream requires explicit allowlisting.",
+      "status": "resolved",
+      "check_notes": "src/utils/codeminionSteps.ts:199 fails closed with incomingSource !== 'gateway' so non-gateway/undefined-source send-stream frames cannot promote plain steps into background tasks.",
+      "fix": {
+        "change": "Changed non-gateway promotion guard in mergeBackgroundStep to incomingSource !== 'gateway'",
+        "test": "src/utils/__tests__/codeminionSteps.node.test.ts"
+      }
+    },
+    {
+      "id": "CR-019",
+      "kind": "code",
+      "severity": "major",
+      "triage": "patch",
+      "file": "src/utils/codeminionSteps.ts",
+      "line": 201,
+      "title": "mergeBackgroundStep appends late deltas to terminal steps",
+      "problem": "mergeBackgroundStep has two gaps in its monotonic terminal guard: (1) `existingTerminal` checks only `existing.aborted` and `isTerminalBackgroundState(existingMeta.state)`, omitting `existing.error` even though isBackgroundRunning treats errored steps as non-running and line 255 forces `in_progress = false`; (2) even when `existingTerminal` is true, late delta frames omitting `in_progress` and `metadata.background_task` have `incomingRevertsToRunning === false`, `isTerminalUpdate === false`, and `isSnapshot === false`, falling into line 231's `existing.message += incoming.message` (and bypassing mergeThought's latched guard at chatGeneration.ts:600).",
+      "impact": "Late output chunks can keep appending onto already stopped, completed, failed, or errored background steps, corrupting terminal step output even after a stop latch engages.",
+      "recommendation": "Include Boolean(existing.error) in existingTerminal and reject non-terminal/non-snapshot delta updates once existingTerminal is true (and align mergeThought's latched guard) so late output chunks cannot append to completed, failed, stopped, or errored background steps.",
+      "status": "resolved",
+      "check_notes": "src/utils/codeminionSteps.ts:201-218 includes Boolean(existing.error) in existingTerminal and rejects non-terminal/non-snapshot deltas once terminal, aligned with mergeThought's latched guard at src/store/chatGeneration.ts:601-610.",
+      "fix": {
+        "change": "Included existing.error in existingTerminal, blocked late non-terminal/non-snapshot deltas in mergeBackgroundStep, and aligned latched guard in mergeThought",
+        "test": "src/utils/__tests__/codeminionSteps.node.test.ts"
+      }
+    },
+    {
+      "id": "CR-020",
+      "kind": "code",
+      "severity": "minor",
+      "triage": "advisory",
+      "file": "src/pages/chat/components/ChatHistory/ChatAiMessage/thoughtView.tsx",
+      "line": 167,
+      "title": "collectRunningAncestorIds counts non-background steps post-turn",
+      "problem": "collectRunningAncestorIds runs unconditionally post-turn and marks ancestors for any descendant with `thought.in_progress` rather than restricting post-turn checks to `isBackgroundRunning(thought)`.",
+      "impact": "Reachability unconfirmed (normaliseThought clears non-background `in_progress` on finished-turn hydrate and markThoughtDone was not read within budget); if a non-background interrupted child retains `in_progress: true` post-turn, its ancestor would show In Progress instead of Waiting.",
+      "recommendation": "Filter collectRunningAncestorIds with `message.inProgress ? Boolean(t.in_progress) : isBackgroundRunning(t)` so post-turn ancestor indicators track running background tasks only.",
+      "status": "wont-fix",
+      "disposition": {
+        "rationale": "no gate row: recommended action",
+        "source": "default",
+        "action": "fix-later"
+      }
+    },
+    {
+      "id": "CR-021",
+      "kind": "code",
+      "severity": "minor",
+      "triage": "advisory",
+      "file": "src/store/conversationEvents.ts",
+      "line": 226,
+      "title": "Self-engaged latch drops unloaded session_terminal ref",
+      "problem": "When a `session_terminal` turn_frames event also carries a non-null `history_ref` for an entry not yet loaded in `chat.history`, lines 214-219 engage the stop latch immediately and line 226 (`if (!loaded && isLatched(chat.id, refStr)) return`) drops the terminal event batch before placement can load its entry.",
+      "impact": "Narrow trigger: requirements.local.md locks `session_terminal = true` to `history_ref: null`, so this only drops frames if the backend ever attaches `session_terminal` to an unloaded non-null `history_ref`.",
+      "recommendation": "Exempt the triggering gateway `session_terminal` batch from line 226's `!loaded && isLatched` drop check if non-null `history_ref` terminal frames are supported.",
+      "status": "wont-fix",
+      "disposition": {
+        "rationale": "no gate row: recommended action",
+        "source": "default",
+        "action": "fix-later"
+      }
+    },
+    {
+      "id": "CR-022",
+      "kind": "code",
+      "severity": "minor",
+      "triage": "advisory",
+      "file": "src/store/conversationPlacement.ts",
+      "line": 150,
+      "title": "Mixed paired and follow-up group breaks placement",
+      "problem": "mergeKeys skips any `historyIndex` group where `group.some((m) => m.isFollowUp)` (even though line 161 already checks per-message `isFollowUp`), and appendEntry returns early whenever any item in the fetched group is already loaded (`group.some((item) => item.entryKey && findEntry(chat, item.entryKey))`).",
+      "impact": "Reachability unconfirmed and narrow trigger: only fires if the backend places a follow-up assistant item at the same `historyIndex` as an already-loaded paired turn or another follow-up; in that case the paired turn stays unkeyed and the new follow-up is not appended.",
+      "recommendation": "Remove the group-level `group.some(isFollowUp)` early returns in mergeKeys (relying on the existing per-message guard) and in appendEntry append missing items into an existing same-historyIndex group when needed.",
+      "status": "wont-fix",
+      "disposition": {
+        "rationale": "no gate row: recommended action",
+        "source": "default",
+        "action": "fix-later"
+      }
+    },
+    {
+      "id": "CR-023",
+      "kind": "code",
+      "severity": "minor",
+      "triage": "advisory",
+      "file": "src/store/conversationPlacement.ts",
+      "line": 201,
+      "title": "Placement refresh always sends include_live=true",
+      "problem": "fetchFresh unconditionally passes `params: { include_live: true }` to `v1/conversations/${chatId}` without checking `asksLiveState` or `codeMinionsEnabledNow()`.",
+      "impact": "Reachability/parity impact unconfirmed (`asksLiveState` was not read within budget); narrow trigger because fetchFresh only runs when an active SSE events stream delivers `turn_frames` for an unloaded `history_ref`, where the backend only returns `live` for chats with a live feed.",
+      "recommendation": "Gate `params: { include_live: true }` in fetchFresh on `asksLiveState(findChat(chatId)?.assistantData, codeMinionsEnabledNow())` to stay consistent with chatsStore.readChat.",
+      "status": "wont-fix",
+      "disposition": {
+        "rationale": "no gate row: recommended action",
+        "source": "default",
+        "action": "fix-later"
+      }
+    },
+    {
+      "id": "CR-024",
+      "kind": "code",
+      "severity": "minor",
+      "triage": "advisory",
+      "file": "src/utils/chatHelpers.ts",
+      "line": 186,
+      "title": "latestTurnPerExecution lacks explicit-role unit test",
+      "problem": "Regression gap: latestTurnPerExecution switched from positional parity (`position % 2 === 1`) to `isAssistantHistoryItem(item, position)`, but no unit test in `src/utils/__tests__/chatHelpers.test.ts` exercises explicit `role` values on workflow execution items.",
+      "impact": "Narrow trigger: `isAssistantHistoryItem` is tested through transformHistoryGroup, and explicit `role` parity shifts only matter if a workflow execution group also contains standalone assistant rows at even positions.",
+      "recommendation": "Add a unit test in `src/utils/__tests__/chatHelpers.test.ts` verifying `supersededExecutionTurn` / `latestTurnPerExecution` with explicit `role: 'assistant'` at an even position and `role: 'user'` at an odd position sharing an `executionId`.",
+      "status": "wont-fix",
+      "disposition": {
+        "rationale": "no gate row: recommended action",
+        "source": "default",
+        "action": "fix-later"
+      }
+    },
+    {
+      "id": "CR-025",
+      "kind": "code",
+      "severity": "minor",
+      "triage": "advisory",
+      "file": "src/utils/chatHelpers.ts",
+      "line": 260,
+      "title": "Leading follow-ups flip parity for role-less items",
+      "problem": "transformHistoryGroup (and latestTurnPerExecution at line 191) passes the raw loop index `i` into `isAssistantHistoryItem(item, i)`. An odd number of leading explicit `role: 'assistant'` follow-ups in the same `historyIndex` group shifts `i` by 1 for subsequent role-less items.",
+      "impact": "Reachability unconfirmed and narrow trigger: requires the backend to emit an explicit-role follow-up before role-less legacy user/assistant rows inside the exact same `historyIndex` group; if that happens, positional parity flips and swaps user and assistant roles.",
+      "recommendation": "Track a separate `rolelessPosition` counter incremented only for items without an explicit `role` and pass it into `isAssistantHistoryItem` in both transformHistoryGroup and latestTurnPerExecution.",
+      "status": "wont-fix",
+      "disposition": {
+        "rationale": "no gate row: recommended action",
+        "source": "default",
+        "action": "fix-later"
+      }
+    }
+  ],
+  "deferred": [],
+  "coverage_graded_at": "final",
+  "business_review": [
+    {
+      "kind": "story-ac",
+      "item": "AC1: Sandbox stays awake past idle interval while background work runs even with chat closed",
+      "status": "na",
+      "notes": "Backend/runtime scope per requirements.local.md Repository Scope and spec.md Non-goals (outside codemie-ui)."
+    },
+    {
+      "kind": "story-ac",
+      "item": "AC2: Concurrent tasks prevent idle sleep until last task ends and pending results are delivered",
+      "status": "na",
+      "notes": "Backend/runtime scope per requirements.local.md Repository Scope and spec.md Non-goals (outside codemie-ui)."
+    },
+    {
+      "kind": "story-ac",
+      "item": "AC3: Post-turn activity shows In progress at originating call and collapsed ancestors; expanding reveals hierarchy",
+      "status": "pass",
+      "notes": "Implemented across codeminionSteps.ts, chatGeneration.ts, chatHelpers.ts, thoughtView.tsx, and Thought.tsx; covered by unit tests."
+    },
+    {
+      "kind": "story-ac",
+      "item": "AC4: Finished background entry leaves In progress and reflects reported outcome without implying success",
+      "status": "partial",
+      "notes": "resolveBackgroundOutcome maps 5 states, but spec.md §2/§5 includes 'cancelled' (missing from BACKGROUND_TASK_STATES) vs requirements.local.md."
+    },
+    {
+      "kind": "story-ac",
+      "item": "AC5: Post-turn result/failure/monitor event delivers assistant-only reply; continuing monitor stays active",
+      "status": "partial",
+      "notes": "isFollowUp rendering and continuing monitors work, but conversationEvents.ts:238,248 calls setLive without checking isOpenTurn on held and direct branches."
+    },
+    {
+      "kind": "story-ac",
+      "item": "AC6: Reconnect/reload/replay does not duplicate task or follow-up reply",
+      "status": "pass",
+      "notes": "frame_id dedup in conversationEvents.ts, terminal/snapshot replacement in codeminionSteps.ts, and delivery_id/entryKey dedup in conversationPlacement.ts."
+    },
+    {
+      "kind": "story-ac",
+      "item": "AC7: Compute-limit exhaustion stops background work, shows limit reason, and blocks late results",
+      "status": "partial",
+      "notes": "CodeMinionNotice limit copy works, but getChat stores bare entryKey.ref (CR-009), pollIncompleteChat omits sessionStopped (CR-011), and detach wipes latch (CR-015)."
+    },
+    {
+      "kind": "story-ac",
+      "item": "AC8: Explicitly stopped session cannot be resumed or have active indicator restored by late events",
+      "status": "partial",
+      "notes": "Stop latch fails across reload+resume due to bare entryKey.ref (CR-009), missing state fallback (CR-010), auto-detach clearing latch (CR-015), and send-stream clamping (CR-008)."
+    },
+    {
+      "kind": "spec",
+      "item": "§1 codeminionSteps.ts drops PROCESS_STEP_ID_REGEX/isProcessStep (no shim) and exports §5 metadata helpers",
+      "status": "pass",
+      "notes": "No remaining references to PROCESS_STEP_ID_REGEX/isProcessStep in src/; all helpers exported and tested in codeminionSteps.node.test.ts."
+    },
+    {
+      "kind": "spec",
+      "item": "§1 chatGeneration.ts recursive staysOpen = isBackgroundRunning keeps direct/nested active tasks open past turn end",
+      "status": "pass",
+      "notes": "markThoughtDone and flagThoughtError use isBackgroundRunning recursively in chatGeneration.ts:455-475; covered by applyFrames tests."
+    },
+    {
+      "kind": "spec",
+      "item": "§1 codeminionChat.ts extracts pure isSessionStopped and isSessionSleeping helpers",
+      "status": "pass",
+      "notes": "Implemented in src/utils/codeminionChat.ts:106-134 and covered by codeminionChat.test.ts."
+    },
+    {
+      "kind": "spec",
+      "item": "§1 chatHelpers/chats/conversationPlacement pass { sessionStopped } and getChat dispatches live state before render",
+      "status": "partial",
+      "notes": "getChat, readUnshownChat, getSharedChat, and fetchFresh pass { sessionStopped }, but pollIncompleteChat (chats.ts:818) calls transformChatBEtoFE(body) without it."
+    },
+    {
+      "kind": "spec",
+      "item": "§1 thoughtView/Thought/ThoughtHeader collapse post-turn ancestors with In Progress and add pinExpanded/isOpen/canToggle",
+      "status": "pass",
+      "notes": "runningAncestorIds, post-turn pinExpanded:false, and isOpen/canToggle wired; WorkflowExecutionStateThought unchanged."
+    },
+    {
+      "kind": "spec",
+      "item": "§2 mergeThought delegates background merges to mergeBackgroundStep with provenance, immutability, monotonic, and text guards",
+      "status": "partial",
+      "notes": "Identity/text guards exist, but line 199 misses undefined send-stream source (CR-018) and lines 201-235 omit existing.error and append late deltas to terminal steps (CR-019)."
+    },
+    {
+      "kind": "spec",
+      "item": "§2 createThoughtView maps finished background steps via resolveBackgroundOutcome including cancelled with strict precedence",
+      "status": "partial",
+      "notes": "'cancelled' absent from BackgroundTaskState (CR-016); in_progress/aborted branches clear choice and gateway deniedStatus badges (CR-002, CR-003)."
+    },
+    {
+      "kind": "spec",
+      "item": "§3 Standalone assistant rows emit ChatMessage with isFollowUp:true, request:'', entryKey; latestTurnPerExecution checks role",
+      "status": "pass",
+      "notes": "isAssistantHistoryItem handles role with parity fallback for role-less items across latestTurnPerExecution and transformHistoryGroup (null guard missing: CR-017)."
+    },
+    {
+      "kind": "spec",
+      "item": "§3 Fix remaining 2-per-pair consumers (transformChatHistoryFEtoBE, nextHistoryIndex, getChatBEMessageIndex, mergeKeys)",
+      "status": "pass",
+      "notes": "All four consumers updated across chatHelpers.ts, chatGeneration.ts, and conversationPlacement.ts; sparse retry historyIndex bug noted in CR-007."
+    },
+    {
+      "kind": "spec",
+      "item": "§3 ChatHistoryGroup skips ChatUserMessage for isFollowUp; ChatAiMessage acceptsRetry returns false for isFollowUp",
+      "status": "pass",
+      "notes": "Implemented in ChatHistoryGroup.tsx:52 and ChatAiMessage.tsx:91; covered by unit tests."
+    },
+    {
+      "kind": "spec",
+      "item": "§3 Alias-aware lookup moved to conversationPlacement; setLive guarded in direct and held paths for finished turns/follow-ups",
+      "status": "partial",
+      "notes": "conversationPlacement.findEntry added, but conversationEvents.ts:238 and :248 call setLive(entry) without checking isOpenTurn(entry) (CR-013)."
+    },
+    {
+      "kind": "spec",
+      "item": "§3 refresh deadline, coalescing, sorted append with delivery_id dedup, retry on onState/keyEntry, cursor clearEntry guard",
+      "status": "pass",
+      "notes": "withDeadline, inFlightRefresh, sorted splice + delivery_id dedup, retryUnmatched, and lastEventId===null guard implemented and tested."
+    },
+    {
+      "kind": "spec",
+      "item": "§3 transcriptSignature includes earlier-turn active background steps; detach and reset_epoch clear placement/latch state",
+      "status": "partial",
+      "notes": "collectBackgroundSteps added and reset_epoch clears state, but detach unconditionally wipes stop latch on auto-detach after stopped state (CR-015)."
+    },
+    {
+      "kind": "spec",
+      "item": "§4 isQuestionOpen keeps active background steps open; isSessionStopped/isSessionSleeping replace isEnded",
+      "status": "pass",
+      "notes": "Implemented in applyConversationState and codeminionChat.ts; legacy expectations in conversationState.test.ts still need updating (CR-006)."
+    },
+    {
+      "kind": "spec",
+      "item": "§4 Stop latch across POST /stop, stopping, isSessionStopped, session_terminal, reload, aliases, held purge, order, and resume",
+      "status": "partial",
+      "notes": "Broken by bare entryKey.ref in getChat (CR-009), missing state fallback (CR-010), agent session_terminal bypass (CR-012), send clamping (CR-008), and detach wipe (CR-015)."
+    },
+    {
+      "kind": "spec",
+      "item": "§4 CodeMinionNotice lets stopReason:'limit' beat sleeping only (waking/recovering/recovered win) and shares LIMIT_REFUSALS copy",
+      "status": "pass",
+      "notes": "Implemented in CodeMinionNotice.tsx:71-91, sendRefusal.ts:53-68, and codeminionChat.ts:91-95; covered by unit tests."
+    },
+    {
+      "kind": "spec",
+      "item": "§5 Isolated contract boundary aligned to co-deployed codemie types",
+      "status": "partial",
+      "notes": "spec.md §5 and requirements.local.md conflict on 'cancelled', BackgroundDeliveryMeta fields (event_id/deliveries[] vs origin_tool_call_id/event_type), and role casing (CR-016)."
+    },
+    {
+      "kind": "spec",
+      "item": "Non-goals: no activity redesign/task manager, no quotas/idle timers, no shims, no WorkflowExecutionStateThought changes",
+      "status": "partial",
+      "notes": "No UI redesign, quota policy, or WorkflowExecutionStateThought changes; role union accepts both casings alongside parity fallback pending CR-016 reconciliation."
+    }
+  ],
+  "standards_review": [
+    {
+      "kind": "commit-format",
+      "status": "partial",
+      "notes": "All 7 commit subjects match git-workflow.md R1; branch EPMCDME-19280-CodeMinions-Background-jobs-and-monitors violates Branch Naming R1 (requires EPMCDME-<n>_<short-description>)."
+    },
+    {
+      "kind": "code-quality",
+      "status": "na",
+      "notes": "Absent guide (.ai-run/guides/standards/code-quality.md). Supplemental check of AGENTS.md/local docs: 31 changed files have Apache 2.0 headers; no new suppressions or component API calls."
+    },
+    {
+      "kind": "security",
+      "status": "na",
+      "notes": "Absent guide (.ai-run/guides/security/security-practices.md). Supplemental check of security-patterns.md found no concrete security defects in changed code."
+    }
+  ],
+  "final_round": {
+    "decision": "request-changes",
+    "rationale": "All 4 review lenses ran cleanly (0 failed, 0 truncated) and standards had no coverage gap, but the diff was oversized (preventing single-pass inspection of all hunks across 31 changed files) and the 30-call reachability budget was fully used (leaving a few secondary producer/caller checks unconfirmed), alongside 1 decision_needed contract conflict (CR-016). Found 25 findings (19 blocking: 7 critical, 12 major including branch-naming partial standard conformance and broken unit tests; 6 advisory minors), 0 deferred, and 1 dismissed as unreachable (recorded in code-review-dismissed.local.md).",
+    "confidence": "low",
+    "risk_flags": [
+      "security",
+      "breaking-change",
+      "public-api"
+    ]
+  },
+  "change_impact": {
+    "source": "arch-review",
+    "overall": "critical",
+    "level": "critical",
+    "components": [
+      {
+        "name": "Conversation & stream contracts",
+        "level": "critical",
+        "why": "Defines the cross-repo wire schema for background tasks, assistant-only history items, and compute-limit stop details shared across all chat stores, workflows, and the agent-versus-gateway provenance boundary.",
+        "files": 1
+      },
+      {
+        "name": "Conversation streaming & generation stores",
+        "level": "critical",
+        "why": "Persists direct and nested background steps past turn end, routes post-turn follow-up frames, and enforces agent provenance and stop/quota-limit latching across live streams, reloads, and feedback.",
+        "files": 7
+      },
+      {
+        "name": "Chat history & CodeMinion domain utilities",
+        "level": "critical",
+        "why": "Normalizes background task state on history hydration, transforms assistant-only follow-up history and send/feedback row indices, and maps project/member compute-limit stop reasons.",
+        "files": 3
+      },
+      {
+        "name": "Shared Thought display components",
+        "level": "medium",
+        "why": "Allows post-turn running background steps to collapse and expand via ThoughtView while leaving foreground and workflow thoughts unchanged.",
+        "files": 3
+      },
+      {
+        "name": "Chat history & CodeMinion notice UI",
+        "level": "medium",
+        "why": "Renders collapsed post-turn running ancestors, non-success terminal outcomes, assistant-only follow-up replies, and project/member compute-limit notices.",
+        "files": 7
+      }
+    ],
+    "critical_hits": [
+      "Chat history & CodeMinion domain utilities",
+      "Conversation & stream contracts",
+      "Conversation streaming & generation stores"
+    ],
+    "fixup_critical_hits": [],
+    "unlisted_files": [
+      "src/pages/chat/components/__tests__/CodeMinionNotice.test.tsx",
+      "src/store/__tests__/chatGeneration.applyFrames.node.test.ts",
+      "src/store/__tests__/chatGeneration.test.ts",
+      "src/store/__tests__/chats.pollIncompleteChat.test.ts",
+      "src/store/__tests__/chats.test.ts",
+      "src/store/__tests__/conversationEvents.test.ts",
+      "src/store/__tests__/conversationState.test.ts",
+      "src/store/__tests__/conversationStopLatch.node.test.ts",
+      "src/store/__tests__/conversationStream.test.ts",
+      "src/utils/__tests__/chatHelpers.test.ts",
+      "src/utils/__tests__/codeminionChat.test.ts",
+      "src/utils/__tests__/codeminionSteps.node.test.ts"
+    ],
+    "outside_plan": [
+      "src/store/__tests__/chats.pollIncompleteChat.test.ts",
+      "src/store/__tests__/conversationState.test.ts"
+    ],
+    "confirmed": false,
+    "effect": "raise: critical area Chat history & CodeMinion domain utilities, Conversation & stream contracts, Conversation streaming & generation stores touched"
+  }
+}

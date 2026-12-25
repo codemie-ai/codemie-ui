@@ -89,6 +89,8 @@ interface ThoughtHeaderProps {
   isExpanded?: boolean
   isInProgress?: boolean
   isEmbedded?: boolean
+  isOpen?: boolean
+  canToggle?: boolean
   setIsExpanded: (isExpanded: boolean) => void
   thought: Thought
   headerBadge?: ReactNode
@@ -102,6 +104,8 @@ const ThoughtHeader: FC<ThoughtHeaderProps> = ({
   isExpanded,
   isInProgress,
   isEmbedded,
+  isOpen,
+  canToggle,
   setIsExpanded,
   headerBadge,
   status,
@@ -112,22 +116,26 @@ const ThoughtHeader: FC<ThoughtHeaderProps> = ({
   const toolName = thought.author_name?.trim() ?? thought.tool_name?.trim() ?? 'Tool'
   const routedModelLabel =
     thought.routing?.routed_model_label || thought.routing?.routed_model || null
+  const open = isOpen ?? Boolean(isExpanded || isInProgress)
+  const toggleable = canToggle ?? !isInProgress
 
   return (
     <button
       type="button"
-      onClick={() => setIsExpanded(!isExpanded)}
-      aria-expanded={isExpanded}
+      disabled={!toggleable}
+      onClick={() => toggleable && setIsExpanded(!isExpanded)}
+      aria-expanded={open}
       aria-label={toolName}
       className={cn(
-        'flex items-center rounded-lg shadow-sm border border-border-structural bg-surface-base-secondary gap-3 pl-4 pr-1.5 min-h-8 max-h-8 cursor-pointer hover:bg-border-structural/50 transition',
-        (isExpanded || isInProgress) && 'bg-surface-base-secondary/75 rounded-b-none'
+        'flex items-center rounded-lg shadow-sm border border-border-structural bg-surface-base-secondary gap-3 pl-4 pr-1.5 min-h-8 max-h-8 transition',
+        toggleable ? 'cursor-pointer hover:bg-border-structural/50' : 'cursor-default',
+        open && 'bg-surface-base-secondary/75 rounded-b-none'
       )}
     >
-      {!isInProgress && (
+      {toggleable && (
         <ChevronRightSvg
           aria-hidden="true"
-          className={cn('size-4 min-w-4 transition duration-200', isExpanded && 'rotate-90')}
+          className={cn('size-4 min-w-4 transition duration-200', open && 'rotate-90')}
         />
       )}
 

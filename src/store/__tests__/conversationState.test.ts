@@ -91,6 +91,44 @@ describe('conversationStateStore', () => {
     expect(conversationStateStore.get(CHAT_ID)).toMatchObject({ reply: 'idle', can_stop: false })
     expect(conversationStateStore.get('other')).toBeUndefined()
   })
+
+  it('clears optimistic stop on confirmed stopped state or ordered live non-stopped state (multi-tab Continue)', () => {
+    conversationStateStore.apply(CHAT_ID, state({ reply: 'running' }))
+    conversationStateStore.markOptimisticStop(CHAT_ID)
+    expect(conversationStateStore.isStopped(CHAT_ID)).toBe(true)
+
+    // Another tab clicks Continue -> ordered live non-stopped state clears optimistic stop
+    conversationStateStore.apply(CHAT_ID, state({ reply: 'running', input: 'message' }))
+    expect(conversationStateStore.isStopped(CHAT_ID)).toBe(false)
+  })
+
+  it('fences delayed pre-stop live snapshots using session generation when present', () => {
+    const withGen = (reply: string, generation: number): ConversationState =>
+      state({
+        reply,
+        sources: {
+          codeminion: {
+            reply,
+            can_stop: true,
+            input: 'message',
+            status: 'working',
+            detail: { generation },
+          },
+        },
+      })
+
+    conversationStateStore.apply(CHAT_ID, withGen('running', 2))
+    conversationStateStore.markOptimisticStop(CHAT_ID)
+    expect(conversationStateStore.isStopped(CHAT_ID)).toBe(true)
+
+    // Stale live snapshot with same generation does NOT clear optimistic stop
+    conversationStateStore.apply(CHAT_ID, withGen('running', 2))
+    expect(conversationStateStore.isStopped(CHAT_ID)).toBe(true)
+
+    // Advancing generation (post-Continue) clears optimistic stop
+    conversationStateStore.apply(CHAT_ID, withGen('running', 3))
+    expect(conversationStateStore.isStopped(CHAT_ID)).toBe(false)
+  })
 })
 
 describe('the conversation_state item on the events stream', () => {
@@ -157,16 +195,37 @@ describe('the conversation_state item on the events stream', () => {
     expect(closeProcessSteps).toHaveBeenCalledWith(CHAT_ID)
   })
 
-  it('closes the open steps when the session sleeps with no reply running', () => {
+  it('closes the open steps neutrally when the session sleeps with input: message and no reply running', () => {
     conversationEventsStore._dispatch(CHAT_ID, {
       type: 'conversation_state',
-      state: minion('sleeping'),
+      state: {
+        ...minion('sleeping'),
+        input: 'message',
+        sources: {
+          codeminion: {
+            reply: 'idle',
+            can_stop: true,
+            input: 'message',
+            status: 'sleeping',
+            detail: {},
+          },
+        },
+      },
     })
 
     expect(closeProcessSteps).toHaveBeenCalledWith(CHAT_ID, 'idle')
   })
 
-  it('closes the open steps while a question waits on the user, though the reply is live', () => {
+  it('closes the open steps as stopped when the session sleeps with input: continue', () => {
+    conversationEventsStore._dispatch(CHAT_ID, {
+      type: 'conversation_state',
+      state: minion('sleeping'),
+    })
+
+    expect(closeProcessSteps).toHaveBeenCalledWith(CHAT_ID)
+  })
+
+  it('leaves the open steps open while a question waits on the user (input: answer)', () => {
     conversationEventsStore._dispatch(CHAT_ID, {
       type: 'conversation_state',
       state: state({
@@ -184,7 +243,7 @@ describe('the conversation_state item on the events stream', () => {
       }),
     })
 
-    expect(closeProcessSteps).toHaveBeenCalledWith(CHAT_ID, 'idle')
+    expect(closeProcessSteps).not.toHaveBeenCalled()
   })
 
   it('leaves the steps open while the agent works with no question open', () => {
@@ -224,7 +283,7 @@ describe('the conversation_state item on the events stream', () => {
   it('leaves the process steps open while the session works', () => {
     conversationEventsStore._dispatch(CHAT_ID, {
       type: 'conversation_state',
-      state: minion('working'),
+      state: { ...minion('working'), input: 'message' },
     })
     conversationEventsStore._dispatch(CHAT_ID, { type: 'conversation_state', state: state() })
 

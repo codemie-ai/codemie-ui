@@ -343,6 +343,54 @@ describe('Thought', () => {
       )
       expect(screen.getByRole('status', { hidden: true })).toHaveTextContent('Waiting')
     })
+
+    it('lets an in-progress thought start collapsed and toggle when pinExpanded is false', async () => {
+      const running = createMockThought({ in_progress: true })
+      const { container } = render(
+        <Thought thought={running} getView={() => ({ pinExpanded: false })} />
+      )
+
+      const header = screen.getByRole('button', { name: 'Test Tool' })
+      expect(screen.queryByText('Result:')).not.toBeInTheDocument()
+      expect(header).toHaveAttribute('aria-expanded', 'false')
+      expect(header.className).not.toContain('rounded-b-none')
+      expect(container.querySelector('svg.size-4.min-w-4')).toBeInTheDocument()
+
+      await user.click(header)
+      expect(screen.getByText('Result:')).toBeInTheDocument()
+      expect(header).toHaveAttribute('aria-expanded', 'true')
+      expect(header.className).toContain('rounded-b-none')
+
+      await user.click(header)
+      expect(screen.queryByText('Result:')).not.toBeInTheDocument()
+      expect(header).toHaveAttribute('aria-expanded', 'false')
+      expect(header.className).not.toContain('rounded-b-none')
+    })
+
+    it('keeps in-progress and forceExpanded thoughts pinned open when pinExpanded is omitted', async () => {
+      const { container, rerender } = render(
+        <Thought thought={createMockThought({ in_progress: true })} getView={() => ({})} />
+      )
+
+      const header = screen.getByRole('button', { name: 'Test Tool' })
+      expect(screen.getByText('Result:')).toBeInTheDocument()
+      expect(header).toHaveAttribute('aria-expanded', 'true')
+      expect(header.className).toContain('rounded-b-none')
+      expect(container.querySelector('svg.size-4.min-w-4')).not.toBeInTheDocument()
+
+      await user.click(header)
+      expect(screen.getByText('Result:')).toBeInTheDocument()
+
+      rerender(<Thought thought={parent} getView={() => ({ forceExpanded: true })} />)
+      const parentHeader = screen.getByRole('button', { name: 'Parent' })
+      expect(screen.getByText('Child')).toBeInTheDocument()
+      expect(parentHeader).toHaveAttribute('aria-expanded', 'true')
+      expect(parentHeader.className).toContain('rounded-b-none')
+      expect(parentHeader.querySelector('svg.size-4.min-w-4')).not.toBeInTheDocument()
+
+      await user.click(parentHeader)
+      expect(screen.getByText('Child')).toBeInTheDocument()
+    })
   })
 
   it('leaves long Input full while previewing only the tool Result', () => {

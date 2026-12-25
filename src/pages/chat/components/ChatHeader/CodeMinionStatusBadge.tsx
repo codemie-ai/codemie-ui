@@ -18,7 +18,12 @@ import { useSnapshot } from 'valtio'
 import StatusBadge from '@/components/StatusBadge'
 import { StatusEnum } from '@/components/StatusBadge/StatusBadge'
 import { conversationStateStore } from '@/store/conversationState'
-import { codeminionDetail, codeminionLifecycle, stateInfo } from '@/utils/codeminionChat'
+import {
+  codeminionDetail,
+  codeminionLifecycle,
+  isSessionStopped,
+  stateInfo,
+} from '@/utils/codeminionChat'
 import { formatDateTime } from '@/utils/helpers'
 
 const LIFECYCLE_BADGES = {
@@ -38,14 +43,29 @@ const CodeMinionStatusBadge: FC<CodeMinionStatusBadgeProps> = ({ chatId }) => {
 
   if (!state) return null
   const lifecycle = codeminionLifecycle(state)
-  if (lifecycle && lifecycle.kind !== 'recovered') {
+  const stopped = isSessionStopped(state)
+  if (lifecycle && lifecycle.kind !== 'recovered' && !(lifecycle.kind === 'sleeping' && stopped)) {
     return <StatusBadge {...LIFECYCLE_BADGES[lifecycle.kind]} />
   }
 
+  const detail = codeminionDetail(state)
   const { label, badge, promptMode } = stateInfo(state)
   // A live session still running its setup (clone, plugins, script) says so
-  const settingUp = promptMode === 'send' && codeminionDetail(state).phase === 'setup'
-  const main = <StatusBadge status={badge} text={settingUp ? 'Setting up' : label} />
+  const settingUp = promptMode === 'send' && detail.phase === 'setup'
+  const stoppedOverride = stopped && state.input !== 'closed' && state.input !== 'continue'
+  const runningInBackground =
+    !settingUp &&
+    !stopped &&
+    state.reply === 'idle' &&
+    state.input === 'message' &&
+    (detail.active_background_tasks ?? 0) > 0
+
+  let main = <StatusBadge status={badge} text={settingUp ? 'Setting up' : label} />
+  if (stoppedOverride) {
+    main = <StatusBadge status={StatusEnum.Warning} text="Stopped" />
+  } else if (runningInBackground) {
+    main = <StatusBadge status={StatusEnum.InProgress} text="Running in background" />
+  }
   if (lifecycle?.kind !== 'recovered') return main
 
   const since = lifecycle.snapshotTime ? ` from ${formatDateTime(lifecycle.snapshotTime)}` : ''

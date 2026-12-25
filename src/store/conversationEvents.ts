@@ -20,12 +20,18 @@ import type {
   TurnFramesItem,
 } from '@/types/entity/conversationStream'
 import { DEFAULT_ERROR_MESSAGE } from '@/utils/api'
-import { codeminionLifecycle, isQuestionOpen } from '@/utils/codeminionChat'
+import { codeminionLifecycle, isSessionSleeping, isSessionStopped } from '@/utils/codeminionChat'
+import { isSessionTerminalFrame } from '@/utils/codeminionSteps'
 import { collectDecidableSteps } from '@/utils/thoughtTree'
 import toaster from '@/utils/toaster'
 
 import { refreshWorkspaceFor } from './agentWorkspace'
-import { chatGenerationStore, closeProcessSteps } from './chatGeneration'
+import {
+  applyLocalStop,
+  chatGenerationStore,
+  clampStoppedFrames,
+  closeProcessSteps,
+} from './chatGeneration'
 import { chatsStore } from './chats'
 import { codeMinionsEnabledNow } from './codeMinionsFlag'
 import { appliedFrames, conversationPlacement } from './conversationPlacement'
@@ -43,23 +49,12 @@ import { clearOldRuntimeLock } from './oldRuntimeLock'
 import { resetEpoch } from './resetEpoch'
 import { DeadlineError } from './utils/deadline'
 
-/**
- * The conversation takes no more turns, or its session ended: nothing can stop it, no reply runs
- * and no stop is under way. A session idle between turns can still be stopped, so it is not ended.
- */
-const isEnded = (state: ConversationState): boolean =>
-  state.input === 'closed' || (!state.can_stop && !isLive(state) && !stopPhase(state))
-
-/**
- * Nothing is in progress until new frames come: the session sleeps and no reply runs, or the
- * session waits on the user's answer to an open question (its reply is live, but it works on nothing)
- */
-const isAtRest = (state: ConversationState): boolean =>
-  (codeminionLifecycle(state)?.kind === 'sleeping' && !isLive(state)) || isQuestionOpen(state)
+const refKey = (ref?: HistoryRef | null): string | null => (ref ? `${ref.kind}:${ref.ref}` : null)
 
 /**
  * The chat's new state. Seam: a source that reacts to its own slice (`state.sources.<name>`) plugs
- * in here. An ended conversation or session closes the process steps left open.
+ * in here. A stopped session closes running background steps as stopped and engages the stop latch;
+ * a sleeping session closes them as unknown; an open question keeps background steps open.
  */
 const applyConversationState = (chat: Conversation, state: ConversationState) => {
   const previousKind = codeminionLifecycle(conversationStateStore.get(chat.id))?.kind
@@ -68,9 +63,17 @@ const applyConversationState = (chat: Conversation, state: ConversationState) =>
   // Only a recovered session ends the old-runtime refusal the workspace may have set for this chat
   const kind = codeminionLifecycle(state)?.kind
   if (kind === 'recovered' && previousKind !== 'recovered') clearOldRuntimeLock(chat.id)
+
+  const stopping = stopPhase(state) === 'stopping'
+  const stopped = isSessionStopped(state)
+  if (stopping || stopped) {
+    conversationPlacement.closePreStopRefs(chat)
+    conversationPlacement.purgeHeld(chat.id)
+  }
+
   conversationPlacement.onState(chat.id, state)
-  if (isEnded(state)) closeProcessSteps(chat.id)
-  else if (isAtRest(state)) closeProcessSteps(chat.id, 'idle')
+  if (stopped) closeProcessSteps(chat.id)
+  else if (isSessionSleeping(state)) closeProcessSteps(chat.id, 'idle')
   if (!isLive(state)) keptEntries.settle(chat)
 }
 
@@ -81,12 +84,6 @@ const seenOf = (chatId: string): WeakSet<ChatMessage> => {
   if (!seenEntries.has(chatId)) seenEntries.set(chatId, new WeakSet())
   return seenEntries.get(chatId)!
 }
-
-const sameRef = (a: HistoryRef | null | undefined, b: HistoryRef) =>
-  !!a && a.kind === b.kind && a.ref === b.ref
-
-const loadedEntry = (chat: Conversation, ref: HistoryRef): ChatMessage | null =>
-  chat.history.flat().find((message) => sameRef(message.entryKey, ref)) ?? null
 
 /** Waiting steps the user decides: an agent (untrusted) cannot make the chat wait on the user */
 const trustedWaiting = (entry: ChatMessage): Thought[] => collectDecidableSteps(entry.thoughts)
@@ -167,12 +164,22 @@ const resumeIfPaused = (entry: ChatMessage, fresh: TurnFramesItem['chat']) => {
  * A clean end of an entry that was live when it landed finalizes the turn once; a turn another
  * tab's decision resumed after its pause goes live again for its own end.
  */
+const isEntryStopped = (chatId: string, refStr: string | null, entry: ChatMessage): boolean =>
+  conversationStateStore.isStopped(chatId) ||
+  conversationPlacement.isClosedPreStop(chatId, refStr) ||
+  conversationPlacement.isClosedPreStop(chatId, entry.entryKey)
+
 const applyToEntry = (
   chat: Conversation,
   entry: ChatMessage,
   frames: TurnFramesItem['chat'],
-  origin: FrameOrigin
+  origin: FrameOrigin,
+  stopped = false
 ) => {
+  const entryStopped =
+    stopped ||
+    conversationStateStore.isStopped(chat.id) ||
+    conversationPlacement.isClosedPreStop(chat.id, entry.entryKey)
   conversationEventsStore.noteTurnCarried(chat.id)
   frames.forEach((frame) => {
     if (frame.thought && appliedFrames.has(entry, frame.frame_id)) {
@@ -184,15 +191,65 @@ const applyToEntry = (
     notePause(entry)
     return
   }
-  resumeIfPaused(entry, fresh)
+  const effectiveFrames = entryStopped ? clampStoppedFrames(fresh) : fresh
+  if (!effectiveFrames.length) {
+    notePause(entry)
+    return
+  }
+  if (!entryStopped) resumeIfPaused(entry, effectiveFrames)
   const wasLive = !!entry.inProgress
-  const terminal = chatGenerationStore._applyFrames(entry, fresh, origin)
+  const terminal = chatGenerationStore._applyFrames(entry, effectiveFrames, origin)
   if (terminal) entry.stream = null
   if (terminal || sendEnded.has(entry)) chatGenerationStore._finishThoughts(entry)
   // The turn's end refetches the workspace itself; any other fresh batch is throttled
   if (terminal && wasLive) finalizeOnce(chat, entry, terminal)
   else refreshWorkspaceFor(chat.id, { throttled: true })
   notePause(entry)
+}
+
+const handleSessionTerminalItem = (chat: Conversation, item: TurnFramesItem) => {
+  if (item.origin !== 'gateway' || !item.chat.some(isSessionTerminalFrame)) return
+  applyLocalStop(chat.id, chat)
+}
+
+const applyHeldEntry = (
+  chat: Conversation,
+  entry: ChatMessage,
+  frames: TurnFramesItem['chat'],
+  origin: FrameOrigin,
+  refStr: string | null,
+  seen: WeakSet<ChatMessage>
+) => {
+  const stopped = isEntryStopped(chat.id, refStr, entry)
+  if (!seen.has(entry)) {
+    // A freshly appended entry created after the stream's initial load cursor carries backend-
+    // materialized thoughts/text without frame_ids; clear it before applying its held frames
+    // (which start from the beginning of the turn) so content is never duplicated.
+    const shouldClear =
+      conversationPlacement.wasAppended(entry) &&
+      !cursorCovered.has(chat.id, entry) &&
+      isOpenTurn(entry)
+    if (shouldClear) clearEntry(entry)
+    if (!stopped && isOpenTurn(entry)) setLive(entry)
+  }
+  seen.add(entry)
+  applyToEntry(chat, entry, frames, origin, stopped)
+}
+
+const preparePlacedEntry = (
+  chat: Conversation,
+  entry: ChatMessage,
+  loaded: ChatMessage | null,
+  seen: WeakSet<ChatMessage>,
+  stopped: boolean
+) => {
+  if (entry !== loaded) {
+    if (!stopped && isOpenTurn(entry)) setLive(entry)
+    return
+  }
+  if (seen.has(entry) || !isOpenTurn(entry)) return
+  if (!isFedWithIds(entry) && !cursorCovered.has(chat.id, entry)) clearEntry(entry)
+  if (!stopped) setLive(entry)
 }
 
 /**
@@ -202,38 +259,38 @@ const applyToEntry = (
  *   stream replays it from its start) and goes live, unless a send or decide stream in this tab
  *   feeds it with frame_ids, or fed it and was kept: then it only goes live; an earlier, finished entry only merges a late
  *   frame, keeping its content and staying finished;
- * - one a refresh appended (a turn another tab started) is rebuilt from its frames, which repeat
- *   the content it was fetched with, and goes live;
+ * - one a refresh appended (a turn another tab started or a background follow-up) is rebuilt from
+ *   its held frames when not covered by the initial load cursor, and goes live;
  * - one that took the key from a refresh goes live.
- * Live lasts until the `last` frame, unless this tab's send stream already ended the turn.
+ * Live lasts until the `last` frame, unless this tab's send stream already ended the turn or the
+ * chat/entry is stopped.
  */
 const applyTurnFrames = (chat: Conversation, item: TurnFramesItem) => {
+  if (!item.chat?.length) return
+  handleSessionTerminalItem(chat, item)
   const ref = item.history_ref
-  if (!ref || !item.chat?.length) return
+  if (!ref) return
   const origin = item.origin as FrameOrigin
   const seen = seenOf(chat.id)
-  const loaded = loadedEntry(chat, ref)
+  const loaded = conversationPlacement.findEntry(chat, ref)
+  const refStr = refKey(ref)
+  if (
+    !loaded &&
+    (conversationStateStore.isStopped(chat.id) ||
+      conversationPlacement.isClosedPreStop(chat.id, refStr))
+  ) {
+    return
+  }
 
-  const placed = conversationPlacement.place(chat.id, ref, (entry) => {
-    if (!seen.has(entry)) {
-      if (conversationPlacement.wasAppended(entry) && !cursorCovered.has(chat.id, entry)) {
-        clearEntry(entry)
-      }
-      setLive(entry)
-    }
-    seen.add(entry)
-    applyToEntry(chat, entry, item.chat, origin)
-  })
+  const placed = conversationPlacement.place(chat.id, ref, (entry) =>
+    applyHeldEntry(chat, entry, item.chat, origin, refStr, seen)
+  )
   if (placed.status !== 'placed') return
   const { entry } = placed
-
-  if (entry !== loaded) setLive(entry)
-  else if (!seen.has(entry) && isOpenTurn(entry)) {
-    if (!isFedWithIds(entry) && !cursorCovered.has(chat.id, entry)) clearEntry(entry)
-    setLive(entry)
-  }
+  const stopped = isEntryStopped(chat.id, refStr, entry)
+  preparePlacedEntry(chat, entry, loaded, seen, stopped)
   seen.add(entry)
-  applyToEntry(chat, entry, item.chat, origin)
+  applyToEntry(chat, entry, item.chat, origin, stopped)
 }
 
 /** The chat is the one on screen */

@@ -18,13 +18,18 @@ import { describe, expect, it, vi } from 'vitest'
 import { A2UI_PROTOCOL_VERSION, CATALOG_ID } from '@/a2ui/config'
 import type { A2uiEnvelope } from '@/a2ui/types'
 import { StatusEnum } from '@/components/StatusBadge/StatusBadge'
+import { MONTHLY_QUOTA_COPY } from '@/store/sendRefusal'
 import type { ConversationState } from '@/types/entity/conversationStream'
 import {
   codeminionDetail,
   codeminionLifecycle,
   isCodeMinionMessage,
+  isSessionSleeping,
+  isSessionStopped,
+  limitStopMessage,
   openQuestionTarget,
   STATE_INFO,
+  STOP_REASON_TEXT,
   stateInfo,
 } from '@/utils/codeminionChat'
 
@@ -165,6 +170,62 @@ describe('codeminionLifecycle', () => {
 
   it('STATE_INFO keeps its eight rows', () => {
     expect(Object.keys(STATE_INFO)).toHaveLength(8)
+  })
+})
+
+describe('isSessionStopped', () => {
+  it('is true when input is continue or closed, or stop_reason is limit', () => {
+    expect(isSessionStopped(state('idle', 'continue'))).toBe(true)
+    expect(isSessionStopped(state('idle', 'closed'))).toBe(true)
+    expect(isSessionStopped(state('idle', 'message', { stop_reason: 'limit' }))).toBe(true)
+  })
+
+  it('is false for non-stopped states and missing state', () => {
+    expect(isSessionStopped(state('running', 'message'))).toBe(false)
+    expect(isSessionStopped(state('waiting', 'answer'))).toBe(false)
+    expect(isSessionStopped(state('idle', 'message', { stop_reason: 'user' }))).toBe(false)
+    expect(isSessionStopped(null)).toBe(false)
+    expect(isSessionStopped(undefined)).toBe(false)
+  })
+})
+
+describe('isSessionSleeping', () => {
+  it('is true when status is sleeping, not live, and not stopped', () => {
+    expect(isSessionSleeping(lifecycleState('sleeping', {}, 'idle', 'message'))).toBe(true)
+  })
+
+  it('is false when live even if status is sleeping', () => {
+    expect(isSessionSleeping(lifecycleState('sleeping', {}, 'running', 'message'))).toBe(false)
+    expect(isSessionSleeping(lifecycleState('sleeping', {}, 'waiting', 'message'))).toBe(false)
+  })
+
+  it('is false when stopped even if status is sleeping', () => {
+    expect(isSessionSleeping(lifecycleState('sleeping', {}, 'idle', 'continue'))).toBe(false)
+    expect(isSessionSleeping(lifecycleState('sleeping', {}, 'idle', 'closed'))).toBe(false)
+    expect(
+      isSessionSleeping(lifecycleState('sleeping', { stop_reason: 'limit' }, 'idle', 'message'))
+    ).toBe(false)
+  })
+
+  it('is false for non-sleeping statuses or missing state', () => {
+    expect(isSessionSleeping(lifecycleState('working', {}, 'idle', 'message'))).toBe(false)
+    expect(isSessionSleeping(lifecycleState('waking', {}, 'idle', 'message'))).toBe(false)
+    expect(isSessionSleeping(null)).toBe(false)
+    expect(isSessionSleeping(undefined)).toBe(false)
+  })
+})
+
+describe('limitStopMessage', () => {
+  it('uses MONTHLY_QUOTA_COPY for project and member limit_scope', () => {
+    expect(limitStopMessage({ limit_scope: 'project' })).toBe(MONTHLY_QUOTA_COPY.project)
+    expect(limitStopMessage({ limit_scope: 'member' })).toBe(MONTHLY_QUOTA_COPY.member)
+  })
+
+  it('falls back to STOP_REASON_TEXT.limit when limit_scope is null or absent', () => {
+    expect(limitStopMessage({ limit_scope: null })).toBe(STOP_REASON_TEXT.limit)
+    expect(limitStopMessage({})).toBe(STOP_REASON_TEXT.limit)
+    expect(limitStopMessage(null)).toBe(STOP_REASON_TEXT.limit)
+    expect(limitStopMessage()).toBe(STOP_REASON_TEXT.limit)
   })
 })
 

@@ -32,7 +32,7 @@ import { isImportedConversation } from '@/constants/chatImportSources'
 import { createFileMetadata, FileMetadata, useFileUpload } from '@/hooks/useFileUpload'
 import { useTheme } from '@/hooks/useTheme'
 import ChatControls from '@/pages/chat/components/ChatControls'
-import { modelPresentation } from '@/pages/chat/hooks/chatKindPolicy'
+import { codeMinionKind, modelPresentation } from '@/pages/chat/hooks/chatKindPolicy'
 import {
   useAssistantFeatures,
   useCodeMinionsEnabled,
@@ -256,6 +256,7 @@ const ChatPrompt: FC<ChatPromptProps> = ({
   })
 
   const assistantFeatures = useAssistantFeatures(currentChat?.assistantData ?? [], supportsFiles)
+  const isCodeMinionChat = codeMinionKind(currentChat?.assistantData).any
   const presentation = modelPresentation(currentChat?.assistantData, useCodeMinionsEnabled())
 
   const { setupPasteHandler } = useFilePaste({
@@ -395,7 +396,10 @@ const ChatPrompt: FC<ChatPromptProps> = ({
   }
 
   const handleStopGeneration = () => {
-    if (currentChat) {
+    if (!currentChat) return
+    if (isCodeMinionChat) {
+      chatGenerationStore.stopChatGeneration(currentChat.id, 'turn')
+    } else {
       chatGenerationStore.stopChatGeneration(currentChat.id)
     }
   }

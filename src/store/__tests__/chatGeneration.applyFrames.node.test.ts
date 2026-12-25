@@ -424,40 +424,81 @@ describe('chatGenerationStore._applyFrames', () => {
     expect(turn.inProgress).toBe(false)
   })
 
-  it('keeps the first author_name of a process step when an update only says "Tool"', async () => {
+  it('keeps the first author_name of a background step when an update only says "Tool"', async () => {
     const store = await getStore()
     const turn = createTurn()
+    const bgMeta = {
+      background_task: {
+        task_id: 'task-1',
+        kind: 'command',
+        state: 'running',
+        exit_code: null,
+      },
+    }
 
     store._applyFrames(
       turn,
-      [thoughtFrame({ id: 'agent:process:x', author_name: 'Read' })],
+      [thoughtFrame({ id: 'agent:bg:x', author_name: 'Read', metadata: bgMeta })],
       'agent'
     )
     store._applyFrames(
       turn,
-      [thoughtFrame({ id: 'agent:process:x', author_name: 'Tool' })],
+      [thoughtFrame({ id: 'agent:bg:x', author_name: 'Tool', metadata: bgMeta })],
       'agent'
     )
 
     expect(turn.thoughts![0].author_name).toBe('Read')
   })
 
-  describe('agent:process:* steps', () => {
-    const openProcess = (turn: ChatMessage, store: Awaited<ReturnType<typeof getStore>>) =>
+  describe('background_task steps', () => {
+    const bgRunningMeta = (
+      taskId = 'task-1',
+      kind: 'command' | 'subagent' | 'monitor' = 'command'
+    ) => ({
+      background_task: {
+        task_id: taskId,
+        kind,
+        state: 'running',
+        exit_code: null,
+      },
+    })
+
+    const openBackground = (turn: ChatMessage, store: Awaited<ReturnType<typeof getStore>>) =>
       store._applyFrames(
         turn,
         [
-          thoughtFrame({ id: 'agent:process:x', author_name: 'CodeMinion' }),
-          thoughtFrame({ id: 'agent:process:x:text:2', parent_id: 'agent:process:x' }),
+          thoughtFrame({
+            id: 'agent:bg:x',
+            author_name: 'CodeMinion',
+            metadata: bgRunningMeta('task-x'),
+          }),
+          thoughtFrame({ id: 'agent:bg:x:text:2', parent_id: 'agent:bg:x' }),
         ],
         'agent'
       )
-    const process = (turn: ChatMessage) => turn.thoughts!.find((t) => t.id === 'agent:process:x')!
+    const bgStep = (turn: ChatMessage) => turn.thoughts!.find((t) => t.id === 'agent:bg:x')!
 
-    it('stays in progress after a last frame while its text child closes', async () => {
+    it('stays in progress (including nested background steps) after a last frame while its text child closes', async () => {
       const store = await getStore()
       const turn = createTurn()
-      openProcess(turn, store)
+      store._applyFrames(
+        turn,
+        [
+          thoughtFrame({
+            id: 'agent:parent',
+            author_name: 'Subagent',
+            metadata: bgRunningMeta('task-parent', 'subagent'),
+          }),
+          thoughtFrame({
+            id: 'agent:child-bg',
+            author_name: 'Monitor',
+            parent_id: 'agent:parent',
+            metadata: bgRunningMeta('task-child', 'monitor'),
+          }),
+          thoughtFrame({ id: 'agent:child-text', parent_id: 'agent:parent' }),
+        ],
+        'agent'
+      )
 
       store._applyFrames(
         turn,
@@ -466,25 +507,27 @@ describe('chatGenerationStore._applyFrames', () => {
       )
       store._finishThoughts(turn)
 
-      expect(process(turn).in_progress).toBe(true)
-      expect(process(turn).children![0].in_progress).toBe(false)
+      const parent = turn.thoughts!.find((t) => t.id === 'agent:parent')!
+      expect(parent.in_progress).toBe(true)
+      expect(parent.children!.find((c) => c.id === 'agent:child-bg')!.in_progress).toBe(true)
+      expect(parent.children!.find((c) => c.id === 'agent:child-text')!.in_progress).toBe(false)
     })
 
     it('stays in progress when a new top-level thought arrives', async () => {
       const store = await getStore()
       const turn = createTurn()
-      openProcess(turn, store)
+      openBackground(turn, store)
 
       store._applyFrames(turn, [thoughtFrame({ id: 'other' })], 'agent')
 
-      expect(process(turn).in_progress).toBe(true)
-      expect(process(turn).children![0].in_progress).toBe(false)
+      expect(bgStep(turn).in_progress).toBe(true)
+      expect(bgStep(turn).children![0].in_progress).toBe(false)
     })
 
     it('is not marked failed by a failed terminal frame', async () => {
       const store = await getStore()
       const turn = createTurn()
-      openProcess(turn, store)
+      openBackground(turn, store)
 
       store._applyFrames(
         turn,
@@ -492,22 +535,523 @@ describe('chatGenerationStore._applyFrames', () => {
         'agent'
       )
 
-      expect(process(turn).error).toBe(false)
-      expect(process(turn).children![0].error).toBe('Oops! Something went wrong')
+      expect(bgStep(turn).error).toBe(false)
+      expect(bgStep(turn).children![0].error).toBe('Oops! Something went wrong')
     })
 
     it('closes on its own closing frame', async () => {
       const store = await getStore()
       const turn = createTurn()
-      openProcess(turn, store)
+      openBackground(turn, store)
 
       store._applyFrames(
         turn,
-        [thoughtFrame({ id: 'agent:process:x', in_progress: false })],
+        [
+          thoughtFrame({
+            id: 'agent:bg:x',
+            in_progress: false,
+            metadata: {
+              background_task: {
+                task_id: 'task-x',
+                kind: 'command',
+                state: 'completed',
+                exit_code: 0,
+              },
+            },
+          }),
+        ],
         'agent'
       )
 
-      expect(process(turn).in_progress).toBe(false)
+      expect(bgStep(turn).in_progress).toBe(false)
+      expect((bgStep(turn).metadata?.background_task as any)?.state).toBe('completed')
+    })
+
+    it('promotes an originating agent tool call to background_task live, keeps it running past last: true, and closes on background.task.ended', async () => {
+      const store = await getStore()
+      const turn = createTurn()
+
+      // 1. Originating tool_call arrives without background_task metadata
+      store._applyFrames(
+        turn,
+        [
+          thoughtFrame({
+            id: 'agent:toolu_1',
+            author_name: 'Tool',
+            in_progress: true,
+          }),
+        ],
+        'agent'
+      )
+
+      // 2. tool_call_update completes the immediate tool call
+      store._applyFrames(
+        turn,
+        [
+          thoughtFrame({
+            id: 'agent:toolu_1',
+            author_name: 'Tool',
+            in_progress: false,
+          }),
+        ],
+        'agent'
+      )
+
+      // 3. background.task.started promotes agent:toolu_1 with specific label and running state
+      store._applyFrames(
+        turn,
+        [
+          thoughtFrame({
+            id: 'agent:toolu_1',
+            author_name: 'Run sleep 30',
+            in_progress: true,
+            metadata: bgRunningMeta('task-live-1', 'command'),
+          }),
+        ],
+        'agent'
+      )
+
+      // 4. Subsequent text and turn_end (last: true)
+      store._applyFrames(
+        turn,
+        [
+          thoughtFrame({
+            id: 'agent:text:10',
+            author_name: 'CodeMinion',
+            message: 'Started in background.',
+            in_progress: true,
+          }),
+          { thought: null, generated_chunk: '', generated: 'Started in background.', last: true },
+        ],
+        'agent'
+      )
+      store._finishThoughts(turn)
+
+      const step = turn.thoughts!.find((t) => t.id === 'agent:toolu_1')!
+      expect(step.in_progress).toBe(true)
+      expect(step.author_name).toBe('Run sleep 30')
+      expect((step.metadata?.background_task as any)?.state).toBe('running')
+
+      // 5. background.task.ended transitions the step to failed
+      store._applyFrames(
+        turn,
+        [
+          thoughtFrame({
+            id: 'agent:toolu_1',
+            author_name: 'Run sleep 30',
+            in_progress: false,
+            error: true,
+            message: 'Exited with code 1',
+            metadata: {
+              background_task: {
+                task_id: 'task-live-1',
+                kind: 'command',
+                state: 'failed',
+                exit_code: 1,
+              },
+            },
+          }),
+        ],
+        'agent'
+      )
+
+      expect(step.in_progress).toBe(false)
+      expect(step.error).toBe(true)
+      expect((step.metadata?.background_task as any)?.state).toBe('failed')
+    })
+
+    it('keeps a running background step and its collapsed ancestor in_progress when tool_call_update(in_progress: false) arrives after background.task.started (R4)', async () => {
+      const store = await getStore()
+      const { backgroundTaskMeta, isBackgroundRunning } = await import('@/utils/codeminionSteps')
+      const turn = createTurn()
+
+      // 1. Subagent parent + child tool_call arrive
+      store._applyFrames(
+        turn,
+        [
+          thoughtFrame({
+            id: 'agent:sub_1',
+            author_name: 'Subagent',
+            in_progress: true,
+            metadata: bgRunningMeta('task-sub-1', 'subagent'),
+          }),
+          thoughtFrame({
+            id: 'agent:toolu_1',
+            parent_id: 'agent:sub_1',
+            author_name: 'Tool',
+            in_progress: true,
+          }),
+        ],
+        'agent'
+      )
+
+      // 2. background.task.started arrives BEFORE tool_call_update
+      store._applyFrames(
+        turn,
+        [
+          thoughtFrame({
+            id: 'agent:toolu_1',
+            parent_id: 'agent:sub_1',
+            author_name: 'Run sleep 30',
+            in_progress: true,
+            metadata: bgRunningMeta('task-r4-1', 'command'),
+          }),
+        ],
+        'agent'
+      )
+
+      // 3. Foreground tool_call_update returns in_progress: false with empty metadata
+      store._applyFrames(
+        turn,
+        [
+          thoughtFrame({
+            id: 'agent:toolu_1',
+            parent_id: 'agent:sub_1',
+            author_name: 'Tool',
+            in_progress: false,
+            message: 'Command running in background with ID: task-r4-1',
+            metadata: {},
+          }),
+        ],
+        'agent'
+      )
+
+      // 4. Subsequent text and turn_end (last: true)
+      store._applyFrames(
+        turn,
+        [
+          thoughtFrame({
+            id: 'agent:text:10',
+            author_name: 'CodeMinion',
+            message: 'Command is running.',
+            in_progress: true,
+          }),
+          { thought: null, generated_chunk: '', generated: 'Command is running.', last: true },
+        ],
+        'agent'
+      )
+      store._finishThoughts(turn)
+
+      const parent = turn.thoughts!.find((t) => t.id === 'agent:sub_1')!
+      const step = parent.children!.find((c) => c.id === 'agent:toolu_1')!
+      expect(parent.in_progress).toBe(true)
+      expect(isBackgroundRunning(parent)).toBe(true)
+      expect(step.in_progress).toBe(true)
+      expect(step.author_name).toBe('Run sleep 30')
+      expect(isBackgroundRunning(step)).toBe(true)
+      expect(backgroundTaskMeta(step)?.state).toBe('running')
+
+      // 5. Later background.task.ended transitions cleanly to completed
+      store._applyFrames(
+        turn,
+        [
+          thoughtFrame({
+            id: 'agent:toolu_1',
+            parent_id: 'agent:sub_1',
+            author_name: 'Run sleep 30',
+            in_progress: false,
+            message: 'Finished',
+            metadata: {
+              background_task: {
+                task_id: 'task-r4-1',
+                kind: 'command',
+                state: 'completed',
+                exit_code: 0,
+              },
+            },
+          }),
+        ],
+        'agent'
+      )
+
+      expect(step.in_progress).toBe(false)
+      expect(isBackgroundRunning(step)).toBe(false)
+      expect(backgroundTaskMeta(step)?.state).toBe('completed')
+      // Bounded newline-delimited accumulation preserves prior output instead of wiping it
+      expect(step.message).toBe('Command running in background with ID: task-r4-1\nFinished')
+    })
+
+    it('merges a gateway update into a host-origin top-level background step without losing name, parent_id, or children', async () => {
+      const store = await getStore()
+      const turn = createTurn()
+      store._applyFrames(
+        turn,
+        [
+          thoughtFrame({
+            id: 'agent:bg:x',
+            author_name: 'Run dev server',
+            message: 'listening\n',
+            metadata: bgRunningMeta('task-x'),
+          }),
+          thoughtFrame({
+            id: 'agent:bg:x:log',
+            parent_id: 'agent:bg:x',
+            author_name: 'Log',
+            message: 'ready',
+          }),
+        ],
+        'agent'
+      )
+
+      store._applyFrames(
+        turn,
+        [
+          thoughtFrame({
+            id: 'agent:bg:x',
+            author_name: 'Tool',
+            message: 'Stopped by session',
+            in_progress: false,
+            metadata: {
+              background_task: {
+                task_id: 'task-x',
+                kind: 'command',
+                state: 'stopped',
+                exit_code: null,
+                stop_reason: 'session_stopped',
+              },
+            },
+          }),
+        ],
+        'gateway'
+      )
+
+      const step = bgStep(turn)
+      expect(step.source).toBe('gateway')
+      expect(step.author_name).toBe('Run dev server')
+      expect(step.children?.map((c) => c.id)).toEqual(['agent:bg:x:log'])
+      expect(step.in_progress).toBe(false)
+      expect(step.message).toBe('listening\n\nStopped by session')
+      expect((step.metadata?.background_task as any)?.state).toBe('stopped')
+
+      // Subsequent agent frame cannot mutate the promoted gateway step
+      store._applyFrames(
+        turn,
+        [
+          thoughtFrame({
+            id: 'agent:bg:x',
+            message: 'tampered',
+            in_progress: true,
+            metadata: bgRunningMeta('task-x'),
+          }),
+        ],
+        'agent'
+      )
+      expect(step.message).toBe('listening\n\nStopped by session')
+      expect(step.in_progress).toBe(false)
+    })
+
+    it('merges a gateway update into a host-origin child background step via mergeChildren', async () => {
+      const store = await getStore()
+      const turn = createTurn()
+      store._applyFrames(
+        turn,
+        [
+          thoughtFrame({
+            id: 'agent:parent',
+            author_name: 'Parent Subagent',
+            metadata: bgRunningMeta('task-parent', 'subagent'),
+            children: [
+              {
+                id: 'agent:bg:child',
+                author_name: 'Watch tests',
+                parent_id: 'agent:parent',
+                message: 'running\n',
+                in_progress: true,
+                metadata: bgRunningMeta('task-child', 'monitor'),
+                children: [
+                  {
+                    id: 'agent:bg:child:grandchild',
+                    author_name: 'Grandchild',
+                    message: 'nested',
+                    in_progress: false,
+                  },
+                ],
+              },
+            ] as never,
+          }),
+        ],
+        'agent'
+      )
+
+      store._applyFrames(
+        turn,
+        [
+          thoughtFrame({
+            id: 'agent:parent',
+            author_name: 'Tool',
+            in_progress: false,
+            metadata: {
+              background_task: {
+                task_id: 'task-parent',
+                kind: 'subagent',
+                state: 'stopped',
+                exit_code: null,
+                stop_reason: 'session_stopped',
+              },
+            },
+            children: [
+              {
+                id: 'agent:bg:child',
+                author_name: 'Tool',
+                message: 'Stopped',
+                in_progress: false,
+                metadata: {
+                  background_task: {
+                    task_id: 'task-child',
+                    kind: 'monitor',
+                    state: 'stopped',
+                    exit_code: null,
+                    stop_reason: 'session_stopped',
+                  },
+                },
+              },
+            ] as never,
+          }),
+        ],
+        'gateway'
+      )
+
+      const child = turn.thoughts![0].children![0]
+      expect(child.source).toBe('gateway')
+      expect(child.author_name).toBe('Watch tests')
+      expect(child.parent_id).toBe('agent:parent')
+      expect(child.children?.map((c) => c.id)).toEqual(['agent:bg:child:grandchild'])
+      expect(child.in_progress).toBe(false)
+      expect((child.metadata?.background_task as any)?.state).toBe('stopped')
+    })
+
+    it('strips untrusted background metadata from brand-new non-agent thoughts (Finding 9)', async () => {
+      const store = await getStore()
+      const turn = createTurn()
+      store._applyFrames(
+        turn,
+        [
+          thoughtFrame({
+            id: 'setup:spoofed',
+            author_name: 'Setup',
+            in_progress: true,
+            metadata: bgRunningMeta('forged-1'),
+          }),
+        ],
+        'agent'
+      )
+      const inserted = turn.thoughts!.find((t) => t.id === 'setup:spoofed')!
+      expect(inserted.metadata?.background_task).toBeUndefined()
+    })
+
+    describe('clampStoppedFrames & pre-stop guards', () => {
+      it('clamps late frames once at ingestion so stopped steps cannot reopen', async () => {
+        const { chatGenerationStore: store, clampStoppedFrames } = await import(
+          '@/store/chatGeneration'
+        )
+        const turn = createTurn()
+        store._applyFrames(
+          turn,
+          [
+            thoughtFrame({
+              id: 'agent:plain',
+              author_name: 'Plain',
+              in_progress: false,
+            }),
+            thoughtFrame({
+              id: 'agent:bg:x',
+              author_name: 'Run',
+              in_progress: false,
+              metadata: {
+                background_task: {
+                  task_id: 'task-x',
+                  kind: 'command',
+                  state: 'stopped',
+                  exit_code: null,
+                },
+              },
+              children: [
+                {
+                  id: 'agent:bg:nested',
+                  author_name: 'Nested BG',
+                  in_progress: false,
+                  metadata: {
+                    background_task: {
+                      task_id: 'task-nested',
+                      kind: 'monitor',
+                      state: 'stopped',
+                      exit_code: null,
+                    },
+                  },
+                },
+              ] as never,
+            }),
+          ],
+          'agent'
+        )
+
+        const lateFrames = clampStoppedFrames([
+          thoughtFrame({ id: 'agent:plain', in_progress: true }),
+          thoughtFrame({
+            id: 'agent:bg:x',
+            in_progress: true,
+            metadata: bgRunningMeta('task-x'),
+            children: [
+              {
+                id: 'agent:bg:nested',
+                in_progress: true,
+                metadata: bgRunningMeta('task-nested', 'monitor'),
+              },
+            ] as never,
+          }),
+          { thought: null, generated_chunk: '', generated: 'done', last: true },
+          thoughtFrame({
+            id: 'agent:bg:late-new',
+            author_name: 'Late',
+            in_progress: true,
+            metadata: bgRunningMeta('task-late'),
+          }),
+        ])
+        store._applyFrames(turn, lateFrames, 'agent')
+
+        const plain = turn.thoughts!.find((t) => t.id === 'agent:plain')!
+        const bg = bgStep(turn)
+        const nested = bg.children!.find((c) => c.id === 'agent:bg:nested')!
+
+        expect(plain.in_progress).toBe(false)
+        expect(bg.in_progress).toBe(false)
+        expect((bg.metadata?.background_task as any)?.state).toBe('stopped')
+        expect(nested.in_progress).toBe(false)
+        expect((nested.metadata?.background_task as any)?.state).toBe('stopped')
+        // Non-terminal running background frame dropped at ingestion
+        expect(turn.thoughts!.find((t) => t.id === 'agent:bg:late-new')).toBeUndefined()
+      })
+
+      it('clamps pre-stop entries on _handleChunk while letting a new resumed send stream run freely', async () => {
+        const store = await getStore()
+        const { conversationPlacement } = await import('@/store/conversationPlacement')
+        const resumedTurn = createTurn({ entryKey: { kind: 'assistant', ref: 'entry-new' } })
+        const preStopTurn = createTurn({ entryKey: { kind: 'assistant', ref: 'entry-old' } })
+
+        conversationPlacement.closePreStopRefs({
+          id: 'chat-resume',
+          history: [[preStopTurn]],
+        } as unknown as Conversation)
+        try {
+          const line = JSON.stringify(
+            thoughtFrame({
+              id: 'agent:bg:x',
+              author_name: 'Run',
+              in_progress: true,
+              metadata: bgRunningMeta('task-new'),
+            })
+          )
+          await store._handleChunk(resumedTurn, `${line}\n`, 'chat-resume')
+          await store._handleChunk(preStopTurn, `${line}\n`, 'chat-resume')
+        } finally {
+          conversationPlacement.clearClosedPreStop('chat-resume')
+        }
+
+        expect(bgStep(resumedTurn).in_progress).toBe(true)
+        expect((bgStep(resumedTurn).metadata?.background_task as any)?.state).toBe('running')
+        // Non-terminal running bg frame on closed pre-stop entry was dropped at ingestion
+        expect(preStopTurn.thoughts ?? []).toHaveLength(0)
+      })
     })
 
     describe('closeProcessSteps for a sleeping session', () => {
@@ -523,6 +1067,19 @@ describe('chatGenerationStore._applyFrames', () => {
               interrupted: true,
               parent_id: 'agent:sub:thinking',
             }),
+            thoughtFrame({
+              id: 'agent:bg:nested',
+              author_name: 'Background',
+              parent_id: 'agent:sub:thinking',
+              metadata: bgRunningMeta('task-nested'),
+            }),
+            thoughtFrame({
+              id: 'agent:bg:waiting',
+              author_name: 'Waiting BG',
+              parent_id: 'agent:sub:thinking',
+              interrupted: true,
+              metadata: bgRunningMeta('task-waiting'),
+            }),
           ],
           'agent'
         )
@@ -531,13 +1088,23 @@ describe('chatGenerationStore._applyFrames', () => {
       }
       const byId = (turn: ChatMessage, id: string) => turn.thoughts!.find((t) => t.id === id)!
 
-      it('closes the open steps but leaves a waiting one, and a new frame opens a step again', async () => {
+      it('closes open steps, marks nested background steps unknown without aborted, and skips interrupted ones on idle', async () => {
         const { mod, turn } = await open()
 
         mod.closeProcessSteps('c1', 'idle')
 
-        expect(byId(turn, 'agent:sub:thinking').in_progress).toBe(false)
-        expect(byId(turn, 'agent:sub:thinking').children![0].in_progress).toBe(true)
+        const root = byId(turn, 'agent:sub:thinking')
+        const waitingPlain = root.children!.find((c) => c.id === 'agent:call-1')!
+        const nestedBg = root.children!.find((c) => c.id === 'agent:bg:nested')!
+        const waitingBg = root.children!.find((c) => c.id === 'agent:bg:waiting')!
+
+        expect(root.in_progress).toBe(false)
+        expect(waitingPlain.in_progress).toBe(true)
+        expect(nestedBg.in_progress).toBe(false)
+        expect(nestedBg.aborted).toBeUndefined()
+        expect((nestedBg.metadata?.background_task as any)?.state).toBe('unknown')
+        expect(waitingBg.in_progress).toBe(true)
+        expect((waitingBg.metadata?.background_task as any)?.state).toBe('running')
 
         mod.chatGenerationStore._applyFrames(
           turn,
@@ -548,27 +1115,34 @@ describe('chatGenerationStore._applyFrames', () => {
         expect(byId(turn, 'agent:sub:thinking').in_progress).toBe(true)
       })
 
-      it('leaves a plain step alone when only process steps are asked for', async () => {
+      it('leaves a plain step alone and closes nested background steps as stopped when only process steps are asked for', async () => {
         const { mod, turn } = await open()
 
         mod.closeProcessSteps('c1')
         mockChatsStore.currentChat = null
 
-        expect(byId(turn, 'agent:sub:thinking').in_progress).toBe(true)
+        const root = byId(turn, 'agent:sub:thinking')
+        const nestedBg = root.children!.find((c) => c.id === 'agent:bg:nested')!
+        expect(root.in_progress).toBe(true)
+        expect(nestedBg.in_progress).toBe(false)
+        expect(nestedBg.aborted).toBe(true)
+        expect((nestedBg.metadata?.background_task as any)?.state).toBe('stopped')
       })
     })
 
-    it('closeProcessSteps closes every open process step of the chat', async () => {
+    it('closeProcessSteps closes every open background step of the chat as stopped', async () => {
       const mod = await import('@/store/chatGeneration')
       const store = mod.chatGenerationStore
       const turn = createTurn()
-      openProcess(turn, store)
+      openBackground(turn, store)
       mockChatsStore.currentChat = { id: 'c1', history: [[turn]] } as unknown as Conversation
 
       mod.closeProcessSteps('c1')
       mockChatsStore.currentChat = null
 
-      expect(process(turn).in_progress).toBe(false)
+      expect(bgStep(turn).in_progress).toBe(false)
+      expect(bgStep(turn).aborted).toBe(true)
+      expect((bgStep(turn).metadata?.background_task as any)?.state).toBe('stopped')
     })
   })
 

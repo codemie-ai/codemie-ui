@@ -23,18 +23,29 @@ import { isChatActiveWorkflowStatus } from '@/constants/workflows'
 import type {
   AssistantData,
   AssistantDataBackend,
+  AssistantOnlyChatMessage,
   ChatBackend,
+  ChatMessage,
   Conversation,
   HistoryItemBackend,
+  HistoryRef,
   Thought,
   ThoughtBackend,
 } from '@/types/entity/conversation'
 import { isCodeMinionMessage } from '@/utils/codeminionChat'
 import { readModelState } from '@/utils/codeminionChatContract'
+import { closeBackgroundStep, isBackgroundRunning } from '@/utils/codeminionSteps'
 import { minionAssistantSupportsFiles } from '@/utils/minionAssistantSupportsFiles'
 import { getStopKind, getStopNodeName } from '@/utils/workflowStopPayload'
 
-export const transformChatBEtoFE = (chatBE: ChatBackend): Conversation => {
+export interface TransformChatOptions {
+  sessionStopped?: boolean
+}
+
+export const transformChatBEtoFE = (
+  chatBE: ChatBackend,
+  options?: TransformChatOptions
+): Conversation => {
   const importSource = isValidImportSourceKind(chatBE.import_source) ? chatBE.import_source : null
   const transformedChat: Conversation = {
     id: chatBE.id,
@@ -72,6 +83,7 @@ export const transformChatBEtoFE = (chatBE: ChatBackend): Conversation => {
     assistantData: chatBE.assistant_data,
     folder: chatBE.folder || undefined,
     importSource,
+    sessionStopped: options?.sessionStopped,
   })
 
   return transformedChat
@@ -110,28 +122,46 @@ export const transformWorkflowExecutionHistoryBEtoFE = (
   return history
 }
 
-const normaliseThought = (t: ThoughtBackend, isAssistantInProgress: boolean): Thought => ({
-  id: t.id,
-  author_name: t.author_name,
-  tool_name: t.tool_name,
-  author_type: t.author_type ?? 'Tool',
-  message: t.message,
-  input_text: t.input_text,
-  children: t.children?.map((child) => normaliseThought(child, isAssistantInProgress)),
-  output_format: t.output_format,
-  in_progress: isAssistantInProgress ? t.in_progress ?? false : false,
-  error: t.error ?? false,
-  // Non-workflow (or finished) hydrate: backend in_progress:true means the stream was cut — treat as aborted
-  interrupted: t.interrupted ?? false,
-  parent_id: t.parent_id,
-  aborted: isAssistantInProgress
-    ? t.aborted ?? false
-    : (t.aborted ?? false) || (t.in_progress ?? false),
-  routing: t.routing ?? null,
-  truncated: t.truncated ?? false,
-  metadata: t.metadata,
-  source: t.source,
-})
+const normaliseThought = (
+  t: ThoughtBackend,
+  isAssistantInProgress: boolean,
+  options?: TransformChatOptions
+): Thought => {
+  const backgroundRunning = isBackgroundRunning({
+    metadata: t.metadata,
+    in_progress: Boolean(t.in_progress),
+    aborted: t.aborted,
+    error: t.error,
+  })
+  const keepRunning = isAssistantInProgress || backgroundRunning
+  const thought: Thought = {
+    id: t.id,
+    author_name: t.author_name,
+    tool_name: t.tool_name,
+    author_type: t.author_type ?? 'Tool',
+    message: t.message,
+    input_text: t.input_text,
+    children: t.children?.map((child) => normaliseThought(child, isAssistantInProgress, options)),
+    output_format: t.output_format,
+    in_progress: keepRunning ? t.in_progress ?? false : false,
+    error: t.error ?? false,
+    // Non-workflow (or finished) hydrate: backend in_progress:true means the stream was cut — treat as aborted
+    interrupted: t.interrupted ?? false,
+    parent_id: t.parent_id,
+    aborted: keepRunning ? t.aborted ?? false : (t.aborted ?? false) || (t.in_progress ?? false),
+    routing: t.routing ?? null,
+    truncated: t.truncated ?? false,
+    metadata: t.metadata,
+    source: t.source,
+  }
+  if (backgroundRunning && options?.sessionStopped) {
+    closeBackgroundStep(thought, 'stopped')
+  }
+  return thought
+}
+
+const isAssistantHistoryItem = (item: HistoryItemBackend, indexInGroup: number): boolean =>
+  typeof item.role === 'string' ? item.role.toLowerCase() === 'assistant' : indexInGroup % 2 === 1
 
 /**
  * Returns the last item per key. The order is the list order: a later item replaces an
@@ -153,7 +183,8 @@ export const latestByKey = <T>(
  * The latest assistant turn per executionId, in backend append order. The backend copies the
  * run's status onto every turn that references the execution, and its resume path appends a
  * turn that reuses the execution's own historyIndex, so historyIndex order is not enough.
- * Items of one historyIndex alternate user, assistant, so the odd ones are assistant turns.
+ * Items of one historyIndex alternate user, assistant when role is absent, so odd positions
+ * are assistant turns; explicit `role` overrides positional parity for standalone follow-ups.
  */
 export const latestTurnPerExecution = (
   history: readonly HistoryItemBackend[]
@@ -163,7 +194,7 @@ export const latestTurnPerExecution = (
     if (!Number.isInteger(item.historyIndex)) return false
     const position = seenPerIndex.get(item.historyIndex) ?? 0
     seenPerIndex.set(item.historyIndex, position + 1)
-    return position % 2 === 1
+    return isAssistantHistoryItem(item, position)
   })
   return latestByKey(assistantTurns, (item) => item.executionId)
 }
@@ -174,10 +205,12 @@ function groupAndTransformHistory(
     assistantData = [],
     folder,
     importSource,
+    sessionStopped,
   }: {
     assistantData?: AssistantDataBackend[]
     folder?: string
     importSource?: ImportSourceKind | null
+    sessionStopped?: boolean
   }
 ): any[][] {
   const groupedHistory = history.reduce((acc: Record<number, HistoryItemBackend[]>, item) => {
@@ -192,8 +225,196 @@ function groupAndTransformHistory(
   const groups = Object.values(groupedHistory)
   const latestTurns = latestTurnPerExecution(history)
   return groups.map((group) =>
-    transformHistoryGroup(group, { assistantData, folder, importSource, latestTurns })
+    transformHistoryGroup(group, {
+      assistantData,
+      folder,
+      importSource,
+      latestTurns,
+      sessionStopped,
+    })
   )
+}
+
+/** True for a standalone assistant-only transcript entry (e.g. autonomous follow-up). */
+export const isAssistantOnlyEntry = (
+  message: Pick<ChatMessage, 'entryKind'> | null | undefined
+): message is AssistantOnlyChatMessage => message?.entryKind === 'assistant_only'
+
+/** True for a standard paired user + assistant transcript entry. */
+export const isPairedEntry = (
+  message: Pick<ChatMessage, 'entryKind'> | null | undefined
+): boolean => Boolean(message) && message?.entryKind !== 'assistant_only'
+
+/** Number of backend flat history rows represented by one FE transcript entry. */
+export const backendRowCount = (message: Pick<ChatMessage, 'entryKind'>): number =>
+  isAssistantOnlyEntry(message) ? 1 : 2
+
+/** Server-assigned `historyIndex` of a group, falling back to its local slot index. */
+export const serverHistoryIndexOf = (
+  group: readonly Pick<ChatMessage, 'historyIndex'>[] | undefined,
+  fallbackSlot: number
+): number => group?.[0]?.historyIndex ?? fallbackSlot
+
+/** Resolves a local `chat.history` slot index to its server `historyIndex`. */
+export const resolveServerHistoryIndex = (
+  chat: { history?: readonly (readonly Pick<ChatMessage, 'historyIndex'>[])[] } | null | undefined,
+  slotIndex: number
+): number => serverHistoryIndexOf(chat?.history?.[slotIndex], slotIndex)
+
+/** Next unused server `historyIndex` for appending a new turn to `history`. */
+export const nextServerHistoryIndex = (
+  history: readonly (readonly Pick<ChatMessage, 'historyIndex'>[])[]
+): number =>
+  history.length
+    ? Math.max(...history.map((group, idx) => serverHistoryIndexOf(group, idx))) + 1
+    : 0
+
+const sameHistoryRef = (a: HistoryRef | null | undefined, b: HistoryRef | null | undefined) => {
+  if (!a || !b) return false
+  return a.kind === b.kind && a.ref === b.ref
+}
+
+/**
+ * Finds the matching message in `chat` for a previously known turn, preferring `entryKey` identity,
+ * then server `historyIndex` + `variantIndex`, and finally local slot fallback.
+ */
+export const findTurnInChat = (
+  chat: Pick<Conversation, 'history'> | null | undefined,
+  target: Pick<ChatMessage, 'entryKey' | 'historyIndex'> | null | undefined,
+  fallbackSlot: number,
+  variantIndex: number
+): ChatMessage | undefined => {
+  if (!chat?.history) return undefined
+  if (target?.entryKey) {
+    for (const group of chat.history) {
+      const byKey = group.find((item) => sameHistoryRef(item.entryKey, target.entryKey))
+      if (byKey) return byKey
+    }
+  }
+  if (Number.isInteger(target?.historyIndex)) {
+    const byServerIdx = chat.history.find(
+      (group, idx) => serverHistoryIndexOf(group, idx) === target!.historyIndex
+    )
+    if (byServerIdx?.[variantIndex]) return byServerIdx[variantIndex]
+  }
+  return chat.history[fallbackSlot]?.[variantIndex]
+}
+
+interface HistoryPair {
+  userItem: HistoryItemBackend | null
+  assistantItem: HistoryItemBackend
+  entryKind: 'paired' | 'assistant_only'
+  nextIndex: number
+}
+
+const readHistoryPair = (group: HistoryItemBackend[], index: number): HistoryPair => {
+  const current = group[index]
+  if (isAssistantHistoryItem(current, index)) {
+    return {
+      userItem: null,
+      assistantItem: current,
+      entryKind: 'assistant_only',
+      nextIndex: index + 1,
+    }
+  }
+  const next = group[index + 1]
+  if (next && isAssistantHistoryItem(next, index + 1)) {
+    return {
+      userItem: current,
+      assistantItem: next,
+      entryKind: 'paired',
+      nextIndex: index + 2,
+    }
+  }
+  return {
+    userItem: current,
+    assistantItem: {
+      historyIndex: current.historyIndex,
+      message: '',
+      date: current.date,
+      assistantId: '',
+      in_progress: true,
+      executionId: null,
+      thoughts: [],
+    },
+    entryKind: 'paired',
+    nextIndex: index + 1,
+  }
+}
+
+const buildAssistantDisplay = (
+  assistant: AssistantDataBackend | undefined,
+  assistantId: string | undefined,
+  importDisplay: ReturnType<typeof resolveImportDisplay>
+) => ({
+  id: assistant?.assistant_id ?? assistantId ?? '',
+  name: assistant?.assistant_name || importDisplay?.name || '',
+  iconUrl: assistant?.assistant_icon || importDisplay?.iconUrl || '',
+  context: (assistant?.context ?? []).map((context) => context.name),
+  tools: (assistant?.tools ?? []).map((tool) => tool.name),
+})
+
+interface HistoryEntryContext {
+  userItem: HistoryItemBackend | null
+  assistantItem: HistoryItemBackend
+  entryKind: 'paired' | 'assistant_only'
+  assistantData?: AssistantDataBackend[]
+  importDisplay: ReturnType<typeof resolveImportDisplay>
+  latestTurns: Map<string, HistoryItemBackend>
+  sessionStopped?: boolean
+}
+
+const buildHistoryEntry = ({
+  userItem,
+  assistantItem,
+  entryKind,
+  assistantData,
+  importDisplay,
+  latestTurns,
+  sessionStopped,
+}: HistoryEntryContext) => {
+  const assistant = assistantData?.find((item) => item.assistant_id === assistantItem.assistantId)
+  const supersededExecutionTurn = Boolean(
+    assistantItem.executionId && latestTurns.get(assistantItem.executionId) !== assistantItem
+  )
+  const isAssistantInProgress =
+    !supersededExecutionTurn &&
+    (isChatActiveWorkflowStatus(assistantItem.executionStatus) ||
+      Boolean(assistantItem.in_progress ?? (assistantItem as any).inProgress ?? false))
+
+  return {
+    entryKind,
+    ...(entryKind === 'paired' ? { request: userItem?.message ?? '' } : {}),
+    requestRaw: userItem?.messageRaw,
+    // The backend's turn index: decoupled from local array slot in `chat.history`
+    historyIndex: userItem?.historyIndex ?? assistantItem.historyIndex,
+    entryKey: assistantItem.entryKey ?? userItem?.entryKey ?? null,
+    response: assistantItem.message,
+    createdAt: userItem?.date ?? assistantItem.date,
+    fileNames: userItem?.fileNames,
+    // The assistant row's `fileNames` are files the turn published, not uploads — keep them apart
+    generatedFileNames: assistantItem.fileNames,
+    thoughts: (assistantItem.thoughts ?? []).map((thought) =>
+      normaliseThought(thought, isAssistantInProgress, { sessionStopped })
+    ),
+    assistantId: assistantItem.assistantId,
+    assistant: buildAssistantDisplay(assistant, assistantItem.assistantId, importDisplay),
+    processingTime: isAssistantInProgress ? undefined : assistantItem.responseTime, // Add FE response
+    userMark: assistantItem.userMark, // Include userMark data from backend
+    inProgress: isAssistantInProgress,
+    status: assistantItem.status,
+    stream: null,
+    executionId: assistantItem.executionId,
+    executionStatus: assistantItem.executionStatus ?? null,
+    stopKind: getStopKind(assistantItem.executionStatus, assistantItem.message),
+    stopNodeName: getStopNodeName(assistantItem.executionStatus, assistantItem.message),
+    supersededExecutionTurn,
+    workflowExecutionRef: assistantItem.workflowExecutionRef ?? false,
+    stateId: assistantItem.stateId,
+    a2uiEnvelopes: assistantItem.a2uiEnvelopes ?? null,
+    a2uiAction: userItem?.a2uiAction ?? null,
+    a2uiDataModel: userItem?.a2uiDataModel ?? null,
+  }
 }
 
 function transformHistoryGroup(
@@ -203,77 +424,38 @@ function transformHistoryGroup(
     folder,
     importSource,
     latestTurns,
+    sessionStopped,
   }: {
     assistantData?: AssistantDataBackend[]
     folder?: string
     importSource?: ImportSourceKind | null
     latestTurns: Map<string, HistoryItemBackend>
+    sessionStopped?: boolean
   }
 ): any[] {
   // Imported chats (e.g. Claude Desktop) reference an assistant that isn't in the
   // workspace, so fall back to the import source's name and icon instead of "?".
   const importDisplay = resolveImportDisplay({ importSource, folder })
-  return Array.from({ length: Math.ceil(group.length / 2) }, (_, i) => {
-    const userItem = group[2 * i]
-    const assistantItem = group[2 * i + 1] ?? {
-      historyIndex: userItem.historyIndex,
-      message: '',
-      date: userItem.date,
-      assistantId: '',
-      in_progress: true,
-      executionId: null,
-      thoughts: [],
-    }
-    const assistant =
-      assistantData?.find((assistant) => assistant.assistant_id === assistantItem.assistantId) ?? {}
-    const supersededExecutionTurn = Boolean(
-      assistantItem.executionId && latestTurns.get(assistantItem.executionId) !== assistantItem
+  const result: any[] = []
+  let i = 0
+
+  while (i < group.length) {
+    const { userItem, assistantItem, entryKind, nextIndex } = readHistoryPair(group, i)
+    i = nextIndex
+    result.push(
+      buildHistoryEntry({
+        userItem,
+        assistantItem,
+        entryKind,
+        assistantData,
+        importDisplay,
+        latestTurns,
+        sessionStopped,
+      })
     )
-    const isAssistantInProgress =
-      !supersededExecutionTurn &&
-      (isChatActiveWorkflowStatus(assistantItem.executionStatus) ||
-        Boolean(assistantItem.in_progress ?? (assistantItem as any).inProgress ?? false))
-    return {
-      request: userItem.message ?? '',
-      requestRaw: userItem.messageRaw,
-      // The backend's turn index: the events stream names a turn's frames by it
-      historyIndex: userItem.historyIndex,
-      entryKey: assistantItem.entryKey ?? userItem.entryKey ?? null,
-      response: assistantItem.message,
-      createdAt: userItem.date,
-      fileNames: userItem.fileNames,
-      // The assistant row's `fileNames` are files the turn published, not uploads — keep them apart
-      generatedFileNames: assistantItem.fileNames,
-      thoughts: assistantItem.thoughts
-        ? assistantItem.thoughts.map((thought) => normaliseThought(thought, isAssistantInProgress))
-        : [],
-      assistantId: assistantItem.assistantId,
-      assistant: assistant
-        ? {
-            id: (assistant as any).assistant_id ?? assistantItem.assistantId ?? '',
-            name: (assistant as any).assistant_name || importDisplay?.name || '',
-            iconUrl: (assistant as any).assistant_icon || importDisplay?.iconUrl || '',
-            context: ((assistant as any).context ?? []).map((context: any) => context.name),
-            tools: ((assistant as any).tools ?? []).map((tool: any) => tool.name),
-          }
-        : {},
-      processingTime: isAssistantInProgress ? undefined : assistantItem.responseTime, // Add FE response
-      userMark: assistantItem.userMark, // Include userMark data from backend
-      inProgress: isAssistantInProgress,
-      status: assistantItem.status,
-      stream: null,
-      executionId: assistantItem.executionId,
-      executionStatus: assistantItem.executionStatus ?? null,
-      stopKind: getStopKind(assistantItem.executionStatus, assistantItem.message),
-      stopNodeName: getStopNodeName(assistantItem.executionStatus, assistantItem.message),
-      supersededExecutionTurn,
-      workflowExecutionRef: assistantItem.workflowExecutionRef ?? false,
-      stateId: assistantItem.stateId,
-      a2uiEnvelopes: assistantItem.a2uiEnvelopes ?? null,
-      a2uiAction: userItem.a2uiAction ?? null,
-      a2uiDataModel: userItem.a2uiDataModel ?? null,
-    }
-  })
+  }
+
+  return result
 }
 
 interface ChatWithHistory {
@@ -299,11 +481,13 @@ export const transformChatHistoryFEtoBE = (
   historyItems
     .map((messages) => messages[messages.length - 1])
     .forEach((message) => {
-      messages.push({
-        role: ROLE_USER,
-        message: message.request,
-        createdAt: message.createdAt,
-      })
+      if (isPairedEntry(message)) {
+        messages.push({
+          role: ROLE_USER,
+          message: message.request,
+          createdAt: message.createdAt,
+        })
+      }
 
       messages.push({
         role: ROLE_ASSISTANT,
@@ -330,11 +514,6 @@ export const getChatBEMessageIndex = (
   // Early return if chat or history is empty
   if (!chat || !chat.history || chat.history.length === 0) return -1
 
-  // Create a flattened copy of the chat history and sort by date
-  const sortedFlatHistory = [...chat.history]
-    .flat()
-    .sort((a, b) => new Date(a.createdAt).getTime() - new Date(b.createdAt).getTime())
-
   // If historyIndex is out of bounds, return -1
   if (historyIndexFE < 0 || historyIndexFE >= chat.history.length) return -1
 
@@ -344,16 +523,28 @@ export const getChatBEMessageIndex = (
   // Get the message from FE indexing
   const targetMessage = chat.history[historyIndexFE][messageIndexFE]
 
-  // Find this message in the sorted flat array by comparing essential properties
-  // Using date as the primary identifier since it should be unique
-  const relativeIndex = sortedFlatHistory.findIndex(
-    (msg) => msg.createdAt === targetMessage.createdAt && msg.message === targetMessage.message
-  )
+  // Create a flattened copy of the chat history and sort by date
+  const sortedFlatHistory = [...chat.history]
+    .flat()
+    .sort((a, b) => new Date(a.createdAt).getTime() - new Date(b.createdAt).getTime())
+
+  // Match by object identity so concurrent assistant-only entries sharing a timestamp never collide
+  const relativeIndex = sortedFlatHistory.indexOf(targetMessage)
+  if (relativeIndex === -1) return -1
+
+  let offset = 0
+  for (let i = 0; i < relativeIndex; i += 1) {
+    offset += backendRowCount(sortedFlatHistory[i])
+  }
+
+  if (isAssistantOnlyEntry(targetMessage)) {
+    return role === ROLE_ASSISTANT ? offset : -1
+  }
 
   if (role === ROLE_ASSISTANT) {
-    return relativeIndex * 2 + 1
+    return offset + 1
   }
-  return relativeIndex * 2
+  return offset
 }
 
 /**

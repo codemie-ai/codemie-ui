@@ -56,7 +56,11 @@ import api, {
   StreamOptions,
 } from '@/utils/api'
 import { emptyAnswerOptions, isAgentEmptyAnswer, isEmptyAnswerTurn } from '@/utils/chatEmptyAnswer'
-import { transformChatHistoryFEtoBE } from '@/utils/chatHelpers'
+import {
+  nextServerHistoryIndex,
+  resolveServerHistoryIndex,
+  transformChatHistoryFEtoBE,
+} from '@/utils/chatHelpers'
 import {
   ContextOverrideItem,
   DEFAULT_TOOLS_CONFIG,
@@ -65,7 +69,20 @@ import {
 } from '@/utils/chatStorageUtils'
 import { buildCodeMinionAnswer, findQuestionHeaders } from '@/utils/codeminionCards'
 import { isCodeMinionMessage } from '@/utils/codeminionChat'
-import { AGENT_TEXT_ID, isProcessStep } from '@/utils/codeminionSteps'
+import {
+  AGENT_TEXT_ID,
+  appendBackgroundMessage,
+  backgroundTaskMeta,
+  canAcceptBackgroundMeta,
+  closeBackgroundStep,
+  isBackgroundRunning,
+  isBackgroundStep,
+  isTerminalBackgroundMeta,
+  isTerminalBackgroundUpdate,
+  mergeBackgroundTaskMeta,
+  resolveBackgroundAuthorName,
+  stripUntrustedBackgroundMeta,
+} from '@/utils/codeminionSteps'
 import { ConfluenceConnectRequired, parseConfluenceConnectRequired } from '@/utils/confluenceAuth'
 import { isChatContextualNamingEnabled, isFeatureEnabled } from '@/utils/featureFlags'
 import { GitLabConnectRequired, parseGitLabConnectRequired } from '@/utils/gitlabAuth'
@@ -85,7 +102,13 @@ import { OAuthConnectAggregate, parseOAuthConnectRequired } from '@/utils/oauthC
 import { openSignInWindow } from '@/utils/openSignInWindow'
 import { parseWorkspaceRefusal } from '@/utils/sandboxWorkspaceAdapter'
 import Stream, { streamChunkToObject } from '@/utils/stream'
-import { canDecide, collectDecidableSteps, findThought } from '@/utils/thoughtTree'
+import {
+  canDecide,
+  collectDecidableSteps,
+  collectThoughts,
+  findThought,
+  walkThoughts,
+} from '@/utils/thoughtTree'
 import toaster from '@/utils/toaster'
 import { watchSignInWindow } from '@/utils/watchSignInWindow'
 import {
@@ -100,6 +123,7 @@ import { chatsStore } from './chats'
 import { appliedFrames, conversationPlacement } from './conversationPlacement'
 import { conversationStateStore } from './conversationState'
 import {
+  type ConversationStopScope,
   conversationEventsStore,
   conversationStreamClient,
   keptEntries,
@@ -189,7 +213,7 @@ interface ChatGenerationStoreType {
     >
   ) => Promise<void>
 
-  stopChatGeneration: (chatId: string) => void
+  stopChatGeneration: (chatId: string, scope?: ConversationStopScope) => void
   decideToolCall: (thoughtId: string, action: ToolCallAction) => Promise<void>
   submitA2uiAction: (
     surfaceId: string,
@@ -240,7 +264,8 @@ interface ChatGenerationStoreType {
     messageRaw: string,
     assistantId: string,
     fileNames: string[] | null,
-    assistant: Assistant
+    assistant: Assistant,
+    historyIndex?: number | null
   ) => ChatMessage
   _addMessageToHistory: (
     chat: Conversation,
@@ -432,33 +457,25 @@ const applyStreamedResponse = (historyItem: ChatMessage, response: any): void =>
 const getPromptRows = (message: ChatMessage | null): MCPAuthGateServer[] =>
   message?.mcpAuthPromptRows ?? []
 
-// A CodeMinion process step (not its children) outlives the turn: only its own closing frame,
-// or the session stopping, closes it. A turn ending, a new step or a failed turn leave it open
-const staysOpen = (thought: Thought): boolean => isProcessStep(thought) && !!thought.in_progress
-
-const markThoughtDone = (thought: Thought): void => {
-  if (!staysOpen(thought)) thought.in_progress = false
-  thought.children?.forEach(markThoughtDone)
+// A running background step outlives the turn: only its own closing frame, or the session
+// stopping, closes it. A turn ending, a new step or a failed turn leave it open
+const markThoughtDone = (thoughts: Thought[] | undefined): void => {
+  walkThoughts(thoughts, (thought) => {
+    if (!isBackgroundRunning(thought)) thought.in_progress = false
+  })
 }
-
-// Mirrors markThoughtDone's recursion into thought.children so nested in-progress thoughts
-// (pushed onto a parent's children, not appended at the top level) are found, not missed.
-const collectInProgressThoughts = (thoughts: Thought[]): Thought[] =>
-  thoughts.flatMap((thought) => [
-    ...(thought.in_progress ? [thought] : []),
-    ...collectInProgressThoughts(thought.children ?? []),
-  ])
 
 // Mark every thought still live when the run failed (parallel sub-agents included) as errored
 // so a failed generation stops looking like it is still running. finishThoughts() only clears
 // `in_progress`, so this flag survives it. Finished thoughts are never guessed at: the backend
 // flags the failing thought itself (error=true on the thought chunk, merged by _handleThought).
 const flagThoughtError = (historyItem: ChatMessage, errorText: string): void => {
-  collectInProgressThoughts(historyItem.thoughts ?? [])
-    .filter((thought) => !staysOpen(thought))
-    .forEach((thought) => {
-      thought.error = errorText
-    })
+  collectThoughts(
+    historyItem.thoughts,
+    (thought) => Boolean(thought.in_progress) && !isBackgroundRunning(thought)
+  ).forEach((thought) => {
+    thought.error = errorText
+  })
 }
 
 // Surface a terminal chunk that reports a failed generation. Kept out of _handleChunk so the
@@ -529,6 +546,41 @@ const freezeWorkflowProgress = (chat: Conversation): boolean => {
   return froze
 }
 
+// Clamps a late thought (and its descendants) once at ingestion when the chat or entry is stopped.
+const clampStoppedThought = (thought: Partial<Thought>): void => {
+  if (thought.in_progress) thought.in_progress = false
+  const meta = backgroundTaskMeta(thought)
+  if (meta?.state === 'running') {
+    closeBackgroundStep(thought as Thought, 'stopped')
+  }
+  thought.children?.forEach(clampStoppedThought)
+}
+
+/**
+ * Clamps late frames once at ingestion when a chat or pre-stop entry is stopped:
+ * drops non-terminal background updates so they never reopen stopped steps, and clamps
+ * remaining `in_progress` flags to false.
+ */
+export const clampStoppedFrames = <T extends { thought?: Record<string, any> | null }>(
+  frames: T[]
+): T[] => {
+  const out: T[] = []
+  for (const frame of frames) {
+    const thought = frame.thought as Partial<Thought> | null | undefined
+    if (!thought) {
+      out.push(frame)
+      continue
+    }
+    const meta = backgroundTaskMeta(thought)
+    const isNonTerminalBg =
+      meta !== null && !isTerminalBackgroundUpdate(thought, meta) && thought.in_progress !== false
+    if (isNonTerminalBg) continue
+    clampStoppedThought(thought)
+    out.push(frame)
+  }
+  return out
+}
+
 // Applies only the thoughts of chunks streamed after the final one
 const applyThoughtChunks = (
   historyItem: ChatMessage,
@@ -542,47 +594,136 @@ const applyThoughtChunks = (
 
 // Children merge by id: a matched child merges recursively, one the frame's origin may not touch
 // stays as it is, and new ones append. A frame without children leaves the list alone
-const mergeChildren = (existingThought: Thought, incoming?: Thought[]): void => {
+const mergeChildren = (
+  existingThought: Thought,
+  incoming?: Thought[],
+  source?: FrameOrigin
+): void => {
   if (!incoming?.length) return
   const children = existingThought.children ?? []
   incoming.forEach((child) => {
+    const childSource = source ?? child.source
     const match = children.find((c) => c.id === child.id)
-    if (!match) children.push(child)
-    else if (!isProtectedFrom(match, child.source)) {
-      if (child.source === 'gateway' && match.source !== 'gateway') takeOverThought(match, child)
-      else mergeThought(match, child)
+    if (!match) {
+      stripUntrustedBackgroundMeta(child, childSource)
+      children.push(child)
+    } else if (!isProtectedFrom(match, childSource)) {
+      if (childSource === 'gateway' && match.source !== 'gateway' && !isBackgroundStep(match)) {
+        takeOverThought(match, child)
+      } else {
+        mergeThought(match, child, childSource)
+      }
     }
   })
   existingThought.children = children
 }
 
+const applyCommonThoughtFields = (existing: Thought, incoming: Partial<Thought>): void => {
+  existing.input_text = incoming.input_text ?? existing.input_text
+  existing.tool_name = incoming.tool_name ?? existing.tool_name
+  existing.author_type = incoming.author_type ?? existing.author_type
+  existing.output_format = incoming.output_format ?? existing.output_format
+  existing.parent_id = existing.parent_id ?? incoming.parent_id
+  existing.routing = incoming.routing ?? existing.routing
+  existing.truncated = incoming.truncated ?? existing.truncated
+  existing.error = incoming.error ?? existing.error
+  existing.aborted = incoming.aborted ?? existing.aborted
+  // A denied/expired frame carries aborted alone: the decision closes the wait
+  existing.interrupted = incoming.interrupted ?? (incoming.aborted ? false : existing.interrupted)
+}
+
+const resolveBackgroundInProgress = (
+  existing: Thought,
+  incoming: Partial<Thought>,
+  mergedMeta: ReturnType<typeof backgroundTaskMeta>,
+  incomingMeta: ReturnType<typeof backgroundTaskMeta>
+): boolean => {
+  if (isTerminalBackgroundMeta(mergedMeta) || existing.aborted || existing.error) return false
+  if (mergedMeta?.state === 'running' && incomingMeta === null && incoming.in_progress === false) {
+    return existing.in_progress
+  }
+  return incoming.in_progress ?? existing.in_progress
+}
+
+const mergeBackgroundPolicies = (
+  existingThought: Thought,
+  thought: Partial<Thought>,
+  source?: FrameOrigin
+): boolean => {
+  const incomingSource = source ?? thought.source
+  const existingMeta = backgroundTaskMeta(existingThought)
+  const incomingMeta = backgroundTaskMeta(thought)
+
+  if (
+    !existingMeta &&
+    incomingMeta &&
+    !canAcceptBackgroundMeta(existingThought.id, incomingSource)
+  ) {
+    return false
+  }
+
+  const existingTerminal =
+    Boolean(existingThought.aborted) ||
+    Boolean(existingThought.error) ||
+    isTerminalBackgroundMeta(existingMeta)
+  const revertsToRunning = incomingMeta?.state === 'running' || thought.in_progress === true
+  if (
+    existingTerminal &&
+    (revertsToRunning || !isTerminalBackgroundUpdate(thought, incomingMeta))
+  ) {
+    return false
+  }
+
+  const mergedMeta = mergeBackgroundTaskMeta(existingMeta, incomingMeta)
+  existingThought.message = appendBackgroundMessage(existingThought.message, thought.message)
+  if (thought.metadata || mergedMeta) {
+    const nextMetadata: Record<string, unknown> = {
+      ...existingThought.metadata,
+      ...thought.metadata,
+    }
+    if (mergedMeta) nextMetadata.background_task = mergedMeta
+    existingThought.metadata = nextMetadata
+  }
+  existingThought.author_name = resolveBackgroundAuthorName(
+    existingThought.author_name,
+    thought.author_name
+  )
+  applyCommonThoughtFields(existingThought, thought)
+  existingThought.in_progress = resolveBackgroundInProgress(
+    existingThought,
+    thought,
+    mergedMeta,
+    incomingMeta
+  )
+  if (incomingSource === 'gateway' || (!existingThought.source && incomingSource)) {
+    existingThought.source = incomingSource
+  }
+  return true
+}
+
 // Merges a later frame of the same thought into the one already in the tree
-const mergeThought = (existingThought: Thought, thought: Partial<Thought>): void => {
+const mergeThought = (
+  existingThought: Thought,
+  thought: Partial<Thought>,
+  source?: FrameOrigin
+): void => {
+  if (isBackgroundStep(existingThought) || isBackgroundStep(thought)) {
+    if (mergeBackgroundPolicies(existingThought, thought, source)) {
+      mergeChildren(existingThought, thought.children, source)
+    }
+    return
+  }
+
   if (existingThought.interrupted) {
     existingThought.message = thought.message ?? ''
   } else {
     existingThought.message += thought.message ?? ''
   }
-  existingThought.input_text = thought.input_text ?? existingThought.input_text
   existingThought.metadata = thought.metadata ?? existingThought.metadata
-  // A process step keeps its first name: a later frame may only say "Tool"
-  existingThought.author_name =
-    isProcessStep(existingThought) && existingThought.author_name
-      ? existingThought.author_name
-      : thought.author_name ?? existingThought.author_name
-  existingThought.tool_name = thought.tool_name ?? existingThought.tool_name
-  existingThought.author_type = thought.author_type ?? existingThought.author_type
-  existingThought.output_format = thought.output_format ?? existingThought.output_format
-  existingThought.parent_id = thought.parent_id ?? existingThought.parent_id
-  mergeChildren(existingThought, thought.children)
+  existingThought.author_name = thought.author_name ?? existingThought.author_name
+  applyCommonThoughtFields(existingThought, thought)
+  mergeChildren(existingThought, thought.children, source)
   existingThought.in_progress = thought.in_progress ?? existingThought.in_progress
-  existingThought.error = thought.error ?? existingThought.error
-  // A denied/expired frame carries aborted alone: the decision closes the wait
-  existingThought.interrupted =
-    thought.interrupted ?? (thought.aborted ? false : existingThought.interrupted)
-  existingThought.aborted = thought.aborted ?? existingThought.aborted
-  existingThought.routing = thought.routing ?? existingThought.routing
-  existingThought.truncated = thought.truncated ?? existingThought.truncated
 }
 
 // Provenance comes from the event, never from the frame: stamps the thought and every child
@@ -636,25 +777,36 @@ const adoptEarlyChildren = (historyItem: ChatMessage, parentId: string): void =>
   historyItem.thoughts = thoughts.filter((t) => !earlyIds.has(t.id))
 }
 
-// Closes every open process step of the chat (its session has stopped; one an earlier turn opened
-// too). 'idle' (it sleeps, no reply runs): every open step but a waiting one; a new frame reopens
+// Closes every open background step of the chat (its session has stopped; one an earlier turn
+// opened too). 'idle' (it sleeps, no reply runs): every open step but a waiting one; background
+// steps become 'unknown' while plain steps clear in_progress.
 export const closeProcessSteps = (chatId: string, scope: 'process' | 'idle' = 'process'): void => {
   const messages = getOpenedChatById(chatId)?.history.flat() ?? []
   messages
-    .flatMap((message) => collectInProgressThoughts(message.thoughts ?? []))
-    .filter((thought) => (scope === 'idle' ? !thought.interrupted : staysOpen(thought)))
+    .flatMap((message) =>
+      collectThoughts(message.thoughts, (thought) => Boolean(thought.in_progress))
+    )
+    .filter((thought) => (scope === 'idle' ? !thought.interrupted : isBackgroundRunning(thought)))
     .forEach((thought) => {
-      thought.in_progress = false
+      if (isBackgroundStep(thought)) {
+        closeBackgroundStep(thought, scope === 'idle' ? 'unknown' : 'stopped')
+      } else {
+        thought.in_progress = false
+      }
     })
+}
+
+/** Shared local-stop cleanup: marks optimistic stop, closes pre-stop refs, purges held frames, closes running steps. */
+export const applyLocalStop = (chatId: string, chat?: Conversation | null): void => {
+  conversationStateStore.markOptimisticStop(chatId)
+  conversationPlacement.closePreStopRefs(chat ?? getOpenedChatById(chatId))
+  conversationPlacement.purgeHeld(chatId)
+  closeProcessSteps(chatId)
 }
 
 const finishThoughts = (historyItem: ChatMessage): void => {
   if (!historyItem.thoughts) return
-
-  historyItem.thoughts.forEach((thought, index) => {
-    markThoughtDone(thought)
-    historyItem.thoughts![index] = thought
-  })
+  markThoughtDone(historyItem.thoughts)
 }
 
 const ISO_TIMEZONE_OFFSET_REGEX = /[+-]\d{2}(:\d{2})?$/
@@ -1454,7 +1606,9 @@ export const chatGenerationStore = proxy<ChatGenerationStoreType>({
     if (!assistant) return
 
     const history = transformChatHistoryFEtoBE(chat, historyIndex)
-    const nextHistoryIndex = history.length ? history.length / 2 : 0
+    const resolvedHistoryIndex = Number.isInteger(historyIndex)
+      ? resolveServerHistoryIndex(chat, historyIndex as number)
+      : nextServerHistoryIndex(chat.history)
 
     // The datasource control is shown only when one of these flags is on; a stored selection must not
     // keep applying once they are all disabled.
@@ -1473,7 +1627,7 @@ export const chatGenerationStore = proxy<ChatGenerationStoreType>({
       contentRaw: messageRaw,
       file_names: fileNames ?? [],
       history: history as HistoryMessage[],
-      historyIndex: Number.isInteger(historyIndex) ? historyIndex : nextHistoryIndex,
+      historyIndex: resolvedHistoryIndex,
       mcpServerSingleUsage: false,
       workflowExecutionId: null,
       stream: true,
@@ -1496,7 +1650,8 @@ export const chatGenerationStore = proxy<ChatGenerationStoreType>({
       messageRaw,
       assistantId!,
       fileNames,
-      assistant
+      assistant,
+      resolvedHistoryIndex
     )
     if (a2uiAction) {
       historyItem.a2uiAction = a2uiAction
@@ -1589,7 +1744,8 @@ export const chatGenerationStore = proxy<ChatGenerationStoreType>({
     messageRaw: string,
     assistantId: string,
     fileNames: string[] | null,
-    assistant: Assistant
+    assistant: Assistant,
+    historyIndex?: number | null
   ): ChatMessage {
     return {
       role: ROLE_USER,
@@ -1599,6 +1755,7 @@ export const chatGenerationStore = proxy<ChatGenerationStoreType>({
       inProgress: true,
       assistantId,
       executionId: null,
+      ...(Number.isInteger(historyIndex) ? { historyIndex: historyIndex as number } : {}),
       ...(fileNames ? { fileNames } : {}),
       assistant: {
         id: assistant.id,
@@ -1820,12 +1977,17 @@ export const chatGenerationStore = proxy<ChatGenerationStoreType>({
     messageIndex: number,
     message: string
   ): Promise<void> {
-    await api.put(`v1/conversations/${chatId}/history/${historyIndex}`, { message, messageIndex })
+    const serverHistoryIndex = resolveServerHistoryIndex(getOpenedChatById(chatId), historyIndex)
+    await api.put(`v1/conversations/${chatId}/history/${serverHistoryIndex}`, {
+      message,
+      messageIndex,
+    })
     await chatsStore.getChat(chatId)
   },
 
   async deleteChatMessage(chatId: string, historyIndex: number): Promise<void> {
-    await api.delete(`v1/conversations/${chatId}/history/${historyIndex}`)
+    const serverHistoryIndex = resolveServerHistoryIndex(getOpenedChatById(chatId), historyIndex)
+    await api.delete(`v1/conversations/${chatId}/history/${serverHistoryIndex}`)
     // Otherwise setOpenChat takes the shorter server copy for a lost failed turn and keeps ours.
     chatsStore.openedChatsHistory.find(({ id }) => id === chatId)?.history.splice(historyIndex, 1)
     const chat = await chatsStore.getChat(chatId)
@@ -1870,11 +2032,13 @@ export const chatGenerationStore = proxy<ChatGenerationStoreType>({
     const files = failed.fileNames ?? []
     const assistantId = failed.assistantId ?? chat.assistantIds?.[0]
 
+    const serverHistoryIndex = failed.historyIndex ?? historyIndex
+
     chatGenerationStore.retryingChats[chatId] = true
     try {
       let deleted = true
       try {
-        await api.delete(`v1/conversations/${chatId}/history/${historyIndex}`)
+        await api.delete(`v1/conversations/${chatId}/history/${serverHistoryIndex}`)
       } catch (error) {
         // A turn the backend never persisted is already gone; any other failure aborts the retry.
         if ((error as { status?: number })?.status !== 404) throw error
@@ -1913,7 +2077,7 @@ export const chatGenerationStore = proxy<ChatGenerationStoreType>({
     }
   },
 
-  stopChatGeneration(chatId: string): void {
+  stopChatGeneration(chatId: string, scope: ConversationStopScope = 'session'): void {
     const chat = chatsStore.currentChat
     const frozeProgress =
       chat?.id === chatId && chat.isWorkflow ? freezeWorkflowProgress(chat) : false
@@ -1928,14 +2092,15 @@ export const chatGenerationStore = proxy<ChatGenerationStoreType>({
     )
 
     // A turn can run with nothing in flight here (another tab, a session between turns): it still takes a Stop
-    const isSessionStoppable = !!conversationStateStore.get(chatId)?.can_stop
+    const state = conversationStateStore.get(chatId)
+    const canStopRemote = scope === 'turn' ? state?.reply === 'running' : Boolean(state?.can_stop)
 
     if (
       !controller &&
       !isCurrentChatInProgress &&
       !isOpenedChatInProgress &&
       !frozeProgress &&
-      !isSessionStoppable
+      !canStopRemote
     )
       return
 
@@ -1956,8 +2121,17 @@ export const chatGenerationStore = proxy<ChatGenerationStoreType>({
 
     toaster.error(GENERATION_CANCELLED_MESSAGE)
 
-    // One stop for every conversation: the backend stops whatever runs its turn
-    const abortRequest = ref(conversationStreamClient().stop(chatId))
+    if (scope !== 'turn') {
+      applyLocalStop(chatId)
+    }
+
+    // `'turn'` interrupts only the active reply (keeping sandbox and running background tasks
+    // alive); `'session'` stops the whole session/sandbox.
+    const stopCall =
+      scope === 'turn'
+        ? conversationStreamClient().stop(chatId, 'turn')
+        : conversationStreamClient().stop(chatId)
+    const abortRequest = ref(stopCall)
     chatGenerationStore.abortRequests[chatId] = abortRequest
     abortRequest
       .catch((err) => {
@@ -2924,7 +3098,11 @@ export const chatGenerationStore = proxy<ChatGenerationStoreType>({
     const { chunkObjects, incompleteChunk } = streamChunkToObject(state.cachedValue + value)
     state.cachedValue = incompleteChunk ?? ''
     const { fresh } = chatGenerationStore._takeLocalFrames(historyItem, chunkObjects, state.chatId)
-    applyThoughtChunks(historyItem, fresh)
+    const frames =
+      state.chatId && conversationPlacement.isClosedPreStop(state.chatId, historyItem.entryKey)
+        ? clampStoppedFrames(fresh)
+        : fresh
+    applyThoughtChunks(historyItem, frames)
   },
 
   _scheduleWaitingNotification(historyItem: ChatMessage): NodeJS.Timeout {
@@ -2950,7 +3128,11 @@ export const chatGenerationStore = proxy<ChatGenerationStoreType>({
     const { fresh, last } = chatGenerationStore._takeLocalFrames(historyItem, chunkObjects, chatId)
     // The same applier as the events stream; send lines carry no origin. The turn ends on its
     // `last` line even when the events stream applied that frame first.
-    const finalChunk = chatGenerationStore._applyFrames(historyItem, fresh) ?? last
+    const frames =
+      chatId && conversationPlacement.isClosedPreStop(chatId, historyItem.entryKey)
+        ? clampStoppedFrames(fresh)
+        : fresh
+    const finalChunk = chatGenerationStore._applyFrames(historyItem, frames) ?? last
     // A batch that ends the turn is refetched by the turn's end, not throttled
     if (chatId && fresh.length && !finalChunk) refreshWorkspaceFor(chatId, { throttled: true })
 
@@ -3053,17 +3235,23 @@ export const chatGenerationStore = proxy<ChatGenerationStoreType>({
   _handleThought(historyItem: ChatMessage, thought: Partial<Thought>, source?: FrameOrigin): void {
     if (!historyItem.thoughts) historyItem.thoughts = []
 
-    const existingThought = chatGenerationStore._findThought(historyItem.thoughts, thought.id!)
+    const existingThought = findThought(historyItem.thoughts, thought.id!)
 
     if (existingThought && isProtectedFrom(existingThought, source)) return
 
     stampSource(thought, source)
 
-    if (existingThought && source === 'gateway' && existingThought.source !== 'gateway') {
+    if (
+      existingThought &&
+      source === 'gateway' &&
+      existingThought.source !== 'gateway' &&
+      !isBackgroundStep(existingThought)
+    ) {
       takeOverThought(existingThought, thought)
     } else if (existingThought) {
-      mergeThought(existingThought, thought)
+      mergeThought(existingThought, thought, source)
     } else {
+      stripUntrustedBackgroundMeta(thought, source)
       const existingParentThought = findParentThought(historyItem.thoughts, thought, source)
 
       if (existingParentThought) {
@@ -3086,28 +3274,14 @@ export const chatGenerationStore = proxy<ChatGenerationStoreType>({
     thought: Partial<Thought>,
     origin?: FrameOrigin
   ): void {
-    const existing = chatGenerationStore._findThought(historyItem.thoughts ?? [], thought.id!)
+    const existing = findThought(historyItem.thoughts ?? [], thought.id!)
     if (existing && origin && existing.source !== origin && !isProtectedFrom(existing, origin)) {
       stampSource(existing, origin)
     }
   },
 
   _findThought(thoughts: Thought[], targetId: string): Thought | null {
-    let foundThought: Thought | null = null
-
-    thoughts.forEach((thought) => {
-      if (thought.id === targetId) {
-        foundThought = thought
-      }
-      if (thought.children && thought.children.length > 0 && !foundThought) {
-        const foundInChildren = chatGenerationStore._findThought(thought.children, targetId)
-        if (foundInChildren) {
-          foundThought = foundInChildren
-        }
-      }
-    })
-
-    return foundThought
+    return findThought(thoughts, targetId)
   },
 
   _handleGenerationStreamError(errorObj: any): string {

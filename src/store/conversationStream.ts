@@ -18,7 +18,7 @@ import { proxy } from 'valtio'
 import { listenPolicy } from '@/pages/chat/hooks/chatKindPolicy'
 import { appInfoStore } from '@/store/appInfo'
 import { codeMinionsEnabledNow, codeMinionsEnabledWhenReady } from '@/store/codeMinionsFlag'
-import { conversationStateStore } from '@/store/conversationState'
+import { conversationStateStore, nextStateOrder } from '@/store/conversationState'
 import { withDeadline } from '@/store/utils/deadline'
 import { TOOL_CALL_DECISION_STATES, ToolCallAction } from '@/types/chatGeneration'
 import type { ChatMessage, Conversation, Thought } from '@/types/entity/conversation'
@@ -31,7 +31,12 @@ import type {
   PendingDecision,
 } from '@/types/entity/conversationStream'
 import api from '@/utils/api'
+import { backgroundTaskMeta } from '@/utils/codeminionSteps'
 import { readSse, type SseEvent } from '@/utils/sse'
+import { findThought, walkThoughts } from '@/utils/thoughtTree'
+
+/** Scope of `POST …/stop`: `'session'` stops the whole session/sandbox; `'turn'` interrupts only the active reply. */
+export type ConversationStopScope = 'session' | 'turn'
 
 /**
  * The conversation's one listen, decide and stop endpoints, the same for every conversation. Errors
@@ -49,8 +54,8 @@ export interface ConversationStreamClient {
     action: ToolCallAction,
     abortController: AbortController
   ): Promise<ReadableStreamDefaultReader<string> | Response>
-  /** `POST …/stop`: stops whatever runs the conversation's turn */
-  stop(conversationId: string): Promise<unknown>
+  /** `POST …/stop`: stops the conversation's turn (`'turn'`) or full session (`'session'` / default) */
+  stop(conversationId: string, scope?: ConversationStopScope): Promise<unknown>
 }
 
 const conversationPath = (id: string) => `v1/conversations/${encodeURIComponent(id)}`
@@ -76,7 +81,10 @@ export const createConversationStreamClient = (): ConversationStreamClient => ({
       { errorToast: false }
     ),
 
-  stop: (conversationId) => api.post(`${conversationPath(conversationId)}/stop`),
+  stop: (conversationId, scope) =>
+    scope
+      ? api.post(`${conversationPath(conversationId)}/stop`, { scope })
+      : api.post(`${conversationPath(conversationId)}/stop`),
 })
 
 /** Whether the conversation's reply is in flight, so its events stream is worth keeping open */
@@ -300,17 +308,9 @@ export const findStep = (
   chat: Conversation,
   id: string
 ): { turn: ChatMessage; step: Thought } | null => {
-  const find = (thoughts: Thought[] | undefined): Thought | null => {
-    for (const thought of thoughts ?? []) {
-      if (thought.id === id) return thought
-      const child = find(thought.children)
-      if (child) return child
-    }
-    return null
-  }
   const items = chat.history.flat()
   for (let index = items.length - 1; index >= 0; index -= 1) {
-    const step = find(items[index].thoughts)
+    const step = findThought(items[index].thoughts, id)
     if (step) return { turn: items[index], step }
   }
   return null
@@ -390,12 +390,8 @@ const sendStates = new WeakMap<
 /** Per chat, when the events stream last carried a conversation state (see `nextOrder`) */
 const stateEventOrder = new Map<string, number>()
 
-/** The order of events against a feed: a state read's issue, a stream's first line */
-let orderClock = 0
-export const nextOrder = (): number => {
-  orderClock += 1
-  return orderClock
-}
+/** The order of events against a feed: a state read's issue, a stream's first line, a local stop */
+export const nextOrder = nextStateOrder
 
 const sendStateOf = (entry: ChatMessage) => {
   if (!sendStates.has(entry)) sendStates.set(entry, { fed: false, ended: false })
@@ -679,16 +675,33 @@ const chatOf = (chatId: string): Conversation | null | undefined =>
 const backoffMax = (chat: Conversation | null | undefined): number =>
   listenPolicy(chat?.assistantData, codeMinionsEnabledNow()).backoffMaxMs
 
+const collectBackgroundSteps = (
+  thoughts: Thought[] | undefined,
+  out: Array<[string, boolean, string]>
+) => {
+  walkThoughts(thoughts, (thought) => {
+    const meta = backgroundTaskMeta(thought)
+    if (meta) {
+      out.push([thought.id ?? '', Boolean(thought.in_progress), meta.state])
+    }
+  })
+}
+
 /** What the shown chat displays of its turns: it differs once a reload brought something new */
 const transcriptSignature = (chatId: string): string => {
   const entries = handlers?.currentChat(chatId)?.history.flat() ?? []
   const last = entries.at(-1)
+  const backgroundSteps: Array<[string, boolean, string]> = []
+  for (const entry of entries) {
+    collectBackgroundSteps(entry.thoughts, backgroundSteps)
+  }
   return JSON.stringify([
     entries.length,
     last?.response ?? '',
     !!last?.inProgress,
     last?.thoughts?.length ?? 0,
     conversationEventsStore.lastEventId(chatId),
+    backgroundSteps,
   ])
 }
 
@@ -776,6 +789,13 @@ const parseEvent = (event: string, data: string): ConversationEvent | null => {
  * entry it lands on. The stream reconnects with the last event id after the server closes it, and
  * after a failure with a growing delay.
  */
+const detachListeners: Array<(chatId: string) => void> = []
+
+/** Registers a per-chat cleanup callback invoked when `conversationEventsStore.detach` runs. */
+export const onConversationDetach = (listener: (chatId: string) => void): void => {
+  detachListeners.push(listener)
+}
+
 export const conversationEventsStore = {
   setHandlers(next: ConversationEventHandlers) {
     handlers = next
@@ -848,6 +868,7 @@ export const conversationEventsStore = {
       )
       if (
         (stateEventOrder.get(chat.id) ?? 0) > issued ||
+        conversationStateStore.isStaleBeforeStop(chat.id, issued) ||
         !conversationEventsStore.isAttached(chat.id)
       ) {
         return
@@ -878,6 +899,12 @@ export const conversationEventsStore = {
           STATE_READ_TIMEOUT_MS,
           `State read timed out after ${STATE_READ_TIMEOUT_MS} ms`
         )
+        if (
+          (stateEventOrder.get(chat.id) ?? 0) > issued ||
+          conversationStateStore.isStaleBeforeStop(chat.id, issued)
+        ) {
+          return null
+        }
         handlers?.dispatch(chat, item)
         keptEntries.noteState(chat, isLive(item.state), issued)
         if (!isLive(item.state)) {
@@ -944,6 +971,7 @@ export const conversationEventsStore = {
     refusedCooldowns.delete(chatId)
     seededByRead.delete(chatId)
     reopenedSteps.delete(chatId)
+    detachListeners.forEach((listener) => listener(chatId))
   },
 
   isAttached(chatId: string): boolean {

@@ -13,7 +13,7 @@
 // limitations under the License.
 //
 
-import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 import { AssistantType } from '@/constants/assistants'
 import type { ChatMessage, Conversation, HistoryRef } from '@/types/entity/conversation'
@@ -37,9 +37,12 @@ vi.mock('@/utils/api', () => ({
 const ASSISTANT_ID = 'asst-1'
 
 let chatSeq = 0
+const createdChats: string[] = []
 const nextChatId = () => {
   chatSeq += 1
-  return `chat-${chatSeq}`
+  const id = `chat-${chatSeq}`
+  createdChats.push(id)
+  return id
 }
 
 const key = (ref: string, kind: HistoryRef['kind'] = 'assistant'): HistoryRef => ({ kind, ref })
@@ -97,8 +100,14 @@ const flush = () =>
 describe('conversationPlacement', () => {
   beforeEach(() => {
     vi.clearAllMocks()
+    vi.mocked(api.get).mockReset()
     mockChatsStore.openedChatsHistory = []
     mockChatsStore.currentChat = null
+  })
+
+  afterEach(() => {
+    createdChats.splice(0).forEach((id) => conversationPlacement.clear(id))
+    vi.useRealTimers()
   })
 
   it('places a frame under the entry whose entryKey equals its history_ref', () => {
@@ -151,7 +160,10 @@ describe('conversationPlacement', () => {
     await flush()
 
     expect(api.get).toHaveBeenCalledTimes(1)
-    expect(api.get).toHaveBeenCalledWith(`v1/conversations/${id}`)
+    expect(api.get).toHaveBeenCalledWith(`v1/conversations/${id}`, {
+      params: { include_live: true },
+      signal: expect.any(AbortSignal),
+    })
     expect(mockChatsStore.getChat).not.toHaveBeenCalled()
     expect(paused.entryKey).toEqual(key('paused'))
     expect(otherTab.entryKey).toEqual(key('other-tab'))
@@ -233,6 +245,7 @@ describe('conversationPlacement', () => {
     openChat(id, [[message({ entryKey: key('a') })]])
 
     mockRefresh(id, [key('a')])
+    mockRefresh(id, [key('a')])
     const apply = vi.fn()
     expect(conversationPlacement.place(id, key('ghost'), apply)).toEqual({ status: 'held' })
     await flush()
@@ -241,9 +254,14 @@ describe('conversationPlacement', () => {
     expect(api.get).toHaveBeenCalledTimes(1)
 
     conversationPlacement.onState(id, state('running'))
+    await flush()
     expect(apply).not.toHaveBeenCalled()
     expect(conversationPlacement.place(id, key('ghost'), apply)).toEqual({ status: 'dropped' })
-    expect(api.get).toHaveBeenCalledTimes(1)
+    expect(api.get).toHaveBeenCalledTimes(2)
+
+    conversationPlacement.onState(id, state('idle'))
+    await flush()
+    expect(api.get).toHaveBeenCalledTimes(2)
   })
 
   it('applies held frames at the retry when the key has matched by then', async () => {
@@ -260,6 +278,214 @@ describe('conversationPlacement', () => {
     later.entryKey = key('late')
     conversationPlacement.onState(id, state('running'))
     expect(apply).toHaveBeenCalledWith(later)
+  })
+
+  it('retries immediately after an in-flight refresh misses when onState arrived mid-refresh (High 3)', async () => {
+    const id = nextChatId()
+    const chat = openChat(id, [[message({ entryKey: key('a') })]])
+
+    let resolveFirst!: (val: Response) => void
+    vi.mocked(api.get).mockImplementationOnce(
+      () =>
+        new Promise<Response>((resolve) => {
+          resolveFirst = resolve
+        })
+    )
+    mockRefresh(id, [key('a'), key('fast-fu')])
+
+    const apply = vi.fn()
+    expect(conversationPlacement.place(id, key('fast-fu'), apply)).toEqual({ status: 'held' })
+
+    // State event arrives while the first GET is still in flight
+    conversationPlacement.onState(id, state('idle'))
+
+    // First GET returns stale snapshot without fast-fu -> triggers immediate retry GET
+    resolveFirst({
+      json: async () => ({
+        id,
+        conversation_name: 'Chat',
+        history: [backendItem(0, key('a'), 'user'), backendItem(0, key('a'), 'ai')],
+        assistant_ids: [],
+      }),
+    } as Response)
+
+    await vi.waitFor(() => expect(apply).toHaveBeenCalledTimes(1))
+    expect(api.get).toHaveBeenCalledTimes(2)
+    expect(chat.history).toHaveLength(2)
+  })
+
+  it('retries immediately when a second concurrent follow-up coalesces onto a stale in-flight refresh (High 3)', async () => {
+    const id = nextChatId()
+    const chat = openChat(id, [[message({ entryKey: key('a') })]])
+
+    let resolveFirst!: (val: Response) => void
+    vi.mocked(api.get).mockImplementationOnce(
+      () =>
+        new Promise<Response>((resolve) => {
+          resolveFirst = resolve
+        })
+    )
+    mockRefresh(id, [key('a'), key('fu-1'), key('fu-2')])
+
+    const apply1 = vi.fn()
+    const apply2 = vi.fn()
+    expect(conversationPlacement.place(id, key('fu-1'), apply1)).toEqual({ status: 'held' })
+    // Second follow-up joins the in-flight GET -> marks pendingRetry
+    expect(conversationPlacement.place(id, key('fu-2'), apply2)).toEqual({ status: 'held' })
+
+    // First GET only has fu-1, missing fu-2
+    resolveFirst({
+      json: async () => ({
+        id,
+        conversation_name: 'Chat',
+        history: [
+          backendItem(0, key('a'), 'user'),
+          backendItem(0, key('a'), 'ai'),
+          backendItem(1, key('fu-1'), 'user'),
+          backendItem(1, key('fu-1'), 'ai'),
+        ],
+        assistant_ids: [],
+      }),
+    } as Response)
+
+    await vi.waitFor(() => expect(apply2).toHaveBeenCalledTimes(1))
+    expect(apply1).toHaveBeenCalledTimes(1)
+    expect(api.get).toHaveBeenCalledTimes(2)
+    expect(chat.history).toHaveLength(3)
+  })
+
+  it('recovers an unmatched follow-up via the bounded fallback retry timer without needing a state event (High 3)', async () => {
+    vi.useFakeTimers()
+    try {
+      const id = nextChatId()
+      openChat(id, [[message({ entryKey: key('a') })]])
+
+      mockRefresh(id, [key('a')])
+      mockRefresh(id, [key('a'), key('lagged-fu')])
+
+      const apply = vi.fn()
+      expect(conversationPlacement.place(id, key('lagged-fu'), apply)).toEqual({ status: 'held' })
+
+      // Flush first GET microtasks
+      await vi.advanceTimersByTimeAsync(0)
+      expect(apply).not.toHaveBeenCalled()
+      expect(api.get).toHaveBeenCalledTimes(1)
+
+      // Advance past the 1500ms fallback retry timer
+      await vi.advanceTimersByTimeAsync(1_600)
+      await vi.advanceTimersByTimeAsync(0)
+      expect(api.get).toHaveBeenCalledTimes(2)
+      expect(apply).toHaveBeenCalledTimes(1)
+    } finally {
+      vi.useRealTimers()
+    }
+  })
+
+  it('appends a new retry variant to an existing group instead of dropping it as duplicate (#6)', async () => {
+    const id = nextChatId()
+    const firstVariant = message({ entryKey: key('v1'), historyIndex: 0 })
+    const chat = openChat(id, [[firstVariant]])
+
+    vi.mocked(api.get).mockResolvedValueOnce({
+      json: async () => ({
+        id,
+        conversation_name: 'Chat',
+        history: [
+          backendItem(0, key('v1'), 'user'),
+          backendItem(0, key('v1'), 'ai'),
+          backendItem(0, key('v2'), 'user'),
+          backendItem(0, key('v2'), 'ai'),
+        ],
+        assistant_ids: [],
+      }),
+    } as Response)
+
+    const apply = vi.fn()
+    expect(conversationPlacement.place(id, key('v2'), apply)).toEqual({ status: 'held' })
+    await flush()
+
+    expect(chat.history).toHaveLength(1)
+    expect(chat.history[0]).toHaveLength(2)
+    expect(chat.history[0][1].entryKey).toEqual(key('v2'))
+    expect(apply).toHaveBeenCalledWith(chat.history[0][1])
+  })
+
+  it('merges all missing retry variants in order when catching up from [v1] to [v1, v2, v3] via an event for v3', async () => {
+    const id = nextChatId()
+    const firstVariant = message({ entryKey: key('v1'), historyIndex: 0, response: 'local v1' })
+    const chat = openChat(id, [[firstVariant]])
+
+    vi.mocked(api.get).mockResolvedValueOnce({
+      json: async () => ({
+        id,
+        conversation_name: 'Chat',
+        history: [
+          backendItem(0, key('v1'), 'user'),
+          backendItem(0, key('v1'), 'ai'),
+          backendItem(0, key('v2'), 'user'),
+          backendItem(0, key('v2'), 'ai'),
+          backendItem(0, key('v3'), 'user'),
+          backendItem(0, key('v3'), 'ai'),
+        ],
+        assistant_ids: [],
+      }),
+    } as Response)
+
+    const apply = vi.fn()
+    expect(conversationPlacement.place(id, key('v3'), apply)).toEqual({ status: 'held' })
+    await flush()
+
+    expect(chat.history).toHaveLength(1)
+    expect(chat.history[0].map((item) => item.entryKey?.ref)).toEqual(['v1', 'v2', 'v3'])
+    // Existing v1 object reference is preserved untouched
+    expect(chat.history[0][0]).toBe(firstVariant)
+    expect(conversationPlacement.wasAppended(chat.history[0][0])).toBe(false)
+    expect(conversationPlacement.wasAppended(chat.history[0][1])).toBe(true)
+    expect(conversationPlacement.wasAppended(chat.history[0][2])).toBe(true)
+    expect(apply).toHaveBeenCalledWith(chat.history[0][2])
+  })
+
+  it('reconciles a keyless legacy original variant without duplicating it when catching up on [keylessOriginal, retry1, retry2]', async () => {
+    const id = nextChatId()
+    const keylessOriginal = message({
+      entryKey: null,
+      historyIndex: 0,
+      request: 'hi',
+      createdAt: '2026-12-03T10:00:00Z',
+      response: 'orig',
+    })
+    const retry1 = message({ entryKey: key('retry-1'), historyIndex: 0, response: 'r1' })
+    const chat = openChat(id, [[keylessOriginal, retry1]])
+
+    vi.mocked(api.get).mockResolvedValueOnce({
+      json: async () => ({
+        id,
+        conversation_name: 'Chat',
+        history: [
+          backendItem(0, null, 'user'),
+          backendItem(0, null, 'ai'),
+          backendItem(0, key('retry-1'), 'user'),
+          backendItem(0, key('retry-1'), 'ai'),
+          backendItem(0, key('retry-2'), 'user'),
+          backendItem(0, key('retry-2'), 'ai'),
+        ],
+        assistant_ids: [],
+      }),
+    } as Response)
+
+    const apply = vi.fn()
+    expect(conversationPlacement.place(id, key('retry-2'), apply)).toEqual({ status: 'held' })
+    await flush()
+
+    expect(chat.history).toHaveLength(1)
+    expect(chat.history[0]).toHaveLength(3)
+    expect(chat.history[0][0]).toBe(keylessOriginal)
+    expect(chat.history[0][1]).toBe(retry1)
+    expect(chat.history[0][2].entryKey).toEqual(key('retry-2'))
+    expect(conversationPlacement.wasAppended(chat.history[0][0])).toBe(false)
+    expect(conversationPlacement.wasAppended(chat.history[0][1])).toBe(false)
+    expect(conversationPlacement.wasAppended(chat.history[0][2])).toBe(true)
+    expect(apply).toHaveBeenCalledWith(chat.history[0][2])
   })
 })
 

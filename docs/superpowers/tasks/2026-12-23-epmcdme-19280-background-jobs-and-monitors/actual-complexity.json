@@ -1,0 +1,35 @@
+{
+  "schema": 1,
+  "generated": "2026-12-23T15:13:00Z",
+  "dimensions": {
+    "component_scope": { "score": 5, "label": "XL" },
+    "requirements_clarity": { "score": 2, "label": "S" },
+    "technical_risk": { "score": 5, "label": "XL" },
+    "file_change_estimate": { "score": 6, "label": "XXL" },
+    "dependencies": { "score": 1, "label": "XS" },
+    "affected_layers": { "score": 3, "label": "M" }
+  },
+  "total": 22,
+  "size": "L",
+  "band_range": "21-26",
+  "files_changed": 33,
+  "routing": "brainstorming",
+  "key_reasoning": [
+    {
+      "dimension": "component_scope",
+      "reason": "Touches 4+ subsystems across UI (Thought, ThoughtHeader, ChatAiMessage, thoughtView, ChatHistoryGroup, CodeMinionNotice), store/streaming (chatGeneration, chats, conversationEvents, conversationPlacement, conversationStopLatch, conversationStream, sendRefusal), types (conversation.ts), and utilities (chatHelpers, codeminionChat, codeminionSteps)."
+    },
+    {
+      "dimension": "technical_risk",
+      "reason": "Implements real-time streaming frame placement/buffering (conversationPlacement.ts), reconnect/replay idempotency, stop-latching for explicit stops and compute limits (conversationStopLatch.ts), and nested background subagent/monitor lifecycle handling."
+    },
+    {
+      "dimension": "file_change_estimate",
+      "reason": "33 files changed (4396 insertions, 283 deletions) across src/components, src/pages, src/store, src/types, and src/utils, including 16 test files."
+    }
+  ],
+  "red_flags_applied": [
+    "Technical Risk bumped from L to XL: real-time/streaming state management with reconnect/replay idempotency and stop-latching"
+  ],
+  "split_recommendation": null
+}

@@ -1,0 +1,43 @@
+{
+  "schema": 1,
+  "task": "Implement CodeMinions background jobs, nested background subagents, and monitors in codemie-ui chat/activity store and components (in-progress hierarchy with collapsed ancestor indicators, non-success terminal outcomes, assistant-only follow-up replies, reconnect/replay idempotency, and compute-limit/explicit-stop latching).",
+  "generated": "2026-12-23T12:59:30Z",
+  "dimensions": {
+    "component_scope":      { "score": 5, "label": "XL" },
+    "requirements_clarity": { "score": 3, "label": "M" },
+    "technical_risk":       { "score": 4, "label": "L" },
+    "file_change_estimate": { "score": 5, "label": "XL" },
+    "dependencies":         { "score": 1, "label": "XS" },
+    "affected_layers":      { "score": 3, "label": "M" }
+  },
+  "total": 21,
+  "size": "L",
+  "size_legend": {
+    "XS": "6-9 — < half day — plan directly",
+    "S": "10-14 — 1 day — plan directly",
+    "M": "15-20 — 2-3 days — brainstorm first",
+    "L": "21-26 — 4-5 days — brainstorm first",
+    "XL": "27-31 — > 1 sprint — recommend splitting",
+    "XXL": "32-36 — > 1 sprint — must split"
+  },
+  "routing": "brainstorming",
+  "key_reasoning": [
+    {
+      "dimension": "component_scope",
+      "reason": "Touches 4+ subsystems in codemie-ui: entity/stream types (conversation.ts, conversationStream.ts), live streaming stores (chatGeneration, conversationEvents, conversationPlacement, conversationState), utilities (codeminionSteps, codeminionChat, chatHelpers), and UI components (Thought, ThoughtHeader, thoughtView, thoughtView.codeminion, ChatHistoryGroup, ChatUserMessage, CodeMinionNotice). Also modifies shared components used by workflows and non-CodeMinion chats (WorkflowExecutionStateThought)."
+    },
+    {
+      "dimension": "file_change_estimate",
+      "reason": "Technical analysis estimates ~12-16 modified production files plus 7-8 test files across src/types/, src/store/, src/utils/, src/components/Thought/, and src/pages/chat/components/, placing it in the XL band."
+    },
+    {
+      "dimension": "technical_risk",
+      "reason": "Four direct divergences from existing mechanisms: normaliseThought wipes in_progress to aborted on reload; Thought force-expands running nodes instead of supporting collapsed ancestor indicators; ThoughtHeader defaults terminated steps to Success while shared with WorkflowExecutionStateThought; and history pairing/ChatHistoryGroup/ChatUserMessage assume alternating user/assistant pairs. No terminal stop/limit latch exists for late turn_frames, and CodeMinionNotice has an early return that shadows stop_reason === 'limit'. Calibrated against bundle example epmcdme-10401-add-provider-with-configuration-ui (L, total 22)."
+    }
+  ],
+  "red_flags_applied": [
+    "Component Scope bumped from L to XL: touches core shared utilities/components (Thought.tsx, ThoughtHeader.tsx, chatHelpers.ts) used by workflows and non-CodeMinion chats",
+    "Technical Risk confirmed at L: AC3-AC8 enumerate specific edge, error, and variant cases (nested subagents, collapsed ancestors, non-success outcomes, continuing monitors, reconnect/replay idempotency, late events after explicit/limit stop) with no existing test template covering them"
+  ],
+  "split_recommendation": null
+}

@@ -1473,3 +1473,180 @@ describe('createChatGeneration contextOverride', () => {
     expect(storage.remove).toHaveBeenCalledWith('u1', chatContextOverrideKey(''))
   })
 })
+
+describe('background jobs history indexing and stop/send latch hooks', () => {
+  const setupSend = async (history: ChatMessage[][] = []) => {
+    vi.clearAllMocks()
+    vi.restoreAllMocks()
+    const chat = createChat(createHistoryItem())
+    chat.id = 'chat-bg-send'
+    chat.history = history
+    mockChatsStore.currentChat = chat
+    ;(mockChatsStore as any).isNewChat = false
+    ;(mockChatsStore as any).chats = []
+    mockGetAssistant.mockResolvedValue({ id: 'assistant-1', name: 'Assistant' })
+    const { chatGenerationStore } = await import('@/store/chatGeneration')
+    const send = vi.spyOn(chatGenerationStore, '_sendRequest').mockResolvedValue(undefined as never)
+    return { chat, chatGenerationStore, send }
+  }
+
+  it('computes nextHistoryIndex as 0 when empty and max(group[0]?.historyIndex ?? groupIdx) + 1 otherwise, setting historyItem.historyIndex', async () => {
+    const { chat: emptyChat, chatGenerationStore, send: sendEmpty } = await setupSend([])
+    await chatGenerationStore.createChatGeneration({
+      message: 'first',
+      assistantId: 'assistant-1',
+    })
+    expect((sendEmpty.mock.calls[0][3] as ChatRequest).historyIndex).toBe(0)
+    expect(emptyChat.history[0][0].historyIndex).toBe(0)
+
+    const { chat: sparseChat, send: sendSparse } = await setupSend([
+      [createHistoryItem({ historyIndex: 0, response: 'a' })],
+      [createHistoryItem({ historyIndex: 2, entryKind: 'assistant_only', response: 'b' })],
+    ])
+    await chatGenerationStore.createChatGeneration({
+      message: 'next',
+      assistantId: 'assistant-1',
+    })
+    expect((sendSparse.mock.calls[0][3] as ChatRequest).historyIndex).toBe(3)
+    expect(sparseChat.history[2][0].historyIndex).toBe(3)
+  })
+
+  it('marks optimistic stop, closes pre-stop refs, and closes nested running background steps on stopChatGeneration', async () => {
+    const { chatGenerationStore } = await import('@/store/chatGeneration')
+    const { conversationPlacement } = await import('@/store/conversationPlacement')
+    const { conversationStateStore } = await import('@/store/conversationState')
+    const historyItem = createHistoryItem({
+      entryKey: { kind: 'assistant', ref: 'entry-stop-1' },
+      inProgress: true,
+      thoughts: [
+        {
+          id: 'agent:parent',
+          author_name: 'Parent',
+          message: '',
+          in_progress: true,
+          children: [
+            {
+              id: 'agent:bg:nested',
+              author_name: 'Monitor',
+              message: 'watching',
+              in_progress: true,
+              metadata: {
+                background_task: {
+                  task_id: 'task-nested',
+                  kind: 'monitor',
+                  state: 'running',
+                  exit_code: null,
+                },
+              },
+            },
+          ],
+        },
+      ],
+    })
+    const chat = createChat(historyItem)
+    chat.id = 'chat-stop-bg'
+    mockChatsStore.currentChat = chat
+    chatGenerationStore.chatAbortControllers[chat.id] = {
+      abort: vi.fn(),
+    } as unknown as AbortController
+
+    try {
+      chatGenerationStore.stopChatGeneration(chat.id)
+
+      expect(conversationStateStore.isStopped(chat.id)).toBe(true)
+      expect(conversationPlacement.isClosedPreStop(chat.id, 'assistant:entry-stop-1')).toBe(true)
+      const nested = historyItem.thoughts![0].children![0]
+      expect(nested.in_progress).toBe(false)
+      expect(nested.aborted).toBe(true)
+      expect((nested.metadata?.background_task as any)?.state).toBe('stopped')
+    } finally {
+      conversationStateStore.clearOptimisticStop(chat.id)
+      conversationPlacement.clearClosedPreStop(chat.id)
+    }
+  })
+
+  it('interrupts only the active reply on stopChatGeneration(chatId, "turn") without stopping the session or closing running background steps', async () => {
+    const { chatGenerationStore } = await import('@/store/chatGeneration')
+    const { conversationPlacement } = await import('@/store/conversationPlacement')
+    const { conversationStateStore } = await import('@/store/conversationState')
+    const { conversationStreamClient } = await import('@/store/conversationStream')
+    const stopSpy = vi.spyOn(conversationStreamClient(), 'stop').mockResolvedValue(undefined)
+    const historyItem = createHistoryItem({
+      entryKey: { kind: 'assistant', ref: 'entry-turn-stop-1' },
+      inProgress: true,
+      thoughts: [
+        {
+          id: 'agent:bg:monitor-1',
+          author_name: 'Monitor',
+          message: 'watching',
+          in_progress: true,
+          metadata: {
+            background_task: {
+              task_id: 'task-monitor-1',
+              kind: 'monitor',
+              state: 'running',
+              exit_code: null,
+            },
+          },
+        },
+      ],
+    })
+    const chat = createChat(historyItem)
+    chat.id = 'chat-stop-turn-only'
+    mockChatsStore.currentChat = chat
+    const abort = vi.fn()
+    chatGenerationStore.chatAbortControllers[chat.id] = { abort } as unknown as AbortController
+
+    try {
+      chatGenerationStore.stopChatGeneration(chat.id, 'turn')
+
+      expect(abort).toHaveBeenCalledTimes(1)
+      expect(historyItem.inProgress).toBe(false)
+      expect(stopSpy).toHaveBeenCalledWith(chat.id, 'turn')
+      // Session stays alive and running background task stays IN PROGRESS
+      expect(conversationStateStore.isStopped(chat.id)).toBe(false)
+      expect(conversationPlacement.isClosedPreStop(chat.id, 'assistant:entry-turn-stop-1')).toBe(
+        false
+      )
+      const bg = historyItem.thoughts![0]
+      expect(bg.in_progress).toBe(true)
+      expect(bg.aborted).toBeUndefined()
+      expect((bg.metadata?.background_task as any)?.state).toBe('running')
+    } finally {
+      stopSpy.mockRestore()
+    }
+  })
+
+  it('resolves backend historyIndex from the target FE group on retry/edit with sparse historyIndex (CR-007)', async () => {
+    const { chatGenerationStore } = await import('@/store/chatGeneration')
+    const turnA = createHistoryItem({ historyIndex: 2, inProgress: false, response: 'a' })
+    const turnB = createHistoryItem({ historyIndex: 5, inProgress: false, response: 'b' })
+    const chat = {
+      id: 'chat-sparse-idx',
+      history: [[turnA], [turnB]],
+      assistantIds: ['assistant-1'],
+      assistantData: [{ id: 'assistant-1', name: 'A1', type: 'codemie' }],
+      isWorkflow: false,
+    } as unknown as Conversation
+    mockChatsStore.currentChat = chat
+    mockChatsStore.openedChatsHistory = [chat]
+    mockGetAssistant.mockResolvedValue({ id: 'assistant-1', name: 'A1', type: 'codemie' })
+    const sendSpy = vi
+      .spyOn(chatGenerationStore, '_sendRequest')
+      .mockResolvedValue(undefined as never)
+
+    try {
+      await chatGenerationStore.createChatGeneration({
+        message: 'Retry B',
+        messageRaw: 'Retry B',
+        assistantId: 'assistant-1',
+        historyIndex: 1,
+      })
+
+      expect(sendSpy).toHaveBeenCalledTimes(1)
+      expect((sendSpy.mock.calls[0][3] as ChatRequest).historyIndex).toBe(5)
+    } finally {
+      sendSpy.mockRestore()
+    }
+  })
+})

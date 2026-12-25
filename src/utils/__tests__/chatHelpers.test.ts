@@ -1260,3 +1260,270 @@ describe('entryKey in chat history', () => {
     expect(result.history[0][0].entryKey).toBeNull()
   })
 })
+
+describe('background steps and assistant-only follow-ups (EPMCDME-19280)', () => {
+  const bgRunningThought = (id = 'bg-1') => ({
+    id,
+    tool_name: 'run_shell',
+    author_name: 'Shell',
+    message: 'running...',
+    in_progress: true,
+    aborted: false,
+    error: false,
+    metadata: {
+      background_task: {
+        task_id: 'task-1',
+        kind: 'command',
+        state: 'running',
+        exit_code: null,
+      },
+    },
+  })
+
+  const chatWith = (history: any[]): ChatBackend => ({
+    id: 'bg-chat',
+    conversation_name: 'Background',
+    assistant_ids: ['a1'],
+    initial_assistant_id: 'a1',
+    assistant_data: [],
+    history,
+  })
+
+  it('keeps in_progress: true on running background steps when sessionStopped is false/omitted', () => {
+    const result = transformChatBEtoFE(
+      chatWith([
+        {
+          historyIndex: 0,
+          role: 'user',
+          message: 'start server',
+          date: '2026-01-01',
+          executionId: null,
+        },
+        {
+          historyIndex: 0,
+          role: 'assistant',
+          message: 'Started',
+          date: '2026-01-01',
+          executionId: null,
+          in_progress: false,
+          thoughts: [
+            bgRunningThought('bg-1'),
+            { id: 'fg-1', message: 'stuck', in_progress: true, aborted: false },
+          ],
+        },
+      ]),
+      { sessionStopped: false }
+    )
+
+    const [bg, fg] = result.history[0][0].thoughts!
+    expect(bg.in_progress).toBe(true)
+    expect(bg.aborted).toBe(false)
+    expect((bg.metadata as any).background_task.state).toBe('running')
+
+    // Foreground non-background step still aborts/closes as before
+    expect(fg.in_progress).toBe(false)
+    expect(fg.aborted).toBe(true)
+  })
+
+  it('closes running background steps to stopped when sessionStopped is true', () => {
+    const result = transformChatBEtoFE(
+      chatWith([
+        {
+          historyIndex: 0,
+          role: 'user',
+          message: 'start server',
+          date: '2026-01-01',
+          executionId: null,
+        },
+        {
+          historyIndex: 0,
+          role: 'assistant',
+          message: 'Started',
+          date: '2026-01-01',
+          executionId: null,
+          in_progress: false,
+          thoughts: [
+            bgRunningThought('bg-1'),
+            { id: 'fg-1', message: 'stuck', in_progress: true, aborted: false },
+          ],
+        },
+      ]),
+      { sessionStopped: true }
+    )
+
+    const [bg, fg] = result.history[0][0].thoughts!
+    expect(bg.in_progress).toBe(false)
+    expect(bg.aborted).toBe(true)
+    expect((bg.metadata as any).background_task.state).toBe('stopped')
+
+    expect(fg.in_progress).toBe(false)
+    expect(fg.aborted).toBe(true)
+  })
+
+  it('emits standalone role: assistant follow-up rows with entryKind: assistant_only', () => {
+    const result = transformChatBEtoFE(
+      chatWith([
+        {
+          historyIndex: 0,
+          role: 'user',
+          message: 'watch build',
+          date: '2026-01-01T10:00:00Z',
+          executionId: null,
+        },
+        {
+          historyIndex: 0,
+          role: 'assistant',
+          message: 'Watching...',
+          date: '2026-01-01T10:00:01Z',
+          assistantId: 'a1',
+          executionId: null,
+        },
+        {
+          historyIndex: 1,
+          role: 'assistant',
+          message: 'Build finished!',
+          date: '2026-01-01T10:01:00Z',
+          assistantId: 'a1',
+          entryKey: { kind: 'assistant', ref: 'fu-1' },
+          executionId: null,
+        },
+      ])
+    )
+
+    expect(result.history).toHaveLength(2)
+    expect(result.history[0][0].entryKind).toBe('paired')
+    expect(result.history[0][0].request).toBe('watch build')
+    expect(result.history[1]).toHaveLength(1)
+    expect(result.history[1][0]).toMatchObject({
+      entryKind: 'assistant_only',
+      response: 'Build finished!',
+      historyIndex: 1,
+      createdAt: '2026-01-01T10:01:00Z',
+      entryKey: { kind: 'assistant', ref: 'fu-1' },
+      assistantId: 'a1',
+    })
+  })
+
+  it('keeps odd-index parity fallback for role-less items alongside explicit role follow-ups', () => {
+    const result = transformChatBEtoFE(
+      chatWith([
+        { historyIndex: 0, message: 'q0', date: '2026-01-01T10:00:00Z', executionId: null },
+        { historyIndex: 0, message: 'a0', date: '2026-01-01T10:00:01Z', executionId: null },
+        {
+          historyIndex: 0,
+          role: 'assistant',
+          message: 'follow-up in same group',
+          date: '2026-01-01T10:00:02Z',
+          executionId: null,
+        },
+        {
+          historyIndex: 1,
+          role: 'Assistant',
+          message: 'standalone capital role',
+          date: '2026-01-01T10:01:00Z',
+          executionId: null,
+        },
+      ])
+    )
+
+    expect(result.history[0]).toHaveLength(2)
+    expect(result.history[0][0]).toMatchObject({
+      entryKind: 'paired',
+      request: 'q0',
+      response: 'a0',
+    })
+    expect(result.history[0][1]).toMatchObject({
+      entryKind: 'assistant_only',
+      response: 'follow-up in same group',
+    })
+    expect(result.history[1][0]).toMatchObject({
+      entryKind: 'assistant_only',
+      response: 'standalone capital role',
+    })
+  })
+
+  it('omits ROLE_USER for assistant_only messages in transformChatHistoryFEtoBE', () => {
+    const result = transformChatHistoryFEtoBE(
+      {
+        history: [
+          [{ request: 'start', response: 'started', createdAt: '2026-01-01T10:00:00Z' }],
+          [
+            {
+              response: 'background done',
+              createdAt: '2026-01-01T10:01:00Z',
+              entryKind: 'assistant_only',
+            },
+          ],
+          [{ request: 'next', response: 'ok', createdAt: '2026-01-01T10:02:00Z' }],
+        ],
+      },
+      null
+    )
+
+    expect(result).toEqual([
+      { role: ROLE_USER, message: 'start', createdAt: '2026-01-01T10:00:00Z' },
+      { role: ROLE_ASSISTANT, message: 'started', createdAt: '2026-01-01T10:00:00Z' },
+      { role: ROLE_ASSISTANT, message: 'background done', createdAt: '2026-01-01T10:01:00Z' },
+      { role: ROLE_USER, message: 'next', createdAt: '2026-01-01T10:02:00Z' },
+      { role: ROLE_ASSISTANT, message: 'ok', createdAt: '2026-01-01T10:02:00Z' },
+    ])
+  })
+
+  it('counts 1 row for assistant_only and 2 rows for paired turns, matching by identity on identical timestamps', () => {
+    const chat = {
+      history: [
+        [{ request: 'u0', response: 'a0', createdAt: '2026-01-01T10:00:00Z' }],
+        [
+          {
+            response: 'fu1',
+            createdAt: '2026-01-01T10:01:00Z',
+            entryKind: 'assistant_only' as const,
+          },
+        ],
+        [
+          {
+            response: 'fu2',
+            createdAt: '2026-01-01T10:01:00Z',
+            entryKind: 'assistant_only' as const,
+          },
+        ],
+        [{ request: 'u2', response: 'a2', createdAt: '2026-01-01T10:02:00Z' }],
+      ],
+    }
+
+    expect(getChatBEMessageIndex(chat, 0, 0, ROLE_USER)).toBe(0)
+    expect(getChatBEMessageIndex(chat, 0, 0, ROLE_ASSISTANT)).toBe(1)
+    expect(getChatBEMessageIndex(chat, 1, 0, ROLE_ASSISTANT)).toBe(2)
+    expect(getChatBEMessageIndex(chat, 1, 0, ROLE_USER)).toBe(-1)
+    expect(getChatBEMessageIndex(chat, 2, 0, ROLE_ASSISTANT)).toBe(3)
+    expect(getChatBEMessageIndex(chat, 3, 0, ROLE_USER)).toBe(4)
+    expect(getChatBEMessageIndex(chat, 3, 0, ROLE_ASSISTANT)).toBe(5)
+  })
+
+  it('falls back to positional parity without throwing when backend role is null (CR-017)', () => {
+    const result = transformChatBEtoFE(
+      chatWith([
+        {
+          historyIndex: 0,
+          role: null as unknown as undefined,
+          message: 'hello',
+          date: '2026-01-01T10:00:00Z',
+          executionId: null,
+        },
+        {
+          historyIndex: 0,
+          role: null as unknown as undefined,
+          message: 'world',
+          date: '2026-01-01T10:00:01Z',
+          executionId: null,
+        },
+      ])
+    )
+
+    expect(result.history[0][0]).toMatchObject({
+      entryKind: 'paired',
+      request: 'hello',
+      response: 'world',
+    })
+  })
+})

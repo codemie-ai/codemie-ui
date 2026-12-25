@@ -14,6 +14,7 @@
 //
 
 export { AssistantType } from './assistants'
+export { MONTHLY_QUOTA_COPY } from './codeminionQuota'
 export { MAX_FILE_SIZE_BYTES, MAX_FILE_SIZE_MB } from './uploadLimits'
 
 export const APP_VERSION = '0.4.6'

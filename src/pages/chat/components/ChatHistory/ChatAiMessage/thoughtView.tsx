@@ -25,10 +25,16 @@ import { ButtonSize, ButtonType } from '@/constants'
 import { chatGenerationStore } from '@/store/chatGeneration'
 import { ToolCallAction } from '@/types/chatGeneration'
 import { ChatMessage, Thought } from '@/types/entity/conversation'
-import { canDecide, collectDecidableSteps, findPath, nextUndecidedStep } from '@/utils/thoughtTree'
+import {
+  canDecide,
+  collectAncestorIds,
+  collectDecidableSteps,
+  findPath,
+  nextUndecidedStep,
+} from '@/utils/thoughtTree'
 import { toThoughtName } from '@/utils/workflowStopPayload'
 
-import { applyCodeMinionView } from './thoughtView.codeminion'
+import { applyCodeMinionView, type StepViewContext } from './thoughtView.codeminion'
 
 interface ThoughtViewOptions {
   message: ChatMessage
@@ -47,7 +53,10 @@ interface ThoughtViewOptions {
 }
 
 // The step views beside the default one, keyed by messageFeatures' stepView
-const STEP_VIEWS: Record<string, (view: ThoughtView, thought: Thought) => void> = {
+const STEP_VIEWS: Record<
+  string,
+  (view: ThoughtView, thought: Thought, context: StepViewContext) => void
+> = {
   codeminion: applyCodeMinionView,
 }
 
@@ -63,19 +72,6 @@ const CHOSEN_THOUGHT_STATUS: Record<ToolCallAction, ThoughtStatus> = {
 const RUNNING_ANCESTOR_STATUS: ThoughtStatus = {
   status: StatusEnum.InProgress,
   label: 'In Progress',
-}
-
-// Ids of the ancestors of every running step of an in-progress entry
-const collectRunningAncestorIds = (
-  thoughts: Thought[] | undefined,
-  path: string[] = [],
-  out = new Set<string>()
-): Set<string> => {
-  thoughts?.forEach((thought) => {
-    if (thought.in_progress) path.forEach((id) => out.add(id))
-    collectRunningAncestorIds(thought.children, [...path, thought.id], out)
-  })
-  return out
 }
 
 // Brings the next undecided step into view after a click; a no-op when there is none. The id is
@@ -139,6 +135,42 @@ const DecisionButtons = ({
   )
 }
 
+interface ThoughtStatusContext {
+  canShowDecision: boolean
+  choice: ToolCallAction | undefined
+  hasRunningDescendant: boolean
+  stepStatus: ThoughtStatus | undefined
+  isWaiting: boolean
+  stoppedStepId: string | undefined
+}
+
+const isFailureOrStopStatus = (status: ThoughtStatus | undefined): status is ThoughtStatus =>
+  status?.status === StatusEnum.Error || status?.status === StatusEnum.Warning
+
+// Status precedence:
+// chosen > running > step failure/stop/denied > thought error/abort > running descendant > waiting > step status > stoppedStepId
+const resolveThoughtStatus = (
+  thought: Thought,
+  {
+    canShowDecision,
+    choice,
+    hasRunningDescendant,
+    stepStatus,
+    isWaiting,
+    stoppedStepId,
+  }: ThoughtStatusContext
+): ThoughtStatus | undefined => {
+  if (canShowDecision && choice) return CHOSEN_THOUGHT_STATUS[choice]
+  if (thought.in_progress) return undefined
+  if (isFailureOrStopStatus(stepStatus)) return stepStatus
+  if (thought.error || thought.aborted) return undefined
+  if (hasRunningDescendant) return RUNNING_ANCESTOR_STATUS
+  if (isWaiting) return WAITING_THOUGHT_STATUS
+  if (stepStatus) return stepStatus
+  if (thought.id === stoppedStepId) return WAITING_THOUGHT_STATUS
+  return undefined
+}
+
 export const createThoughtView = ({
   message,
   hideToolOutputs,
@@ -162,8 +194,8 @@ export const createThoughtView = ({
     stepPath.slice(0, -1).forEach((ancestor) => waitingAncestorIds.add(ancestor.id))
   })
 
-  // A sent step's chain stays open and not Success while the step runs; then normal statuses apply
-  const runningAncestorIds = message.inProgress ? collectRunningAncestorIds(thoughts) : new Set()
+  // Keep running ancestors tracked even post-turn so running background descendants show In Progress
+  const runningAncestorIds = collectAncestorIds(thoughts, (t) => Boolean(t.in_progress))
 
   // A sign-in stop leaves the stopped step with no error or abort flag, so it would read Success.
   // The payload names the node raw. A live thought carries the backend's title-cased name, a
@@ -192,44 +224,40 @@ export const createThoughtView = ({
     // Every waiting chain stays open until the batch is sent, so a chosen step keeps showing
     // Allowed or Denied instead of collapsing into its container
     const isOnWaitingPath = waitingPathIds.has(thought.id)
+    const hasRunningDescendant = runningAncestorIds.has(thought.id)
 
-    if (isOnWaitingPath || runningAncestorIds.has(thought.id)) view.forceExpanded = true
+    if (isOnWaitingPath || (message.inProgress && hasRunningDescendant)) view.forceExpanded = true
     if (hideToolOutputs) view.hidden = !isOnWaitingPath
 
-    applyStepView?.(view, thought)
+    applyStepView?.(view, thought, {
+      inProgress: Boolean(message.inProgress),
+      isOnWaitingPath,
+    })
+    const stepStatus = view.status
 
-    const choice = waitingIds.has(thought.id) ? choices[thought.id] : undefined
-    if (canShowDecision && waitingIds.has(thought.id)) {
-      if (choice) {
-        view.status = CHOSEN_THOUGHT_STATUS[choice]
-      } else {
-        view.footer = (
-          <DecisionButtons
-            step={thought}
-            disabled={!canDecide(message, openQuestion)}
-            onDecide={decideHandler}
-          />
-        )
-      }
+    const isWaitingStep = waitingIds.has(thought.id)
+    const choice = isWaitingStep ? choices[thought.id] : undefined
+    if (canShowDecision && isWaitingStep && !choice) {
+      view.footer = (
+        <DecisionButtons
+          step={thought}
+          disabled={!canDecide(message, openQuestion)}
+          onDecide={decideHandler}
+        />
+      )
     }
 
-    // Waiting replaces only Success: a running, failed or aborted step keeps its own status; the
-    // collector's result is the only source of "a pause is live" (spec rule 1)
-    const hasOwnStatus = thought.in_progress || thought.error || thought.aborted
-    if (runningAncestorIds.has(thought.id) && !hasOwnStatus) view.status = RUNNING_ANCESTOR_STATUS
+    const isWaiting =
+      waiting.length > 0 && !choice && (waitingAncestorIds.has(thought.id) || !thought.message)
 
-    if (
-      waiting.length > 0 &&
-      !choice &&
-      !hasOwnStatus &&
-      (waitingAncestorIds.has(thought.id) || !thought.message)
-    ) {
-      view.status = WAITING_THOUGHT_STATUS
-    }
-
-    if (thought.id === stoppedStepId && !hasOwnStatus && !view.status) {
-      view.status = WAITING_THOUGHT_STATUS
-    }
+    view.status = resolveThoughtStatus(thought, {
+      canShowDecision,
+      choice,
+      hasRunningDescendant,
+      stepStatus,
+      isWaiting,
+      stoppedStepId,
+    })
 
     return view
   }

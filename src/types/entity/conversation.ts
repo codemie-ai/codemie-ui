@@ -127,6 +127,42 @@ export interface FolderListItem {
   userAbilities: UserAbility[]
 }
 
+export type BackgroundTaskKind = 'command' | 'subagent' | 'monitor' | (string & {})
+
+export type BackgroundTaskState = 'running' | 'completed' | 'failed' | 'stopped' | 'unknown'
+
+export type BackgroundStopReason =
+  | 'quota_limit'
+  | 'session_stopped'
+  | 'model_changed'
+  | 'interrupted'
+  | 'adapter_exited'
+  | (string & {})
+
+export interface BackgroundTaskMeta {
+  task_id: string
+  kind: BackgroundTaskKind
+  state: BackgroundTaskState
+  exit_code: number | null
+  stop_reason?: BackgroundStopReason
+}
+
+export interface BackgroundDeliveryItem {
+  delivery_id: string
+  task_id?: string
+  task_kind?: BackgroundTaskKind
+  event_id?: string
+}
+
+export interface BackgroundDeliveryMeta {
+  delivery_id: string
+  task_id?: string
+  kind?: BackgroundTaskKind
+  event_id?: string | null
+  continuing?: boolean
+  deliveries?: BackgroundDeliveryItem[]
+}
+
 export interface Thought {
   id: string
   author_name?: string
@@ -186,8 +222,13 @@ export interface HistoryRef {
   ref: string
 }
 
+/** Discriminator for transcript entries: standard user+assistant pair vs standalone assistant turn. */
+export type TranscriptEntryKind = 'paired' | 'assistant_only'
+
 export interface ChatMessage {
   role: 'User' | 'Assistant'
+  /** Transcript entry kind: `'paired'` (default) has a user request; `'assistant_only'` has none. */
+  entryKind?: TranscriptEntryKind
   request?: string
   requestRaw?: string
   response?: string
@@ -212,6 +253,7 @@ export interface ChatMessage {
   debug?: any
   loginUrl?: string
   workflowExecution?: ChatWorkflowExecution
+  /** Server-assigned turn index, decoupled from local array slot in `chat.history`. */
   historyIndex?: number
   /** The backend's key of the history entry; null when the backend sent none */
   entryKey?: HistoryRef | null
@@ -241,6 +283,9 @@ export interface ChatMessage {
   a2uiAction?: A2uiActionEnvelope | null
   a2uiDataModel?: A2uiDataModel | null
 }
+
+/** Narrowed standalone assistant-only turn (e.g. autonomous post-turn follow-up). */
+export type AssistantOnlyChatMessage = ChatMessage & { entryKind: 'assistant_only' }
 
 export type ChatHistoryGroup = ChatMessage[]
 
@@ -387,6 +432,7 @@ export interface HistoryItemBackend {
   in_progress?: boolean
   status?: string
   entryKey?: HistoryRef | null
+  role?: 'user' | 'assistant' | 'User' | 'Assistant'
 }
 
 export interface ChatBackend {

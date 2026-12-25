@@ -21,7 +21,7 @@ import {
   type CodeMinionLifecycle,
   codeminionDetail,
   codeminionLifecycle,
-  STOP_REASON_TEXT,
+  limitStopMessage,
 } from '@/utils/codeminionChat'
 import { formatDateTime } from '@/utils/helpers'
 import { cn } from '@/utils/utils'
@@ -60,6 +60,20 @@ const renderNotice = (message: string, style: string) => (
   </div>
 )
 
+const formatKeptUntil = (continueUntil?: string | null): string =>
+  continueUntil
+    ? ` Unpushed work lives only in snapshots and is kept until ${formatDateTime(continueUntil)}.`
+    : ''
+
+const formatFailureMessage = (
+  failure?: { message?: string | null; reason?: string | null } | null
+): string => {
+  const parts = ['The session failed.']
+  if (failure?.message) parts.push(failure.message)
+  if (failure?.reason) parts.push(`Reason: ${failure.reason}`)
+  return parts.join(' ')
+}
+
 /**
  * What the user can do about the chat's stopped or failed session, from its conversation state. A
  * stopped session is continued by the next message, which the backend delivers as a Continue.
@@ -68,40 +82,39 @@ const CodeMinionNotice: FC<CodeMinionNoticeProps> = ({ chat }) => {
   const { byChat } = useSnapshot(conversationStateStore)
   const state = byChat[chat.id]
   const lifecycle = codeminionLifecycle(state)
-  if (lifecycle) return renderNotice(lifecycleMessage(lifecycle), STYLES.stopped)
+  if (lifecycle && lifecycle.kind !== 'sleeping') {
+    return renderNotice(lifecycleMessage(lifecycle), STYLES.stopped)
+  }
 
+  const detail = codeminionDetail(state)
   const {
     continue_until: continueUntil,
     stop_reason: stopReason,
     answer_saved: answerSaved,
     failure,
-  } = codeminionDetail(state)
-  const keptUntil = continueUntil
-    ? ' Unpushed work lives only in snapshots and is kept until ' +
-      formatDateTime(continueUntil) +
-      '.'
-    : ''
+  } = detail
+  const keptUntil = formatKeptUntil(continueUntil)
   if (stopReason === 'limit') {
     const saved = answerSaved ? ' Answer saved. It will be used when the session resumes.' : ''
-    return renderNotice(STOP_REASON_TEXT.limit + keptUntil + saved, STYLES.stopped)
+    return renderNotice(limitStopMessage(detail) + keptUntil + saved, STYLES.stopped)
   }
+  if (lifecycle) return renderNotice(lifecycleMessage(lifecycle), STYLES.stopped)
   if (state?.input !== 'continue' && state?.input !== 'closed') return null
 
-  let message: string
-  let style = STYLES.stopped
   if (state.input === 'continue') {
-    message = 'The session is stopped. Send a message to continue it.' + keptUntil
-  } else if (stopReason === 'revoked') {
-    message = 'An administrator stopped this session. It can no longer be continued.'
-  } else {
-    style = STYLES.failed
-    const parts = ['The session failed.']
-    if (failure?.message) parts.push(failure.message)
-    if (failure?.reason) parts.push(`Reason: ${failure.reason}`)
-    message = parts.join(' ')
+    return renderNotice(
+      'The session is stopped. Send a message to continue it.' + keptUntil,
+      STYLES.stopped
+    )
+  }
+  if (stopReason === 'revoked') {
+    return renderNotice(
+      'An administrator stopped this session. It can no longer be continued.',
+      STYLES.stopped
+    )
   }
 
-  return renderNotice(message, style)
+  return renderNotice(formatFailureMessage(failure), STYLES.failed)
 }
 
 export default CodeMinionNotice

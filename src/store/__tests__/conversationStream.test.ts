@@ -17,6 +17,8 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 import { FEATURE_FLAGS } from '@/constants/featureFlags'
 import { appInfoStore } from '@/store/appInfo'
+import { chatsStore } from '@/store/chats'
+import { conversationPlacement } from '@/store/conversationPlacement'
 import { conversationStateStore } from '@/store/conversationState'
 import {
   type ConversationEventHandlers,
@@ -30,8 +32,14 @@ import {
   sendEnded,
   stopPhase,
 } from '@/store/conversationStream'
+import { resetEpoch } from '@/store/resetEpoch'
 import { ToolCallAction } from '@/types/chatGeneration'
-import type { ChatMessage, Conversation } from '@/types/entity/conversation'
+import type {
+  BackgroundTaskState,
+  ChatMessage,
+  Conversation,
+  Thought,
+} from '@/types/entity/conversation'
 import type {
   ConversationEvent,
   ConversationState,
@@ -195,6 +203,14 @@ describe('conversation stream client', () => {
     await client.stop('c 1')
 
     expect(api.post).toHaveBeenCalledWith('v1/conversations/c%201/stop')
+  })
+
+  it('forwards explicit stop scope when stopping only the active turn', async () => {
+    const client = createConversationStreamClient()
+
+    await client.stop('c 1', 'turn')
+
+    expect(api.post).toHaveBeenCalledWith('v1/conversations/c%201/stop', { scope: 'turn' })
   })
 
   it('reads the conversation state through the state endpoint', async () => {
@@ -1391,6 +1407,55 @@ describe('conversationEventsStore resync and 503', () => {
       expect(handlers.reload).toHaveBeenCalledTimes(3)
     })
 
+    it('detects a background step change on an earlier turn (including nested children) and keeps base reload interval', async () => {
+      const bgStep = (id: string, inProgress: boolean, state: BackgroundTaskState): Thought =>
+        ({
+          id,
+          message: '',
+          in_progress: inProgress,
+          metadata: {
+            background_task: {
+              task_id: id,
+              kind: 'command',
+              state,
+              exit_code: state === 'running' ? null : 0,
+            },
+          },
+        } as Thought)
+
+      const makeHistory = (nestedState: BackgroundTaskState, nestedInProgress: boolean) => [
+        [
+          {
+            response: 'earlier turn',
+            thoughts: [
+              {
+                id: 'parent-1',
+                message: '',
+                in_progress: false,
+                children: [bgStep('bg-nested-1', nestedInProgress, nestedState)],
+              } as Thought,
+            ],
+          } as unknown as ChatMessage,
+        ],
+        [{ response: 'latest turn', inProgress: false, thoughts: [] } as unknown as ChatMessage],
+      ]
+
+      current = { ...current, history: makeHistory('running', true) } as Conversation
+      handlers.reload.mockImplementation(async () => {
+        if (handlers.reload.mock.calls.length === 1) {
+          current = { ...current, history: makeHistory('completed', false) } as Conversation
+        }
+      })
+
+      conversationEventsStore.attach(current, 'hist-1')
+
+      await vi.advanceTimersByTimeAsync(SILENCE_MS + 1_000)
+      expect(handlers.reload).toHaveBeenCalledTimes(1)
+      // Because the nested background step on turn 0 changed, the next reload happens at the base interval (45 s), not 90 s
+      await vi.advanceTimersByTimeAsync(SILENCE_MS + 2_000)
+      expect(handlers.reload).toHaveBeenCalledTimes(2)
+    })
+
     const openStream = () => {
       let controller!: ReadableStreamDefaultController<Uint8Array>
       const body = new ReadableStream<Uint8Array>({
@@ -2070,6 +2135,127 @@ describe('conversationEventsStore resync and 503', () => {
       expect(client.events).toHaveBeenCalledTimes(1)
       await vi.advanceTimersByTimeAsync(1_000)
       expect(client.events).toHaveBeenCalledTimes(2)
+    })
+  })
+
+  describe('_readState stateEventOrder guard and cleanup', () => {
+    it('drops a stale _readState response when a newer conversation_state event was dispatched while in flight', async () => {
+      let resolveRead!: (item: ConversationEvent) => void
+      client.state.mockReturnValueOnce(
+        new Promise((resolve) => {
+          resolveRead = resolve
+        })
+      )
+
+      const pendingRead = conversationEventsStore._readState(current)
+
+      // While the read is in flight, a stream attaches and dispatches a newer terminal state that detaches it
+      conversationEventsStore.attach(current)
+      conversationEventsStore._dispatch(current.id, minionIdle(false))
+      expect(conversationEventsStore.isAttached(current.id)).toBe(false)
+      handlers.dispatch.mockClear()
+
+      // The older _readState resolves with stale 'running' state and must be ignored
+      resolveRead(stateItem('running'))
+      await pendingRead
+
+      expect(handlers.dispatch).not.toHaveBeenCalled()
+      expect(conversationEventsStore.isAttached(current.id)).toBe(false)
+    })
+
+    it('detach clears conversationPlacement for the chat', () => {
+      const clearPlacement = vi.spyOn(conversationPlacement, 'clear')
+
+      conversationEventsStore.attach(current)
+      conversationEventsStore.detach(current.id)
+
+      expect(clearPlacement).toHaveBeenCalledWith(current.id)
+    })
+
+    it('auto-detach on a stopped conversation_state preserves stopped state in conversationStateStore', () => {
+      handlers.dispatch.mockImplementation((_chat, event) => {
+        if (event.type === 'conversation_state') {
+          conversationStateStore.apply(current.id, event.state)
+        }
+      })
+
+      conversationEventsStore.attach(current)
+      conversationEventsStore._dispatch(current.id, {
+        type: 'conversation_state',
+        state: {
+          reply: 'idle',
+          can_stop: false,
+          input: 'closed',
+          sources: {
+            codeminion: {
+              reply: 'idle',
+              can_stop: false,
+              input: 'closed',
+              status: 'stopped',
+              detail: { session_id: 'sess-1' },
+            },
+          },
+        },
+      })
+
+      expect(conversationEventsStore.isAttached(current.id)).toBe(false)
+      expect(conversationStateStore.isStopped(current.id)).toBe(true)
+    })
+
+    it('resetEpoch.onChange clears conversationPlacement, closed pre-stop refs, and optimistic stop', async () => {
+      const chatId = 'reset-epoch-cleanup-chat'
+      const clearPlacement = vi.spyOn(conversationPlacement, 'clear')
+      const takeHistory = vi.spyOn(chatsStore, 'takeServerHistory').mockResolvedValueOnce(undefined)
+
+      conversationStateStore.markOptimisticStop(chatId)
+      conversationPlacement.closePreStopRefs({
+        id: chatId,
+        history: [[{ entryKey: { kind: 'assistant', ref: 'req-1' } } as any]],
+      } as any)
+      expect(conversationStateStore.isStopped(chatId)).toBe(true)
+      expect(conversationPlacement.isClosedPreStop(chatId, 'assistant:req-1')).toBe(true)
+
+      resetEpoch.observeState(chatId, 1)
+      resetEpoch.observeState(chatId, 2)
+      await Promise.resolve()
+
+      expect(clearPlacement).toHaveBeenCalledWith(chatId)
+      expect(conversationStateStore.isStopped(chatId)).toBe(false)
+      expect(conversationPlacement.isClosedPreStop(chatId, 'assistant:req-1')).toBe(false)
+      expect(takeHistory).toHaveBeenCalledWith(chatId)
+    })
+
+    it('ignores a stale GET /state issued before local Stop even without generation, while allowing a later Continue (#11)', async () => {
+      let resolveStaleRead!: (value: any) => void
+      client.state.mockImplementationOnce(
+        () =>
+          new Promise((resolve) => {
+            resolveStaleRead = resolve
+          })
+      )
+
+      // Start GET /state BEFORE local Stop (no generation field in payload)
+      const pendingRead = conversationEventsStore._readState(current)
+
+      // User clicks Stop locally while GET /state is in flight
+      conversationStateStore.markOptimisticStop(current.id)
+      expect(conversationStateStore.isStopped(current.id)).toBe(true)
+
+      // Stale pre-stop GET /state returns running without generation -> must be ignored!
+      resolveStaleRead(stateItem('running'))
+      await pendingRead
+
+      expect(handlers.dispatch).not.toHaveBeenCalled()
+      expect(conversationStateStore.isStopped(current.id)).toBe(true)
+
+      // A fresh Continue from another tab arrives on SSE -> clears optimistic stop!
+      conversationStateStore.apply(current.id, {
+        reply: 'running',
+        can_stop: true,
+        input: 'message',
+        sources: {},
+      })
+      expect(conversationStateStore.isStopped(current.id)).toBe(false)
     })
   })
 })

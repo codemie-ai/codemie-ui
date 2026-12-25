@@ -603,3 +603,314 @@ describe('the codeminion step view groups gateway reads', () => {
     expect(viewFor(agent).groupChildren).toBeUndefined()
   })
 })
+
+describe('background tasks in createThoughtView', () => {
+  const exitCodeFor = (state: 'running' | 'completed' | 'failed' | 'stopped' | 'unknown') => {
+    if (state === 'completed') return 0
+    if (state === 'failed') return 1
+    return null
+  }
+
+  const bgStep = (
+    id: string,
+    state: 'running' | 'completed' | 'failed' | 'stopped' | 'unknown',
+    overrides: Partial<ThoughtType> = {}
+  ): ThoughtType => ({
+    id,
+    author_name: `BG ${id}`,
+    author_type: ThoughtAuthorType.Tool,
+    message: state === 'running' ? 'working...' : 'finished',
+    in_progress: state === 'running',
+    metadata: {
+      background_task: {
+        task_id: id,
+        kind: 'command',
+        state,
+        exit_code: exitCodeFor(state),
+      },
+    },
+    ...overrides,
+  })
+
+  const buildView = (
+    thoughts: ThoughtType[],
+    options: {
+      inProgress?: boolean
+      choices?: Record<string, ToolCallAction>
+      stoppedStepName?: string | null
+      canShowDecision?: boolean
+    } = {}
+  ) =>
+    createThoughtView({
+      message: {
+        inProgress: options.inProgress ?? false,
+        thoughts,
+      } as ChatMessage,
+      hideToolOutputs: false,
+      canShowDecision: options.canShowDecision ?? true,
+      choices: options.choices ?? {},
+      stoppedStepName: options.stoppedStepName,
+      stepView: 'codeminion',
+    })
+
+  it('keeps post-turn running ancestors collapsed with In Progress status, but expands them during the turn', () => {
+    const child = bgStep('bg-1', 'running', { parent_id: 'parent-1' })
+    const parent: ThoughtType = {
+      id: 'parent-1',
+      author_name: 'Parent',
+      author_type: ThoughtAuthorType.Tool,
+      message: 'started bg',
+      in_progress: false,
+      children: [child],
+    }
+
+    const postTurnView = buildView([parent], { inProgress: false })
+    expect(postTurnView(parent).forceExpanded).toBeFalsy()
+    expect(postTurnView(parent).status).toEqual({ status: 'in_progress', label: 'In Progress' })
+    expect(postTurnView(child).pinExpanded).toBe(false)
+
+    const inTurnView = buildView([parent], { inProgress: true })
+    expect(inTurnView(parent).forceExpanded).toBe(true)
+    expect(inTurnView(parent).status).toEqual({ status: 'in_progress', label: 'In Progress' })
+    expect(inTurnView(child).pinExpanded).toBeUndefined()
+  })
+
+  it('allows toggling a post-turn running background step off waitingPathIds', () => {
+    const child = bgStep('bg-1', 'running')
+    const getView = buildView([child], { inProgress: false })
+    const { container } = render(<Thought thought={child} getView={getView} />)
+
+    const header = screen.getByRole('button', { name: 'BG bg-1' })
+    expect(header).toHaveAttribute('aria-expanded', 'false')
+    expect(header.className).not.toContain('rounded-b-none')
+    expect(container.querySelector('svg.size-4.min-w-4')).toBeInTheDocument()
+    expect(screen.queryByText('working...')).toBeNull()
+
+    fireEvent.click(header)
+    expect(header).toHaveAttribute('aria-expanded', 'true')
+    expect(header.className).toContain('rounded-b-none')
+    expect(screen.getByText('working...')).toBeInTheDocument()
+
+    fireEvent.click(header)
+    expect(header).toHaveAttribute('aria-expanded', 'false')
+    expect(screen.queryByText('working...')).toBeNull()
+  })
+
+  it('handles coexistence of a waiting approval and a running background descendant', () => {
+    const runningBg = bgStep('bg-run', 'running', { parent_id: 'root' })
+    const approval = approvalThought({ id: 'apr-bg', parent_id: 'root' })
+    const root: ThoughtType = {
+      id: 'root',
+      author_name: 'Root',
+      author_type: ThoughtAuthorType.Tool,
+      message: '',
+      in_progress: false,
+      children: [runningBg, approval],
+    }
+
+    const getView = buildView([root], { inProgress: false })
+    // Root is on waitingPathIds so it stays expanded, and running descendant beats Waiting
+    expect(getView(root).forceExpanded).toBe(true)
+    expect(getView(root).status).toEqual({ status: 'in_progress', label: 'In Progress' })
+    // Running background sibling off waitingPathIds is collapsible
+    expect(getView(runningBg).pinExpanded).toBe(false)
+    // Approval itself stays forced open
+    expect(getView(approval).forceExpanded).toBe(true)
+
+    // A running background step that itself owns a waiting approval stays pinned open
+    const nestedApproval = approvalThought({ id: 'apr-nested', parent_id: 'bg-parent' })
+    const bgParent = bgStep('bg-parent', 'running', { children: [nestedApproval] })
+    const nestedView = buildView([bgParent], { inProgress: false })
+    expect(nestedView(bgParent).forceExpanded).toBe(true)
+    expect(nestedView(bgParent).pinExpanded).toBeUndefined()
+  })
+
+  it('applies resolveBackgroundOutcome badges in strict precedence order', () => {
+    // 1. Basic terminal background outcomes
+    const completed = bgStep('bg-ok', 'completed')
+    const failed = bgStep('bg-fail', 'failed')
+    const stopped = bgStep('bg-stop', 'stopped')
+    const unknown = bgStep('bg-unk', 'unknown')
+    const basicView = buildView([completed, failed, stopped, unknown])
+    expect(basicView(completed).status).toEqual({ status: 'success', label: 'Success' })
+    expect(basicView(failed).status).toEqual({ status: 'error', label: 'Failed' })
+    expect(basicView(stopped).status).toEqual({ status: 'warning', label: 'Stopped' })
+    expect(basicView(unknown).status).toEqual({ status: 'not_started', label: 'Ended' })
+
+    // 2. Failed/stopped parent keeps its own terminal status ahead of running descendant (#7),
+    // while a non-failed parent with a running descendant shows In Progress
+    const runningChild = bgStep('bg-child-run', 'running', { parent_id: 'bg-failed-parent' })
+    const failedParent = bgStep('bg-failed-parent', 'failed', { children: [runningChild] })
+    expect(buildView([failedParent])(failedParent).status).toEqual({
+      status: 'error',
+      label: 'Failed',
+    })
+    const stoppedParent = bgStep('bg-stopped-parent', 'stopped', {
+      children: [bgStep('bg-child-run-2', 'running', { parent_id: 'bg-stopped-parent' })],
+    })
+    expect(buildView([stoppedParent])(stoppedParent).status).toEqual({
+      status: 'warning',
+      label: 'Stopped',
+    })
+    const completedParentWithRunning = bgStep('bg-done-parent', 'completed', {
+      children: [bgStep('bg-child-run-3', 'running', { parent_id: 'bg-done-parent' })],
+    })
+    expect(buildView([completedParentWithRunning])(completedParentWithRunning).status).toEqual({
+      status: 'in_progress',
+      label: 'In Progress',
+    })
+
+    // 3. Failed / stopped / denied > waiting
+    const approval = approvalThought({ id: 'apr-pause' })
+    const stoppedEmpty = bgStep('bg-stop-empty', 'stopped', { message: '' })
+    const failedEmpty = bgStep('bg-fail-empty', 'failed', { message: '' })
+    const deniedGateway: ThoughtType = {
+      id: 'gw-denied',
+      author_name: 'Gateway ✗',
+      author_type: ThoughtAuthorType.Tool,
+      message: '',
+      in_progress: false,
+      metadata: { kind: 'gateway_verified' },
+      source: 'gateway',
+    }
+    const pauseView = buildView([approval, stoppedEmpty, failedEmpty, deniedGateway])
+    expect(pauseView(stoppedEmpty).status).toEqual({ status: 'warning', label: 'Stopped' })
+    expect(pauseView(failedEmpty).status).toEqual({ status: 'error', label: 'Failed' })
+    expect(pauseView(deniedGateway).status).toEqual({ status: 'error', label: 'Denied' })
+
+    // 4. Waiting / chosen > completed / unknown
+    const waitingChild = approvalThought({ id: 'apr-child', parent_id: 'bg-completed-parent' })
+    const completedParent = bgStep('bg-completed-parent', 'completed', {
+      children: [waitingChild],
+    })
+    const unknownParent = bgStep('bg-unknown-parent', 'unknown', {
+      children: [approvalThought({ id: 'apr-child-2', parent_id: 'bg-unknown-parent' })],
+    })
+    const waitingView = buildView([completedParent, unknownParent])
+    expect(waitingView(completedParent).status).toEqual({
+      status: 'not_started',
+      label: 'Waiting',
+    })
+    expect(waitingView(unknownParent).status).toEqual({
+      status: 'not_started',
+      label: 'Waiting',
+    })
+
+    // 5. Completed / unknown > stoppedStepId
+    const unknownStopped = bgStep('bg-unk-stop', 'unknown', { author_name: 'Fetch Data' })
+    const stoppedNameView = buildView([unknownStopped], { stoppedStepName: 'fetch_data' })
+    expect(stoppedNameView(unknownStopped).status).toEqual({
+      status: 'not_started',
+      label: 'Ended',
+    })
+  })
+
+  it('shows local Allow/Deny choice status even when the waiting step has in_progress: true (CR-002)', () => {
+    const waitingInProgress = approvalThought({ id: 'apr-in-prog', in_progress: true })
+    const getView = buildView([waitingInProgress], {
+      inProgress: true,
+      choices: { 'apr-in-prog': ToolCallAction.ALLOW },
+    })
+
+    expect(getView(waitingInProgress).status).toEqual({
+      status: 'not_started',
+      label: 'Allowed',
+    })
+  })
+
+  it('keeps gateway Denied badge when a denied gateway thought also carries aborted: true (CR-003)', () => {
+    const deniedAborted: ThoughtType = {
+      id: 'gw-denied-aborted',
+      author_name: 'Gateway ✗',
+      author_type: ThoughtAuthorType.Tool,
+      message: '`POST /push — approval_required`',
+      in_progress: false,
+      aborted: true,
+      metadata: { kind: 'gateway_verified' },
+      source: 'gateway',
+    }
+    const getView = buildView([deniedAborted], { inProgress: false })
+
+    expect(getView(deniedAborted).status).toEqual({
+      status: 'error',
+      label: 'Denied',
+    })
+  })
+
+  it('hides empty agent:bg-turn:* background delivery wrapper thoughts while keeping metadata on the entry', () => {
+    const delivery: ThoughtType = {
+      id: 'agent:bg-turn:del-1',
+      author_name: 'Background update',
+      author_type: ThoughtAuthorType.Tool,
+      message: '   ',
+      in_progress: false,
+      metadata: {
+        background_delivery: {
+          delivery_id: 'del-1',
+          task_id: 'task-1',
+          kind: 'command',
+          continuing: false,
+        },
+      },
+    }
+    const getView = buildView([delivery])
+    expect(getView(delivery).hidden).toBe(true)
+  })
+
+  it('renders non-empty background delivery thoughts with neutral non-Success Update badge', () => {
+    const delivery: ThoughtType = {
+      id: 'agent:bg-turn:del-2',
+      author_name: 'Background update',
+      author_type: ThoughtAuthorType.Tool,
+      message: 'Build failed with exit code 1',
+      in_progress: false,
+      source: 'gateway',
+      metadata: {
+        background_delivery: {
+          delivery_id: 'del-2',
+        },
+      },
+    }
+    const getView = buildView([delivery])
+    const view = getView(delivery)
+    expect(view.hidden).toBeFalsy()
+    expect(view.verified).toBeFalsy()
+    expect(view.icon).toBe('tool')
+    expect(view.status).toEqual({ status: 'not_started', label: 'Update' })
+  })
+
+  it('never styles gateway-updated background steps as gateway-verified shield cards and uses subagent icon for subagent kind', () => {
+    const gwBgCmd = bgStep('agent:bg-1', 'stopped', { source: 'gateway' })
+    const gwBgSub = bgStep('agent:bg-2', 'running', {
+      source: 'gateway',
+      metadata: {
+        background_task: {
+          task_id: 'sub-1',
+          kind: 'subagent',
+          state: 'running',
+          exit_code: null,
+        },
+      },
+    })
+    const getView = buildView([gwBgCmd, gwBgSub])
+
+    expect(getView(gwBgCmd).verified).toBeFalsy()
+    expect(getView(gwBgCmd).icon).toBe('tool')
+    expect(getView(gwBgCmd).status).toEqual({ status: 'warning', label: 'Stopped' })
+
+    expect(getView(gwBgSub).verified).toBeFalsy()
+    expect(getView(gwBgSub).icon).toBe('subagent')
+  })
+
+  it('keeps CodeMinion background view logic scoped to the codeminion stepView', () => {
+    const stoppedBg = bgStep('agent:bg-3', 'stopped')
+    const defaultView = createThoughtView({
+      message: { inProgress: false, thoughts: [stoppedBg] } as ChatMessage,
+      hideToolOutputs: false,
+      canShowDecision: true,
+      choices: {},
+    })
+    expect(defaultView(stoppedBg).status).toBeUndefined()
+    expect(defaultView(stoppedBg).pinExpanded).toBeUndefined()
+  })
+})

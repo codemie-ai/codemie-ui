@@ -236,6 +236,18 @@ describe('ChatAiMessage retry gate (EPMCDME-17960)', () => {
     expect(retryButton()).not.toBeInTheDocument()
   })
 
+  it('hides Retry on an assistant_only message even when fileNames is present', () => {
+    const message = failed({
+      entryKind: 'assistant_only',
+      request: '',
+      requestRaw: '',
+      fileNames: ['file-1'],
+    })
+    mockChatsStore.currentChat.history = [[message], [healthy()]]
+    renderMessage(message)
+    expect(retryButton()).not.toBeInTheDocument()
+  })
+
   describe('data source selection', () => {
     const selection = [{ id: 'ds-1' }]
 

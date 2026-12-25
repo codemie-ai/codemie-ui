@@ -17,7 +17,9 @@ import { render, screen } from '@testing-library/react'
 import { afterEach, describe, expect, it } from 'vitest'
 
 import { conversationStateStore } from '@/store/conversationState'
+import { MONTHLY_QUOTA_COPY } from '@/store/sendRefusal'
 import type { Conversation } from '@/types/entity/conversation'
+import { STOP_REASON_TEXT } from '@/utils/codeminionChat'
 import { formatDateTime } from '@/utils/helpers'
 
 import CodeMinionNotice from '../CodeMinionNotice'
@@ -166,5 +168,93 @@ describe('CodeMinionNotice', () => {
     lifecycle('failed', recovery, 'idle', 'closed')
     render(<CodeMinionNotice chat={CHAT} />)
     expect(screen.getByTestId('codeminion-notice')).toHaveTextContent('The session failed.')
+  })
+
+  it('renders limitStopMessage with limit_scope and falls back to STOP_REASON_TEXT.limit', () => {
+    setState('continue', { stop_reason: 'limit', limit_scope: 'project' })
+    const { unmount } = render(<CodeMinionNotice chat={CHAT} />)
+    expect(screen.getByTestId('codeminion-notice')).toHaveTextContent(MONTHLY_QUOTA_COPY.project)
+    unmount()
+
+    setState('continue', { stop_reason: 'limit', limit_scope: 'member' })
+    const { unmount: unmountMember } = render(<CodeMinionNotice chat={CHAT} />)
+    expect(screen.getByTestId('codeminion-notice')).toHaveTextContent(MONTHLY_QUOTA_COPY.member)
+    unmountMember()
+
+    setState('continue', { stop_reason: 'limit', limit_scope: null })
+    render(<CodeMinionNotice chat={CHAT} />)
+    expect(screen.getByTestId('codeminion-notice')).toHaveTextContent(STOP_REASON_TEXT.limit)
+  })
+
+  it('lets stop_reason limit beat sleeping, while waking, recovering and recovered still win over limit', () => {
+    setState('message', { stop_reason: 'limit', limit_scope: 'project' }, 'sleeping')
+    const { unmount } = render(<CodeMinionNotice chat={CHAT} />)
+    expect(screen.getByTestId('codeminion-notice')).toHaveTextContent(MONTHLY_QUOTA_COPY.project)
+    unmount()
+
+    conversationStateStore.apply(CHAT_ID, {
+      reply: 'running',
+      can_stop: false,
+      input: 'message',
+      sources: {
+        codeminion: {
+          reply: 'running',
+          can_stop: false,
+          input: 'message',
+          status: 'waking',
+          detail: { stop_reason: 'limit', limit_scope: 'project' },
+        },
+      },
+    })
+    const { unmount: unmountWaking } = render(<CodeMinionNotice chat={CHAT} />)
+    expect(screen.getByTestId('codeminion-notice')).toHaveTextContent('The session is waking up.')
+    unmountWaking()
+
+    conversationStateStore.apply(CHAT_ID, {
+      reply: 'running',
+      can_stop: false,
+      input: 'message',
+      sources: {
+        codeminion: {
+          reply: 'running',
+          can_stop: false,
+          input: 'message',
+          status: 'recovering',
+          detail: {
+            stop_reason: 'limit',
+            limit_scope: 'project',
+            recovery: { snapshot_time: SNAP, recovered_at: null },
+          },
+        },
+      },
+    })
+    const { unmount: unmountRecovering } = render(<CodeMinionNotice chat={CHAT} />)
+    expect(screen.getByTestId('codeminion-notice')).toHaveTextContent(
+      'It is being restored from the snapshot'
+    )
+    unmountRecovering()
+
+    conversationStateStore.apply(CHAT_ID, {
+      reply: 'running',
+      can_stop: false,
+      input: 'message',
+      sources: {
+        codeminion: {
+          reply: 'running',
+          can_stop: false,
+          input: 'message',
+          status: 'working',
+          detail: {
+            stop_reason: 'limit',
+            limit_scope: 'project',
+            recovery: { snapshot_time: SNAP, recovered_at: '2026-12-01T09:00:00.000Z' },
+          },
+        },
+      },
+    })
+    render(<CodeMinionNotice chat={CHAT} />)
+    expect(screen.getByTestId('codeminion-notice')).toHaveTextContent(
+      'The session was recovered from the snapshot'
+    )
   })
 })

@@ -34,6 +34,7 @@ interface EpochRecord {
 
 const records = new Map<string, EpochRecord>()
 let action: ((chatId: string) => void) | null = null
+const cleanupListeners: Array<(chatId: string) => void> = []
 
 const recordOf = (chatId: string): EpochRecord => {
   let record = records.get(chatId)
@@ -55,6 +56,7 @@ const runIfPending = (chatId: string) => {
   const record = records.get(chatId)
   if (!record?.pending || record.holds > 0 || record.streaming > 0) return
   record.pending = false
+  cleanupListeners.forEach((cleanup) => cleanup(chatId))
   action?.(chatId)
 }
 
@@ -62,6 +64,11 @@ export const resetEpoch = {
   /** What to do when the epoch rose: the store registers its "server's history wins" action */
   onChange(run: (chatId: string) => void) {
     action = run
+  },
+
+  /** Registers a per-chat cleanup callback that runs alongside `onChange` when the epoch rises. */
+  onCleanup(run: (chatId: string) => void) {
+    cleanupListeners.push(run)
   },
 
   /** An epoch of the conversation state (state read, stream snapshot or event) */

@@ -16,6 +16,7 @@
 import { FC, Fragment, useEffect, useRef, useState } from 'react'
 
 import { type ChatHistoryGroup as ChatHistoryGroupType } from '@/types/entity/conversation'
+import { isAssistantOnlyEntry } from '@/utils/chatHelpers'
 
 import ChatAiMessage from './ChatAiMessage/ChatAiMessage'
 import ChatUserMessage from './ChatUserMessage/ChatUserMessage'
@@ -49,14 +50,16 @@ const ChatHistoryGroup: FC<ChatHistoryGroupProps> = ({ group, historyIndex }) =>
 
   return (
     <Fragment>
-      <ChatUserMessage
-        message={activeMessage}
-        onSubmit={() => setActiveMessageIndex((prev) => prev + 1)}
-        indexes={{
-          historyIndex,
-          messageIndex: activeMessageIndex,
-        }}
-      />
+      {!isAssistantOnlyEntry(activeMessage) && (
+        <ChatUserMessage
+          message={activeMessage}
+          onSubmit={() => setActiveMessageIndex((prev) => prev + 1)}
+          indexes={{
+            historyIndex,
+            messageIndex: activeMessageIndex,
+          }}
+        />
+      )}
 
       <ChatAiMessage
         message={activeMessage}

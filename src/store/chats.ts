@@ -46,13 +46,14 @@ import {
 import { LLMRouterOption, ModelOption } from '@/types/entity/configuration'
 import { AssistantData, MessageStatus } from '@/types/entity/conversation'
 import api, { DEFAULT_ERROR_MESSAGE, sanitizeFileName } from '@/utils/api'
-import { transformChatBEtoFE } from '@/utils/chatHelpers'
+import { findTurnInChat, resolveServerHistoryIndex, transformChatBEtoFE } from '@/utils/chatHelpers'
 import {
   chatContextOverrideKey,
   chatSkillsKey,
   removeChatStorage,
   sweepOrphanedChatKeys,
 } from '@/utils/chatStorageUtils'
+import { isSessionStopped } from '@/utils/codeminionChat'
 import { readLive } from '@/utils/codeminionChatContract'
 import { clearSharedFileGrants, setSharedFileGrants } from '@/utils/sharedFileGrants'
 import storage from '@/utils/storage'
@@ -63,6 +64,7 @@ import { getStopKind, getStopNodeName } from '@/utils/workflowStopPayload'
 import { appInfoStore } from './appInfo'
 import { codeMinionsEnabledWhenReady } from './codeMinionsFlag'
 import { conversationEventsStore } from './conversationEvents'
+import { conversationStateStore } from './conversationState'
 import { moveOrderStore } from './moveOrder'
 import { pinOrderStore } from './pinOrder'
 import { premiumModelTipStore } from './premiumModelTip'
@@ -702,13 +704,19 @@ export const chatsStore = proxy<ChatsStoreType>({
     options?: { saveAsRecent?: boolean; onlyIfStillShown?: boolean }
   ) => {
     const raw = await readChat(id)
-    const chat = transformChatBEtoFE(raw)
+    const liveState = raw.live?.state
+    const sessionStopped = isSessionStopped(liveState ?? conversationStateStore.get(id))
+    const chat = transformChatBEtoFE(raw, { sessionStopped })
     // Another tab emptied the history: this response replaces the cached one, no further read
     if (raw.live && resetEpoch.observeHistory(id, raw.live?.state?.reset_epoch))
       dropCachedHistory(id)
     // A reload that outlived the user's switch must not select the chat they left
     if (options?.onlyIfStillShown && chatsStore.currentChat?.id !== id) return undefined
     storage.put(userStore.user?.userId ?? '', LAST_CHAT_ID, id)
+
+    if (liveState) {
+      conversationStateStore.apply(id, liveState)
+    }
 
     if (options?.saveAsRecent) {
       chatsStore.addRecentChat({
@@ -751,7 +759,8 @@ export const chatsStore = proxy<ChatsStoreType>({
 
   readUnshownChat: async (id) => {
     const raw = await readChat(id)
-    const chat = transformChatBEtoFE(raw)
+    const sessionStopped = isSessionStopped(raw.live?.state ?? conversationStateStore.get(id))
+    const chat = transformChatBEtoFE(raw, { sessionStopped })
     if (raw.live) resetEpoch.observeHistory(id, raw.live?.state?.reset_epoch)
     const cached = chatsStore.openedChatsHistory.find((item) => item.id === id)
     if (!cached) return chat
@@ -801,7 +810,8 @@ export const chatsStore = proxy<ChatsStoreType>({
       try {
         const body = await readChat(id)
         if (!isLive()) return
-        const freshChat = transformChatBEtoFE(body)
+        const sessionStopped = isSessionStopped(body.live?.state ?? conversationStateStore.get(id))
+        const freshChat = transformChatBEtoFE(body, { sessionStopped })
 
         // Checked after the awaits: a send stream may have started or frames landed meanwhile. The
         // snapshot is older than that live history, so it is dropped whole, never merged. (A frame
@@ -898,15 +908,22 @@ export const chatsStore = proxy<ChatsStoreType>({
    * Only that field is copied: the live message keeps owning its stream, thoughts and response.
    */
   refreshTurnFiles: async (id, historyIndex, messageIndex) => {
+    const existingChat = chatsStore.openedChatsHistory.find((chat) => chat.id === id)
+    const existingMessage = existingChat?.history[historyIndex]?.[messageIndex]
+
     const response = await api.get(`v1/conversations/${id}`)
     const freshChat = transformChatBEtoFE(await response.json())
 
-    const generatedFileNames = freshChat.history[historyIndex]?.[messageIndex]?.generatedFileNames
+    const freshMessage = findTurnInChat(freshChat, existingMessage, historyIndex, messageIndex)
+    const generatedFileNames = freshMessage?.generatedFileNames
     if (!generatedFileNames?.length) return
 
-    const existingChat = chatsStore.openedChatsHistory.find((chat) => chat.id === id)
-    const existingMessage = existingChat?.history[historyIndex]?.[messageIndex]
-    if (existingMessage) existingMessage.generatedFileNames = generatedFileNames
+    const target =
+      existingMessage ??
+      chatsStore.openedChatsHistory.find((chat) => chat.id === id)?.history[historyIndex]?.[
+        messageIndex
+      ]
+    if (target) target.generatedFileNames = generatedFileNames
   },
 
   /**
@@ -926,7 +943,7 @@ export const chatsStore = proxy<ChatsStoreType>({
     // File references in a shared conversation stay bare tokens; the download grant travels in
     // this map, and every file request has to be resolved through it.
     setSharedFileGrants(data.shared_file_urls)
-    const chatFE = transformChatBEtoFE(data.conversation)
+    const chatFE = transformChatBEtoFE(data.conversation, { sessionStopped: true })
     return chatsStore.setOpenChat(chatFE, false)
   },
 
@@ -1225,8 +1242,12 @@ export const chatsStore = proxy<ChatsStoreType>({
   },
 
   exportConversationAIMessage: (chatID, historyIndex, messageIndex, format) => {
+    const chat =
+      chatsStore.openedChatsHistory.find((item) => item.id === chatID) ??
+      (chatsStore.currentChat?.id === chatID ? chatsStore.currentChat : null)
+    const serverHistoryIndex = resolveServerHistoryIndex(chat, historyIndex)
     return api.downloadFileStream(
-      `v1/conversations/${chatID}/history/${historyIndex}/${messageIndex}/export?export_format=${format}`,
+      `v1/conversations/${chatID}/history/${serverHistoryIndex}/${messageIndex}/export?export_format=${format}`,
       undefined,
       `message_export.${format}`
     )

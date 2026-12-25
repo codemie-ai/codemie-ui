@@ -1,0 +1,89 @@
+{
+  "schema": 1,
+  "branch": "EPMCDME-19280-CodeMinions-Background-jobs-and-monitors",
+  "head": "0b34a1fe43edd2af73eb961d5e85c73cb250314c",
+  "runner": "npm",
+  "started_at": "2026-12-23T15:09:26Z",
+  "completed_at": "2026-12-23T15:11:00Z",
+  "status": "PASSED",
+  "drift_detected": false,
+  "gates": [
+    {
+      "id": "license-headers",
+      "source": "guide",
+      "status": "PASS",
+      "duration_ms": 3500,
+      "command": "npm run license-headers:check",
+      "exit_code": 0
+    },
+    {
+      "id": "secrets-check",
+      "source": "guide",
+      "status": "PASS",
+      "duration_ms": 3420,
+      "command": "npm run secrets:check",
+      "exit_code": 0
+    },
+    {
+      "id": "lint",
+      "source": "guide",
+      "status": "PASS",
+      "duration_ms": 937,
+      "command": "npm run lint",
+      "exit_code": 0
+    },
+    {
+      "id": "typecheck",
+      "source": "guide",
+      "status": "PASS",
+      "duration_ms": 1200,
+      "command": "npm run typecheck",
+      "exit_code": 0
+    },
+    {
+      "id": "build",
+      "source": "guide",
+      "status": "PASS",
+      "duration_ms": 11000,
+      "command": "npm run build",
+      "exit_code": 0
+    },
+    {
+      "id": "test",
+      "source": "guide",
+      "status": "SKIPPED",
+      "duration_ms": 0,
+      "command": "npm test",
+      "exit_code": 0,
+      "notes": "tests run on CI (user standing deviation for EPMCDME-19280)"
+    },
+    {
+      "id": "test-unit",
+      "source": "guide",
+      "status": "SKIPPED",
+      "duration_ms": 0,
+      "command": "npm run test:unit",
+      "exit_code": 0,
+      "notes": "tests run on CI (user standing deviation for EPMCDME-19280)"
+    },
+    {
+      "id": "test-integration",
+      "source": "guide",
+      "status": "SKIPPED",
+      "duration_ms": 0,
+      "command": "npm run test:integration",
+      "exit_code": 0,
+      "notes": "tests run on CI (user standing deviation for EPMCDME-19280)"
+    },
+    {
+      "id": "test-harness",
+      "source": "guide",
+      "status": "SKIPPED",
+      "duration_ms": 0,
+      "command": "npm run test-harness",
+      "exit_code": 0,
+      "notes": "tests run on CI (user standing deviation for EPMCDME-19280)"
+    }
+  ],
+  "failures": {}
+}

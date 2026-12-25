@@ -21,7 +21,7 @@ import { agentWorkspaceStore } from '@/store/agentWorkspace'
 import { appInfoStore } from '@/store/appInfo'
 import { chatGenerationStore } from '@/store/chatGeneration'
 import { conversationEventsStore } from '@/store/conversationEvents'
-import { appliedFrames } from '@/store/conversationPlacement'
+import { appliedFrames, conversationPlacement } from '@/store/conversationPlacement'
 import { conversationStateStore } from '@/store/conversationState'
 import {
   keptEntries,
@@ -32,7 +32,7 @@ import {
 import { isOldRuntimeLocked, setOldRuntimeLock } from '@/store/oldRuntimeLock'
 import { resetEpoch } from '@/store/resetEpoch'
 import { responseReadyStore } from '@/store/responseReady'
-import { DeadlineError } from '@/store/utils/deadline'
+import { DeadlineError, HISTORY_READ_TIMEOUT_MS } from '@/store/utils/deadline'
 import type { ChatMessage, Conversation, HistoryRef, Thought } from '@/types/entity/conversation'
 import type { ConversationSourceState, PendingDecision } from '@/types/entity/conversationStream'
 import api from '@/utils/api'
@@ -146,6 +146,10 @@ describe('conversation events routed by concern', () => {
 
   afterEach(() => {
     conversationEventsStore.detach(CHAT_ID)
+    conversationPlacement.clear(CHAT_ID)
+    conversationStateStore.clearOptimisticStop(CHAT_ID)
+    conversationPlacement.clearClosedPreStop(CHAT_ID)
+    conversationStateStore.byChat = {}
   })
 
   describe('reset_epoch', () => {
@@ -1073,6 +1077,10 @@ describe('CodeMinion conversation events', () => {
 
   afterEach(() => {
     conversationEventsStore.detach(CHAT_ID)
+    conversationPlacement.clear(CHAT_ID)
+    conversationStateStore.clearOptimisticStop(CHAT_ID)
+    conversationPlacement.clearClosedPreStop(CHAT_ID)
+    conversationStateStore.byChat = {}
   })
 
   it("renders a CodeMinion's frames through the same path: its answer is generated, its steps stamped agent (AC4)", () => {
@@ -1108,18 +1116,30 @@ describe('CodeMinion conversation events', () => {
       status: null,
       ...overrides,
     })
+    const bgStep = (id: string, taskId: string) =>
+      thought(id, {
+        in_progress: true,
+        metadata: {
+          background_task: {
+            task_id: taskId,
+            kind: 'command',
+            state: 'running',
+            exit_code: null,
+          },
+        },
+      })
     const openSteps = () => {
       const earlier = minionEntry('turn-1', {
-        thoughts: [{ ...thought('agent:process:p1'), in_progress: true } as Thought],
+        thoughts: [bgStep('agent:process:p1', 'task-1') as Thought],
       })
       const later = minionEntry('turn-2', {
-        thoughts: [{ ...thought('agent:process:p2'), in_progress: true } as Thought],
+        thoughts: [bgStep('agent:process:p2', 'task-2') as Thought],
       })
       openMixedChat([[earlier], [later]])
       return [earlier, later]
     }
 
-    it("an ended session (can_stop false, idle, no stop phase) closes every turn's process steps (AC5)", () => {
+    it("a stopped session (input: 'continue') closes every turn's background steps as stopped (AC5)", () => {
       const [earlier, later] = openSteps()
 
       dispatch(
@@ -1131,7 +1151,9 @@ describe('CodeMinion conversation events', () => {
       )
 
       expect(earlier.thoughts?.[0].in_progress).toBe(false)
+      expect(earlier.thoughts?.[0].metadata?.background_task).toMatchObject({ state: 'stopped' })
       expect(later.thoughts?.[0].in_progress).toBe(false)
+      expect(later.thoughts?.[0].metadata?.background_task).toMatchObject({ state: 'stopped' })
     })
 
     it('a closed conversation closes them whatever can_stop says', () => {
@@ -1140,6 +1162,7 @@ describe('CodeMinion conversation events', () => {
       dispatch(conversationState('idle', { can_stop: true, input: 'closed' }))
 
       expect(earlier.thoughts?.[0].in_progress).toBe(false)
+      expect(earlier.thoughts?.[0].metadata?.background_task).toMatchObject({ state: 'stopped' })
     })
 
     it('a session idle between turns with can_stop true keeps them open', () => {
@@ -1156,48 +1179,762 @@ describe('CodeMinion conversation events', () => {
       expect(later.thoughts?.[0].in_progress).toBe(true)
     })
 
-    it('a stopping session keeps them open', () => {
+    it('a sleeping session closes running background steps as unknown without latching the chat', () => {
       const [earlier] = openSteps()
 
       dispatch(
         conversationState('idle', {
           can_stop: false,
-          input: 'continue',
+          input: 'message',
+          sources: { codeminion: source({ status: 'sleeping' }) },
+        })
+      )
+
+      expect(earlier.thoughts?.[0].in_progress).toBe(false)
+      expect(earlier.thoughts?.[0].metadata?.background_task).toMatchObject({ state: 'unknown' })
+      expect(conversationStateStore.isStopped(CHAT_ID)).toBe(false)
+    })
+
+    it('an open question keeps running background steps open', () => {
+      const [earlier] = openSteps()
+
+      dispatch(
+        conversationState('idle', {
+          can_stop: false,
+          input: 'answer',
+          sources: { codeminion: source({ input: 'answer', status: 'working' }) },
+        })
+      )
+
+      expect(earlier.thoughts?.[0].in_progress).toBe(true)
+      expect(earlier.thoughts?.[0].metadata?.background_task).toMatchObject({ state: 'running' })
+    })
+
+    it('a stopping session engages the stop latch and purges held frames', async () => {
+      const [earlier] = openSteps()
+      let resolveRefresh = (_v: unknown) => {}
+      vi.mocked(api.get).mockReturnValueOnce(
+        new Promise((resolve) => {
+          resolveRefresh = resolve
+        }) as never
+      )
+      dispatch(turnFrames(minionKey('held-turn'), 1, [frame({ generated_chunk: 'stale' })]))
+
+      dispatch(
+        conversationState('running', {
+          can_stop: false,
+          input: 'message',
           stop_phase: 'stopping',
           sources: { codeminion: source({ status: 'stopping', stop_phase: 'stopping' }) },
         })
       )
 
+      expect(conversationStateStore.isStopped(CHAT_ID)).toBe(true)
+      expect(conversationPlacement.isClosedPreStop(CHAT_ID, 'codeminion:turn-1')).toBe(true)
       expect(earlier.thoughts?.[0].in_progress).toBe(true)
+
+      resolveRefresh({
+        json: async () => ({
+          id: CHAT_ID,
+          conversation_name: 'Chat',
+          history: [
+            {
+              historyIndex: 2,
+              role: 'assistant',
+              message: 'stale',
+              date: '2026-12-03T10:02:00Z',
+              assistantId: MINION_ID,
+              entryKey: minionKey('held-turn'),
+            },
+          ],
+        }),
+      })
+      await flush()
+      expect(mockChatsStore.currentChat.history).toHaveLength(2)
     })
 
-    it('a stop waiting for the current step keeps them open', () => {
+    it('a stop waiting for the current step (after_step) keeps background steps open', () => {
       const [earlier] = openSteps()
 
       dispatch(
-        conversationState('idle', {
+        conversationState('running', {
           can_stop: false,
-          input: 'continue',
+          input: 'message',
           stop_phase: 'after_step',
           sources: { codeminion: source({ stop_phase: 'after_step' }) },
         })
       )
 
       expect(earlier.thoughts?.[0].in_progress).toBe(true)
+      expect(conversationStateStore.isStopped(CHAT_ID)).toBe(false)
     })
 
-    it('a source stopping without a merged stop phase does not keep them open', () => {
+    it('a session_terminal frame with history_ref null latches the chat, purges held frames, and closes background steps', async () => {
       const [earlier] = openSteps()
+      const chat = mockChatsStore.currentChat!
+      let resolveRefresh!: (value: unknown) => void
+      vi.mocked(api.get).mockReturnValueOnce(
+        new Promise((resolve) => {
+          resolveRefresh = resolve
+        }) as never
+      )
+      dispatch(
+        turnFrames(minionKey('held-before-term'), 1, [frame({ generated_chunk: 'late' })], 'agent')
+      )
+
+      dispatch({
+        ...turnFrames(
+          minionKey('turn-1'),
+          1,
+          [
+            frame({
+              thought: thought('sys:term', {
+                message: 'Session stopped',
+                in_progress: false,
+                metadata: { session_terminal: true },
+              }),
+            }),
+          ],
+          'gateway'
+        ),
+        history_ref: null,
+      })
+
+      expect(conversationStateStore.isStopped(CHAT_ID)).toBe(true)
+      expect(conversationPlacement.isClosedPreStop(CHAT_ID, 'codeminion:turn-1')).toBe(true)
+      expect(earlier.thoughts?.[0].in_progress).toBe(false)
+      expect(earlier.thoughts?.[0].metadata?.background_task).toMatchObject({ state: 'stopped' })
+
+      const historyBefore = chat.history.length
+      resolveRefresh({
+        json: async () => ({
+          id: CHAT_ID,
+          history: [
+            {
+              historyIndex: 0,
+              role: 'assistant',
+              message: 'turn-1',
+              entryKey: minionKey('turn-1'),
+            },
+            {
+              historyIndex: 1,
+              role: 'assistant',
+              message: 'held',
+              entryKey: minionKey('held-before-term'),
+            },
+          ],
+        }),
+      })
+      await flush()
+      expect(chat.history).toHaveLength(historyBefore)
+    })
+
+    it('ignores an agent-origin session_terminal frame (CR-012)', () => {
+      const [earlier] = openSteps()
+
+      dispatch({
+        ...turnFrames(
+          minionKey('turn-1'),
+          1,
+          [
+            frame({
+              thought: thought('agent:spoof-term', {
+                message: 'Spoofed stop',
+                in_progress: false,
+                metadata: { session_terminal: true },
+              }),
+            }),
+          ],
+          'agent'
+        ),
+        history_ref: null,
+      })
+
+      expect(conversationStateStore.isStopped(CHAT_ID)).toBe(false)
+      expect(earlier.thoughts?.[0].in_progress).toBe(true)
+      expect(earlier.thoughts?.[0].metadata?.background_task).toMatchObject({ state: 'running' })
+    })
+
+    it('keeps aliased pre-stop refs closed across Continue while new turns proceed', () => {
+      const target = minionEntry('turn-1', {
+        thoughts: [bgStep('agent:process:p1', 'task-1') as Thought],
+      })
+      const postContinue = minionEntry('turn-2')
+      openMixedChat([[target], [postContinue]])
+      // Key replacement records 'turn-1' as an alias of target
+      conversationPlacement.keyEntry(CHAT_ID, target, minionKey('turn-1-resumed'))
 
       dispatch(
         conversationState('idle', {
           can_stop: false,
           input: 'continue',
-          sources: { codeminion: source({ status: 'stopping', detail: { stop_requested: true } }) },
+          sources: {
+            codeminion: source({ status: 'stopped', detail: { session_id: 'sess-1' } }),
+          },
+        })
+      )
+      expect(conversationPlacement.isClosedPreStop(CHAT_ID, 'codeminion:turn-1')).toBe(true)
+      expect(conversationPlacement.isClosedPreStop(CHAT_ID, 'codeminion:turn-1-resumed')).toBe(true)
+
+      // Continue with same session_id in another tab delivers live non-stopped state -> unlatches automatically!
+      dispatch(
+        conversationState('running', {
+          can_stop: true,
+          input: 'message',
+          sources: {
+            codeminion: source({ status: 'working', detail: { session_id: 'sess-1' } }),
+          },
+        })
+      )
+      expect(conversationStateStore.isStopped(CHAT_ID)).toBe(false)
+      expect(conversationPlacement.isClosedPreStop(CHAT_ID, 'codeminion:turn-1')).toBe(true)
+
+      // Late frame under the aliased pre-stop ref must not reopen target or its background step
+      dispatch(
+        turnFrames(
+          minionKey('turn-1'),
+          5,
+          [
+            frame({
+              thought: bgStep('agent:process:p1', 'task-1'),
+            }),
+          ],
+          'agent'
+        )
+      )
+      expect(target.inProgress).toBe(false)
+      expect(target.thoughts?.[0].metadata?.background_task).toMatchObject({ state: 'stopped' })
+    })
+
+    it('multi-tab Stop -> Continue unlatches observer tab automatically without reload while pre-stop refs stay closed (Root 1)', () => {
+      const preStop = minionEntry('turn-1', {
+        thoughts: [bgStep('agent:process:p1', 'task-1') as Thought],
+      })
+      const postSend = minionEntry('turn-2')
+      openMixedChat([[preStop]])
+
+      dispatch(
+        conversationState('idle', {
+          can_stop: false,
+          input: 'continue',
+          sources: {
+            codeminion: source({ status: 'stopped', detail: { session_id: 'sess-1' } }),
+          },
+        })
+      )
+      expect(conversationStateStore.isStopped(CHAT_ID)).toBe(true)
+
+      // Unknown ref while stopped is dropped pre-place() without triggering a refresh
+      dispatch(turnFrames(minionKey('unknown-pre-stop'), 1, [frame({ generated_chunk: 'nope' })]))
+      expect(api.get).not.toHaveBeenCalled()
+
+      // Another tab clicks Continue (same session_id, no local noteUserSend) -> live state clears stopped!
+      mockChatsStore.currentChat.history.push([postSend])
+      dispatch(
+        conversationState('running', {
+          can_stop: true,
+          input: 'message',
+          sources: {
+            codeminion: source({ status: 'working', detail: { session_id: 'sess-1' } }),
+          },
+        })
+      )
+      expect(conversationStateStore.isStopped(CHAT_ID)).toBe(false)
+      expect(conversationPlacement.isClosedPreStop(CHAT_ID, 'codeminion:turn-1')).toBe(true)
+
+      // Pre-stop ref stays closed, new turn proceeds normally
+      dispatch(
+        turnFrames(
+          minionKey('turn-1'),
+          2,
+          [frame({ thought: bgStep('agent:process:p1', 'task-1') })],
+          'agent'
+        )
+      )
+      expect(preStop.inProgress).toBe(false)
+      expect(preStop.thoughts?.[0].metadata?.background_task).toMatchObject({ state: 'stopped' })
+
+      dispatch(turnFrames(minionKey('turn-2'), 3, [frame({ generated_chunk: 'Hello' })], 'agent'))
+      expect(postSend.response).toBe('Hello')
+    })
+
+    it('guards setLive in both direct and held paths when latched', () => {
+      const target = minionEntry('turn-1', { inProgress: false })
+      openMixedChat([[target]])
+
+      dispatch(
+        conversationState('idle', {
+          can_stop: false,
+          input: 'continue',
+          sources: { codeminion: source({ status: 'stopped' }) },
         })
       )
 
-      expect(earlier.thoughts?.[0].in_progress).toBe(false)
+      dispatch(turnFrames(minionKey('turn-1'), 1, [frame({ generated_chunk: 'late' })], 'agent'))
+      expect(target.inProgress).toBe(false)
+    })
+  })
+
+  describe('placement hardening, dedup, and refresh', () => {
+    const deliveryThought = (
+      id: string,
+      deliveryId: string,
+      extras?: Array<{ delivery_id: string; task_id: string; task_kind: 'command' | 'monitor' }>
+    ) => ({
+      id,
+      author_name: 'Background',
+      author_type: 'System',
+      message: 'Delivered',
+      in_progress: false,
+      metadata: {
+        background_delivery: {
+          delivery_id: deliveryId,
+          task_id: 'task-1',
+          kind: 'command',
+          continuing: true,
+          ...(extras ? { deliveries: extras } : {}),
+        },
+      },
+    })
+
+    it('mergeKeys skips assistant_only and already-keyed entries and matches paired groups by historyIndex fallback', async () => {
+      const keyed = minionEntry('turn-0', { request: 'first' })
+      const unkeyed = minionEntry('', { entryKey: null, request: 'second' })
+      const followUp = minionEntry('fu-1', {
+        request: '',
+        entryKind: 'assistant_only',
+        historyIndex: 1,
+      })
+      // Omit historyIndex on keyed (falls back to 0) and unkeyed (falls back to 2)
+      const chat = openMixedChat([[keyed], [followUp], [unkeyed]])
+
+      vi.mocked(api.get).mockResolvedValueOnce({
+        json: async () => ({
+          id: CHAT_ID,
+          conversation_name: 'Chat',
+          history: [
+            {
+              historyIndex: 0,
+              message: 'first',
+              date: '2026-12-03T10:00:00Z',
+              entryKey: minionKey('turn-0-other'),
+            },
+            {
+              historyIndex: 0,
+              message: 'ans0',
+              date: '2026-12-03T10:00:01Z',
+              assistantId: MINION_ID,
+              entryKey: minionKey('turn-0-other'),
+            },
+            {
+              historyIndex: 1,
+              role: 'assistant',
+              message: 'fu',
+              date: '2026-12-03T10:00:02Z',
+              assistantId: MINION_ID,
+              entryKey: minionKey('fu-other'),
+            },
+            {
+              historyIndex: 2,
+              message: 'second',
+              date: '2026-12-03T10:00:03Z',
+              entryKey: minionKey('turn-2'),
+            },
+            {
+              historyIndex: 2,
+              message: 'ans2',
+              date: '2026-12-03T10:00:04Z',
+              assistantId: MINION_ID,
+              entryKey: minionKey('turn-2'),
+            },
+          ],
+        }),
+      } as never)
+
+      dispatch(turnFrames(minionKey('turn-2'), 1, [frame({ generated_chunk: 'ok' })], 'agent'))
+      await flush()
+
+      expect(keyed.entryKey).toEqual(minionKey('turn-0'))
+      expect(followUp.entryKey).toEqual(minionKey('fu-1'))
+      expect(unkeyed.entryKey).toEqual(minionKey('turn-2'))
+      expect(unkeyed.response).toBe('ok')
+      expect(chat.history).toHaveLength(3)
+    })
+
+    it('appendEntry inserts concurrent follow-ups sorted by historyIndex and deduplicates by entryKey and delivery_id (including deliveries)', async () => {
+      const first = minionEntry('turn-0', { historyIndex: 0, request: 'start' })
+      const existingFollowUp = minionEntry('fu-existing', {
+        historyIndex: 2,
+        entryKind: 'assistant_only',
+        thoughts: [
+          deliveryThought('bg:del-1', 'del-1', [
+            { delivery_id: 'del-nested', task_id: 'task-2', task_kind: 'monitor' },
+          ]) as Thought,
+        ],
+      })
+      const chat = openMixedChat([[first], [existingFollowUp]])
+
+      vi.mocked(api.get).mockResolvedValueOnce({
+        json: async () => ({
+          id: CHAT_ID,
+          conversation_name: 'Chat',
+          history: [
+            {
+              historyIndex: 0,
+              message: 'start',
+              date: '2026-12-03T10:00:00Z',
+              entryKey: minionKey('turn-0'),
+            },
+            {
+              historyIndex: 0,
+              message: 'ok',
+              date: '2026-12-03T10:00:01Z',
+              assistantId: MINION_ID,
+              entryKey: minionKey('turn-0'),
+            },
+            {
+              historyIndex: 1,
+              role: 'assistant',
+              message: 'Earlier follow-up',
+              date: '2026-12-03T10:00:02Z',
+              assistantId: MINION_ID,
+              entryKey: minionKey('fu-middle'),
+              thoughts: [deliveryThought('bg:del-new', 'del-new')],
+            },
+            {
+              historyIndex: 3,
+              role: 'assistant',
+              message: 'Duplicate delivery',
+              date: '2026-12-03T10:00:03Z',
+              assistantId: MINION_ID,
+              entryKey: minionKey('fu-dup-delivery'),
+              thoughts: [deliveryThought('bg:del-dup', 'del-nested')],
+            },
+          ],
+        }),
+      } as never)
+
+      // Both unknown refs arrive concurrently -> single coalesced refresh
+      dispatch(turnFrames(minionKey('fu-middle'), 1, [frame({ generated_chunk: 'M' })], 'agent'))
+      dispatch(
+        turnFrames(minionKey('fu-dup-delivery'), 2, [frame({ generated_chunk: 'D' })], 'agent')
+      )
+      await flush()
+
+      expect(api.get).toHaveBeenCalledTimes(1)
+      expect(api.get).toHaveBeenCalledWith(
+        `v1/conversations/${CHAT_ID}`,
+        expect.objectContaining({
+          params: { include_live: true },
+          signal: expect.any(AbortSignal),
+        })
+      )
+      // fu-middle inserted at index 1 (between 0 and 2); fu-dup-delivery skipped due to del-nested
+      expect(chat.history.map((g) => g[0].entryKey?.ref)).toEqual([
+        'turn-0',
+        'fu-middle',
+        'fu-existing',
+      ])
+    })
+
+    it('clears a freshly appended open entry even when the stream is cursor-backed so held frames never duplicate (High 2)', async () => {
+      const first = minionEntry('turn-0', { historyIndex: 0, response: 'Initial' })
+      const chat = openMixedChat([[first]])
+      conversationEventsStore.attach(chat, 'cursor-42')
+
+      vi.mocked(api.get).mockResolvedValueOnce({
+        json: async () => ({
+          id: CHAT_ID,
+          conversation_name: 'Chat',
+          history: [
+            {
+              historyIndex: 0,
+              message: 'Go',
+              date: '2026-12-03T10:00:00Z',
+              entryKey: minionKey('turn-0'),
+            },
+            {
+              historyIndex: 0,
+              message: 'Initial',
+              date: '2026-12-03T10:00:01Z',
+              assistantId: MINION_ID,
+              entryKey: minionKey('turn-0'),
+            },
+            {
+              historyIndex: 1,
+              role: 'assistant',
+              message: 'Prefix ',
+              date: '2026-12-03T10:00:02Z',
+              assistantId: MINION_ID,
+              entryKey: minionKey('fu-cursor'),
+              in_progress: true,
+            },
+          ],
+        }),
+      } as never)
+
+      dispatch(
+        turnFrames(minionKey('fu-cursor'), 1, [frame({ generated_chunk: 'Suffix' })], 'agent')
+      )
+      await flush()
+
+      expect(chat.history[1][0].response).toBe('Suffix')
+    })
+
+    it('refresh passes { sessionStopped } from live.state, times out at HISTORY_READ_TIMEOUT_MS, and retries once on onState before dropping', async () => {
+      vi.useFakeTimers()
+      try {
+        const first = minionEntry('turn-0', { historyIndex: 0 })
+        const chat = openMixedChat([[first]])
+        conversationEventsStore.attach(chat, 'cursor-1')
+
+        // First refresh hangs past HISTORY_READ_TIMEOUT_MS -> times out into 'unmatched'
+        vi.mocked(api.get).mockImplementationOnce(
+          (_url, options) =>
+            new Promise((_resolve, reject) => {
+              options?.signal?.addEventListener('abort', () => reject(new Error('aborted')))
+            }) as never
+        )
+        // Second refresh (triggered by onState retry) returns the entry with live.state stopped
+        vi.mocked(api.get).mockResolvedValueOnce({
+          json: async () => ({
+            id: CHAT_ID,
+            conversation_name: 'Chat',
+            live: {
+              state: { reply: 'idle', can_stop: false, input: 'continue', sources: {} },
+            },
+            history: [
+              {
+                historyIndex: 0,
+                message: 'Go',
+                date: '2026-12-03T10:00:00Z',
+                entryKey: minionKey('turn-0'),
+              },
+              {
+                historyIndex: 0,
+                message: 'ok',
+                date: '2026-12-03T10:00:01Z',
+                assistantId: MINION_ID,
+                entryKey: minionKey('turn-0'),
+              },
+              {
+                historyIndex: 1,
+                role: 'assistant',
+                message: 'Stopped bg',
+                date: '2026-12-03T10:00:02Z',
+                assistantId: MINION_ID,
+                entryKey: minionKey('fu-retry'),
+                thoughts: [
+                  {
+                    id: 'bg:1',
+                    author_name: 'cmd',
+                    author_type: 'Tool',
+                    message: 'running',
+                    in_progress: true,
+                    metadata: {
+                      background_task: {
+                        task_id: 't1',
+                        kind: 'command',
+                        state: 'running',
+                        exit_code: null,
+                      },
+                    },
+                  },
+                ],
+              },
+            ],
+          }),
+        } as never)
+
+        dispatch(turnFrames(minionKey('fu-retry'), 1, [frame({ generated_chunk: '!' })], 'agent'))
+        await vi.advanceTimersByTimeAsync(HISTORY_READ_TIMEOUT_MS + 10)
+        expect(chat.history).toHaveLength(1)
+
+        // onState triggers the one retry refresh
+        dispatch(conversationState('running', { can_stop: true, input: 'message' }))
+        await vi.advanceTimersByTimeAsync(10)
+
+        expect(api.get).toHaveBeenCalledTimes(2)
+        expect(chat.history).toHaveLength(2)
+        expect(chat.history[1][0].thoughts?.[0].metadata?.background_task).toMatchObject({
+          state: 'stopped',
+        })
+      } finally {
+        vi.useRealTimers()
+      }
+    })
+
+    it('keyEntry retries unmatched held entries once before dropping', async () => {
+      const sent = minionEntry('', { entryKey: null, request: 'mine', historyIndex: 0 })
+      const chat = openMixedChat([[sent]])
+      sendEnded.feed(sent)
+
+      // Initial refresh runs while `sent` is fed & unkeyed -> appendEntry skips, held becomes unmatched
+      vi.mocked(api.get).mockResolvedValueOnce({
+        json: async () => ({
+          id: CHAT_ID,
+          conversation_name: 'Chat',
+          history: [
+            {
+              historyIndex: 0,
+              message: 'mine',
+              date: '2026-12-03T10:00:00Z',
+              entryKey: minionKey('turn-0'),
+            },
+            {
+              historyIndex: 0,
+              message: '',
+              date: '2026-12-03T10:00:01Z',
+              assistantId: MINION_ID,
+              entryKey: minionKey('turn-0'),
+            },
+            {
+              historyIndex: 1,
+              role: 'assistant',
+              message: 'BG follow-up',
+              date: '2026-12-03T10:00:02Z',
+              assistantId: MINION_ID,
+              entryKey: minionKey('fu-after-key'),
+            },
+          ],
+        }),
+      } as never)
+      vi.mocked(api.get).mockResolvedValueOnce({
+        json: async () => ({
+          id: CHAT_ID,
+          conversation_name: 'Chat',
+          history: [
+            {
+              historyIndex: 0,
+              message: 'mine',
+              date: '2026-12-03T10:00:00Z',
+              entryKey: minionKey('turn-0'),
+            },
+            {
+              historyIndex: 0,
+              message: '',
+              date: '2026-12-03T10:00:01Z',
+              assistantId: MINION_ID,
+              entryKey: minionKey('turn-0'),
+            },
+            {
+              historyIndex: 1,
+              role: 'assistant',
+              message: 'BG follow-up',
+              date: '2026-12-03T10:00:02Z',
+              assistantId: MINION_ID,
+              entryKey: minionKey('fu-after-key'),
+            },
+          ],
+        }),
+      } as never)
+
+      dispatch(
+        turnFrames(minionKey('fu-after-key'), 1, [frame({ generated_chunk: 'Done' })], 'agent')
+      )
+      await flush()
+      expect(chat.history).toHaveLength(1)
+
+      // Keying `sent` unblocks appendEntry and triggers the one retry refresh for fu-after-key
+      conversationPlacement.keyEntry(CHAT_ID, sent, minionKey('turn-0'))
+      await flush()
+
+      expect(api.get).toHaveBeenCalledTimes(2)
+      expect(chat.history).toHaveLength(2)
+      expect(chat.history[1][0].entryKey).toEqual(minionKey('fu-after-key'))
+      sendEnded.unfeed(sent)
+    })
+
+    it('POST /stop collects aliased refs into the stop latch and purges held frames', async () => {
+      const target = minionEntry('turn-1', { inProgress: true })
+      const chat = openMixedChat([[target]])
+      conversationPlacement.keyEntry(CHAT_ID, target, minionKey('turn-1-resumed'))
+      let resolveRefresh!: (value: unknown) => void
+      vi.mocked(api.get).mockReturnValueOnce(
+        new Promise((resolve) => {
+          resolveRefresh = resolve
+        }) as never
+      )
+      dispatch(
+        turnFrames(minionKey('held-before-stop'), 1, [frame({ generated_chunk: 'x' })], 'agent')
+      )
+
+      chatGenerationStore.stopChatGeneration(CHAT_ID)
+
+      expect(conversationStateStore.isStopped(CHAT_ID)).toBe(true)
+      expect(conversationPlacement.isClosedPreStop(CHAT_ID, 'codeminion:turn-1')).toBe(true)
+      expect(conversationPlacement.isClosedPreStop(CHAT_ID, 'codeminion:turn-1-resumed')).toBe(true)
+
+      resolveRefresh({
+        json: async () => ({
+          id: CHAT_ID,
+          history: [
+            {
+              historyIndex: 0,
+              role: 'assistant',
+              message: 'turn-1',
+              entryKey: minionKey('turn-1-resumed'),
+            },
+            {
+              historyIndex: 1,
+              role: 'assistant',
+              message: 'held',
+              entryKey: minionKey('held-before-stop'),
+            },
+          ],
+        }),
+      })
+      await flush()
+      expect(chat.history).toHaveLength(1)
+    })
+
+    it('does not reopen entry.inProgress when a held refresh resolves an already-finished follow-up (CR-013)', async () => {
+      const target = minionEntry('turn-1', { inProgress: false })
+      const chat = openMixedChat([[target]])
+      vi.mocked(api.get).mockResolvedValueOnce({
+        json: async () => ({
+          id: CHAT_ID,
+          history: [
+            {
+              historyIndex: 0,
+              role: 'user',
+              message: 'Start',
+              date: '2026-12-23T10:00:00Z',
+              entryKey: minionKey('turn-1'),
+            },
+            {
+              historyIndex: 0,
+              role: 'assistant',
+              message: 'Started',
+              date: '2026-12-23T10:00:01Z',
+              in_progress: false,
+              entryKey: minionKey('turn-1'),
+            },
+            {
+              historyIndex: 1,
+              role: 'assistant',
+              message: 'Follow-up complete',
+              date: '2026-12-23T10:01:00Z',
+              in_progress: false,
+              entryKey: minionKey('fu-done'),
+            },
+          ],
+        }),
+      } as never)
+
+      dispatch(
+        turnFrames(
+          minionKey('fu-done'),
+          1,
+          [frame({ thought: thought('agent:t-done', { message: 'note', in_progress: false }) })],
+          'agent'
+        )
+      )
+      await flush()
+
+      expect(chat.history).toHaveLength(2)
+      expect(chat.history[1][0].entryKey).toEqual(minionKey('fu-done'))
+      expect(chat.history[1][0].inProgress).toBe(false)
     })
   })
 
@@ -1510,5 +2247,82 @@ describe('a history read with a cursor', () => {
     mockChatsStore.currentChat = null
     finishRead(conversationState('idle'))
     await refreshed
+  })
+
+  it('clears a freshly appended follow-up entry even when the stream holds a cursor so held frames never duplicate thoughts/text (High 2)', async () => {
+    const initial = entry({ entryKey: key('turn-0'), inProgress: false, historyIndex: 0 })
+    const chat = openChat([[initial]])
+    // Attach WITH a cursor (normal idle CodeMinion tab state)
+    conversationEventsStore.attach(chat, 'cursor-1')
+
+    // Backend materializer returns the new follow-up already populated with the initial thought & chunk
+    vi.mocked(api.get).mockResolvedValueOnce({
+      json: async () => ({
+        id: CHAT_ID,
+        conversation_name: 'Chat',
+        history: [
+          {
+            historyIndex: 0,
+            role: 'user',
+            message: 'hi',
+            date: '2026-12-03T10:00:00Z',
+            executionId: null,
+          },
+          {
+            historyIndex: 0,
+            role: 'assistant',
+            message: 'started',
+            date: '2026-12-03T10:00:01Z',
+            assistantId: ASSISTANT_ID,
+            entryKey: key('turn-0'),
+            executionId: null,
+          },
+          {
+            historyIndex: 1,
+            role: 'assistant',
+            message: 'Follow-up text',
+            date: '2026-12-03T10:01:00Z',
+            assistantId: ASSISTANT_ID,
+            entryKey: key('fu-1'),
+            in_progress: true,
+            executionId: null,
+            thoughts: [
+              {
+                id: 'agent:think-1',
+                author_name: 'Thinking',
+                message: 'Inspecting output',
+                in_progress: true,
+              },
+            ],
+          },
+        ],
+      }),
+    } as never)
+
+    // Held live frames arrive starting from the beginning of the follow-up turn
+    dispatch(
+      turnFrames(
+        key('fu-1'),
+        1,
+        [
+          frame({
+            thought: thought('agent:think-1', {
+              author_name: 'Thinking',
+              message: 'Inspecting output',
+              in_progress: true,
+            }),
+          }),
+          frame({ generated_chunk: 'Follow-up text' }),
+        ],
+        'agent'
+      )
+    )
+    await flush()
+
+    expect(chat.history).toHaveLength(2)
+    const followUp = chat.history[1][0]
+    expect(followUp.entryKind).toBe('assistant_only')
+    expect(followUp.response).toBe('Follow-up text')
+    expect(followUp.thoughts?.[0].message).toBe('Inspecting output')
   })
 })

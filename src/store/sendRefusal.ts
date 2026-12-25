@@ -15,6 +15,7 @@
 
 import { proxy } from 'valtio'
 
+import { MONTHLY_QUOTA_COPY } from '@/constants'
 import type { Conversation } from '@/types/entity/conversation'
 import {
   STALE_AFTER_RESET,
@@ -50,16 +51,16 @@ const joinParts = (labels: string[]): string =>
 
 type RefusalText = (details: Record<string, unknown>) => string
 
+export { MONTHLY_QUOTA_COPY } from '@/constants'
+
 /** Limit reasons of a 422 (`details.reason`) the back end sends */
 const LIMIT_REFUSALS: Record<string, RefusalText> = {
   project_concurrency_limit: () =>
     'This project already runs the maximum number of CodeMinion sessions at once. Wait for one to finish or stop one, then send again.',
   member_concurrency_limit: () =>
     'You already run the maximum number of CodeMinion sessions at once in this project. Wait for one to finish or stop one, then send again.',
-  project_monthly_quota: () =>
-    "This project's monthly CodeMinion compute quota is used up. Sessions can start again when the quota resets.",
-  member_monthly_quota: () =>
-    'Your monthly CodeMinion compute quota in this project is used up. Sessions can start again when the quota resets.',
+  project_monthly_quota: () => MONTHLY_QUOTA_COPY.project,
+  member_monthly_quota: () => MONTHLY_QUOTA_COPY.member,
   user_session_ceiling: () =>
     'The installation-wide ceiling on CodeMinion sessions per user has been reached. Close one of your sessions, then send again.',
 }

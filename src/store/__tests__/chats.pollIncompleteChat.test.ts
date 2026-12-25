@@ -1244,12 +1244,14 @@ describe('pollIncompleteChat and stopChatGeneration', () => {
         turnFrames(assistantRef('ghost'), 1, [frame({ generated_chunk: 'x' })])
       )
       await vi.advanceTimersByTimeAsync(0)
+      vi.mocked(api.get).mockResolvedValueOnce(running as any)
       conversationEventsStore._dispatch(CHAT, conversationState('running'))
+      await vi.advanceTimersByTimeAsync(0)
       vi.mocked(api.get).mockResolvedValueOnce(running as any)
 
       await vi.advanceTimersByTimeAsync(CHAT_POLL_INTERVAL_MS)
 
-      expect(chatGets()).toBe(3)
+      expect(chatGets()).toBe(4)
     })
   })
 })
@@ -1605,5 +1607,74 @@ describe('history reads that stall after the headers (AC7)', () => {
     )
     await vi.advanceTimersByTimeAsync(CHAT_POLL_INTERVAL_MS)
     expect(chatGets()).toBe(2)
+  })
+
+  it('passes sessionStopped into transformChatBEtoFE when polling a stopped session (CR-011)', async () => {
+    const initialChat = {
+      id: 'chat-poll-stopped',
+      name: 'Stopped BG',
+      history: [[{ request: 'Run', response: '', inProgress: true }]],
+    }
+    chatsStore.openedChatsHistory = [initialChat as any]
+    chatsStore.currentChat = initialChat as any
+
+    vi.mocked(api.get).mockResolvedValueOnce({
+      json: () =>
+        Promise.resolve({
+          id: 'chat-poll-stopped',
+          conversation_name: 'Stopped BG',
+          live: {
+            state: {
+              reply: 'idle',
+              can_stop: false,
+              input: 'continue',
+              sources: {
+                codeminion: {
+                  reply: 'idle',
+                  can_stop: false,
+                  input: 'continue',
+                  status: 'stopped',
+                  detail: {},
+                },
+              },
+            },
+          },
+          history: [
+            { historyIndex: 0, role: 'user', message: 'Run', date: '2026-12-23T12:00:00Z' },
+            {
+              historyIndex: 0,
+              role: 'assistant',
+              message: 'Done',
+              date: '2026-12-23T12:00:01Z',
+              in_progress: false,
+              thoughts: [
+                {
+                  id: 'agent:bg:task-1',
+                  author_name: 'Run',
+                  message: 'running...',
+                  in_progress: true,
+                  metadata: {
+                    background_task: {
+                      task_id: 'task-1',
+                      kind: 'command',
+                      state: 'running',
+                      exit_code: null,
+                    },
+                  },
+                },
+              ],
+            },
+          ],
+        }),
+    } as any)
+
+    chatsStore.pollIncompleteChat('chat-poll-stopped', true)
+    await vi.advanceTimersByTimeAsync(0)
+
+    expect((initialChat.history[0][0] as any).thoughts?.[0]).toMatchObject({
+      in_progress: false,
+      aborted: true,
+      metadata: { background_task: { state: 'stopped' } },
+    })
   })
 })

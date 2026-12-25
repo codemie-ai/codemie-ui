@@ -142,4 +142,34 @@ describe('CodeMinionStatusBadge', () => {
     expect(screen.getAllByRole('status')).toHaveLength(1)
     expect(screen.getByRole('status')).toHaveTextContent('Working')
   })
+
+  it('shows Stopped instead of Sleeping when a sleeping session is stopped by quota limit', () => {
+    setState('idle', 'continue', { stop_reason: 'limit', limit_scope: 'project' }, 'sleeping')
+    render(<CodeMinionStatusBadge chatId={CHAT_ID} />)
+    expect(screen.getByRole('status')).toHaveTextContent('Stopped')
+  })
+
+  it('shows Running in background when foreground reply is idle and active_background_tasks > 0', () => {
+    setState('idle', 'message', { active_background_tasks: 2 })
+    render(<CodeMinionStatusBadge chatId={CHAT_ID} />)
+    expect(screen.getByRole('status')).toHaveTextContent('Running in background')
+  })
+
+  it('keeps Idle when active_background_tasks is 0', () => {
+    setState('idle', 'message', { active_background_tasks: 0 })
+    render(<CodeMinionStatusBadge chatId={CHAT_ID} />)
+    expect(screen.getByRole('status')).toHaveTextContent('Idle')
+  })
+
+  it('keeps Waiting for an answer when input is answer even if active_background_tasks > 0 (#3)', () => {
+    setState('idle', 'answer', { active_background_tasks: 2 })
+    render(<CodeMinionStatusBadge chatId={CHAT_ID} />)
+    expect(screen.getByRole('status')).toHaveTextContent('Waiting for an answer')
+  })
+
+  it('shows Stopped instead of Idle when sleeping session is stopped by limit with input message (#4)', () => {
+    setState('idle', 'message', { stop_reason: 'limit', limit_scope: 'member' }, 'sleeping')
+    render(<CodeMinionStatusBadge chatId={CHAT_ID} />)
+    expect(screen.getByRole('status')).toHaveTextContent('Stopped')
+  })
 })

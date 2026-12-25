@@ -49,7 +49,7 @@ import { conversationStateStore } from '@/store/conversationState'
 import { ChatMessage } from '@/types/entity/conversation'
 import { DEFAULT_ERROR_MESSAGE } from '@/utils/api'
 import { emptyAnswerOptions, isEmptyAnswerTurn } from '@/utils/chatEmptyAnswer'
-import { hidesToolOutputs } from '@/utils/chatHelpers'
+import { hidesToolOutputs, isAssistantOnlyEntry } from '@/utils/chatHelpers'
 import { openQuestionTarget } from '@/utils/codeminionChat'
 import { formatDateTime } from '@/utils/helpers'
 import { awaitsUser } from '@/utils/thoughtTree'
@@ -88,7 +88,7 @@ const acceptsRetry = (
   historyIndex: number,
   isChatRetrying: boolean
 ): boolean => {
-  if (!chat || chat.isWorkflow) return false
+  if (!chat || chat.isWorkflow || isAssistantOnlyEntry(message)) return false
   const replacesLastTurn =
     historyIndex === chat.history.length - 1 && chat.history[historyIndex]?.length === 1
   if (replacesLastTurn) return !!message.request

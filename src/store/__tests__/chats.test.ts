@@ -23,6 +23,7 @@ import toaster from '@/utils/toaster'
 import { appInfoStore } from '../appInfo'
 import { chatsStore, mergeModelSettings } from '../chats'
 import { conversationEventsStore } from '../conversationEvents'
+import { conversationStateStore } from '../conversationState'
 import { resetEpoch } from '../resetEpoch'
 
 describe('chatsStore.getModelsForCurrentChat', () => {
@@ -672,5 +673,240 @@ describe('chatsStore.readUnshownChat', () => {
     expect(result.llmModel).toBe('fresh')
     expect(result.effectiveModel).toBe('fresh-effective')
     expect(chatsStore.currentChat).toBeNull()
+  })
+})
+
+describe('chatsStore background hydration and stop latch (EPMCDME-19280)', () => {
+  const bgThought = () => ({
+    id: 'bg-1',
+    tool_name: 'run_shell',
+    author_name: 'Shell',
+    message: 'running',
+    in_progress: true,
+    aborted: false,
+    error: false,
+    metadata: {
+      background_task: {
+        task_id: 'task-1',
+        kind: 'command',
+        state: 'running',
+        exit_code: null,
+      },
+    },
+  })
+
+  const makePayload = (liveState?: Record<string, unknown>) => ({
+    id: 'chat-bg',
+    conversation_name: 'BG Chat',
+    assistant_ids: ['a1'],
+    initial_assistant_id: 'a1',
+    assistant_data: [{ assistant_id: 'a1', assistant_type: AssistantType.CODEMINION }],
+    history: [
+      {
+        historyIndex: 0,
+        role: 'user',
+        message: 'run',
+        date: '2026-01-01T10:00:00Z',
+        executionId: null,
+        entryKey: { kind: 'assistant', ref: 'ref-1' },
+      },
+      {
+        historyIndex: 0,
+        role: 'assistant',
+        message: 'started',
+        date: '2026-01-01T10:00:01Z',
+        executionId: null,
+        in_progress: false,
+        entryKey: { kind: 'assistant', ref: 'ref-1' },
+        thoughts: [bgThought()],
+      },
+    ],
+    ...(liveState ? { live: { state: liveState } } : {}),
+  })
+
+  beforeEach(() => {
+    vi.restoreAllMocks()
+    resetEpoch.reset()
+    conversationStateStore.clearOptimisticStop('chat-bg')
+    delete conversationStateStore.byChat['chat-bg']
+    chatsStore.openedChatsHistory = []
+    chatsStore.currentChat = null
+    appInfoStore.configs = [{ id: FEATURE_FLAGS.CODEMINIONS, settings: { enabled: true } }] as never
+    appInfoStore.isConfigFetched = true
+    vi.spyOn(conversationEventsStore, 'refreshState').mockResolvedValue(undefined)
+    vi.spyOn(conversationEventsStore, 'detach').mockImplementation(() => {})
+  })
+
+  it('getChat sync-dispatches raw.live.state before setOpenChat renders', async () => {
+    const stoppedState = {
+      reply: 'idle',
+      input: 'continue',
+      sources: { codeminion: { detail: { session_id: 'sess-1' } } },
+    }
+    vi.spyOn(api, 'get').mockResolvedValue({
+      json: async () => makePayload(stoppedState),
+    } as any)
+
+    let stateAtRender: unknown
+    let stoppedAtRender = false
+    const origSetOpenChat = chatsStore.setOpenChat
+    vi.spyOn(chatsStore, 'setOpenChat').mockImplementation((...args) => {
+      stateAtRender = conversationStateStore.get('chat-bg')
+      stoppedAtRender = conversationStateStore.isStopped('chat-bg')
+      return origSetOpenChat(...args)
+    })
+
+    const chat = await chatsStore.getChat('chat-bg')
+
+    expect(stateAtRender).toEqual(stoppedState)
+    expect(stoppedAtRender).toBe(true)
+    expect(chat?.history[0][0].thoughts?.[0]).toMatchObject({
+      in_progress: false,
+      aborted: true,
+      metadata: { background_task: { state: 'stopped' } },
+    })
+  })
+
+  it('getChat keeps running background steps active when session is not stopped', async () => {
+    vi.spyOn(api, 'get').mockResolvedValue({
+      json: async () => makePayload({ reply: 'idle', input: 'message' }),
+    } as any)
+
+    const chat = await chatsStore.getChat('chat-bg')
+
+    expect(chat?.history[0][0].thoughts?.[0]).toMatchObject({
+      in_progress: true,
+      aborted: false,
+      metadata: { background_task: { state: 'running' } },
+    })
+  })
+
+  it('readUnshownChat falls back to conversationStateStore when raw.live.state is absent', async () => {
+    conversationStateStore.apply('chat-bg', { reply: 'idle', input: 'closed' } as any)
+    vi.spyOn(api, 'get').mockResolvedValue({
+      json: async () => makePayload(),
+    } as any)
+
+    const chat = await chatsStore.readUnshownChat('chat-bg')
+
+    expect(chat.history[0][0].thoughts?.[0]).toMatchObject({
+      in_progress: false,
+      aborted: true,
+      metadata: { background_task: { state: 'stopped' } },
+    })
+  })
+
+  it('takeServerHistory passes sessionStopped from live state or conversationStateStore', async () => {
+    conversationStateStore.apply('chat-bg', { reply: 'idle', input: 'continue' } as any)
+    chatsStore.currentChat = { id: 'chat-bg', history: [] } as any
+    vi.spyOn(api, 'get').mockResolvedValue({
+      json: async () => makePayload(),
+    } as any)
+
+    await chatsStore.takeServerHistory('chat-bg')
+
+    expect(chatsStore.currentChat?.history[0][0].thoughts?.[0]).toMatchObject({
+      in_progress: false,
+      aborted: true,
+      metadata: { background_task: { state: 'stopped' } },
+    })
+  })
+
+  it('getSharedChat always hydrates with sessionStopped: true', async () => {
+    vi.spyOn(api, 'get').mockResolvedValue({
+      json: async () => ({
+        conversation: makePayload(),
+        shared_file_urls: {},
+      }),
+    } as any)
+
+    const chat = await chatsStore.getSharedChat('share-token')
+
+    expect(chat?.history[0][0].thoughts?.[0]).toMatchObject({
+      in_progress: false,
+      aborted: true,
+      metadata: { background_task: { state: 'stopped' } },
+    })
+  })
+
+  it('exportConversationAIMessage sends server historyIndex rather than shifted local array slot (Decision 4)', () => {
+    const downloadSpy = vi.spyOn(api, 'downloadFileStream').mockResolvedValue(true as any)
+    chatsStore.openedChatsHistory = [
+      {
+        id: 'chat-sparse',
+        history: [[{ historyIndex: 0 }], [{ historyIndex: 5 }]],
+      } as any,
+    ]
+
+    chatsStore.exportConversationAIMessage('chat-sparse', 1, 0, 'pdf')
+
+    expect(downloadSpy).toHaveBeenCalledWith(
+      'v1/conversations/chat-sparse/history/5/0/export?export_format=pdf',
+      undefined,
+      'message_export.pdf'
+    )
+  })
+
+  it('refreshTurnFiles matches refreshed turn by entryKey even when a follow-up shifts array slots (Decision 4)', async () => {
+    const target = {
+      historyIndex: 2,
+      entryKey: { kind: 'assistant', ref: 'turn-2' },
+      generatedFileNames: undefined as string[] | undefined,
+    }
+    chatsStore.openedChatsHistory = [
+      {
+        id: 'chat-files',
+        history: [[{ historyIndex: 0 }], [target]],
+      } as any,
+    ]
+    vi.spyOn(api, 'get').mockResolvedValue({
+      json: async () => ({
+        id: 'chat-files',
+        conversation_name: 'Files',
+        history: [
+          {
+            historyIndex: 0,
+            role: 'user',
+            message: 'hi',
+            date: '2026-01-01T10:00:00Z',
+            executionId: null,
+          },
+          {
+            historyIndex: 0,
+            role: 'assistant',
+            message: 'ok',
+            date: '2026-01-01T10:00:01Z',
+            executionId: null,
+          },
+          {
+            historyIndex: 1,
+            role: 'assistant',
+            message: 'fu',
+            date: '2026-01-01T10:00:02Z',
+            executionId: null,
+          },
+          {
+            historyIndex: 2,
+            role: 'user',
+            message: 'gen',
+            date: '2026-01-01T10:00:03Z',
+            executionId: null,
+          },
+          {
+            historyIndex: 2,
+            role: 'assistant',
+            message: 'done',
+            date: '2026-01-01T10:00:04Z',
+            executionId: null,
+            entryKey: { kind: 'assistant', ref: 'turn-2' },
+            fileNames: ['report.pdf'],
+          },
+        ],
+      }),
+    } as any)
+
+    await chatsStore.refreshTurnFiles('chat-files', 1, 0)
+
+    expect(target.generatedFileNames).toEqual(['report.pdf'])
   })
 })

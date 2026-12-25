@@ -27,6 +27,8 @@ import ThoughtMessage from './ThoughtMessage'
 
 export interface ThoughtView {
   forceExpanded?: boolean
+  /** Overrides whether the card is pinned open; omitted preserves forceExpanded || isInProgress */
+  pinExpanded?: boolean
   hidden?: boolean
   footer?: ReactNode
   status?: ThoughtStatus
@@ -85,7 +87,8 @@ const Thought = forwardRef<ThoughtRef, ThoughtProps>(
       () => groupChildren?.(thought.children ?? []),
       [groupChildren, thought.children]
     )
-    const showContent = !!view?.forceExpanded || isExpanded || isInProgress
+    const pinned = view?.pinExpanded ?? (!!view?.forceExpanded || isInProgress)
+    const showContent = pinned || isExpanded
 
     if (view?.hidden) return null
     if (view?.asText)
@@ -132,6 +135,8 @@ const Thought = forwardRef<ThoughtRef, ThoughtProps>(
           isExpanded={isExpanded || !!view?.forceExpanded}
           isEmbedded={isEmbedded}
           isInProgress={isInProgress}
+          isOpen={showContent}
+          canToggle={!pinned}
           setIsExpanded={setIsExpanded}
           headerBadge={headerBadge}
           status={view?.status}
