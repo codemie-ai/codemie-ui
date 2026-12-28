@@ -1,0 +1,105 @@
+{
+  "schema": "sdlc-factory/code-review-final@1",
+  "passed": true,
+  "decision": "approve",
+  "gate_decision": {
+    "gate": "code-review.final",
+    "decision": "approve",
+    "source": "hitl",
+    "rationale": "Fix set empty; CR-001 accepted"
+  },
+  "gates": [
+    {
+      "gate": "code-review.final",
+      "decision": "approve",
+      "source": "hitl",
+      "rationale": "Fix set empty; CR-001 accepted"
+    }
+  ],
+  "reviewed_head": "1820caa9f3b6e646e4393c680884e18ba15c6576",
+  "rounds": [
+    "final"
+  ],
+  "rationale": "Edge-case and acceptance lenses ran clean; try_files $uri /index.html with no-store verified in nginx.conf:36-37 and configmap.yaml:53-54. 1 advisory (external test xfail removal, question), 0 deferred, 0 dismissed.",
+  "confidence": "high",
+  "check_confidence": null,
+  "risk_flags": [],
+  "open": 0,
+  "closed": {
+    "fixed": 0,
+    "moot": 0,
+    "decided": 0,
+    "wont_fix": 0
+  },
+  "findings": [
+    {
+      "id": "CR-001",
+      "kind": "code",
+      "severity": "minor",
+      "triage": "advisory",
+      "type": "question",
+      "file": "unknown",
+      "title": "Who removes xfail marks in external tests?",
+      "problem": "AC4 requires external tests to pass and xfail marks removed; those tests live outside this repository.",
+      "impact": "Process step only; nothing in this change can complete it.",
+      "recommendation": "Confirm who removes the xfail marks in the external test repo and when.",
+      "status": "wont-fix",
+      "disposition": {
+        "rationale": "recommended action accepted",
+        "source": "hitl",
+        "action": "accept"
+      }
+    }
+  ],
+  "deferred": [],
+  "coverage_graded_at": "final",
+  "business_review": [
+    {
+      "kind": "story-ac",
+      "item": "AC1: .html page address on direct load opens viewer",
+      "status": "pass",
+      "notes": "try_files fallback to /index.html in both nginx.conf and configmap.yaml."
+    },
+    {
+      "kind": "story-ac",
+      "item": "AC2: missing.html and no-access handled by SPA, not nginx 404",
+      "status": "pass",
+      "notes": "Fallback to /index.html for any missing .html path."
+    },
+    {
+      "kind": "story-ac",
+      "item": "AC3: no-store caching kept",
+      "status": "pass",
+      "notes": "Internal redirect re-matches the .html regex location, so no-store still applies."
+    },
+    {
+      "kind": "story-ac",
+      "item": "AC4: external tests pass and xfail marks removed",
+      "status": "na",
+      "notes": "Process step: tests live outside this repo."
+    }
+  ],
+  "standards_review": [
+    {
+      "kind": "commit-format",
+      "status": "na",
+      "notes": "Standards audit not part of the compact profile."
+    },
+    {
+      "kind": "code-quality",
+      "status": "na",
+      "notes": "Standards audit not part of the compact profile."
+    },
+    {
+      "kind": "security",
+      "status": "na",
+      "notes": "Standards audit not part of the compact profile."
+    }
+  ],
+  "final_round": {
+    "decision": "approve",
+    "rationale": "Edge-case and acceptance lenses ran clean; try_files $uri /index.html with no-store verified in nginx.conf:36-37 and configmap.yaml:53-54. 1 advisory (external test xfail removal, question), 0 deferred, 0 dismissed.",
+    "confidence": "high",
+    "risk_flags": []
+  }
+}

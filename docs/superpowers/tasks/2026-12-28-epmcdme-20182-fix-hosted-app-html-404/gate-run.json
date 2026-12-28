@@ -1,0 +1,12 @@
+{"schema":1,"branch":"EPMCDME-20182_fix-hosted-app-html-404","head":"1820caa9f3b6e646e4393c680884e18ba15c6576","runner":"npm","started_at":"2026-12-28T09:40:00Z","completed_at":"2026-12-28T09:56:00Z","status":"BLOCKED","drift_detected":false,
+"gates":[
+{"id":"lint","source":"guide","status":"PASS","duration_ms":7384,"command":"npm run lint","exit_code":0},
+{"id":"typecheck","source":"guide","status":"PASS","duration_ms":8202,"command":"npm run typecheck","exit_code":0},
+{"id":"unit-tests","source":"guide","status":"FAIL","duration_ms":288885,"command":"npm run test:unit:slnt","exit_code":1,"notes":"Test Files 2 failed | 1276 passed (1278); Tests 16 failed. Failing files are unrelated to the diff (nginx.conf, configmap.yaml): keycloak-theme literals.node.test.ts and stylesheets main.node.test.ts, likely Windows CRLF/path (core.autocrlf=true) issues."},
+{"id":"integration-tests","source":"guide","status":"PASS","duration_ms":305083,"command":"npm run test:integration:slnt","exit_code":0},
+{"id":"secrets","source":"guide","status":"PASS","duration_ms":69019,"command":"npm run secrets:check","exit_code":0,"notes":"gitleaks: no leaks found"},
+{"id":"license","source":"guide","status":"FAIL","duration_ms":6459,"command":"npm run license-check","exit_code":1,"notes":"Likely Windows shell quoting of single-quoted --onlyAllow list: MIT reported as not permitted. Environmental, not a licence problem."},
+{"id":"sonar","source":"guide","status":"N/A","command":"npm run sonar-local","notes":"Needs SONAR_TOKEN and Sonar host; not run locally, CI settles it."}],
+"failures":{
+"unit-tests":"Test Files 2 failed | 1276 passed (1278); Tests 16 failed | 15087 passed | 1 skipped. FAIL src/assets/stylesheets/__tests__/main.node.test.ts (bodyRule null); FAIL src/authentication/keycloak-theme/login/__tests__/literals.node.test.ts (vendor literal match in keycloak sources, 15 cases).",
+"license":"Package \"@adobe/css-tools@4.5.0\" is licensed under \"MIT\" which is not permitted by the --onlyAllow flag. Exiting."}}

@@ -50,6 +50,7 @@ data:
 
         location ~* \.(html)$ {
             root   /usr/share/nginx/html;
+            try_files $uri /index.html;
             add_header Cache-Control "no-store";
         }
 
