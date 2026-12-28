@@ -23,6 +23,22 @@ describe('cohortErrorMessage', () => {
     )
   })
 
+  it('adds the reason the backend gives in details', () => {
+    const refusal = (details: unknown) => ({
+      parsedError: { message: 'Invalid cohort request', details },
+    })
+    expect(cohortErrorMessage(refusal('The selection resolves to no users'), 'Fallback')).toBe(
+      'Invalid cohort request: The selection resolves to no users'
+    )
+    // A repeated title or a list of field errors is not a reason to show.
+    expect(cohortErrorMessage(refusal('Invalid cohort request'), 'Fallback')).toBe(
+      'Invalid cohort request'
+    )
+    expect(cohortErrorMessage(refusal([{ loc: ['body'] }]), 'Fallback')).toBe(
+      'Invalid cohort request'
+    )
+  })
+
   it('falls back to Error.message', () => {
     expect(cohortErrorMessage(new Error('Boom'), 'Fallback')).toBe('Boom')
   })

@@ -13,10 +13,15 @@
 // limitations under the License.
 
 /**
- * Rejections arrive as an Error or as the API's Response carrying the parsed backend error.
+ * Rejections arrive as an Error or as the API's Response carrying the parsed backend error, whose
+ * `message` is a fixed title and whose text `details` give the reason.
  */
 export const cohortErrorMessage = (error: unknown, fallback: string): string => {
-  const parsed = (error as { parsedError?: { message?: string } } | null)?.parsedError?.message
-  if (parsed) return parsed
+  const { message, details } =
+    (error as { parsedError?: { message?: string; details?: unknown } } | null)?.parsedError ?? {}
+  if (message) {
+    const hasReason = typeof details === 'string' && details !== '' && details !== message
+    return hasReason ? `${message}: ${details}` : message
+  }
   return error instanceof Error && error.message ? error.message : fallback
 }

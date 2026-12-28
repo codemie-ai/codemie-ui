@@ -30,6 +30,7 @@ import {
   CODEMINIONS_ADMIN_PATH,
   COHORTS_MANAGEMENT,
   COHORTS_MANAGEMENT_CREATE,
+  COHORTS_MANAGEMENT_EDIT,
   COHORTS_MANAGEMENT_MEMBERS,
   COHORTS_MANAGEMENT_MODELS,
   COHORTS_MANAGEMENT_OVERVIEW,
@@ -107,6 +108,7 @@ import CodeMinionsAdminPage from '@/pages/settings/administration/codeminions/Co
 import CohortDetailsPage from '@/pages/settings/administration/cohortsManagement/CohortDetailsPage'
 import CohortsManagementPage from '@/pages/settings/administration/cohortsManagement/CohortsManagementPage'
 import CreateCohortPage from '@/pages/settings/administration/cohortsManagement/CreateCohortPage'
+import EditCohortPage from '@/pages/settings/administration/cohortsManagement/EditCohortPage'
 import MarketplaceAssistantsPage from '@/pages/settings/administration/MarketplaceAssistantsPage'
 import MarketplaceCleanupPage from '@/pages/settings/administration/MarketplaceCleanupPage'
 import MarketplaceOverviewPage from '@/pages/settings/administration/MarketplaceOverviewPage'
@@ -730,6 +732,17 @@ const settingsRoutes: RouteObject[] = [
       <FeatureGuard featureFlags={FEATURE_FLAGS.COHORTS}>
         <PlatformAdminGuard>
           <CreateCohortPage />
+        </PlatformAdminGuard>
+      </FeatureGuard>
+    ),
+  },
+  {
+    id: COHORTS_MANAGEMENT_EDIT,
+    path: `${COHORTS_PATH}/:cohortId/edit`,
+    element: (
+      <FeatureGuard featureFlags={FEATURE_FLAGS.COHORTS}>
+        <PlatformAdminGuard>
+          <EditCohortPage />
         </PlatformAdminGuard>
       </FeatureGuard>
     ),

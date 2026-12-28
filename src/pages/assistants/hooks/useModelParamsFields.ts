@@ -18,6 +18,7 @@ import { useSnapshot } from 'valtio'
 
 import { VALIDATION_CONSTRAINTS } from '@/constants/validation'
 import { getEffortLevels, isWarningEffortLevel } from '@/pages/assistants/utils/effortConstraints'
+import { getModelsForLimits } from '@/pages/assistants/utils/modelLimits'
 import {
   getTemperatureMax,
   isTemperatureSupported,
@@ -28,6 +29,8 @@ export type ModelParamsField = 'temperature' | 'top_p' | 'effort'
 
 interface UseModelParamsFieldsOptions {
   selectedModel?: string
+  /** Project whose model list sets the limits; none for a global assistant */
+  project?: string | null
   temperature: unknown
   effort?: string
   clearField: (name: ModelParamsField) => void
@@ -36,21 +39,23 @@ interface UseModelParamsFieldsOptions {
 
 export const useModelParamsFields = ({
   selectedModel,
+  project,
   temperature,
   effort,
   clearField,
   validateField,
 }: UseModelParamsFieldsOptions) => {
-  const { llmModels } = useSnapshot(appInfoStore)
-  const temperatureMax = getTemperatureMax(selectedModel, llmModels)
-  const effortLevels = getEffortLevels(selectedModel, llmModels)
-  const temperatureSupported = isTemperatureSupported(selectedModel, llmModels)
+  const models = getModelsForLimits(project, useSnapshot(appInfoStore))
+  const temperatureMax = getTemperatureMax(selectedModel, models)
+  const effortLevels = getEffortLevels(selectedModel, models)
+  const temperatureSupported = isTemperatureSupported(selectedModel, models)
 
-  // Surfaces an invalid saved value on mount, before the user touches the field.
+  // Surfaces an invalid saved value before the user touches the field, also when the limits
+  // change because a model list arrives or the project is switched.
   useEffect(() => {
     validateField('temperature')
     validateField('effort')
-  }, [])
+  }, [temperatureMax, effortLevels.join()])
 
   const resetModelParams = () => {
     clearField('temperature')

@@ -13,17 +13,18 @@
 // limitations under the License.
 //
 
-import { act, render, screen } from '@testing-library/react'
+import { act, fireEvent, render, screen } from '@testing-library/react'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
 import {
+  COHORTS_MANAGEMENT_EDIT,
   COHORTS_MANAGEMENT_MEMBERS,
   COHORTS_MANAGEMENT_MODELS,
   COHORTS_MANAGEMENT_OVERVIEW,
 } from '@/constants/routes'
 import { mockRouterState } from '@/hooks/__mocks__/useVueRouter'
 import { useVueRouter } from '@/hooks/useVueRouter'
-import { cohortsStore } from '@/store/cohorts'
+import { Cohort, cohortsStore } from '@/store/cohorts'
 
 import CohortDetailsPage from '../CohortDetailsPage'
 
@@ -36,11 +37,16 @@ vi.mock('../CohortMembersSection', () => ({ default: () => <div>members tab</div
 vi.mock('../CohortModelsSection', () => ({ default: () => <div>models tab</div> }))
 vi.mock('@/pages/settings/components/SettingsLayout', async () => {
   const { useEffect } = await import('react')
-  const SettingsLayoutMock = ({ content }: any) => {
+  const SettingsLayoutMock = ({ content, rightContent }: any) => {
     useEffect(() => {
       layoutMounted()
     }, [])
-    return <div>{content}</div>
+    return (
+      <div>
+        <header>{rightContent}</header>
+        {content}
+      </div>
+    )
   }
   return { default: SettingsLayoutMock }
 })
@@ -52,20 +58,22 @@ const openTab = (name: string) =>
     params: { cohortId: 'c1' },
   } as never)
 
+const cohort: Cohort = {
+  id: 'c1',
+  name: 'Team',
+  type: 'custom',
+  attributes: {},
+  member_count: 1,
+  models: null,
+  status: 'Ready',
+  failure_reason: null,
+}
+
 describe('CohortDetailsPage', () => {
   beforeEach(() => {
     vi.clearAllMocks()
     cohortsStore.detail = { id: null, cohort: null, loading: false, error: null }
-    vi.spyOn(cohortsStore, 'getCohort').mockResolvedValue({
-      id: 'c1',
-      name: 'Team',
-      type: 'custom',
-      attributes: {},
-      member_count: 1,
-      models: null,
-      status: 'Ready',
-      failure_reason: null,
-    })
+    vi.spyOn(cohortsStore, 'getCohort').mockResolvedValue(cohort)
   })
 
   it('switches tabs without rebuilding the settings layout or loading the cohort again', async () => {
@@ -85,5 +93,36 @@ describe('CohortDetailsPage', () => {
 
     expect(layoutMounted).toHaveBeenCalledTimes(mounts)
     expect(cohortsStore.getCohort).toHaveBeenCalledTimes(loads)
+  })
+
+  it.each([COHORTS_MANAGEMENT_OVERVIEW, COHORTS_MANAGEMENT_MEMBERS, COHORTS_MANAGEMENT_MODELS])(
+    'opens the edit form of a Ready custom cohort from %s',
+    async (tab) => {
+      openTab(tab)
+      render(<CohortDetailsPage />)
+      fireEvent.click(await screen.findByRole('button', { name: 'Edit Cohort' }))
+      expect(mockRouterState.push).toHaveBeenCalledWith({
+        name: COHORTS_MANAGEMENT_EDIT,
+        params: { cohortId: 'c1' },
+      })
+    }
+  )
+
+  it('disables Edit Cohort while the cohort is Creating', async () => {
+    vi.mocked(cohortsStore.getCohort).mockResolvedValue({ ...cohort, status: 'Creating' })
+    openTab(COHORTS_MANAGEMENT_OVERVIEW)
+    render(<CohortDetailsPage />)
+    expect(await screen.findByRole('button', { name: 'Edit Cohort' })).toBeDisabled()
+  })
+
+  it.each<[string, Partial<Cohort>]>([
+    ['Failed', { status: 'Failed' }],
+    ['predefined', { type: 'predefined', status: null }],
+  ])('has no Edit Cohort for a %s cohort', async (_, state) => {
+    vi.mocked(cohortsStore.getCohort).mockResolvedValue({ ...cohort, ...state })
+    openTab(COHORTS_MANAGEMENT_OVERVIEW)
+    render(<CohortDetailsPage />)
+    expect(await screen.findByText('overview tab')).toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: 'Edit Cohort' })).toBeNull()
   })
 })

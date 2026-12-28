@@ -112,6 +112,8 @@ export interface AppInfoStoreType {
   llmCatalogRouters: LLMRouterOption[]
   /** Project-scoped model lists (project model settings applied), keyed by project name. */
   projectLlmModels: Record<string, ModelOption[]>
+  /** Full router options of the same lists, keyed by project name. */
+  projectLlmRouters: Record<string, LLMRouterOption[]>
   imageGenerationModels: ModelOption[]
   embeddingModels: ModelOption[]
   sttModels: ModelOption[]
@@ -137,7 +139,7 @@ export interface AppInfoStoreType {
   isReleasePopupDisabled: () => boolean
   isOnboardingCompleted: () => boolean
   completeOnboarding: () => Promise<void>
-  getLLMModels: (projectId?: string) => Promise<ModelOption[]>
+  getLLMModels: () => Promise<ModelOption[]>
   getLLMCatalog: () => Promise<{ models: ModelOption[]; routers: LLMRouterOption[] }>
   /** The catalog for admin pages: not limited by the admin's own cohorts. Leaves the web lists alone. */
   fetchAdminLLMCatalog: (
@@ -150,7 +152,7 @@ export interface AppInfoStoreType {
   getEmbeddingsModels: () => Promise<ModelOption[]>
   getAudioModels: () => Promise<ModelOption[]>
   setSelectedSttModel: (name: string) => void
-  findLLMLabel: (value: string) => string
+  findLLMLabel: (value: string, projectName?: string) => string
   findEmbeddingLabel: (value: string) => string
   toggleQuickActions: () => void
   isQuickActionsCollapsed: () => boolean
@@ -404,6 +406,7 @@ export const appInfoStore = proxy<AppInfoStoreType>({
   llmCatalogModels: [],
   llmCatalogRouters: [],
   projectLlmModels: {},
+  projectLlmRouters: {},
   imageGenerationModels: [],
   embeddingModels: [],
   sttModels: [],
@@ -523,10 +526,9 @@ export const appInfoStore = proxy<AppInfoStoreType>({
     })
   },
 
-  async getLLMModels(projectId?: string) {
+  async getLLMModels() {
     try {
-      const url = projectId ? `v1/llm_models?project_id=${projectId}` : 'v1/llm_models'
-      const response = await api.get(url, ...coreOffApiOptions())
+      const response = await api.get('v1/llm_models', ...coreOffApiOptions())
       const data = await response.json()
 
       const routerEntries = data.filter((model: any) => model.is_router)
@@ -587,6 +589,9 @@ export const appInfoStore = proxy<AppInfoStoreType>({
         const response = await api.get('v1/llm_models', { params: { project_id: projectName } })
         const data = await response.json()
         appInfoStore.projectLlmModels[projectName] = data.map(mapLlmModel)
+        appInfoStore.projectLlmRouters[projectName] = data
+          .filter((model: any) => model.is_router)
+          .map(mapLlmRouter)
         return appInfoStore.projectLlmModels[projectName]
       } finally {
         projectLlmModelsInFlight.delete(projectName)
@@ -606,8 +611,13 @@ export const appInfoStore = proxy<AppInfoStoreType>({
   },
 
   invalidateProjectLLMModels(projectName) {
-    if (projectName) delete appInfoStore.projectLlmModels[projectName]
-    else appInfoStore.projectLlmModels = {}
+    if (projectName) {
+      delete appInfoStore.projectLlmModels[projectName]
+      delete appInfoStore.projectLlmRouters[projectName]
+    } else {
+      appInfoStore.projectLlmModels = {}
+      appInfoStore.projectLlmRouters = {}
+    }
   },
 
   async getImageGenerationModels() {
@@ -652,11 +662,12 @@ export const appInfoStore = proxy<AppInfoStoreType>({
     localStorage.setItem(STT_MODEL_KEY, name)
   },
 
-  findLLMLabel(value: string) {
-    const model = this.llmModels.find((m) => m.value === value)
-    if (model) return model.label
-    const router = this.llmRouters.find((r) => r.value === value)
-    return router ? router.label : value
+  findLLMLabel(value: string, projectName?: string) {
+    const projectModels = (projectName && this.projectLlmModels[projectName]) || []
+    const match = [...projectModels, ...this.llmModels, ...this.llmRouters].find(
+      (option) => option.value === value
+    )
+    return match ? match.label : value
   },
 
   findEmbeddingLabel(value: string) {

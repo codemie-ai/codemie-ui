@@ -88,7 +88,16 @@ describe('CohortDetailsPage, Overview tab', () => {
     expect(within(rules).getByText('Models').nextElementSibling).toHaveTextContent('No restriction')
     expect(within(rules).queryByText('Default model')).not.toBeInTheDocument()
     expect(within(rules).getByText('How allowed models are applied')).toBeInTheDocument()
-    expect(within(rules).getByText('Platform-level restriction first.')).toBeInTheDocument()
+    const order = within(rules).getAllByRole('list')[0]
+    expect(
+      within(order)
+        .getAllByRole('listitem')
+        .map((item) => item.textContent)
+    ).toEqual([
+      'Models disabled on the platform are never allowed.',
+      "In a project, the person's own model override decides. Without one, the project allowed-models list decides.",
+      'The cohort models list decides everywhere else, and in projects that have neither.',
+    ])
     expect(within(rules).getByText(/only the intersection/)).toBeInTheDocument()
     expect(within(rules).getByText('A person in both cohorts may use: Sonnet.')).toBeInTheDocument()
     expect(screen.queryByText(/follow Enrichment automatically/i)).not.toBeInTheDocument()

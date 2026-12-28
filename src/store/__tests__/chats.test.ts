@@ -57,6 +57,7 @@ describe('chatsStore.getModelsForCurrentChat', () => {
     chatsStore.filteredModelsProjectId = null
     appInfoStore.llmModels = mockModels
     appInfoStore.llmRouters = mockRouters
+    appInfoStore.projectLlmRouters = { zoo: mockRouters, 'next-project': mockRouters }
     setProjectModels([...mockProjectModels, projectRouterEntry])
   })
 
@@ -84,6 +85,24 @@ describe('chatsStore.getModelsForCurrentChat', () => {
     await chatsStore.getModelsForCurrentChat()
 
     expect(chatsStore.filteredRouters).toEqual([mockRouters[0]])
+  })
+
+  it('offers a project router missing from the list loaded without a project', async () => {
+    appInfoStore.llmRouters = [mockRouters[1]]
+    chatsStore.currentChat = { id: '2', projectId: 'zoo', llmModel: 'smart-router' } as any
+
+    await chatsStore.getModelsForCurrentChat()
+
+    expect(chatsStore.filteredRouters).toEqual([mockRouters[0]])
+  })
+
+  it('offers no routers from an earlier response when the project request fails', async () => {
+    setProjectModels([])
+    chatsStore.currentChat = { id: '2', projectId: 'zoo', llmModel: 'smart-router' } as any
+
+    await chatsStore.getModelsForCurrentChat()
+
+    expect(chatsStore.filteredRouters).toEqual([])
   })
 
   it('returns all models and routers for a chat without projectId', async () => {

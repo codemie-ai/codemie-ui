@@ -15,11 +15,12 @@
 
 import { act, fireEvent, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, type MockInstance, vi } from 'vitest'
 
 import { findRouteObject, mockRouterState } from '@/hooks/__mocks__/useVueRouter'
 import { history } from '@/hooks/appLevel/useHistoryStack'
 import { router as hashRouter, routes } from '@/router'
+import { appInfoStore } from '@/store/appInfo'
 import { preferencesStore } from '@/store/preferences'
 import { userSettingsStore } from '@/store/userSettings'
 import { mockAPI } from '@/tests/mockApi'
@@ -235,6 +236,76 @@ describe('AssistantDetailsPage - Integration', () => {
       expect(screen.queryByRole('button', { name: 'Chat Now' })).not.toBeInTheDocument()
       expect(screen.queryByRole('button', { name: 'Edit' })).not.toBeInTheDocument()
     })
+  })
+
+  describe('LLM Model Label', () => {
+    const PROJECT_ROUTER = { value: 'project-router', label: 'Project Router', isDefault: false }
+    let loadProjectModels: MockInstance<typeof appInfoStore.getProjectLLMModels>
+
+    beforeEach(() => {
+      appInfoStore.projectLlmModels = {}
+      appInfoStore.llmModels = []
+      appInfoStore.llmRouters = []
+      loadProjectModels = vi
+        .spyOn(appInfoStore, 'getProjectLLMModels')
+        .mockImplementation(async () => {
+          appInfoStore.projectLlmModels['test-proj'] = [PROJECT_ROUTER]
+          return [PROJECT_ROUTER]
+        })
+      mockAPI('GET', 'v1/config', [])
+      mockAPI('GET', 'v1/user/reactions', { items: [] })
+      mockAPI('GET', 'v1/llm_models', [{ base_name: 'shared-model', label: 'Shared Model' }])
+    })
+
+    afterEach(() => loadProjectModels.mockRestore())
+
+    const openAs = async (applications: string[], overrides = {}) => {
+      mockAPI('GET', 'v1/user', {
+        user_id: 'test-user-id',
+        name: 'Test User',
+        username: 'testuser',
+        applications,
+      })
+      mockAPI(
+        'GET',
+        'v1/assistants/id/asst-123',
+        createAssistantFixture({ llm_model_type: 'project-router', ...overrides })
+      )
+      renderPage('/assistants/asst-123')
+      await screen.findByText('LLM model')
+      await waitFor(() => expect(appInfoStore.llmModels).toHaveLength(1))
+    }
+
+    it("shows the project's label for a model missing from the list without a project", async () => {
+      await openAs(['test-proj'])
+
+      expect(await screen.findByText('Project Router')).toBeInTheDocument()
+    })
+
+    it.each([
+      ['a global assistant', ['test-proj'], { is_global: true }, 'project-router'],
+      ['a viewer without access to the project', ['other-proj'], {}, 'project-router'],
+      [
+        'a model in the shared list',
+        ['test-proj'],
+        { llm_model_type: 'shared-model' },
+        'Shared Model',
+      ],
+      [
+        'an unavailable model',
+        ['test-proj'],
+        { effective_llm_model_source: 'unavailable' },
+        'Unavailable',
+      ],
+    ])(
+      'does not request the project list for %s',
+      async (_case, applications, overrides, label) => {
+        await openAs(applications, overrides)
+
+        expect(await screen.findByText(label)).toBeInTheDocument()
+        expect(loadProjectModels).not.toHaveBeenCalled()
+      }
+    )
   })
 
   describe('Chat Actions', () => {

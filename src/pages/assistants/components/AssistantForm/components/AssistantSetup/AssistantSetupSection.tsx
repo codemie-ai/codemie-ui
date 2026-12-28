@@ -78,6 +78,8 @@ const AssistantSetupSection = ({
   visibility,
 }: AssistantSetupSectionProps) => {
   const selectedModel = useWatch({ control, name: 'llm_model_type' })
+  const project = useWatch({ control, name: 'project' })
+  const isGlobal = useWatch({ control, name: 'is_global' })
   const temperature = useWatch({ control, name: 'temperature' })
   const effort = useWatch({ control, name: 'effort' })
   const {
@@ -89,6 +91,7 @@ const AssistantSetupSection = ({
     clearTemperature,
   } = useModelParamsFields({
     selectedModel,
+    project: isGlobal ? undefined : project,
     temperature,
     effort: effort ?? undefined,
     clearField: (name) => setValue(name, undefined),

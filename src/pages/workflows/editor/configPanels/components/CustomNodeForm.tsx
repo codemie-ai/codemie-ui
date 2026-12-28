@@ -287,9 +287,8 @@ const CustomNodeForm = forwardRef<CustomNodeFormRef, CustomNodeFormProps>(
               label="LLM model"
               placeholder="Select model (optional)"
               className="w-full"
-              project={project}
+              project={isGlobal ? null : project}
               error={fieldState.error?.message}
-              projectId={isGlobal ? undefined : project}
               allowEmpty
               preserveUnavailableSelection
               {...field}

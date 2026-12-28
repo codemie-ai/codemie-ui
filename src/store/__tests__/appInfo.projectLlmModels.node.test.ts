@@ -25,10 +25,18 @@ vi.mock('@/utils/api', () => ({
 
 const respond = (body: unknown) => ({ json: () => Promise.resolve(body) })
 
+const TIERS = {
+  simple: { model: 'model-a' },
+  medium: { model: 'model-a' },
+  complex: { model: 'model-b' },
+  reasoning: { model: 'model-b' },
+}
+
 describe('appInfoStore project-scoped LLM models', () => {
   beforeEach(() => {
     vi.clearAllMocks()
     appInfoStore.projectLlmModels = {}
+    appInfoStore.projectLlmRouters = {}
   })
 
   it('requests the list with the project filter and maps it', async () => {
@@ -43,6 +51,21 @@ describe('appInfoStore project-scoped LLM models', () => {
       { value: 'model-b', label: 'Model B', isDefault: true, isPremium: true },
     ])
     expect(appInfoStore.projectLlmModels.p).toEqual(models)
+  })
+
+  it('keeps the routers of the project with their tiers', async () => {
+    mockGet.mockResolvedValue(
+      respond([
+        { base_name: 'model-b', label: 'Model B' },
+        { base_name: 'router', label: 'Router', is_router: true, tiers: TIERS },
+      ])
+    )
+
+    await appInfoStore.fetchProjectLLMModels('p')
+
+    expect(appInfoStore.projectLlmRouters.p).toMatchObject([
+      { value: 'router', label: 'Router', tiers: TIERS },
+    ])
   })
 
   it('shares one request between concurrent callers', async () => {
@@ -79,11 +102,43 @@ describe('appInfoStore project-scoped LLM models', () => {
 
   it('invalidates one project or all of them', () => {
     appInfoStore.projectLlmModels = { a: [], b: [] }
+    appInfoStore.projectLlmRouters = { a: [], b: [] }
 
     appInfoStore.invalidateProjectLLMModels('a')
     expect(Object.keys(appInfoStore.projectLlmModels)).toEqual(['b'])
+    expect(Object.keys(appInfoStore.projectLlmRouters)).toEqual(['b'])
 
     appInfoStore.invalidateProjectLLMModels()
     expect(appInfoStore.projectLlmModels).toEqual({})
+    expect(appInfoStore.projectLlmRouters).toEqual({})
+  })
+})
+
+describe('appInfoStore.findLLMLabel', () => {
+  beforeEach(() => {
+    appInfoStore.llmModels = [
+      { value: 'shared', label: 'General Shared', isDefault: false },
+      { value: 'general-only', label: 'General Only', isDefault: false },
+    ]
+    appInfoStore.llmRouters = [{ value: 'general-router', label: 'General Router', tiers: TIERS }]
+    appInfoStore.projectLlmModels = {
+      p: [
+        { value: 'shared', label: 'Project Shared', isDefault: false },
+        { value: 'project-router', label: 'Project Router', isDefault: false, isRouter: true },
+      ],
+    }
+  })
+
+  it.each([
+    ['shared', 'p', 'Project Shared'],
+    ['project-router', 'p', 'Project Router'],
+    ['general-only', 'p', 'General Only'],
+    ['general-router', 'p', 'General Router'],
+    ['unknown', 'p', 'unknown'],
+    ['shared', 'not-loaded', 'General Shared'],
+    ['shared', undefined, 'General Shared'],
+    ['project-router', undefined, 'project-router'],
+  ])('labels %s in project %s as %s', (value, projectName, label) => {
+    expect(appInfoStore.findLLMLabel(value, projectName)).toBe(label)
   })
 })

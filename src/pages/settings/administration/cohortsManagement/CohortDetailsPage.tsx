@@ -15,8 +15,11 @@
 
 import { FC } from 'react'
 
+import EditSvg from '@/assets/icons/edit.svg?react'
+import Button from '@/components/Button'
 import Spinner from '@/components/Spinner'
-import { COHORTS_PATH } from '@/constants/routes'
+import { ButtonSize, ButtonType } from '@/constants'
+import { COHORTS_MANAGEMENT_EDIT, COHORTS_PATH } from '@/constants/routes'
 import { useVueRouter } from '@/hooks/useVueRouter'
 import TableLoadErrorBanner from '@/pages/settings/administration/marketplaceManagement/components/TableLoadErrorBanner'
 import SettingsLayout from '@/pages/settings/components/SettingsLayout'
@@ -57,10 +60,23 @@ const CohortDetailsPage: FC = () => {
     </div>
   )
 
+  const editButton = cohort?.type === 'custom' && cohort.status !== 'Failed' && (
+    <Button
+      variant={ButtonType.SECONDARY}
+      size={ButtonSize.MEDIUM}
+      disabled={cohort.status === 'Creating'}
+      onClick={() => router.push({ name: COHORTS_MANAGEMENT_EDIT, params: { cohortId } })}
+    >
+      <EditSvg />
+      Edit Cohort
+    </Button>
+  )
+
   return (
     <SettingsLayout
       contentTitle={cohort?.name ?? 'Cohort details'}
       content={content}
+      rightContent={editButton}
       onBack={() => router.push(COHORTS_PATH)}
     />
   )

@@ -100,9 +100,12 @@ const RulesInfo: FC = () => (
     <div className="flex flex-col gap-2">
       <p className="font-semibold">How allowed models are applied</p>
       <ol className="list-decimal pl-5">
-        <li>Platform-level restriction first.</li>
-        <li>Then the cohort models list. It ranks above the project list.</li>
-        <li>Then the project allowed-models list, within what the cohort allows.</li>
+        <li>Models disabled on the platform are never allowed.</li>
+        <li>
+          In a project, the person&apos;s own model override decides. Without one, the project
+          allowed-models list decides.
+        </li>
+        <li>The cohort models list decides everywhere else, and in projects that have neither.</li>
       </ol>
       <ul className="list-disc pl-5">
         <li>

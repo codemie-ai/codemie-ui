@@ -55,7 +55,7 @@ const ModelSelectorField = ({
           className="w-full"
           value={field.value ?? ''}
           error={fieldState.error?.message}
-          projectId={isGlobal ? undefined : projectId}
+          projectId={isGlobal ? null : projectId}
           onChange={handleModelChange}
         />
       )}

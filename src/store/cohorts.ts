@@ -35,6 +35,8 @@ export interface EnrichmentUser {
   job_title: string | null
   primary_skill: string | null
   job_title_group: string | null
+  /** Sent for the user list of an edited cohort: the user is a member of it. */
+  in_cohort?: boolean
 }
 
 export interface Cohort {
@@ -88,6 +90,9 @@ export type CohortCreateBody = {
   chosen_ids: string[]
 }
 
+/** Changes to a custom cohort; `name` only when it changed. */
+export type CohortUpdateBody = Omit<CohortCreateBody, 'name'> & { name?: string }
+
 type QueryParams = Record<string, string | number | string[] | undefined>
 
 const BASE_URL = 'v1/admin'
@@ -134,6 +139,15 @@ const publishSettled = (cohort: Cohort) => {
   if (cohortsStore.membersLoaded?.cohortId === cohort.id) cohortsStore.membersLoaded = null
 }
 
+// The next page that shows an edited cohort loads it again instead of showing the old state first.
+const forgetCohort = (id: string) => {
+  if (cohortsStore.detail.id === id) {
+    sequences.detail += 1
+    cohortsStore.detail = { id: null, cohort: null, loading: false, error: null }
+  }
+  if (cohortsStore.membersLoaded?.cohortId === id) cohortsStore.membersLoaded = null
+}
+
 /** The CLI-only badge would mislabel image models: web chat offers them in its own picker. */
 const toCatalogOption = (entry: any): CohortModelOption => {
   const option = { ...mapLlmModel(entry), forbiddenForWeb: entry.forbidden_for_web === true }
@@ -153,6 +167,8 @@ type CohortsStore = {
   listError: string | null
   users: EnrichmentUser[]
   usersTotal: number
+  /** Members of the edited cohort among `usersTotal`; 0 when no cohort is edited. */
+  usersInCohortTotal: number
   usersLoading: boolean
   usersError: string | null
   members: EnrichmentUser[]
@@ -175,6 +191,7 @@ type CohortsStore = {
   loadCohortDetail: (id: string) => Promise<void>
   settleCohort: (cohort: Cohort) => boolean
   createCohort: (body: CohortCreateBody) => Promise<CohortCreateResponse>
+  updateCohort: (id: string, body: CohortUpdateBody) => Promise<void>
   deleteCohort: (cohort: Pick<Cohort, 'id' | 'name'>) => Promise<void>
   clearOrphanedAssignment: (id: string) => Promise<void>
   setCohortModels: (id: string, models: string[], defaultModel: string) => Promise<void>
@@ -190,6 +207,7 @@ export const cohortsStore = proxy<CohortsStore>({
   listError: null,
   users: [],
   usersTotal: 0,
+  usersInCohortTotal: 0,
   usersLoading: true,
   usersError: null,
   members: [],
@@ -232,10 +250,11 @@ export const cohortsStore = proxy<CohortsStore>({
     cohortsStore.usersError = null
     try {
       const response = await api.get(COHORT_ENDPOINTS.enrichmentUsers, { params, ...LOAD_OPTIONS })
-      const data: Paged<EnrichmentUser> = await response.json()
+      const data: Paged<EnrichmentUser> & { in_cohort_total?: number } = await response.json()
       if (seq !== sequences.users) return
       cohortsStore.users = data.items
       cohortsStore.usersTotal = data.total
+      cohortsStore.usersInCohortTotal = data.in_cohort_total ?? 0
     } catch (error) {
       if (seq !== sequences.users) return
       cohortsStore.usersError = errorMessage(error)
@@ -325,6 +344,13 @@ export const cohortsStore = proxy<CohortsStore>({
     cohortsStore.creatingIds.add(created.id)
     toaster.info(`Cohort ${created.name} is being created`)
     return created
+  },
+
+  async updateCohort(id, body) {
+    const response = await api.patch(COHORT_ENDPOINTS.cohort(id), body, { skipErrorHandling: true })
+    const updated: CohortCreateResponse = await response.json()
+    forgetCohort(id)
+    toaster.success(`Cohort "${updated.name}" was updated`)
   },
 
   async deleteCohort({ id, name }) {

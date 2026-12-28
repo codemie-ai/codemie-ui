@@ -29,6 +29,7 @@ import { useVueRoute, useVueRouter } from '@/hooks/useVueRouter'
 import { appInfoStore } from '@/store/appInfo'
 import { applyOutcome, clearOutcome, handOverIssues } from '@/store/contractOutcome'
 import { projectsStore } from '@/store/projects'
+import { userStore } from '@/store/user'
 import { ERROR_FORMAT_JSON, workflowsStore } from '@/store/workflows'
 import { WorkflowIssue } from '@/types/entity'
 import { GenerateWorkflowResponse } from '@/types/entity/workflow'
@@ -66,6 +67,15 @@ interface WorkflowTemplate {
   yaml_config?: string
   [key: string]: any
 }
+
+const toCloneTemplate = (workflow: WorkflowTemplate): WorkflowTemplate => ({
+  ...workflow,
+  id: null,
+  is_global: false,
+  // Without a project the form falls back to the user's default one.
+  project: userStore.isUserVisibleProject(workflow.project) ? workflow.project : null,
+  name: null,
+})
 
 const NewWorkflowPage: React.FC = () => {
   const router = useVueRouter()
@@ -133,7 +143,7 @@ const NewWorkflowPage: React.FC = () => {
   // Make /v1/llm_models project-aware for this page so backend applies project.default_model.
   useEffect(() => {
     let cancelled = false
-    const previousModels = appInfoStore.llmModels
+    let restoreSharedLists: (() => void) | null = null
 
     const applyProjectScopedModels = async () => {
       // Backend resolves project by "name" (e.g. zoo_2) even though param is called project_id.
@@ -144,11 +154,20 @@ const NewWorkflowPage: React.FC = () => {
 
       if (!projectName) return
 
-      const models = await appInfoStore.getLLMModels(projectName)
+      const models = await appInfoStore.getProjectLLMModels(projectName)
       if (cancelled) return
 
-      // Override global list so workflow editor uses correct default model.
-      appInfoStore.llmModels = models
+      const { llmModels, llmRouters } = appInfoStore
+      restoreSharedLists = () => {
+        appInfoStore.llmModels = llmModels
+        appInfoStore.llmRouters = llmRouters
+        // After a page refresh the project's list can arrive before the shared ones.
+        if (!llmModels.length) appInfoStore.getLLMModels()
+      }
+
+      // Override global lists so workflow editor uses correct default model.
+      appInfoStore.llmModels = models.filter((model) => !model.isRouter)
+      appInfoStore.llmRouters = appInfoStore.projectLlmRouters[projectName] ?? []
     }
 
     applyProjectScopedModels()
@@ -156,7 +175,7 @@ const NewWorkflowPage: React.FC = () => {
     return () => {
       cancelled = true
       // Restore to avoid affecting other pages.
-      appInfoStore.llmModels = previousModels
+      restoreSharedLists?.()
     }
   }, [selectedProject])
 
@@ -183,11 +202,7 @@ const NewWorkflowPage: React.FC = () => {
 
           const data = await workflowsStore.getWorkflow(id)
           if (controller.signal.aborted) return
-          setTemplate({
-            ...data,
-            id: null,
-            name: null,
-          })
+          setTemplate(toCloneTemplate(data))
           setLoading(false)
         } else if (isFromTemplate && slug) {
           setHeadline(FROM_TEMPLATE_HEADLINE)

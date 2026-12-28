@@ -310,6 +310,21 @@ describe('CohortsManagementPage', () => {
     expect(menuButton('p1', 'Assign models')).toBeEnabled()
   })
 
+  it('opens the edit form of a Ready custom cohort from the menu', () => {
+    setList([base])
+    render(<CohortsManagementPage />)
+    fireEvent.click(menuButton('c1', 'Edit Cohort')!)
+    expect(push).toHaveBeenCalledWith('/settings/administration/cohorts/c1/edit')
+  })
+
+  it('disables Edit Cohort while Creating and leaves it out for Failed and predefined cohorts', () => {
+    setList([creating, failed, predefined])
+    render(<CohortsManagementPage />)
+    expect(menuButton('c2', 'Edit Cohort')).toBeDisabled()
+    expect(menuButton('c3', 'Edit Cohort')).toBeNull()
+    expect(menuButton('p1', 'Edit Cohort')).toBeNull()
+  })
+
   it('deletes after confirmation and reloads', async () => {
     const del = vi.spyOn(cohortsStore, 'deleteCohort').mockResolvedValue(undefined)
     setList([base])

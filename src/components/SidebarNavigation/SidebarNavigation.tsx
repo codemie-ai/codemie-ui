@@ -96,6 +96,8 @@ const SidebarNavigation: React.FC<SidebarNavigationProps> = ({ tabs, activeId = 
                 >
                   {item.children && item.children.length > 0 ? (
                     <Accordion
+                      // Without an id PrimeReact draws nothing on the first render, so the section blinks.
+                      id={`sidebar-nav-${item.id}`}
                       activeIndex={0}
                       className="border-none"
                       pt={{ root: { className: 'border-none' } }}

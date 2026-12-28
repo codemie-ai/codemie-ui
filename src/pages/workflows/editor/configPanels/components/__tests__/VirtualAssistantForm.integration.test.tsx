@@ -97,6 +97,7 @@ const baseProps = {
 describe('VirtualAssistantForm', () => {
   beforeEach(() => {
     appInfoStore.llmModels = []
+    appInfoStore.projectLlmModels = {}
   })
 
   it('hides Temperature when the selected model does not support it', async () => {
@@ -339,6 +340,98 @@ describe('VirtualAssistantForm', () => {
     })
     expect(ref.current?.getValues().effort).toBe('high')
     expect(ref.current?.getValues().temperature).toBe(0.7)
+  })
+
+  describe('with a model only the project list contains', () => {
+    beforeEach(() => {
+      appInfoStore.projectLlmModels = {
+        p: [model({ value: 'model-a', effortLevels: [EffortLevel.LOW] })],
+      }
+    })
+
+    const renderForm = (isGlobal: boolean) => {
+      const ref = createRef<VirtualAssistantFormRef>()
+      render(
+        <VirtualAssistantForm
+          {...baseProps}
+          ref={ref}
+          project="p"
+          isGlobal={isGlobal}
+          assistantConfig={{
+            id: 'state-1',
+            model: 'model-a',
+            system_prompt: 'hi',
+            effort: EffortLevel.HIGH,
+          }}
+        />
+      )
+      return ref
+    }
+
+    it('offers and validates the effort levels of the workflow project', async () => {
+      const ref = renderForm(false)
+
+      expect(await screen.findByRole('button', { name: 'Effort' })).toBeInTheDocument()
+      expect(await screen.findByText('Effort is not supported for this model')).toBeInTheDocument()
+      await act(async () => expect(await ref.current?.validate()).toBe(false))
+    })
+
+    it('uses the list without a project for a global workflow', async () => {
+      const ref = renderForm(true)
+
+      await act(async () => expect(await ref.current?.validate()).toBe(true))
+      expect(screen.queryByRole('button', { name: 'Effort' })).not.toBeInTheDocument()
+    })
+  })
+
+  describe('when the project list arrives after the form is shown', () => {
+    const renderWith = (config: { temperature?: number; effort?: EffortLevel }) => {
+      const ref = createRef<VirtualAssistantFormRef>()
+      render(
+        <VirtualAssistantForm
+          {...baseProps}
+          ref={ref}
+          project="p"
+          isGlobal={false}
+          assistantConfig={{
+            id: 'state-1',
+            model: 'claude-model',
+            system_prompt: 'hi',
+            ...config,
+          }}
+        />
+      )
+      return ref
+    }
+
+    it('drops a temperature error that the project model does not have and keeps the value', async () => {
+      const ref = renderWith({ temperature: 1.5 })
+      expect(await screen.findByText(/between 0 and 1 for Claude models/)).toBeInTheDocument()
+
+      act(() => {
+        appInfoStore.projectLlmModels = {
+          p: [model({ value: 'claude-model', provider: 'azure_openai' })],
+        }
+      })
+
+      await waitFor(() =>
+        expect(screen.queryByText(/between 0 and 1 for Claude models/)).not.toBeInTheDocument()
+      )
+      expect(ref.current?.getValues().temperature).toBe(1.5)
+    })
+
+    it('shows that a saved effort is not supported and keeps the value', async () => {
+      const ref = renderWith({ effort: EffortLevel.HIGH })
+
+      act(() => {
+        appInfoStore.projectLlmModels = {
+          p: [model({ value: 'claude-model', effortLevels: [EffortLevel.LOW] })],
+        }
+      })
+
+      expect(await screen.findByText('Effort is not supported for this model')).toBeInTheDocument()
+      expect(ref.current?.getValues().effort).toBe('high')
+    })
   })
 
   it('registers effort as a supported assistant node field', () => {

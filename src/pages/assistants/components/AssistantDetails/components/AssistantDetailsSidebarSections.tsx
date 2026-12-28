@@ -88,6 +88,17 @@ const AssistantDetailsSidebarSections = ({
 }: AssistantDetailsSidebarSectionsProps) => {
   const snapshot = useSnapshot(mcpStore)
   const { availableToolkits } = useSnapshot(assistantsStore)
+  const { llmModels, llmRouters, projectLlmModels } = useSnapshot(appInfoStore)
+  const modelProject = assistant.is_global ? undefined : assistant.project
+  const isModelUnavailable = assistant.effective_llm_model_source === 'unavailable'
+  const modelValue = assistant.effective_llm_model ?? assistant.llm_model_type
+  const sharedOptions = [...llmModels, ...llmRouters]
+  // Empty shared lists are still loading, so the model may turn out to be there
+  const isMissingFromSharedLists =
+    !isModelUnavailable &&
+    !!modelValue &&
+    sharedOptions.length > 0 &&
+    !sharedOptions.some((option) => option.value === modelValue)
   const [isRequestHedgingEnabled] = useRequestHedgingEnabled()
   const [isSmartToolSelectionAvailable] = useFeatureFlag(FEATURE_FLAGS.SMART_TOOL_SELECTION)
   // Toolkits and datasource context are assistant configuration a CodeMinion does not use
@@ -101,6 +112,13 @@ const AssistantDetailsSidebarSections = ({
   useEffect(() => {
     if (!assistantsStore.availableToolkits.length) assistantsStore.getAssistantToolkits()
   }, [])
+
+  useEffect(() => {
+    // The backend refuses the list of a project the viewer has no access to
+    if (!isMissingFromSharedLists || !modelProject || !userStore.isUserVisibleProject(modelProject))
+      return
+    if (!appInfoStore.projectLlmModels[modelProject]) appInfoStore.getProjectLLMModels(modelProject)
+  }, [isMissingFromSharedLists, modelProject])
 
   useEffect(() => {
     const idsToFetch = assistant.mcp_servers
@@ -204,15 +222,9 @@ const AssistantDetailsSidebarSections = ({
   }, [assistant.context, onContextClick])
 
   const llmModelLabel = useMemo(() => {
-    if (assistant.effective_llm_model_source === 'unavailable') return 'Unavailable'
-    const modelValue = assistant.effective_llm_model ?? assistant.llm_model_type
-    return modelValue ? appInfoStore.findLLMLabel(modelValue) : null
-  }, [
-    assistant.effective_llm_model,
-    assistant.effective_llm_model_source,
-    assistant.llm_model_type,
-    appInfoStore.llmModels,
-  ])
+    if (isModelUnavailable) return 'Unavailable'
+    return modelValue ? appInfoStore.findLLMLabel(modelValue, modelProject) : null
+  }, [isModelUnavailable, modelValue, modelProject, llmModels, llmRouters, projectLlmModels])
 
   return (
     <>

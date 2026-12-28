@@ -19,6 +19,7 @@ import { useSnapshot } from 'valtio'
 
 import Cross18Svg from '@/assets/icons/cross.svg?react'
 import DeleteSvg from '@/assets/icons/delete.svg?react'
+import EditSvg from '@/assets/icons/edit.svg?react'
 import LightningSvg from '@/assets/icons/lightning.svg?react'
 import PlusFilledSvg from '@/assets/icons/plus-filled.svg?react'
 import SearchSvg from '@/assets/icons/search.svg?react'
@@ -99,11 +100,12 @@ const cohortPath = (cohort: Cohort) => `${COHORTS_PATH}/${encodeURIComponent(coh
 
 interface RowHandlers {
   onOpen: (cohort: Cohort) => void
+  onEdit: (cohort: Cohort) => void
   onAssign: (cohort: Cohort) => void
   onDelete: (cohort: Cohort) => void
 }
 
-const rowActions = (cohort: Cohort, { onOpen, onAssign, onDelete }: RowHandlers) => {
+const rowActions = (cohort: Cohort, { onOpen, onEdit, onAssign, onDelete }: RowHandlers) => {
   // View works in every state: Overview explains a Creating or Failed cohort.
   const items: NavigationItem[] = [
     {
@@ -112,6 +114,14 @@ const rowActions = (cohort: Cohort, { onOpen, onAssign, onDelete }: RowHandlers)
       onClick: () => onOpen(cohort),
     },
   ]
+  if (cohort.type === 'custom' && cohort.status !== 'Failed') {
+    items.push({
+      title: 'Edit Cohort',
+      icon: <EditSvg className="w-[18px] h-[18px]" />,
+      onClick: () => onEdit(cohort),
+      disabled: !isSettled(cohort),
+    })
+  }
   if (cohort.status !== 'Failed') {
     items.push({
       title: 'Assign models',
@@ -217,6 +227,11 @@ const CohortsManagementPage: FC = () => {
 
   const handleOpen = useCallback((cohort: Cohort) => router.push(cohortPath(cohort)), [router])
 
+  const handleEdit = useCallback(
+    (cohort: Cohort) => router.push(`${cohortPath(cohort)}/edit`),
+    [router]
+  )
+
   const handleNew = useCallback(() => router.push(`${COHORTS_PATH}/new`), [router])
 
   const confirmDelete = useCallback(async () => {
@@ -245,10 +260,11 @@ const CohortsManagementPage: FC = () => {
     () =>
       buildCustomRenderColumns({
         onOpen: handleOpen,
+        onEdit: handleEdit,
         onAssign: setAssignTarget,
         onDelete: setDeleting,
       }),
-    [handleOpen]
+    [handleOpen, handleEdit]
   )
 
   const emptyState = (

@@ -27,7 +27,10 @@ import {
 } from '../temperatureConstraints'
 
 vi.mock('@/store/appInfo', () => ({
-  appInfoStore: { llmModels: [] as ModelOption[] },
+  appInfoStore: {
+    llmModels: [] as ModelOption[],
+    projectLlmModels: {} as Record<string, ModelOption[]>,
+  },
 }))
 
 const model = (over: Partial<ModelOption>): ModelOption => ({
@@ -244,5 +247,43 @@ describe('buildTemperatureRule', () => {
     await expect(
       wrap().validate({ llm_model_type: 'gpt-4o-2024-08-06', temperature: -0.1 })
     ).rejects.toThrow(/at least 0/)
+  })
+})
+
+describe('buildTemperatureRule with a project', () => {
+  beforeEach(() => {
+    appInfoStore.llmModels = []
+    appInfoStore.projectLlmModels = {
+      p: [model({ value: 'claude-azure', provider: 'azure_openai' })],
+    }
+  })
+
+  const schema = Yup.object({
+    project: Yup.string(),
+    is_global: Yup.boolean(),
+    llm_model_type: Yup.string(),
+    temperature: buildTemperatureRule(),
+  })
+
+  it.each([
+    [1.5, { project: 'p' }, true],
+    [2.5, { project: 'p' }, false],
+    [1.5, { project: 'p', is_global: true }, false],
+    [1.5, { project: 'not-loaded' }, false],
+    [1.5, {}, false],
+  ])('temperature %s for %o is valid: %s', async (temperature, values, isValid) => {
+    await expect(
+      schema.isValid({ llm_model_type: 'claude-azure', temperature, ...values })
+    ).resolves.toBe(isValid)
+  })
+
+  it('leaves the limits of a router unchanged', async () => {
+    appInfoStore.projectLlmModels = {
+      p: [model({ value: 'claude-router', provider: 'azure_openai', isRouter: true })],
+    }
+
+    await expect(
+      schema.isValid({ project: 'p', llm_model_type: 'claude-router', temperature: 1.5 })
+    ).resolves.toBe(false)
   })
 })

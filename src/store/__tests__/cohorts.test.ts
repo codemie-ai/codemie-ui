@@ -38,6 +38,7 @@ vi.mock('@/utils/toaster', () => ({ default: { error: vi.fn(), info: vi.fn(), su
 const mockGet = vi.fn()
 const mockPost = vi.fn()
 const mockPut = vi.fn()
+const mockPatch = vi.fn()
 const mockDelete = vi.fn()
 
 vi.mock('@/utils/api', () => ({
@@ -45,6 +46,7 @@ vi.mock('@/utils/api', () => ({
     get: (...args: unknown[]) => mockGet(...args),
     post: (...args: unknown[]) => mockPost(...args),
     put: (...args: unknown[]) => mockPut(...args),
+    patch: (...args: unknown[]) => mockPatch(...args),
     delete: (...args: unknown[]) => mockDelete(...args),
   },
 }))
@@ -83,6 +85,7 @@ describe('cohortsStore', () => {
       listError: null,
       users: [],
       usersTotal: 0,
+      usersInCohortTotal: 0,
       usersLoading: true,
       usersError: null,
       members: [],
@@ -137,6 +140,63 @@ describe('cohortsStore', () => {
     await p1
     expect(cohortsStore.users.map((u: any) => u.email)).toEqual(['new'])
     expect(cohortsStore.usersTotal).toBe(1)
+  })
+
+  it('keeps how many of the matching users are members, 0 when the response has no such count', async () => {
+    mockGet.mockResolvedValueOnce(
+      reply({ items: [], total: 40, in_cohort_total: 12, page: 0, per_page: 20 })
+    )
+    await cohortsStore.loadEnrichmentUsers({ cohort_id: 'c1' })
+    expect(cohortsStore.usersInCohortTotal).toBe(12)
+
+    mockGet.mockResolvedValueOnce(reply({ items: [], total: 40, page: 0, per_page: 20 }))
+    await cohortsStore.loadEnrichmentUsers({})
+    expect(cohortsStore.usersInCohortTotal).toBe(0)
+  })
+
+  describe('updateCohort', () => {
+    const body = { filters: {}, exceptions: ['a@x.com'], chosen_ids: [] }
+    const openCohort = async (id: string) => {
+      mockGet.mockResolvedValueOnce(reply(cohortRow(id, 'Ready')))
+      await cohortsStore.loadCohortDetail(id)
+      cohortsStore.membersLoaded = { cohortId: id, query: '{}' }
+    }
+
+    it('sends the changes, confirms them and drops what is cached for that cohort', async () => {
+      await openCohort('c1')
+      mockPatch.mockResolvedValue(
+        reply({ id: 'c1', name: 'Team', status: 'Ready', failure_reason: null, member_count: 3 })
+      )
+
+      await cohortsStore.updateCohort('c1', body)
+
+      expect(mockPatch).toHaveBeenCalledWith('v1/admin/cohorts/c1', body, {
+        skipErrorHandling: true,
+      })
+      expect(toaster.success).toHaveBeenCalledWith('Cohort "Team" was updated')
+      expect(cohortsStore.detail).toMatchObject({ id: null, cohort: null })
+      expect(cohortsStore.membersLoaded).toBeNull()
+    })
+
+    it('keeps what is cached for another cohort', async () => {
+      await openCohort('c2')
+      mockPatch.mockResolvedValue(reply({ id: 'c1', name: 'Team', status: 'Ready' }))
+
+      await cohortsStore.updateCohort('c1', body)
+
+      expect(cohortsStore.detail.cohort?.id).toBe('c2')
+      expect(cohortsStore.membersLoaded?.cohortId).toBe('c2')
+    })
+
+    it('passes a refusal to the caller without a success toast', async () => {
+      await openCohort('c1')
+      mockPatch.mockRejectedValue(new Error('Name taken'))
+
+      await expect(cohortsStore.updateCohort('c1', body)).rejects.toThrow('Name taken')
+
+      expect(toaster.success).not.toHaveBeenCalled()
+      expect(cohortsStore.detail.cohort?.id).toBe('c1')
+    })
   })
 
   it('sets errors and skips global handling on failed loads', async () => {

@@ -23,7 +23,10 @@ import { ModelOption } from '@/types/entity/configuration'
 import { useModelParamsFields } from '../useModelParamsFields'
 
 vi.mock('@/store/appInfo', () => ({
-  appInfoStore: { llmModels: [] as ModelOption[] },
+  appInfoStore: {
+    llmModels: [] as ModelOption[],
+    projectLlmModels: {} as Record<string, ModelOption[]>,
+  },
 }))
 
 const EFFORT_MODEL = 'effort-model'
@@ -38,6 +41,7 @@ const model = (over: Partial<ModelOption>): ModelOption => ({
 
 const renderFields = (options: {
   selectedModel?: string
+  project?: string | null
   temperature?: unknown
   effort?: string
 }) => {
@@ -51,6 +55,7 @@ const renderFields = (options: {
 
 describe('useModelParamsFields', () => {
   beforeEach(() => {
+    appInfoStore.projectLlmModels = {}
     appInfoStore.llmModels = [
       model({
         value: EFFORT_MODEL,
@@ -92,6 +97,66 @@ describe('useModelParamsFields', () => {
     const { result } = renderFields({ selectedModel: EFFORT_MODEL, temperature: 0.5 })
 
     expect(result.current.showTemperature).toBe(false)
+  })
+
+  describe('with a project', () => {
+    const PROJECT_MODEL = 'claude-project-model'
+
+    const renderForProject = (initialProject?: string | null) =>
+      renderHook(
+        ({ project }) =>
+          useModelParamsFields({
+            selectedModel: PROJECT_MODEL,
+            project,
+            temperature: undefined,
+            clearField: vi.fn(),
+            validateField: vi.fn().mockResolvedValue(true),
+          }),
+        { initialProps: { project: initialProject } }
+      )
+
+    beforeEach(() => {
+      appInfoStore.llmModels = []
+      appInfoStore.projectLlmModels = {
+        effort: [model({ value: PROJECT_MODEL, effortLevels: [EffortLevel.LOW] })],
+        temperature: [model({ value: PROJECT_MODEL, provider: 'azure_openai' })],
+        neither: [model({ value: PROJECT_MODEL, temperatureSupported: false })],
+      }
+    })
+
+    it('takes effort levels, temperature range and temperature support from its list', () => {
+      expect(renderForProject('effort').result.current.effortLevels).toEqual([EffortLevel.LOW])
+      expect(renderForProject('temperature').result.current.temperaturePlaceholder).toBe('0-2')
+      expect(renderForProject('neither').result.current.showTemperature).toBe(false)
+    })
+
+    it('follows a changed project', () => {
+      const { result, rerender } = renderForProject('effort')
+
+      rerender({ project: 'temperature' })
+      expect(result.current.effortLevels).toEqual([])
+
+      rerender({ project: 'effort' })
+      expect(result.current.effortLevels).toEqual([EffortLevel.LOW])
+
+      rerender({ project: undefined })
+      expect(result.current.effortLevels).toEqual([])
+    })
+
+    it.each([
+      ['its list is not loaded yet', 'not-loaded'],
+      ['the saved model is not in its list', 'other-models'],
+    ])('uses the list without a project while %s', (_case, project) => {
+      appInfoStore.projectLlmModels = { 'other-models': [model({ value: 'other' })] }
+      appInfoStore.llmModels = [
+        model({ value: PROJECT_MODEL, effortLevels: [EffortLevel.LOW, EffortLevel.HIGH] }),
+      ]
+
+      expect(renderForProject(project).result.current.effortLevels).toEqual([
+        EffortLevel.LOW,
+        EffortLevel.HIGH,
+      ])
+    })
   })
 
   it('warns on max but not on high', () => {

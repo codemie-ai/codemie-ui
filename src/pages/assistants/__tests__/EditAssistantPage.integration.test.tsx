@@ -15,7 +15,7 @@
 
 import { cleanup, fireEvent, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, onTestFinished, vi } from 'vitest'
 
 import { FEATURE_FLAGS } from '@/constants/featureFlags'
 import { mockRouterState } from '@/hooks/__mocks__/useVueRouter'
@@ -24,6 +24,7 @@ import { assistantsStore } from '@/store/assistants'
 import { marketplaceManagementStore } from '@/store/marketplaceManagement'
 import { mockAPI } from '@/tests/mockApi'
 import { renderPage } from '@/tests/renderPage'
+import { EffortLevel } from '@/types/entity/assistant'
 
 describe('EditAssistantPage - Integration', () => {
   beforeEach(() => {
@@ -223,6 +224,53 @@ describe('EditAssistantPage - Integration', () => {
       await waitFor(() => expect(lastPutBody()).toMatchObject({ effort: 'high' }))
     })
 
+    it('offers the effort levels of a model only the project list contains', async () => {
+      mockAPI('GET', 'v1/llm_models', [effortModel], { project_id: 'test-proj' })
+      mockAPI(
+        'GET',
+        'v1/assistants/id/asst-123',
+        createAssistantFixture({ llm_model_type: 'claude-opus-4-1' })
+      )
+      await renderAndWaitForForm()
+
+      await userEvent.click(screen.getByRole('button', { name: 'Effort' }))
+
+      expect(await screen.findByText('low')).toBeInTheDocument()
+      expect(screen.getByText('high')).toBeInTheDocument()
+    })
+
+    it('limits a global assistant by the list without a project', async () => {
+      const projectModels = [
+        {
+          value: 'claude-opus-4-1',
+          label: 'Claude Opus 4.1',
+          isDefault: true,
+          effortLevels: [EffortLevel.LOW, EffortLevel.HIGH],
+        },
+      ]
+      appInfoStore.projectLlmModels = { 'test-proj': projectModels }
+      const spy = vi.spyOn(appInfoStore, 'getProjectLLMModels').mockResolvedValue(projectModels)
+      onTestFinished(() => spy.mockRestore())
+      mockAPI('GET', 'v1/llm_models', [{ ...effortModel, features: { effort: ['medium'] } }])
+      await appInfoStore.getLLMModels()
+      mockAPI(
+        'GET',
+        'v1/assistants/id/asst-123',
+        createAssistantFixture({
+          is_global: true,
+          llm_model_type: 'claude-opus-4-1',
+          effort: 'high',
+        })
+      )
+      await renderAndWaitForForm()
+      expect(await screen.findByText('Effort is not supported for this model')).toBeInTheDocument()
+
+      await userEvent.click(screen.getByRole('button', { name: 'Effort' }))
+
+      expect(await screen.findByText('medium')).toBeInTheDocument()
+      expect(screen.queryByText('low')).not.toBeInTheDocument()
+    })
+
     it('keeps a saved effort when the default model is filled in where none was set', async () => {
       mockAPI(
         'GET',
@@ -304,6 +352,45 @@ describe('EditAssistantPage - Integration', () => {
       resolveModels([])
       expect((await screen.findAllByText('Test Assistant')).length).toBeGreaterThan(0)
       spy.mockRestore()
+    })
+  })
+
+  describe('Models of a global assistant', () => {
+    it('offers the models and routers of the list without a project and keeps a saved one', async () => {
+      const projectModels = [{ value: 'project-only', label: 'Project Only', isDefault: true }]
+      appInfoStore.projectLlmModels = { 'test-proj': projectModels }
+      const spy = vi.spyOn(appInfoStore, 'getProjectLLMModels').mockResolvedValue(projectModels)
+      onTestFinished(() => spy.mockRestore())
+      mockAPI('GET', 'v1/config', [])
+      mockAPI('GET', 'v1/llm_models', [
+        { base_name: 'shared-default', label: 'Shared Default', default: true },
+        { base_name: 'shared-saved', label: 'Shared Saved' },
+        { base_name: 'shared-router', label: 'Shared Router', is_router: true },
+      ])
+      mockAPI(
+        'GET',
+        'v1/assistants/id/asst-123',
+        createAssistantFixture({ is_global: true, llm_model_type: 'shared-saved' })
+      )
+      mockAPI('PUT', 'v1/assistants/asst-123', { message: 'Updated' })
+
+      renderPage('/assistants/asst-123/edit')
+      await userEvent.click(await screen.findByText('Shared Saved'))
+
+      expect(await screen.findByText('Shared Router')).toBeInTheDocument()
+      expect(screen.queryByText(/Project Only/)).not.toBeInTheDocument()
+      expect(screen.queryByText(/was reset to default/)).not.toBeInTheDocument()
+
+      await userEvent.click(screen.getByRole('button', { name: 'Save' }))
+
+      await waitFor(() => {
+        const put = vi
+          .mocked(globalThis.fetch)
+          .mock.calls.findLast(([, init]) => init?.method === 'PUT')
+        expect(JSON.parse(put![1]!.body as string)).toMatchObject({
+          llm_model_type: 'shared-saved',
+        })
+      })
     })
   })
 

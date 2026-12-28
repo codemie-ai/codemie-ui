@@ -365,6 +365,19 @@ describe('userStore', () => {
       expect(result).toBe('first-proj')
     })
 
+    it('returns the project marked as default, wherever it is in the list', async () => {
+      const { userStore } = await import('@/store/user')
+      userStore.user = {
+        isAdmin: false,
+        projects: [
+          { name: 'alpha', is_project_admin: false, is_default: false },
+          { name: 'zebra', is_project_admin: false, is_default: true },
+        ],
+      } as any
+
+      expect(await userStore.getDefaultProject()).toBe('zebra')
+    })
+
     it('returns null when user has no projects', async () => {
       const { userStore } = await import('@/store/user')
       userStore.user = {

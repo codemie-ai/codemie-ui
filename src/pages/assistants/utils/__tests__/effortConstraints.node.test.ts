@@ -23,7 +23,10 @@ import { ModelOption } from '@/types/entity/configuration'
 import { buildEffortRule, getEffortLevels, isWarningEffortLevel } from '../effortConstraints'
 
 vi.mock('@/store/appInfo', () => ({
-  appInfoStore: { llmModels: [] as ModelOption[] },
+  appInfoStore: {
+    llmModels: [] as ModelOption[],
+    projectLlmModels: {} as Record<string, ModelOption[]>,
+  },
 }))
 
 const model = (over: Partial<ModelOption>): ModelOption => ({
@@ -125,6 +128,38 @@ describe('buildEffortRule', () => {
     await expect(
       wrap().validate({ llm_model_type: 'claude-sonnet-4', effort: undefined })
     ).resolves.toBeDefined()
+  })
+})
+
+describe('buildEffortRule with a project', () => {
+  beforeEach(() => {
+    appInfoStore.llmModels = [
+      model({ value: 'shared-model', effortLevels: [EffortLevel.LOW, EffortLevel.HIGH] }),
+    ]
+    appInfoStore.projectLlmModels = {
+      p: [
+        model({ value: 'shared-model', effortLevels: [EffortLevel.LOW, EffortLevel.MAX] }),
+        model({ value: 'project-model', effortLevels: [EffortLevel.LOW] }),
+      ],
+    }
+  })
+
+  const schema = Yup.object({
+    project: Yup.string(),
+    is_global: Yup.boolean(),
+    llm_model_type: Yup.string(),
+    effort: buildEffortRule(),
+  })
+
+  it.each([
+    ['shared-model', 'max', { project: 'p' }, true],
+    ['shared-model', 'high', { project: 'p' }, false],
+    ['project-model', 'high', { project: 'p' }, false],
+    ['shared-model', 'high', { project: 'p', is_global: true }, true],
+    ['shared-model', 'max', { project: 'p', is_global: true }, false],
+    ['shared-model', 'high', { project: 'not-loaded' }, true],
+  ])('%s with %s for %o is valid: %s', async (llm_model_type, effort, values, isValid) => {
+    await expect(schema.isValid({ llm_model_type, effort, ...values })).resolves.toBe(isValid)
   })
 })
 

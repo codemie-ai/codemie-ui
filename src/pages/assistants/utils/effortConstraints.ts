@@ -20,7 +20,9 @@ import { appInfoStore } from '@/store/appInfo'
 import { EffortLevel } from '@/types/entity/assistant'
 import { ModelOption } from '@/types/entity/configuration'
 
-// Components pass `useSnapshot(appInfoStore).llmModels`; the default store read is not reactive.
+import { MODEL_LIMIT_KEYS, resolveModelLimitValues } from './modelLimits'
+
+// Components pass models from a store snapshot; the default store read is not reactive.
 export function getEffortLevels(
   modelValue: string | undefined,
   models: readonly ModelOption[] = appInfoStore.llmModels
@@ -30,8 +32,9 @@ export function getEffortLevels(
 }
 
 export function buildEffortRule(): Yup.StringSchema {
-  return Yup.string().when('llm_model_type', (values: unknown[], schema: Yup.StringSchema) => {
-    const levels = getEffortLevels(values[0] as string | undefined)
+  return Yup.string().when(MODEL_LIMIT_KEYS, (values: unknown[], schema: Yup.StringSchema) => {
+    const { modelValue, models } = resolveModelLimitValues(values)
+    const levels = getEffortLevels(modelValue, models)
     return levels.length
       ? schema.oneOf(
           [...levels, undefined] as (string | undefined)[],

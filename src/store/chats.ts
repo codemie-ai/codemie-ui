@@ -1564,13 +1564,16 @@ export const chatsStore = proxy<ChatsStoreType>({
       let filteredRouters = appInfoStore.llmRouters
       if (projectId) {
         // The backend list is already narrowed to the project; routers come back mixed in with
-        // the models and are matched to the full router options by id.
+        // the models and are matched by id to the project's full router options. A failed request
+        // names none, so routers kept from an earlier response are not offered.
         const projectModels = await appInfoStore.getProjectLLMModels(projectId)
         const routerIds = new Set(
           projectModels.filter((model) => model.isRouter).map((model) => model.value)
         )
         filteredModels = projectModels.filter((model) => !model.isRouter)
-        filteredRouters = appInfoStore.llmRouters.filter((router) => routerIds.has(router.value))
+        filteredRouters = (appInfoStore.projectLlmRouters[projectId] ?? []).filter((router) =>
+          routerIds.has(router.value)
+        )
       }
       // A late response must not replace the lists for the newly opened project.
       if (isCurrentRequest()) {

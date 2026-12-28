@@ -19,6 +19,8 @@ import { VALIDATION_CONSTRAINTS, VALIDATION_MESSAGES } from '@/constants/validat
 import { appInfoStore } from '@/store/appInfo'
 import { ModelOption } from '@/types/entity/configuration'
 
+import { MODEL_LIMIT_KEYS, resolveModelLimitValues } from './modelLimits'
+
 // Extend this table to add per-provider or per-model constraints.
 // First matching rule wins; models that match none fall back to `default`.
 interface TemperatureRule {
@@ -63,7 +65,7 @@ export function isClaudeOnAnthropicProvider(model: ModelOption | undefined): boo
 // Resolves the temperature ceiling for a given model.
 // Store miss (in-flight fetch, `getLLMModels` failure) falls back to a name-based
 // check so Claude on EditAssistant still gets the stricter cap.
-// Components pass `useSnapshot(appInfoStore).llmModels`; the default store read is not reactive.
+// Components pass models from a store snapshot; the default store read is not reactive.
 export function getTemperatureMax(
   modelValue: string | undefined,
   models: readonly ModelOption[] = appInfoStore.llmModels
@@ -96,9 +98,9 @@ function messageForMax(max: number): string {
 export function buildTemperatureRule(): Yup.NumberSchema {
   return Yup.number()
     .min(VALIDATION_CONSTRAINTS.TEMPERATURE_MIN, VALIDATION_MESSAGES.TEMPERATURE_MIN)
-    .when('llm_model_type', (values: unknown[], schema: Yup.NumberSchema) => {
-      const modelValue = values[0] as string | undefined
-      const max = getTemperatureMax(modelValue)
+    .when(MODEL_LIMIT_KEYS, (values: unknown[], schema: Yup.NumberSchema) => {
+      const { modelValue, models } = resolveModelLimitValues(values)
+      const max = getTemperatureMax(modelValue, models)
       return schema.max(max, messageForMax(max))
     })
     .transform((value, originalValue) => (originalValue === '' ? undefined : value))

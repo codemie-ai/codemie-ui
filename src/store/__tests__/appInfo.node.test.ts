@@ -710,29 +710,24 @@ describe('appInfoStore.getLLMModels deployment aliases', () => {
     vi.clearAllMocks()
   })
 
-  it.each([undefined, 'project'])(
-    'retains deployment names for %s model lists',
-    async (projectId) => {
-      mockGet.mockResolvedValue(
-        okResponse([
-          {
-            base_name: 'model',
-            deployment_name: 'deployment-alias',
-            label: 'Model',
-            default: true,
-          },
-        ])
-      )
-      const models = await appInfoStore.getLLMModels(projectId)
-
-      expect(models).toEqual([
-        expect.objectContaining({ value: 'model', deploymentName: 'deployment-alias' }),
+  it('retains deployment names', async () => {
+    mockGet.mockResolvedValue(
+      okResponse([
+        {
+          base_name: 'model',
+          deployment_name: 'deployment-alias',
+          label: 'Model',
+          default: true,
+        },
       ])
-      expect(mockGet).toHaveBeenCalledWith(
-        projectId ? 'v1/llm_models?project_id=project' : 'v1/llm_models'
-      )
-    }
-  )
+    )
+    const models = await appInfoStore.getLLMModels()
+
+    expect(models).toEqual([
+      expect.objectContaining({ value: 'model', deploymentName: 'deployment-alias' }),
+    ])
+    expect(mockGet).toHaveBeenCalledWith('v1/llm_models')
+  })
 })
 
 describe('appInfoStore.getAudioModels', () => {

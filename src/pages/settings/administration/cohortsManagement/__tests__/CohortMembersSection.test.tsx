@@ -141,7 +141,12 @@ describe('CohortDetailsPage, Members tab', () => {
     expect(screen.getByTestId('per-page-options')).toHaveTextContent('10,20,50,100')
     expect(screen.getByTestId('columns')).toHaveTextContent('user,country,job_title')
     expect(screen.getByTestId('selectable')).toHaveTextContent('false')
-    expect(screen.queryByRole('button', { name: /add|remove|delete|edit/i })).toBeNull()
+    // Only the page header edits the cohort; the table itself has no actions.
+    expect(
+      screen
+        .getAllByRole('button', { name: /add|remove|delete|edit/i })
+        .map((button) => button.textContent)
+    ).toEqual(['Edit Cohort'])
     expect(useCohortStatusWatch).toHaveBeenCalled()
   })
 

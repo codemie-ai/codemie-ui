@@ -36,7 +36,13 @@ const ua = user('a@x.com', { country: 'UA', primary_skill: 'Java' })
 const pl = user('p@x.com', { country: 'PL', primary_skill: 'Java' })
 const de = user('d@x.com', { country: 'DE', primary_skill: 'Go' })
 
-type Props = { filters: CohortFilters; search: string; total: number }
+type Props = {
+  filters: CohortFilters
+  search: string
+  total: number
+  memberCount?: number
+  memberTotal?: number
+}
 
 const setup = (initial: Props) =>
   renderHook((props: Props) => useCohortSelection(props), { initialProps: initial })
@@ -292,6 +298,142 @@ describe('useCohortSelection', () => {
         exceptions: [],
         chosen_ids: ['d@x.com'],
       })
+    })
+  })
+
+  describe('starting from the members of a cohort', () => {
+    const memberUa = user('mu@x.com', { country: 'UA', in_cohort: true })
+    const memberPl = user('mp@x.com', { country: 'PL', in_cohort: true })
+    const memberDe = user('md@x.com', { country: 'DE', in_cohort: true })
+    const noFilter = { filters: {}, search: '', total: 200, memberCount: 50, memberTotal: 50 }
+    const filters: CohortFilters = { country: ['UA', 'PL'] }
+    const filtered = { filters, search: '', total: 40, memberCount: 50, memberTotal: 12 }
+    const noChange = { filters: {}, exceptions: [], chosen_ids: [] }
+
+    it('counts and ticks the members, with nothing changed', () => {
+      const { result } = setup(noFilter)
+      expect(result.current.count).toBe(50)
+      expect(result.current.isSelected(memberUa)).toBe(true)
+      expect(result.current.isSelected(ua)).toBe(false)
+      expect(result.current.hasChanges).toBe(false)
+      expect(result.current.buildRequest()).toEqual(noChange)
+    })
+
+    it('unticking a member removes them, and ticking them again leaves no change', () => {
+      const { result } = setup(noFilter)
+      act(() => result.current.toggle(memberUa))
+      expect(result.current.count).toBe(49)
+      expect(result.current.isSelected(memberUa)).toBe(false)
+      expect(result.current).toMatchObject({ added: 0, removed: 1, hasChanges: true })
+      expect(result.current.buildRequest()).toEqual({ ...noChange, exceptions: ['mu@x.com'] })
+
+      act(() => result.current.toggle(memberUa))
+      expect(result.current.count).toBe(50)
+      expect(result.current.hasChanges).toBe(false)
+      expect(result.current.buildRequest()).toEqual(noChange)
+    })
+
+    it('ticking another user adds them, and unticking them again leaves no change', () => {
+      const { result } = setup(noFilter)
+      act(() => result.current.toggle(de))
+      expect(result.current).toMatchObject({ count: 51, added: 1, removed: 0, hasChanges: true })
+      expect(result.current.buildRequest()).toEqual({ ...noChange, chosen_ids: ['d@x.com'] })
+
+      act(() => result.current.toggle(de))
+      expect(result.current).toMatchObject({ count: 50, hasChanges: false })
+      expect(result.current.buildRequest()).toEqual(noChange)
+    })
+
+    it('unticking the page removes every member on it', () => {
+      const { result } = setup(noFilter)
+      act(() => result.current.togglePage([memberUa, memberPl]))
+      expect(result.current).toMatchObject({ count: 48, removed: 2 })
+      expect(result.current.buildRequest().exceptions).toEqual(['mu@x.com', 'mp@x.com'])
+    })
+
+    it('keeps an unticked member unticked when the search or filter changes', () => {
+      const { result, rerender } = setup(noFilter)
+      act(() => result.current.toggle(memberUa))
+      rerender({ ...noFilter, search: 'mu', total: 1, memberTotal: 1 })
+      expect(result.current.isSelected(memberUa)).toBe(false)
+      rerender(filtered)
+      expect(result.current.isSelected(memberUa)).toBe(false)
+      expect(result.current.count).toBe(49)
+    })
+
+    it('select all adds only the matching users who are not members yet', () => {
+      const { result } = setup(filtered)
+      act(() => result.current.toggle(ua))
+      act(() => result.current.selectAll([memberUa, memberPl]))
+      expect(result.current).toMatchObject({ count: 78, added: 28, removed: 0 })
+      expect(result.current.buildRequest()).toEqual({ filters, exceptions: [], chosen_ids: [] })
+    })
+
+    it('select all restores unticked members it matches and keeps the others unticked', () => {
+      const { result } = setup(filtered)
+      act(() => result.current.toggle(memberUa))
+      act(() => result.current.toggle(memberDe))
+      act(() => result.current.selectAll([memberPl]))
+      expect(result.current.isSelected(memberUa)).toBe(true)
+      expect(result.current.isSelected(memberDe)).toBe(false)
+      expect(result.current).toMatchObject({ count: 77, added: 28, removed: 1 })
+      expect(result.current.buildRequest().exceptions).toEqual(['md@x.com'])
+    })
+
+    it('a filter change drops the added group and keeps the unticked members', () => {
+      const { result, rerender } = setup(filtered)
+      act(() => result.current.selectAll([memberUa, memberPl]))
+      act(() => result.current.toggle(memberUa))
+      act(() => result.current.toggle(pl))
+      expect(result.current).toMatchObject({ count: 76, added: 27, removed: 1 })
+      expect(result.current.buildRequest().exceptions).toEqual(['mu@x.com', 'p@x.com'])
+
+      rerender({ ...filtered, filters: { country: ['DE'] }, total: 9, memberTotal: 3 })
+      expect(result.current).toMatchObject({ count: 49, added: 0, removed: 1 })
+      expect(result.current.buildRequest()).toEqual({ ...noChange, exceptions: ['mu@x.com'] })
+    })
+
+    it.each([
+      ['another filter', { filters: { country: ['DE'] } }],
+      ['no filter', { filters: {} }],
+      ['a search', { search: 'mu' }],
+    ])(
+      'brings back an untick that select all cleared when the group is dropped by %s',
+      (_, change) => {
+        const { result, rerender } = setup(filtered)
+        act(() => result.current.toggle(memberUa))
+        act(() => result.current.selectAll([memberPl]))
+        expect(result.current.isSelected(memberUa)).toBe(true)
+
+        rerender({ ...filtered, ...change })
+        expect(result.current.isSelected(memberUa)).toBe(false)
+        expect(result.current).toMatchObject({ count: 49, added: 0, removed: 1 })
+        expect(result.current.buildRequest()).toEqual({ ...noChange, exceptions: ['mu@x.com'] })
+      }
+    )
+
+    it('keeps a member ticked by hand under select all after the group is dropped', () => {
+      const { result, rerender } = setup(filtered)
+      act(() => result.current.toggle(memberUa))
+      act(() => result.current.selectAll([memberPl]))
+      act(() => result.current.toggle(memberUa))
+      act(() => result.current.toggle(memberUa))
+
+      rerender({ ...filtered, filters: {} })
+      expect(result.current.isSelected(memberUa)).toBe(true)
+      expect(result.current).toMatchObject({ count: 50, hasChanges: false })
+    })
+
+    it('offers select all only while a matching user is not selected yet', () => {
+      const allMembers = setup({ ...filtered, memberTotal: 40 })
+      expect(allMembers.result.current.canSelectAll([memberUa, memberPl])).toBe(false)
+      act(() => allMembers.result.current.toggle(memberUa))
+      expect(allMembers.result.current.canSelectAll([memberPl])).toBe(true)
+
+      const oneMissing = setup({ ...filtered, memberTotal: 39 })
+      expect(oneMissing.result.current.canSelectAll([memberUa, memberPl])).toBe(true)
+      act(() => oneMissing.result.current.toggle(ua))
+      expect(oneMissing.result.current.canSelectAll([memberUa, memberPl])).toBe(false)
     })
   })
 })

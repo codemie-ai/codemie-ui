@@ -102,8 +102,9 @@ interface LLMSelectorProps {
   modelType?: 'llm' | 'imageGeneration'
   /**
    * Project whose model settings narrow the LLM list. Defaults to the enclosing assistant
-   * form's project; without either the full platform list is shown. `projectId` is accepted
-   * as an alias so existing callers keep working.
+   * form's project; without either the full platform list is shown. `null` means no project, so
+   * the form's project is not used either. `projectId` is accepted as an alias so existing
+   * callers keep working.
    */
   project?: string | null
   projectId?: string | null
@@ -139,7 +140,9 @@ const LLMSelector = forwardRef<
   ) => {
     const { imageGenerationModels, getImageGenerationModels } = useSnapshot(appInfoStore)
     const { project: formProject } = useContext(AssistantFormContext)
-    const scopedProject = modelType === 'llm' ? project ?? projectId ?? (formProject || null) : null
+    const isProjectOmitted = project === undefined && projectId === undefined
+    const requestedProject = isProjectOmitted ? formProject || null : project ?? projectId ?? null
+    const scopedProject = modelType === 'llm' ? requestedProject : null
     // Project-scoped when a project is known; routers arrive flagged `isRouter` in the same list.
     const llmModels = useProjectLLMModels(scopedProject)
     const [invalidModel, setInvalidModel] = useState<string | null>(null)

@@ -121,6 +121,7 @@ const VirtualAssistantForm = forwardRef<VirtualAssistantFormRef, VirtualAssistan
     const [isSkillsEnabled] = useFeatureFlag('skills')
     const [projectDefaultModelId, setProjectDefaultModelId] = useState<string | null>(null)
     const notifiedModelIdRef = useRef<string | null>(null)
+    const modelProject = isGlobal ? null : project
     const {
       control,
       getValues,
@@ -133,6 +134,7 @@ const VirtualAssistantForm = forwardRef<VirtualAssistantFormRef, VirtualAssistan
       resolver: yupResolver(
         virtualAssistantValidationSchema
       ) as unknown as Resolver<VirtualAssistantFormValues>,
+      context: { modelProject },
       mode: 'onChange',
       defaultValues: getDefaultValues(assistantConfig),
     })
@@ -152,6 +154,7 @@ const VirtualAssistantForm = forwardRef<VirtualAssistantFormRef, VirtualAssistan
       clearTemperature,
     } = useModelParamsFields({
       selectedModel,
+      project: modelProject,
       temperature: watch('temperature'),
       effort: watch('effort'),
       clearField: (name) => setValue(name, undefined),
@@ -375,9 +378,8 @@ const VirtualAssistantForm = forwardRef<VirtualAssistantFormRef, VirtualAssistan
                   label="LLM model"
                   placeholder="Select model"
                   className="grow max-w-sm"
-                  project={project}
+                  project={modelProject}
                   error={fieldState.error?.message}
-                  projectId={isGlobal ? undefined : project}
                   preserveUnavailableSelection
                   onDropdownOpen={handleLLMDropdownOpen}
                   {...field}

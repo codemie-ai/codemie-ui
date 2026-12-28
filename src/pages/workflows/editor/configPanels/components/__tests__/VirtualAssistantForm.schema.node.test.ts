@@ -22,7 +22,10 @@ import { ModelOption } from '@/types/entity/configuration'
 import { virtualAssistantValidationSchema } from '../virtualAssistantValidationSchema'
 
 vi.mock('@/store/appInfo', () => ({
-  appInfoStore: { llmModels: [] as ModelOption[] },
+  appInfoStore: {
+    llmModels: [] as ModelOption[],
+    projectLlmModels: {} as Record<string, ModelOption[]>,
+  },
 }))
 
 const model = (over: Partial<ModelOption>): ModelOption => ({
@@ -125,5 +128,37 @@ describe('VirtualAssistantForm validation schema — effort', () => {
         llm_model_type: 'gpt-4o-2024-08-06',
       })
     ).resolves.toBeDefined()
+  })
+})
+
+describe('VirtualAssistantForm validation schema — workflow project', () => {
+  beforeEach(() => {
+    appInfoStore.llmModels = []
+    appInfoStore.projectLlmModels = {
+      p: [
+        model({
+          value: 'claude-project-model',
+          provider: 'azure_openai',
+          effortLevels: [EffortLevel.LOW],
+        }),
+      ],
+    }
+  })
+
+  const isValid = (values: object, modelProject?: string) =>
+    virtualAssistantValidationSchema.isValid(
+      { ...baseValues, llm_model_type: 'claude-project-model', ...values },
+      { context: { modelProject } }
+    )
+
+  it("takes the limits from the project's list", async () => {
+    await expect(isValid({ effort: EffortLevel.LOW }, 'p')).resolves.toBe(true)
+    await expect(isValid({ effort: EffortLevel.HIGH }, 'p')).resolves.toBe(false)
+    await expect(isValid({ temperature: 1.5 }, 'p')).resolves.toBe(true)
+  })
+
+  it('takes the limits from the list without a project for a global workflow', async () => {
+    await expect(isValid({ effort: EffortLevel.HIGH })).resolves.toBe(true)
+    await expect(isValid({ temperature: 1.5 })).resolves.toBe(false)
   })
 })

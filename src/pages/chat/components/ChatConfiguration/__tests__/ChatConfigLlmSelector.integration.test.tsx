@@ -21,6 +21,7 @@ import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 import { appInfoStore } from '@/store/appInfo'
 import { chatsStore } from '@/store/chats'
 import { mockAPI } from '@/tests/mockApi'
+import toaster from '@/utils/toaster'
 
 import ChatPromptLlmSelector from '../../ChatPrompt/ChatPromptLlmSelector'
 import ChatConfigLlmSelector from '../ChatConfigLlmSelector'
@@ -364,6 +365,33 @@ describe('ChatConfigLlmSelector model availability', () => {
     expect(screen.getByRole('option', { name: /^Router Beta/ })).toBeInTheDocument()
     await user.click(screen.getByRole('option', { name: /^Router Beta/ }))
     await waitFor(() => expect(chatsStore.currentChat?.llmModel).toBe('router-beta'))
+  })
+
+  it('keeps a stored router that only the project list contains', async () => {
+    mockAPI('GET', 'v1/llm_models', globalCatalog)
+    await appInfoStore.getLLMModels()
+    mockAPI(
+      'GET',
+      'v1/llm_models',
+      [globalCatalog[0], { base_name: 'router-beta', label: 'Router Beta', is_router: true }],
+      { project_id: 'demo-router-project' }
+    )
+    chatsStore.currentChat = {
+      id: 'router-chat',
+      llmModel: 'router-beta',
+      project: 'demo-router-project',
+      projectId: 'demo-router-project',
+      assistantIds: [],
+      assistantData: [],
+      history: [],
+    }
+    await chatsStore.getModelsForCurrentChat()
+
+    renderChatSelectors()
+
+    expect(await screen.findByRole('button', { name: 'Router Beta' })).toBeInTheDocument()
+    expect(chatsStore.currentChat?.llmModel).toBe('router-beta')
+    expect(toaster.info).not.toHaveBeenCalled()
   })
 
   it('shows multiple routers at once in the Configuration panel', () => {

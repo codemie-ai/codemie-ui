@@ -41,15 +41,16 @@ interface PremiumModelTipState {
  * one and dismissed in the other.
  */
 export const usePremiumModelTip = (): PremiumModelTipState => {
-  const { currentChat, filteredModels } = useSnapshot(chatsStore)
+  const { currentChat, filteredModels, filteredRouters } = useSnapshot(chatsStore)
   const { llmModels, llmRouters } = useSnapshot(appInfoStore)
   const { dismissedKeys } = useSnapshot(premiumModelTipStore)
 
   const models = currentChat?.projectId ? filteredModels ?? [] : llmModels
+  const routers = currentChat?.projectId ? filteredRouters ?? [] : llmRouters
   const drivingModel = resolveShownModel(currentChat, REGULAR_PRESENTATION)
   const effectiveModel = drivingModel
     ? models.find((model) => model.value === drivingModel) ??
-      llmRouters.find((router) => router.value === drivingModel) ??
+      routers.find((router) => router.value === drivingModel) ??
       null
     : null
   const isPremiumActive = effectiveModel?.isPremium ?? false

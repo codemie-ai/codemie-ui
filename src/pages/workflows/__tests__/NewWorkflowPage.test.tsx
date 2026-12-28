@@ -18,8 +18,11 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 import { mockRouterState } from '@/hooks/__mocks__/useVueRouter'
 import { history } from '@/hooks/appLevel/useHistoryStack'
+import { appInfoStore } from '@/store/appInfo'
 import { contractOutcomeStore, takeHandedOverIssues } from '@/store/contractOutcome'
+import { projectsStore } from '@/store/projects'
 import { ERROR_FORMAT_JSON, workflowsStore } from '@/store/workflows'
+import api from '@/utils/api'
 import toaster from '@/utils/toaster'
 
 import { goBackWorkflows } from '../utils/goBackWorkflows'
@@ -856,6 +859,124 @@ const mockCreate = (body: unknown) => {
     json: () => Promise.resolve(body),
   }) as typeof workflowsStore.createWorkflow
 }
+
+describe('NewWorkflowPage shared model lists', () => {
+  const generalModels = [{ value: 'general-model', label: 'General Model', isDefault: true }]
+  const generalRouters = [{ value: 'general-router', label: 'General Router', tiers: {} as any }]
+  const projectResponse = (project: string) => ({
+    json: () =>
+      Promise.resolve([
+        { base_name: `${project}-model`, label: `${project} model` },
+        { base_name: `${project}-router`, label: `${project} router`, is_router: true },
+      ]),
+  })
+  const sharedLists = () => [
+    appInfoStore.llmModels.map((model) => model.value),
+    appInfoStore.llmRouters.map((router) => router.value),
+  ]
+  const respondWith = (response: (project: string) => unknown) => {
+    vi.mocked(api.get).mockImplementation(((_url: string, options?: any) => {
+      const project = options?.params?.project_id
+      return Promise.resolve(project ? response(project) : projectResponse('general'))
+    }) as any)
+  }
+
+  const lateResponse = () => {
+    let resolve!: (response: unknown) => void
+    const promise = new Promise((res) => {
+      resolve = res
+    })
+    return { promise, resolve }
+  }
+
+  beforeEach(() => {
+    workflowsStore.loadShowNewWorkflowAIPopup = vi.fn().mockReturnValue(false)
+    appInfoStore.llmModels = generalModels
+    appInfoStore.llmRouters = generalRouters
+    projectsStore.selectedProject = { id: 'alpha', name: 'alpha' } as any
+  })
+
+  afterEach(() => {
+    cleanup()
+    projectsStore.selectedProject = null
+    vi.mocked(api.get).mockResolvedValue({ json: () => Promise.resolve([]) } as any)
+  })
+
+  it("holds the project's models and routers while the page is open and restores both after", async () => {
+    respondWith(projectResponse)
+
+    const { unmount } = await renderBlankPage()
+    await waitFor(() => expect(sharedLists()).toEqual([['alpha-model'], ['alpha-router']]))
+    unmount()
+
+    expect(sharedLists()).toEqual([['general-model'], ['general-router']])
+  })
+
+  it('keeps the restored lists when the project response arrives after the page closed', async () => {
+    const alpha = lateResponse()
+    respondWith(() => alpha.promise)
+
+    const { unmount } = await renderBlankPage()
+    unmount()
+    await act(async () => alpha.resolve(projectResponse('alpha')))
+
+    expect(sharedLists()).toEqual([['general-model'], ['general-router']])
+  })
+
+  it('keeps the lists of the current project when the previous one answers later', async () => {
+    const alpha = lateResponse()
+    respondWith((project) => (project === 'alpha' ? alpha.promise : projectResponse(project)))
+
+    const { rerender } = await renderBlankPage()
+    projectsStore.selectedProject = { id: 'beta', name: 'beta' } as any
+    const { default: NewWorkflowPage } = await import('../NewWorkflowPage')
+    rerender(<NewWorkflowPage />)
+    await waitFor(() => expect(sharedLists()).toEqual([['beta-model'], ['beta-router']]))
+    await act(async () => alpha.resolve(projectResponse('alpha')))
+
+    expect(sharedLists()).toEqual([['beta-model'], ['beta-router']])
+  })
+
+  describe('opened before the shared lists are loaded', () => {
+    beforeEach(() => {
+      appInfoStore.llmModels = []
+      appInfoStore.llmRouters = []
+      respondWith(projectResponse)
+    })
+
+    it('keeps lists loaded while the page was open without a project', async () => {
+      projectsStore.selectedProject = null
+
+      const { unmount } = await renderBlankPage()
+      await act(async () => appInfoStore.getLLMModels())
+      unmount()
+
+      expect(sharedLists()).toEqual([['general-model'], ['general-router']])
+    })
+
+    it('restores lists loaded before a project was selected', async () => {
+      projectsStore.selectedProject = null
+
+      const { rerender, unmount } = await renderBlankPage()
+      await act(async () => appInfoStore.getLLMModels())
+      projectsStore.selectedProject = { id: 'alpha', name: 'alpha' } as any
+      const { default: NewWorkflowPage } = await import('../NewWorkflowPage')
+      rerender(<NewWorkflowPage />)
+      await waitFor(() => expect(sharedLists()).toEqual([['alpha-model'], ['alpha-router']]))
+      unmount()
+
+      expect(sharedLists()).toEqual([['general-model'], ['general-router']])
+    })
+
+    it('loads the shared lists after closing when only the project list was there', async () => {
+      const { unmount } = await renderBlankPage()
+      await waitFor(() => expect(sharedLists()).toEqual([['alpha-model'], ['alpha-router']]))
+      unmount()
+
+      await waitFor(() => expect(sharedLists()).toEqual([['general-model'], ['general-router']]))
+    })
+  })
+})
 
 describe('NewWorkflowPage - contract create outcomes', () => {
   const contractWarning = (id: string, outcome = 'WARNING') => ({

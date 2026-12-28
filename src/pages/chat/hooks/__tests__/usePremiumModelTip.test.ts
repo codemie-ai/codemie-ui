@@ -23,7 +23,11 @@ import { Conversation } from '@/types/entity/conversation'
 import { usePremiumModelTip } from '../usePremiumModelTip'
 
 const { mockChatsStore, mockAppInfoStore } = vi.hoisted(() => ({
-  mockChatsStore: { currentChat: null as Conversation | null },
+  mockChatsStore: {
+    currentChat: null as Conversation | null,
+    filteredModels: [] as ModelOption[],
+    filteredRouters: [] as LLMRouterOption[],
+  },
   mockAppInfoStore: { llmModels: [] as ModelOption[], llmRouters: [] as LLMRouterOption[] },
 }))
 
@@ -99,6 +103,21 @@ describe('usePremiumModelTip', () => {
 
     expect(result.current.effectiveModel).toEqual(PREMIUM)
     expect(result.current.tipKey).toBe('c1:gpt-5')
+  })
+
+  it('shows the tip for a premium project router missing from the list without a project', () => {
+    mockChatsStore.filteredRouters = [
+      { value: 'project-router', label: 'Project Router', isPremium: true, tiers: {} as any },
+    ]
+    mockChatsStore.currentChat = {
+      ...chatWith('c1', 'project-router'),
+      projectId: 'restricted',
+    } as Conversation
+
+    const { result } = renderHook(() => usePremiumModelTip())
+
+    expect(result.current.tipIsVisible).toBe(true)
+    expect(result.current.tipKey).toBe('c1:project-router')
   })
 
   it('yields a null tipKey when there is no current chat', () => {

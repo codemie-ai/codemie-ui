@@ -380,6 +380,11 @@ describe('CreateCohortPage', () => {
     expect(createButton()).toBeDisabled()
   })
 
+  it('has no hint about missing members, since a new cohort starts empty', async () => {
+    await renderPage()
+    expect(screen.queryByText('A cohort needs at least one member.')).toBeNull()
+  })
+
   it('posts filters, exceptions and chosen ids, then returns to the list', async () => {
     await renderPage()
     fireEvent.change(screen.getByLabelText(/Cohort name/), { target: { value: ' Team ' } })

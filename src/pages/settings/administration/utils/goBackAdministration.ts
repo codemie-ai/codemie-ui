@@ -15,6 +15,10 @@
 
 import {
   ADMINISTRATION_USERS,
+  COHORTS_MANAGEMENT,
+  COHORTS_MANAGEMENT_MEMBERS,
+  COHORTS_MANAGEMENT_MODELS,
+  COHORTS_MANAGEMENT_OVERVIEW,
   COST_CENTERS_MANAGEMENT_DETAIL,
   PROJECTS_MANAGEMENT,
 } from '@/constants/routes'
@@ -26,5 +30,15 @@ export const goBackProjectDetails = (defaultPath: string = PROJECTS_MANAGEMENT) 
     PROJECTS_MANAGEMENT,
     ADMINISTRATION_USERS,
     COST_CENTERS_MANAGEMENT_DETAIL
+  )
+}
+
+/** To the list or cohort tab the admin came from; without history, to the cohort's page (listed last). */
+export const goBackFromCohortEdit = () => {
+  navigateBack(
+    COHORTS_MANAGEMENT,
+    COHORTS_MANAGEMENT_MEMBERS,
+    COHORTS_MANAGEMENT_MODELS,
+    COHORTS_MANAGEMENT_OVERVIEW
   )
 }

@@ -405,10 +405,8 @@ export const userStore = proxy<UserStoreType>({
 
   async getDefaultProject() {
     const projects = await userStore.getProjects()
-    if (projects.length) {
-      return projects[0].name
-    }
-    return null
+    const markedAsDefault = userStore.user?.projects?.find((project) => project.is_default)
+    return markedAsDefault?.name ?? projects[0]?.name ?? null
   },
 
   addProject(projectName) {

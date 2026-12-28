@@ -52,7 +52,12 @@ vi.mock('valtio', () => ({
 }))
 
 vi.mock('@/store/appInfo', () => ({
-  appInfoStore: { findLLMLabel: () => null, configs: [] as unknown[] },
+  appInfoStore: {
+    findLLMLabel: () => null,
+    configs: [] as unknown[],
+    llmModels: [],
+    llmRouters: [],
+  },
 }))
 
 vi.mock('@/store/mcp', () => ({
@@ -60,7 +65,7 @@ vi.mock('@/store/mcp', () => ({
 }))
 
 vi.mock('@/store/user', () => ({
-  userStore: { user: { userId: 'owner-id' } },
+  userStore: { user: { userId: 'owner-id' }, isUserVisibleProject: () => false },
 }))
 
 vi.mock('@/pages/assistants/components/ToolkitsViewList', () => ({

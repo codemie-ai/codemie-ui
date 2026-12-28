@@ -71,6 +71,16 @@ describe('LLMSelector — project model settings', () => {
     expect(mockUseProjectLLMModels).toHaveBeenCalledWith('workflow-project')
   })
 
+  it('uses the list without a project when project is null, also inside a project form', () => {
+    render(
+      <AssistantFormContext.Provider value={{ project: 'team' } as any}>
+        <LLMSelector value="model-a" project={null} onChange={vi.fn()} />
+      </AssistantFormContext.Provider>
+    )
+
+    expect(mockUseProjectLLMModels).toHaveBeenCalledWith(null)
+  })
+
   it('resets a model the project hides and names the project in the warning', () => {
     const onChange = vi.fn()
     // Controlled like a real form field, so the reset value flows back into the selector.

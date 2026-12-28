@@ -15,6 +15,7 @@
 
 import { render, screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
+import { renderToString } from 'react-dom/server'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
 const mockPush = vi.fn()
@@ -50,6 +51,15 @@ describe('SidebarNavigation', () => {
     const { default: SidebarNavigation } = await import('../SidebarNavigation')
     render(<SidebarNavigation tabs={[TAB_ITEM, URL_ITEM]} activeId={activeId} />)
   }
+
+  it('draws a nested section on the very first render, so it does not flicker on page changes', async () => {
+    const { default: SidebarNavigation } = await import('../SidebarNavigation')
+    const section = { id: 'administration', name: 'Administration', children: [TAB_ITEM] }
+
+    expect(renderToString(<SidebarNavigation tabs={[section]} activeId="all" />)).toContain(
+      TAB_ITEM.name
+    )
+  })
 
   describe('clearUrlFilters is called unconditionally on navigation', () => {
     it('calls clearUrlFilters when navigating via tab id (no url)', async () => {
