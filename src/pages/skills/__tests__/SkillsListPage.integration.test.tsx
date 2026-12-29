@@ -14,12 +14,14 @@
 //
 
 import { act, screen, waitFor } from '@testing-library/react'
+import userEvent from '@testing-library/user-event'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 import { favoritesStore } from '@/store/favorites'
 import { mcpStore } from '@/store/mcp'
 import { preferencesStore } from '@/store/preferences'
 import { projectDisplayNamesStore } from '@/store/projectDisplayNames'
+import { skillsStore } from '@/store/skills'
 import { mockAPI } from '@/tests/mockApi'
 import { renderPage } from '@/tests/renderPage'
 import { SkillVisibility } from '@/types/entity/skill'
@@ -119,6 +121,61 @@ describe('SkillsListPage - Integration', () => {
         expect(screen.getByText('non-roster-proj (Non Roster Project)')).toBeInTheDocument()
       })
     })
+  })
+
+  describe('Created by filter', () => {
+    const getRequestedUrls = () =>
+      (globalThis.fetch as ReturnType<typeof vi.fn>).mock.calls.map(([url]) =>
+        decodeURIComponent(String(url))
+      )
+    const getRequestedCreators = () =>
+      getRequestedUrls()
+        .filter((url) => url.includes('v1/skills?'))
+        .map((url) => /"created_by":"([^"]*)"/.exec(url)?.[1] ?? '')
+
+    beforeEach(() => {
+      localStorage.clear()
+      mockAPI('GET', 'v1/skills', {
+        data: [],
+        pagination: { page: 0, per_page: 12, pages: 0, total: 0 },
+      })
+      mockAPI('GET', 'v1/skills/users', [
+        { id: 'test-user-id', name: 'Test User', username: 'testuser' },
+      ])
+      mockAPI('GET', 'v1/skills/categories', [{ label: 'Testing', value: 'testing' }])
+      mockAPI('GET', 'v1/mcp-configs', { configs: [], page: 0, per_page: 50, total: 0 })
+      mcpStore.clearCache()
+    })
+
+    it.each(['/skills/project', '/skills/marketplace'])(
+      'requests the list once per "Me" toggle on %s after the categories are loaded again',
+      async (path) => {
+        const user = userEvent.setup()
+        renderPage(path)
+        const me = await screen.findByRole('checkbox', { name: 'Me' })
+        // The MCP servers load last: a render after the second categories load would hide the loop.
+        await waitFor(() =>
+          expect(getRequestedUrls().some((url) => url.includes('v1/mcp-configs'))).toBe(true)
+        )
+        await act(
+          () =>
+            new Promise((resolve) => {
+              setTimeout(resolve)
+            })
+        )
+        await act(async () => {
+          await skillsStore.fetchSkillCategories()
+        })
+        const callsBefore = getRequestedCreators().length
+
+        await user.click(me)
+        await waitFor(() => expect(me).toBeChecked())
+        await user.click(me)
+        await waitFor(() => expect(me).not.toBeChecked())
+
+        expect(getRequestedCreators().slice(callsBefore)).toEqual(['Test User', ''])
+      }
+    )
   })
 
   describe('MCP filter hydration and validation', () => {

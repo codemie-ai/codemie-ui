@@ -133,6 +133,45 @@ describe('Filters', () => {
     }
   })
 
+  it('keeps the typed search text when only the filter options change', () => {
+    const props = {
+      onApply: vi.fn(),
+      searchKey: 'search',
+      searchValue: '',
+      areFiltersEmpty: true,
+      refreshOnValuesUpdate: true,
+    }
+    const { rerender } = render(<Filters {...props} filterDefinitions={filterDefinitions} />)
+    fireEvent.change(screen.getByTestId('validation'), { target: { value: 'abc' } })
+
+    rerender(
+      <Filters
+        {...props}
+        filterDefinitions={filterDefinitions.map((definition) => ({
+          ...definition,
+          options: [...definition.options, { label: 'New', value: 'new' }],
+        }))}
+      />
+    )
+
+    expect(screen.getByTestId('validation')).toHaveValue('abc')
+  })
+
+  it('shows the new values when the parent changes them', () => {
+    const props = {
+      onApply: vi.fn(),
+      searchKey: 'search',
+      filterDefinitions,
+      areFiltersEmpty: false,
+      refreshOnValuesUpdate: true,
+    }
+    const { rerender } = render(<Filters {...props} searchValue="old" />)
+
+    rerender(<Filters {...props} searchValue="restored" />)
+
+    expect(screen.getByTestId('validation')).toHaveValue('restored')
+  })
+
   it('renders all major filter types', () => {
     render(
       <Filters

@@ -68,11 +68,14 @@ const Filters: React.FC<FiltersProps> = ({
   }, [filterDefinitions, searchValue, searchKey])
   const [filters, setFilters] = useState<Record<string, unknown>>(filterValuesFromProps)
 
+  // Compared by content: new options with the same values must not undo a change not applied yet.
+  const filterValuesKey = JSON.stringify(filterValuesFromProps)
+
   useEffect(() => {
     if (refreshOnValuesUpdate) {
       setFilters(filterValuesFromProps)
     }
-  }, [filterValuesFromProps])
+  }, [filterValuesKey])
 
   const handleInputChange = useCallback((name: string, value: unknown) => {
     setFilters((prev) => ({
