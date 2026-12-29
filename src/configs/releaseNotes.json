@@ -1,5 +1,245 @@
 [
   {
+    "version": "2.79.0",
+    "date": "2026-12-29",
+    "sections": [
+      {
+        "code": "highlights",
+        "items": [
+          {
+            "title": "Unified category usage insights",
+            "description": "The Categories administration page now shows a single usage count across assistants, workflows, hosted apps, and skills.",
+            "issues": [
+              {
+                "key": "EPMCDME-17254",
+                "type": "STORY",
+                "link": "https://jiraeu.epam.com/browse/EPMCDME-17254"
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "code": "features",
+        "items": [
+          {
+            "title": "Gemini Helium model availability",
+            "description": "Added the Gemini Helium model to CodeMie environments.",
+            "issues": [
+              {
+                "key": "EPMCDME-20197",
+                "type": "STORY",
+                "link": "https://jiraeu.epam.com/browse/EPMCDME-20197"
+              }
+            ]
+          },
+          {
+            "title": "Hosted app page addresses",
+            "description": "Hosted applications support page-address handling, including direct loading of .html addresses.",
+            "issues": [
+              {
+                "key": "EPMCDME-18539",
+                "type": "STORY",
+                "link": "https://jiraeu.epam.com/browse/EPMCDME-18539"
+              }
+            ]
+          },
+          {
+            "title": "Unified schedulers view",
+            "description": "User and project schedulers are now available in one Schedulers list.",
+            "issues": [
+              {
+                "key": "EPMCDME-18147",
+                "type": "TASK",
+                "link": "https://jiraeu.epam.com/browse/EPMCDME-18147"
+              }
+            ]
+          },
+          {
+            "title": "Hosted app download access",
+            "description": "Hosted app owners can grant download access to specified users.",
+            "issues": [
+              {
+                "key": "EPMCDME-17243",
+                "type": "STORY",
+                "link": "https://jiraeu.epam.com/browse/EPMCDME-17243"
+              }
+            ]
+          },
+          {
+            "title": "Bulk project membership",
+            "description": "Projects now support adding multiple users through a multi-select user picker.",
+            "issues": [
+              {
+                "key": "EPMCDME-15734",
+                "type": "STORY",
+                "link": "https://jiraeu.epam.com/browse/EPMCDME-15734"
+              }
+            ]
+          },
+          {
+            "title": "Audit durability and retention",
+            "description": "Improved audit-data durability and retention support.",
+            "issues": [
+              {
+                "key": "EPMCDME-14330",
+                "type": "STORY",
+                "link": "https://jiraeu.epam.com/browse/EPMCDME-14330"
+              }
+            ]
+          },
+          {
+            "title": "Jira attachment analysis",
+            "description": "Assistants can securely retrieve and analyze Jira issue attachments, including spreadsheet files.",
+            "issues": [
+              {
+                "key": "EPMCDME-13210",
+                "type": "STORY",
+                "link": "https://jiraeu.epam.com/browse/EPMCDME-13210"
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "code": "fixes",
+        "items": [
+          {
+            "title": "Confluence Cloud compatibility",
+            "description": "Restored the ability of assistants and workflows to create and read Confluence Cloud pages after Atlassian removed the REST v1 endpoints.",
+            "issues": [
+              {
+                "key": "EPMCDME-20201",
+                "type": "BUG",
+                "link": "https://jiraeu.epam.com/browse/EPMCDME-20201"
+              }
+            ]
+          },
+          {
+            "title": "Assistants search input",
+            "description": "Fixed search text being lost when the Created by options load right after typing.",
+            "issues": [
+              {
+                "key": "EPMCDME-20212",
+                "type": "BUG",
+                "link": "https://jiraeu.epam.com/browse/EPMCDME-20212"
+              }
+            ]
+          },
+          {
+            "title": "Project asset integrity",
+            "description": "Fixed user remapping and project-renaming validation to account for additional asset types, including shares, hosted applications, guardrails, and user-ID fields.",
+            "issues": [
+              {
+                "key": "EPMCDME-19808",
+                "type": "BUG",
+                "link": "https://jiraeu.epam.com/browse/EPMCDME-19808"
+              },
+              {
+                "key": "EPMCDME-19801",
+                "type": "BUG",
+                "link": "https://jiraeu.epam.com/browse/EPMCDME-19801"
+              }
+            ]
+          },
+          {
+            "title": "Assistant category deduplication",
+            "description": "Prevented duplicate category IDs from being stored for assistants.",
+            "issues": [
+              {
+                "key": "EPMCDME-19178",
+                "type": "BUG",
+                "link": "https://jiraeu.epam.com/browse/EPMCDME-19178"
+              }
+            ]
+          },
+          {
+            "title": "CLI Analytics cost accuracy",
+            "description": "Fixed stored cache-read spend changing with the live price catalog.",
+            "issues": [
+              {
+                "key": "EPMCDME-18941",
+                "type": "BUG",
+                "link": "https://jiraeu.epam.com/browse/EPMCDME-18941"
+              }
+            ]
+          },
+          {
+            "title": "Evaluation dataset processing",
+            "description": "Fixed assistant and workflow evaluations failing for all dataset items with Langfuse SDK v4.",
+            "issues": [
+              {
+                "key": "EPMCDME-18890",
+                "type": "BUG",
+                "link": "https://jiraeu.epam.com/browse/EPMCDME-18890"
+              }
+            ]
+          },
+          {
+            "title": "LLM proxy observability",
+            "description": "Restored export of CLI LLM-proxy traces to Langfuse with SDK v4.",
+            "issues": [
+              {
+                "key": "EPMCDME-18280",
+                "type": "BUG",
+                "link": "https://jiraeu.epam.com/browse/EPMCDME-18280"
+              }
+            ]
+          },
+          {
+            "title": "CLI Analytics consistency",
+            "description": "Aligned Overview and Cost rollup session counts with the live totals shown in Sessions and Efficiency.",
+            "issues": [
+              {
+                "key": "EPMCDME-17300",
+                "type": "BUG",
+                "link": "https://jiraeu.epam.com/browse/EPMCDME-17300"
+              }
+            ]
+          },
+          {
+            "title": "File datasource validation",
+            "description": "Blocked unsupported file types extracted from ZIP uploads.",
+            "issues": [
+              {
+                "key": "EPMCDME-16343",
+                "type": "BUG",
+                "link": "https://jiraeu.epam.com/browse/EPMCDME-16343"
+              }
+            ]
+          },
+          {
+            "title": "Workflow execution-history access",
+            "description": "Restored non-admin access to webhook-triggered workflow execution history.",
+            "issues": [
+              {
+                "key": "EPMCDME-12237",
+                "type": "BUG",
+                "link": "https://jiraeu.epam.com/browse/EPMCDME-12237"
+              }
+            ]
+          },
+          {
+            "title": "Assistant-creation accessibility",
+            "description": "Corrected focus order when opening and closing the Generate Assistant with AI dialog.",
+            "issues": [
+              {
+                "key": "EPMCDME-8486",
+                "type": "BUG",
+                "link": "https://jiraeu.epam.com/browse/EPMCDME-8486"
+              }
+            ]
+          },
+          {
+            "title": "Security and dependency maintenance",
+            "description": "Included security and dependency remediation updates.",
+            "issues": []
+          }
+        ]
+      }
+    ]
+  },
+  {
     "version": "2.78.0",
     "date": "2026-12-21",
     "sections": [
